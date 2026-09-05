@@ -1,15 +1,2840 @@
-// GENERATED — regenerate with `pnpm db:types` after every Supabase migration.
-// This placeholder exists so the workspace typechecks before Supabase is running.
-// Real types will be emitted here by `supabase gen types typescript`.
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
 
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
-
-export interface Database {
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.5"
+  }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
-    Tables: Record<string, never>;
-    Views: Record<string, never>;
-    Functions: Record<string, never>;
-    Enums: Record<string, never>;
-    CompositeTypes: Record<string, never>;
-  };
+    Tables: {
+      admin_settings: {
+        Row: {
+          description: string | null
+          is_public: boolean
+          key: string
+          requires_dual_approval: boolean
+          updated_at: string
+          updated_by: string | null
+          value: Json
+        }
+        Insert: {
+          description?: string | null
+          is_public?: boolean
+          key: string
+          requires_dual_approval?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          value: Json
+        }
+        Update: {
+          description?: string | null
+          is_public?: boolean
+          key?: string
+          requires_dual_approval?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_settings_history: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          from_value: Json | null
+          id: string
+          key: string
+          to_value: Json
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          from_value?: Json | null
+          id?: string
+          key: string
+          to_value: Json
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          from_value?: Json | null
+          id?: string
+          key?: string
+          to_value?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_settings_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          after: Json | null
+          before: Json | null
+          created_at: string
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+          ip_address: unknown
+          user_agent: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          after?: Json | null
+          before?: Json | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          ip_address?: unknown
+          user_agent?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          after?: Json | null
+          before?: Json | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          ip_address?: unknown
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      custom_errand_details: {
+        Row: {
+          budget_kobo: number
+          created_at: string
+          description: string
+          order_id: string
+          photo_urls: string[]
+          reimbursement_kobo: number | null
+          voice_note_url: string | null
+        }
+        Insert: {
+          budget_kobo: number
+          created_at?: string
+          description: string
+          order_id: string
+          photo_urls?: string[]
+          reimbursement_kobo?: number | null
+          voice_note_url?: string | null
+        }
+        Update: {
+          budget_kobo?: number
+          created_at?: string
+          description?: string
+          order_id?: string
+          photo_urls?: string[]
+          reimbursement_kobo?: number | null
+          voice_note_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_errand_details_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      diaspora_orders: {
+        Row: {
+          created_at: string
+          fx_rate_snapshot: number
+          fx_source: string
+          order_id: string
+          otp_delivered_at: string | null
+          payer_amount_minor: number
+          payer_country: string
+          payer_currency: Database["public"]["Enums"]["currency"]
+          payer_id: string
+          recipient_message: string | null
+          recipient_name: string
+          recipient_phone: string
+          recipient_relationship: string | null
+        }
+        Insert: {
+          created_at?: string
+          fx_rate_snapshot: number
+          fx_source?: string
+          order_id: string
+          otp_delivered_at?: string | null
+          payer_amount_minor: number
+          payer_country: string
+          payer_currency: Database["public"]["Enums"]["currency"]
+          payer_id: string
+          recipient_message?: string | null
+          recipient_name: string
+          recipient_phone: string
+          recipient_relationship?: string | null
+        }
+        Update: {
+          created_at?: string
+          fx_rate_snapshot?: number
+          fx_source?: string
+          order_id?: string
+          otp_delivered_at?: string | null
+          payer_amount_minor?: number
+          payer_country?: string
+          payer_currency?: Database["public"]["Enums"]["currency"]
+          payer_id?: string
+          recipient_message?: string | null
+          recipient_name?: string
+          recipient_phone?: string
+          recipient_relationship?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "diaspora_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "diaspora_orders_payer_id_fkey"
+            columns: ["payer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dispatch_events: {
+        Row: {
+          attempt_number: number
+          candidates_count: number
+          created_at: string
+          duration_ms: number | null
+          id: string
+          order_id: string
+          outcome: string
+          radius_km: number
+          winner_runner_id: string | null
+        }
+        Insert: {
+          attempt_number: number
+          candidates_count: number
+          created_at?: string
+          duration_ms?: number | null
+          id?: string
+          order_id: string
+          outcome: string
+          radius_km: number
+          winner_runner_id?: string | null
+        }
+        Update: {
+          attempt_number?: number
+          candidates_count?: number
+          created_at?: string
+          duration_ms?: number | null
+          id?: string
+          order_id?: string
+          outcome?: string
+          radius_km?: number
+          winner_runner_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dispatch_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dispatch_events_winner_runner_id_fkey"
+            columns: ["winner_runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_top_runners_today"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "dispatch_events_winner_runner_id_fkey"
+            columns: ["winner_runner_id"]
+            isOneToOne: false
+            referencedRelation: "runners"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      feature_flags: {
+        Row: {
+          description: string | null
+          enabled: boolean
+          key: string
+          rollout_percentage: number
+          targeting_rules: Json | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          description?: string | null
+          enabled?: boolean
+          key: string
+          rollout_percentage?: number
+          targeting_rules?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          description?: string | null
+          enabled?: boolean
+          key?: string
+          rollout_percentage?: number
+          targeting_rules?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feature_flags_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          id: string
+          item_id: string
+          note: string | null
+          qty_after: number
+          qty_delta: number
+          related_order: string | null
+          type: Database["public"]["Enums"]["inventory_event_type"]
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          item_id: string
+          note?: string | null
+          qty_after: number
+          qty_delta: number
+          related_order?: string | null
+          type: Database["public"]["Enums"]["inventory_event_type"]
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          item_id?: string
+          note?: string | null
+          qty_after?: number
+          qty_delta?: number
+          related_order?: string | null
+          type?: Database["public"]["Enums"]["inventory_event_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_events_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_events_related_order_fkey"
+            columns: ["related_order"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_items: {
+        Row: {
+          category_tag: string | null
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string | null
+          is_available: boolean
+          low_stock_threshold: number
+          name: string
+          name_ig: string | null
+          price_kobo: number
+          stock_qty: number
+          unit: Database["public"]["Enums"]["inventory_unit"]
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          category_tag?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_available?: boolean
+          low_stock_threshold?: number
+          name: string
+          name_ig?: string | null
+          price_kobo: number
+          stock_qty?: number
+          unit: Database["public"]["Enums"]["inventory_unit"]
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          category_tag?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_available?: boolean
+          low_stock_threshold?: number
+          name?: string
+          name_ig?: string | null
+          price_kobo?: number
+          stock_qty?: number
+          unit?: Database["public"]["Enums"]["inventory_unit"]
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_items_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      markets: {
+        Row: {
+          closes_at: string | null
+          created_at: string
+          id: string
+          location: unknown
+          name: string
+          opens_at: string | null
+          updated_at: string
+          village_id: string | null
+        }
+        Insert: {
+          closes_at?: string | null
+          created_at?: string
+          id?: string
+          location: unknown
+          name: string
+          opens_at?: string | null
+          updated_at?: string
+          village_id?: string | null
+        }
+        Update: {
+          closes_at?: string | null
+          created_at?: string
+          id?: string
+          location?: unknown
+          name?: string
+          opens_at?: string | null
+          updated_at?: string
+          village_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "markets_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "admin_village_heatmap"
+            referencedColumns: ["village_id"]
+          },
+          {
+            foreignKeyName: "markets_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "villages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      menu_items: {
+        Row: {
+          created_at: string
+          description: string | null
+          display_order: number
+          id: string
+          image_url: string | null
+          is_available: boolean
+          is_new: boolean
+          is_popular: boolean
+          is_spicy: boolean
+          name: string
+          name_ig: string | null
+          price_kobo: number
+          section: Database["public"]["Enums"]["menu_section"]
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          id?: string
+          image_url?: string | null
+          is_available?: boolean
+          is_new?: boolean
+          is_popular?: boolean
+          is_spicy?: boolean
+          name: string
+          name_ig?: string | null
+          price_kobo: number
+          section?: Database["public"]["Enums"]["menu_section"]
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          id?: string
+          image_url?: string | null
+          is_available?: boolean
+          is_new?: boolean
+          is_popular?: boolean
+          is_spicy?: boolean
+          name?: string
+          name_ig?: string | null
+          price_kobo?: number
+          section?: Database["public"]["Enums"]["menu_section"]
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_items_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_log: {
+        Row: {
+          channel: Database["public"]["Enums"]["notification_channel"]
+          created_at: string
+          destination: string | null
+          error: string | null
+          id: string
+          payload: Json
+          provider: string | null
+          provider_ref: string | null
+          related_order_id: string | null
+          sent_at: string | null
+          status: Database["public"]["Enums"]["notification_status"]
+          template_key: string
+          user_id: string | null
+        }
+        Insert: {
+          channel: Database["public"]["Enums"]["notification_channel"]
+          created_at?: string
+          destination?: string | null
+          error?: string | null
+          id?: string
+          payload: Json
+          provider?: string | null
+          provider_ref?: string | null
+          related_order_id?: string | null
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["notification_status"]
+          template_key: string
+          user_id?: string | null
+        }
+        Update: {
+          channel?: Database["public"]["Enums"]["notification_channel"]
+          created_at?: string
+          destination?: string | null
+          error?: string | null
+          id?: string
+          payload?: Json
+          provider?: string | null
+          provider_ref?: string | null
+          related_order_id?: string | null
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["notification_status"]
+          template_key?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          id: string
+          order_id: string
+          payload: Json | null
+          type: Database["public"]["Enums"]["order_event_type"]
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          order_id: string
+          payload?: Json | null
+          type: Database["public"]["Enums"]["order_event_type"]
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          order_id?: string
+          payload?: Json | null
+          type?: Database["public"]["Enums"]["order_event_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_items: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          notes: string | null
+          order_id: string
+          qty: number
+          source_id: string | null
+          source_type: string
+          subtotal_kobo: number
+          unit: string | null
+          unit_price_kobo: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          notes?: string | null
+          order_id: string
+          qty: number
+          source_id?: string | null
+          source_type: string
+          subtotal_kobo: number
+          unit?: string | null
+          unit_price_kobo: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          order_id?: string
+          qty?: number
+          source_id?: string | null
+          source_type?: string
+          subtotal_kobo?: number
+          unit?: string | null
+          unit_price_kobo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          accepted_at: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          created_at: string
+          currency: Database["public"]["Enums"]["currency"]
+          customer_id: string
+          delivered_at: string | null
+          delivery_fee_kobo: number
+          delivery_otp_hash: string | null
+          delivery_village_id: string | null
+          distance_meters: number | null
+          dropoff_address_line1: string
+          dropoff_address_line2: string | null
+          dropoff_label: string | null
+          dropoff_location: unknown
+          eta_minutes: number | null
+          id: string
+          notes_for_runner: string | null
+          notes_for_vendor: string | null
+          picked_up_at: string | null
+          pickup_code: string | null
+          pickup_location: unknown
+          placed_at: string
+          ready_at: string | null
+          ref: string
+          runner_id: string | null
+          service_fee_kobo: number
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal_kobo: number
+          tip_kobo: number
+          total_kobo: number
+          type: Database["public"]["Enums"]["order_type"]
+          updated_at: string
+          vendor_id: string | null
+        }
+        Insert: {
+          accepted_at?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          currency?: Database["public"]["Enums"]["currency"]
+          customer_id: string
+          delivered_at?: string | null
+          delivery_fee_kobo?: number
+          delivery_otp_hash?: string | null
+          delivery_village_id?: string | null
+          distance_meters?: number | null
+          dropoff_address_line1: string
+          dropoff_address_line2?: string | null
+          dropoff_label?: string | null
+          dropoff_location: unknown
+          eta_minutes?: number | null
+          id?: string
+          notes_for_runner?: string | null
+          notes_for_vendor?: string | null
+          picked_up_at?: string | null
+          pickup_code?: string | null
+          pickup_location?: unknown
+          placed_at?: string
+          ready_at?: string | null
+          ref: string
+          runner_id?: string | null
+          service_fee_kobo?: number
+          status?: Database["public"]["Enums"]["order_status"]
+          subtotal_kobo?: number
+          tip_kobo?: number
+          total_kobo?: number
+          type: Database["public"]["Enums"]["order_type"]
+          updated_at?: string
+          vendor_id?: string | null
+        }
+        Update: {
+          accepted_at?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          currency?: Database["public"]["Enums"]["currency"]
+          customer_id?: string
+          delivered_at?: string | null
+          delivery_fee_kobo?: number
+          delivery_otp_hash?: string | null
+          delivery_village_id?: string | null
+          distance_meters?: number | null
+          dropoff_address_line1?: string
+          dropoff_address_line2?: string | null
+          dropoff_label?: string | null
+          dropoff_location?: unknown
+          eta_minutes?: number | null
+          id?: string
+          notes_for_runner?: string | null
+          notes_for_vendor?: string | null
+          picked_up_at?: string | null
+          pickup_code?: string | null
+          pickup_location?: unknown
+          placed_at?: string
+          ready_at?: string | null
+          ref?: string
+          runner_id?: string | null
+          service_fee_kobo?: number
+          status?: Database["public"]["Enums"]["order_status"]
+          subtotal_kobo?: number
+          tip_kobo?: number
+          total_kobo?: number
+          type?: Database["public"]["Enums"]["order_type"]
+          updated_at?: string
+          vendor_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_delivery_village_id_fkey"
+            columns: ["delivery_village_id"]
+            isOneToOne: false
+            referencedRelation: "admin_village_heatmap"
+            referencedColumns: ["village_id"]
+          },
+          {
+            foreignKeyName: "orders_delivery_village_id_fkey"
+            columns: ["delivery_village_id"]
+            isOneToOne: false
+            referencedRelation: "villages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_top_runners_today"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "runners"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_events: {
+        Row: {
+          created_at: string
+          from_status:
+            | Database["public"]["Enums"]["payment_intent_status"]
+            | null
+          id: string
+          intent_id: string
+          provider_signature_hash: string | null
+          raw_payload: Json | null
+          to_status: Database["public"]["Enums"]["payment_intent_status"] | null
+          type: string
+        }
+        Insert: {
+          created_at?: string
+          from_status?:
+            | Database["public"]["Enums"]["payment_intent_status"]
+            | null
+          id?: string
+          intent_id: string
+          provider_signature_hash?: string | null
+          raw_payload?: Json | null
+          to_status?:
+            | Database["public"]["Enums"]["payment_intent_status"]
+            | null
+          type: string
+        }
+        Update: {
+          created_at?: string
+          from_status?:
+            | Database["public"]["Enums"]["payment_intent_status"]
+            | null
+          id?: string
+          intent_id?: string
+          provider_signature_hash?: string | null
+          raw_payload?: Json | null
+          to_status?:
+            | Database["public"]["Enums"]["payment_intent_status"]
+            | null
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_events_intent_id_fkey"
+            columns: ["intent_id"]
+            isOneToOne: false
+            referencedRelation: "payment_intents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_intents: {
+        Row: {
+          amount_minor: number
+          authorized_at: string | null
+          captured_at: string | null
+          created_at: string
+          currency: Database["public"]["Enums"]["currency"]
+          external_ref: string
+          hosted_checkout_url: string | null
+          id: string
+          order_id: string | null
+          provider: Database["public"]["Enums"]["payment_provider"]
+          purpose: string
+          raw_metadata: Json | null
+          refunded_at: string | null
+          settled_at: string | null
+          status: Database["public"]["Enums"]["payment_intent_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_minor: number
+          authorized_at?: string | null
+          captured_at?: string | null
+          created_at?: string
+          currency: Database["public"]["Enums"]["currency"]
+          external_ref: string
+          hosted_checkout_url?: string | null
+          id?: string
+          order_id?: string | null
+          provider: Database["public"]["Enums"]["payment_provider"]
+          purpose: string
+          raw_metadata?: Json | null
+          refunded_at?: string | null
+          settled_at?: string | null
+          status?: Database["public"]["Enums"]["payment_intent_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_minor?: number
+          authorized_at?: string | null
+          captured_at?: string | null
+          created_at?: string
+          currency?: Database["public"]["Enums"]["currency"]
+          external_ref?: string
+          hosted_checkout_url?: string | null
+          id?: string
+          order_id?: string | null
+          provider?: Database["public"]["Enums"]["payment_provider"]
+          purpose?: string
+          raw_metadata?: Json | null
+          refunded_at?: string | null
+          settled_at?: string | null
+          status?: Database["public"]["Enums"]["payment_intent_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_intents_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_intents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payouts: {
+        Row: {
+          amount_kobo: number
+          currency: Database["public"]["Enums"]["currency"]
+          destination_account_name: string
+          destination_account_number: string
+          destination_bank: string
+          external_ref: string | null
+          failure_reason: string | null
+          id: string
+          paid_at: string | null
+          processed_at: string | null
+          provider: Database["public"]["Enums"]["payment_provider"]
+          requested_at: string
+          status: Database["public"]["Enums"]["payout_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_kobo: number
+          currency?: Database["public"]["Enums"]["currency"]
+          destination_account_name: string
+          destination_account_number: string
+          destination_bank: string
+          external_ref?: string | null
+          failure_reason?: string | null
+          id?: string
+          paid_at?: string | null
+          processed_at?: string | null
+          provider?: Database["public"]["Enums"]["payment_provider"]
+          requested_at?: string
+          status?: Database["public"]["Enums"]["payout_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_kobo?: number
+          currency?: Database["public"]["Enums"]["currency"]
+          destination_account_name?: string
+          destination_account_number?: string
+          destination_bank?: string
+          external_ref?: string | null
+          failure_reason?: string | null
+          id?: string
+          paid_at?: string | null
+          processed_at?: string | null
+          provider?: Database["public"]["Enums"]["payment_provider"]
+          requested_at?: string
+          status?: Database["public"]["Enums"]["payout_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payouts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string
+          id: string
+          language: Database["public"]["Enums"]["locale"]
+          phone: string | null
+          updated_at: string
+          village_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          display_name: string
+          id: string
+          language?: Database["public"]["Enums"]["locale"]
+          phone?: string | null
+          updated_at?: string
+          village_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          id?: string
+          language?: Database["public"]["Enums"]["locale"]
+          phone?: string | null
+          updated_at?: string
+          village_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "admin_village_heatmap"
+            referencedColumns: ["village_id"]
+          },
+          {
+            foreignKeyName: "profiles_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "villages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          last_seen_at: string
+          p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          last_seen_at?: string
+          p256dh: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          last_seen_at?: string
+          p256dh?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ratings: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          order_id: string
+          rated_user_id: string | null
+          rated_vendor_id: string | null
+          rater_id: string
+          stars: number
+          tags: string[]
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          order_id: string
+          rated_user_id?: string | null
+          rated_vendor_id?: string | null
+          rater_id: string
+          stars: number
+          tags?: string[]
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          order_id?: string
+          rated_user_id?: string | null
+          rated_vendor_id?: string | null
+          rater_id?: string
+          stars?: number
+          tags?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ratings_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ratings_rated_user_id_fkey"
+            columns: ["rated_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ratings_rated_vendor_id_fkey"
+            columns: ["rated_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ratings_rater_id_fkey"
+            columns: ["rater_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referral_codes: {
+        Row: {
+          code: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referrals: {
+        Row: {
+          code_used: string
+          created_at: string
+          fraud_signals: string[]
+          id: string
+          invitee_first_order_id: string | null
+          invitee_id: string
+          referrer_id: string
+          rewarded_at: string | null
+          status: Database["public"]["Enums"]["referral_status"]
+        }
+        Insert: {
+          code_used: string
+          created_at?: string
+          fraud_signals?: string[]
+          id?: string
+          invitee_first_order_id?: string | null
+          invitee_id: string
+          referrer_id: string
+          rewarded_at?: string | null
+          status?: Database["public"]["Enums"]["referral_status"]
+        }
+        Update: {
+          code_used?: string
+          created_at?: string
+          fraud_signals?: string[]
+          id?: string
+          invitee_first_order_id?: string | null
+          invitee_id?: string
+          referrer_id?: string
+          rewarded_at?: string | null
+          status?: Database["public"]["Enums"]["referral_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_code_used_fkey"
+            columns: ["code_used"]
+            isOneToOne: false
+            referencedRelation: "referral_codes"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "referrals_invitee_first_order_id_fkey"
+            columns: ["invitee_first_order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_invitee_id_fkey"
+            columns: ["invitee_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      related_vendors: {
+        Row: {
+          co_orders: number
+          jaccard_score: number
+          related_id: string
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          co_orders?: number
+          jaccard_score?: number
+          related_id: string
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          co_orders?: number
+          jaccard_score?: number
+          related_id?: string
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "related_vendors_related_id_fkey"
+            columns: ["related_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "related_vendors_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      runner_locations: {
+        Row: {
+          accuracy: number | null
+          heading: number | null
+          id: string
+          location: unknown
+          recorded_at: string
+          speed: number | null
+          user_id: string
+        }
+        Insert: {
+          accuracy?: number | null
+          heading?: number | null
+          id?: string
+          location: unknown
+          recorded_at?: string
+          speed?: number | null
+          user_id: string
+        }
+        Update: {
+          accuracy?: number | null
+          heading?: number | null
+          id?: string
+          location?: unknown
+          recorded_at?: string
+          speed?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      runner_locations_default: {
+        Row: {
+          accuracy: number | null
+          heading: number | null
+          id: string
+          location: unknown
+          recorded_at: string
+          speed: number | null
+          user_id: string
+        }
+        Insert: {
+          accuracy?: number | null
+          heading?: number | null
+          id?: string
+          location: unknown
+          recorded_at?: string
+          speed?: number | null
+          user_id: string
+        }
+        Update: {
+          accuracy?: number | null
+          heading?: number | null
+          id?: string
+          location?: unknown
+          recorded_at?: string
+          speed?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      runner_offers: {
+        Row: {
+          attempt_number: number
+          distance_meters: number | null
+          expires_at: string
+          id: string
+          offered_at: string
+          order_id: string
+          radius_km: number
+          responded_at: string | null
+          runner_id: string
+          status: Database["public"]["Enums"]["offer_status"]
+        }
+        Insert: {
+          attempt_number?: number
+          distance_meters?: number | null
+          expires_at: string
+          id?: string
+          offered_at?: string
+          order_id: string
+          radius_km: number
+          responded_at?: string | null
+          runner_id: string
+          status?: Database["public"]["Enums"]["offer_status"]
+        }
+        Update: {
+          attempt_number?: number
+          distance_meters?: number | null
+          expires_at?: string
+          id?: string
+          offered_at?: string
+          order_id?: string
+          radius_km?: number
+          responded_at?: string | null
+          runner_id?: string
+          status?: Database["public"]["Enums"]["offer_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runner_offers_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "runner_offers_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_top_runners_today"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runner_offers_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "runners"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      runner_status: {
+        Row: {
+          last_seen_at: string
+          status: Database["public"]["Enums"]["runner_availability"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          last_seen_at?: string
+          status?: Database["public"]["Enums"]["runner_availability"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          last_seen_at?: string
+          status?: Database["public"]["Enums"]["runner_availability"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runner_status_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "admin_top_runners_today"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runner_status_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "runners"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      runners: {
+        Row: {
+          bank_account_name: string | null
+          bank_account_number: string | null
+          bank_name: string | null
+          created_at: string
+          license_photo_url: string | null
+          plate_number: string | null
+          rating_avg: number
+          ratings_count: number
+          trips_count: number
+          updated_at: string
+          user_id: string
+          vehicle_photo_url: string | null
+          vehicle_type: Database["public"]["Enums"]["vehicle_type"]
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_name?: string | null
+          created_at?: string
+          license_photo_url?: string | null
+          plate_number?: string | null
+          rating_avg?: number
+          ratings_count?: number
+          trips_count?: number
+          updated_at?: string
+          user_id: string
+          vehicle_photo_url?: string | null
+          vehicle_type?: Database["public"]["Enums"]["vehicle_type"]
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_name?: string | null
+          created_at?: string
+          license_photo_url?: string | null
+          plate_number?: string | null
+          rating_avg?: number
+          ratings_count?: number
+          trips_count?: number
+          updated_at?: string
+          user_id?: string
+          vehicle_photo_url?: string | null
+          vehicle_type?: Database["public"]["Enums"]["vehicle_type"]
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "runners_verified_by_fkey"
+            columns: ["verified_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tips: {
+        Row: {
+          amount_kobo: number
+          created_at: string
+          from_user_id: string
+          id: string
+          order_id: string
+          to_runner_id: string
+        }
+        Insert: {
+          amount_kobo: number
+          created_at?: string
+          from_user_id: string
+          id?: string
+          order_id: string
+          to_runner_id: string
+        }
+        Update: {
+          amount_kobo?: number
+          created_at?: string
+          from_user_id?: string
+          id?: string
+          order_id?: string
+          to_runner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tips_from_user_id_fkey"
+            columns: ["from_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tips_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tips_to_runner_id_fkey"
+            columns: ["to_runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_top_runners_today"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "tips_to_runner_id_fkey"
+            columns: ["to_runner_id"]
+            isOneToOne: false
+            referencedRelation: "runners"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          granted_at: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          granted_at?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendors: {
+        Row: {
+          bank_account_name: string | null
+          bank_account_number: string | null
+          bank_name: string | null
+          category: Database["public"]["Enums"]["vendor_category"]
+          closes_at: string | null
+          commission_pct: number
+          cover_url: string | null
+          created_at: string
+          id: string
+          location: unknown
+          logo_url: string | null
+          market_id: string | null
+          min_order_kobo: number
+          name: string
+          opens_at: string | null
+          owner_id: string
+          phone: string | null
+          rating_avg: number
+          ratings_count: number
+          slug: string
+          status: Database["public"]["Enums"]["vendor_status"]
+          tagline: string | null
+          updated_at: string
+          village_id: string | null
+        }
+        Insert: {
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_name?: string | null
+          category: Database["public"]["Enums"]["vendor_category"]
+          closes_at?: string | null
+          commission_pct?: number
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          location: unknown
+          logo_url?: string | null
+          market_id?: string | null
+          min_order_kobo?: number
+          name: string
+          opens_at?: string | null
+          owner_id: string
+          phone?: string | null
+          rating_avg?: number
+          ratings_count?: number
+          slug: string
+          status?: Database["public"]["Enums"]["vendor_status"]
+          tagline?: string | null
+          updated_at?: string
+          village_id?: string | null
+        }
+        Update: {
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_name?: string | null
+          category?: Database["public"]["Enums"]["vendor_category"]
+          closes_at?: string | null
+          commission_pct?: number
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          location?: unknown
+          logo_url?: string | null
+          market_id?: string | null
+          min_order_kobo?: number
+          name?: string
+          opens_at?: string | null
+          owner_id?: string
+          phone?: string | null
+          rating_avg?: number
+          ratings_count?: number
+          slug?: string
+          status?: Database["public"]["Enums"]["vendor_status"]
+          tagline?: string | null
+          updated_at?: string
+          village_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendors_market_id_fkey"
+            columns: ["market_id"]
+            isOneToOne: false
+            referencedRelation: "markets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendors_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendors_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "admin_village_heatmap"
+            referencedColumns: ["village_id"]
+          },
+          {
+            foreignKeyName: "vendors_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "villages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      villages: {
+        Row: {
+          active: boolean
+          boundary: unknown
+          created_at: string
+          id: string
+          location: unknown
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          boundary?: unknown
+          created_at?: string
+          id?: string
+          location: unknown
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          boundary?: unknown
+          created_at?: string
+          id?: string
+          location?: unknown
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      wallet_transactions: {
+        Row: {
+          amount_kobo: number
+          balance_after: number
+          created_at: string
+          direction: string
+          id: string
+          idempotency_key: string | null
+          note: string | null
+          related_intent_id: string | null
+          related_order_id: string | null
+          related_payout_id: string | null
+          status: Database["public"]["Enums"]["tx_status"]
+          type: Database["public"]["Enums"]["tx_type"]
+          wallet_id: string
+        }
+        Insert: {
+          amount_kobo: number
+          balance_after: number
+          created_at?: string
+          direction: string
+          id?: string
+          idempotency_key?: string | null
+          note?: string | null
+          related_intent_id?: string | null
+          related_order_id?: string | null
+          related_payout_id?: string | null
+          status?: Database["public"]["Enums"]["tx_status"]
+          type: Database["public"]["Enums"]["tx_type"]
+          wallet_id: string
+        }
+        Update: {
+          amount_kobo?: number
+          balance_after?: number
+          created_at?: string
+          direction?: string
+          id?: string
+          idempotency_key?: string | null
+          note?: string | null
+          related_intent_id?: string | null
+          related_order_id?: string | null
+          related_payout_id?: string | null
+          status?: Database["public"]["Enums"]["tx_status"]
+          type?: Database["public"]["Enums"]["tx_type"]
+          wallet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_transactions_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "wallets"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "wallet_tx_intent_fkey"
+            columns: ["related_intent_id"]
+            isOneToOne: false
+            referencedRelation: "payment_intents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_tx_payout_fkey"
+            columns: ["related_payout_id"]
+            isOneToOne: false
+            referencedRelation: "payouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wallets: {
+        Row: {
+          balance_kobo: number
+          currency: Database["public"]["Enums"]["currency"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance_kobo?: number
+          currency?: Database["public"]["Enums"]["currency"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance_kobo?: number
+          currency?: Database["public"]["Enums"]["currency"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      admin_dashboard_kpis: {
+        Row: {
+          active_orders: number | null
+          avg_delivery_minutes: number | null
+          delivered_today: number | null
+          new_customers_today: number | null
+          revenue_today_kobo: number | null
+          revenue_yesterday_kobo: number | null
+          runners_delivering: number | null
+          runners_online: number | null
+          vendors_open: number | null
+        }
+        Relationships: []
+      }
+      admin_settings_public: {
+        Row: {
+          key: string | null
+          value: Json | null
+        }
+        Insert: {
+          key?: string | null
+          value?: Json | null
+        }
+        Update: {
+          key?: string | null
+          value?: Json | null
+        }
+        Relationships: []
+      }
+      admin_top_runners_today: {
+        Row: {
+          display_name: string | null
+          earnings_today_kobo: number | null
+          phone: string | null
+          rating_avg: number | null
+          trips_count: number | null
+          trips_today: number | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_village_heatmap: {
+        Row: {
+          name: string | null
+          orders_today: number | null
+          revenue_today_kobo: number | null
+          village_id: string | null
+        }
+        Relationships: []
+      }
+    }
+    Functions: {
+      advance_order_to_runner_accepted: {
+        Args: { _order_id: string; _runner_id: string }
+        Returns: undefined
+      }
+      find_dispatch_candidates: {
+        Args: {
+          _exclude_runners: string[]
+          _limit: number
+          _location_freshness_seconds: number
+          _order_id: string
+          _radius_meters: number
+        }
+        Returns: {
+          distance_meters: number
+          rating_avg: number
+          trips_count: number
+          user_id: string
+        }[]
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      vendors_ranked_for_user: {
+        Args: { _user_id: string }
+        Returns: {
+          distance_meters: number
+          is_open: boolean
+          past_orders: number
+          score: number
+          vendor_id: string
+        }[]
+      }
+    }
+    Enums: {
+      app_role: "customer" | "runner" | "vendor_owner" | "admin"
+      currency: "NGN" | "GBP" | "USD" | "EUR"
+      inventory_event_type:
+        | "restock"
+        | "sale"
+        | "waste"
+        | "adjustment"
+        | "return"
+      inventory_unit:
+        | "piece"
+        | "paint"
+        | "custard"
+        | "bottle"
+        | "tuber"
+        | "basket"
+        | "bag"
+        | "kg"
+        | "gram"
+        | "litre"
+        | "pack"
+        | "crate"
+        | "bunch"
+        | "roll"
+        | "tin"
+      locale: "en" | "ig"
+      menu_section:
+        | "starter"
+        | "main"
+        | "side"
+        | "drink"
+        | "dessert"
+        | "combo"
+        | "other"
+      notification_channel: "push" | "sms" | "whatsapp" | "email" | "in_app"
+      notification_status:
+        | "pending"
+        | "sent"
+        | "failed"
+        | "delivered"
+        | "bounced"
+      offer_status: "pending" | "accepted" | "declined" | "expired"
+      order_event_type:
+        | "created"
+        | "vendor_accepted"
+        | "vendor_declined"
+        | "preparing_started"
+        | "ready_for_pickup"
+        | "runner_offered"
+        | "runner_accepted"
+        | "runner_declined"
+        | "picked_up"
+        | "en_route"
+        | "delivered"
+        | "cancelled_by_customer"
+        | "cancelled_by_vendor"
+        | "failed_no_runner"
+        | "refunded"
+        | "disputed"
+        | "note_added"
+      order_status:
+        | "created"
+        | "vendor_pending"
+        | "vendor_accepted"
+        | "preparing"
+        | "ready_for_pickup"
+        | "runner_offered"
+        | "runner_accepted"
+        | "picked_up"
+        | "en_route"
+        | "delivered"
+        | "cancelled_by_customer"
+        | "cancelled_by_vendor"
+        | "failed_no_runner"
+        | "disputed"
+      order_type: "vendor_order" | "custom_errand" | "diaspora"
+      payment_intent_status:
+        | "pending"
+        | "processing"
+        | "authorized"
+        | "captured"
+        | "settled"
+        | "failed"
+        | "refunded"
+        | "partially_refunded"
+        | "disputed"
+      payment_provider: "paystack" | "flutterwave" | "stripe" | "internal"
+      payout_status: "pending" | "processing" | "paid" | "failed" | "cancelled"
+      referral_status: "pending" | "credited" | "ineligible" | "fraud_flagged"
+      runner_availability:
+        | "offline"
+        | "online"
+        | "on_delivery"
+        | "break"
+        | "suspended"
+      tx_status: "pending" | "completed" | "failed" | "reversed"
+      tx_type:
+        | "fund"
+        | "spend"
+        | "tip"
+        | "payout"
+        | "refund"
+        | "referral_credit"
+        | "commission"
+        | "adjustment"
+      vehicle_type: "motorcycle" | "bicycle" | "car" | "foot"
+      vendor_category: "food" | "groceries" | "pharmacy" | "other"
+      vendor_status: "open" | "closed" | "suspended" | "pending_review"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  storage: {
+    Tables: {
+      buckets: {
+        Row: {
+          allowed_mime_types: string[] | null
+          avif_autodetection: boolean | null
+          created_at: string | null
+          file_size_limit: number | null
+          id: string
+          name: string
+          owner: string | null
+          owner_id: string | null
+          public: boolean | null
+          type: Database["storage"]["Enums"]["buckettype"]
+          updated_at: string | null
+          versioning_status: string
+        }
+        Insert: {
+          allowed_mime_types?: string[] | null
+          avif_autodetection?: boolean | null
+          created_at?: string | null
+          file_size_limit?: number | null
+          id: string
+          name: string
+          owner?: string | null
+          owner_id?: string | null
+          public?: boolean | null
+          type?: Database["storage"]["Enums"]["buckettype"]
+          updated_at?: string | null
+          versioning_status?: string
+        }
+        Update: {
+          allowed_mime_types?: string[] | null
+          avif_autodetection?: boolean | null
+          created_at?: string | null
+          file_size_limit?: number | null
+          id?: string
+          name?: string
+          owner?: string | null
+          owner_id?: string | null
+          public?: boolean | null
+          type?: Database["storage"]["Enums"]["buckettype"]
+          updated_at?: string | null
+          versioning_status?: string
+        }
+        Relationships: []
+      }
+      buckets_analytics: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          format: string
+          id: string
+          name: string
+          type: Database["storage"]["Enums"]["buckettype"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          format?: string
+          id?: string
+          name: string
+          type?: Database["storage"]["Enums"]["buckettype"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          format?: string
+          id?: string
+          name?: string
+          type?: Database["storage"]["Enums"]["buckettype"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      buckets_vectors: {
+        Row: {
+          created_at: string
+          id: string
+          type: Database["storage"]["Enums"]["buckettype"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id: string
+          type?: Database["storage"]["Enums"]["buckettype"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          type?: Database["storage"]["Enums"]["buckettype"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      migrations: {
+        Row: {
+          executed_at: string | null
+          hash: string
+          id: number
+          name: string
+        }
+        Insert: {
+          executed_at?: string | null
+          hash: string
+          id: number
+          name: string
+        }
+        Update: {
+          executed_at?: string | null
+          hash?: string
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      objects: {
+        Row: {
+          archived_at: string | null
+          bucket_id: string | null
+          created_at: string | null
+          id: string
+          is_delete_marker: boolean
+          is_versioned: boolean
+          last_accessed_at: string | null
+          metadata: Json | null
+          name: string | null
+          owner: string | null
+          owner_id: string | null
+          path_tokens: string[] | null
+          updated_at: string | null
+          user_metadata: Json | null
+          version: string | null
+        }
+        Insert: {
+          archived_at?: string | null
+          bucket_id?: string | null
+          created_at?: string | null
+          id?: string
+          is_delete_marker?: boolean
+          is_versioned?: boolean
+          last_accessed_at?: string | null
+          metadata?: Json | null
+          name?: string | null
+          owner?: string | null
+          owner_id?: string | null
+          path_tokens?: string[] | null
+          updated_at?: string | null
+          user_metadata?: Json | null
+          version?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          bucket_id?: string | null
+          created_at?: string | null
+          id?: string
+          is_delete_marker?: boolean
+          is_versioned?: boolean
+          last_accessed_at?: string | null
+          metadata?: Json | null
+          name?: string | null
+          owner?: string | null
+          owner_id?: string | null
+          path_tokens?: string[] | null
+          updated_at?: string | null
+          user_metadata?: Json | null
+          version?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "objects_bucketId_fkey"
+            columns: ["bucket_id"]
+            isOneToOne: false
+            referencedRelation: "buckets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      s3_multipart_uploads: {
+        Row: {
+          bucket_id: string
+          created_at: string
+          id: string
+          in_progress_size: number
+          key: string
+          metadata: Json | null
+          owner_id: string | null
+          upload_signature: string
+          user_metadata: Json | null
+          version: string
+        }
+        Insert: {
+          bucket_id: string
+          created_at?: string
+          id: string
+          in_progress_size?: number
+          key: string
+          metadata?: Json | null
+          owner_id?: string | null
+          upload_signature: string
+          user_metadata?: Json | null
+          version: string
+        }
+        Update: {
+          bucket_id?: string
+          created_at?: string
+          id?: string
+          in_progress_size?: number
+          key?: string
+          metadata?: Json | null
+          owner_id?: string | null
+          upload_signature?: string
+          user_metadata?: Json | null
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "s3_multipart_uploads_bucket_id_fkey"
+            columns: ["bucket_id"]
+            isOneToOne: false
+            referencedRelation: "buckets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      s3_multipart_uploads_parts: {
+        Row: {
+          bucket_id: string
+          created_at: string
+          etag: string
+          id: string
+          key: string
+          owner_id: string | null
+          part_number: number
+          size: number
+          upload_id: string
+          version: string
+        }
+        Insert: {
+          bucket_id: string
+          created_at?: string
+          etag: string
+          id?: string
+          key: string
+          owner_id?: string | null
+          part_number: number
+          size?: number
+          upload_id: string
+          version: string
+        }
+        Update: {
+          bucket_id?: string
+          created_at?: string
+          etag?: string
+          id?: string
+          key?: string
+          owner_id?: string | null
+          part_number?: number
+          size?: number
+          upload_id?: string
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "s3_multipart_uploads_parts_bucket_id_fkey"
+            columns: ["bucket_id"]
+            isOneToOne: false
+            referencedRelation: "buckets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "s3_multipart_uploads_parts_upload_id_fkey"
+            columns: ["upload_id"]
+            isOneToOne: false
+            referencedRelation: "s3_multipart_uploads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vector_indexes: {
+        Row: {
+          bucket_id: string
+          created_at: string
+          data_type: string
+          dimension: number
+          distance_metric: string
+          id: string
+          metadata_configuration: Json | null
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          bucket_id: string
+          created_at?: string
+          data_type: string
+          dimension: number
+          distance_metric: string
+          id?: string
+          metadata_configuration?: Json | null
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          bucket_id?: string
+          created_at?: string
+          data_type?: string
+          dimension?: number
+          distance_metric?: string
+          id?: string
+          metadata_configuration?: Json | null
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vector_indexes_bucket_id_fkey"
+            columns: ["bucket_id"]
+            isOneToOne: false
+            referencedRelation: "buckets_vectors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      allow_any_operation: {
+        Args: { expected_operations: string[] }
+        Returns: boolean
+      }
+      allow_only_operation: {
+        Args: { expected_operation: string }
+        Returns: boolean
+      }
+      can_insert_object: {
+        Args: { bucketid: string; metadata: Json; name: string; owner: string }
+        Returns: undefined
+      }
+      extension: { Args: { name: string }; Returns: string }
+      filename: { Args: { name: string }; Returns: string }
+      foldername: { Args: { name: string }; Returns: string[] }
+      get_common_prefix: {
+        Args: { p_delimiter: string; p_key: string; p_prefix: string }
+        Returns: string
+      }
+      get_size_by_bucket: {
+        Args: never
+        Returns: {
+          bucket_id: string
+          size: number
+        }[]
+      }
+      list_multipart_uploads_with_delimiter: {
+        Args: {
+          bucket_id: string
+          delimiter_param: string
+          max_keys?: number
+          next_key_token?: string
+          next_upload_token?: string
+          prefix_param: string
+        }
+        Returns: {
+          created_at: string
+          id: string
+          key: string
+        }[]
+      }
+      list_objects_with_delimiter: {
+        Args: {
+          _bucket_id: string
+          delimiter_param: string
+          max_keys?: number
+          next_token?: string
+          prefix_param: string
+          sort_order?: string
+          start_after?: string
+        }
+        Returns: {
+          created_at: string
+          id: string
+          last_accessed_at: string
+          metadata: Json
+          name: string
+          updated_at: string
+        }[]
+      }
+      operation: { Args: never; Returns: string }
+      search: {
+        Args: {
+          bucketname: string
+          levels?: number
+          limits?: number
+          offsets?: number
+          prefix: string
+          search?: string
+          sortcolumn?: string
+          sortorder?: string
+        }
+        Returns: {
+          created_at: string
+          id: string
+          last_accessed_at: string
+          metadata: Json
+          name: string
+          updated_at: string
+        }[]
+      }
+      search_by_timestamp: {
+        Args: {
+          p_bucket_id: string
+          p_level: number
+          p_limit: number
+          p_prefix: string
+          p_sort_column: string
+          p_sort_column_after: string
+          p_sort_order: string
+          p_start_after: string
+        }
+        Returns: {
+          created_at: string
+          id: string
+          key: string
+          last_accessed_at: string
+          metadata: Json
+          name: string
+          updated_at: string
+        }[]
+      }
+      search_v2: {
+        Args: {
+          bucket_name: string
+          levels?: number
+          limits?: number
+          prefix: string
+          sort_column?: string
+          sort_column_after?: string
+          sort_order?: string
+          start_after?: string
+        }
+        Returns: {
+          created_at: string
+          id: string
+          key: string
+          last_accessed_at: string
+          metadata: Json
+          name: string
+          updated_at: string
+        }[]
+      }
+    }
+    Enums: {
+      buckettype: "STANDARD" | "ANALYTICS" | "VECTOR"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
 }
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {
+      app_role: ["customer", "runner", "vendor_owner", "admin"],
+      currency: ["NGN", "GBP", "USD", "EUR"],
+      inventory_event_type: [
+        "restock",
+        "sale",
+        "waste",
+        "adjustment",
+        "return",
+      ],
+      inventory_unit: [
+        "piece",
+        "paint",
+        "custard",
+        "bottle",
+        "tuber",
+        "basket",
+        "bag",
+        "kg",
+        "gram",
+        "litre",
+        "pack",
+        "crate",
+        "bunch",
+        "roll",
+        "tin",
+      ],
+      locale: ["en", "ig"],
+      menu_section: [
+        "starter",
+        "main",
+        "side",
+        "drink",
+        "dessert",
+        "combo",
+        "other",
+      ],
+      notification_channel: ["push", "sms", "whatsapp", "email", "in_app"],
+      notification_status: [
+        "pending",
+        "sent",
+        "failed",
+        "delivered",
+        "bounced",
+      ],
+      offer_status: ["pending", "accepted", "declined", "expired"],
+      order_event_type: [
+        "created",
+        "vendor_accepted",
+        "vendor_declined",
+        "preparing_started",
+        "ready_for_pickup",
+        "runner_offered",
+        "runner_accepted",
+        "runner_declined",
+        "picked_up",
+        "en_route",
+        "delivered",
+        "cancelled_by_customer",
+        "cancelled_by_vendor",
+        "failed_no_runner",
+        "refunded",
+        "disputed",
+        "note_added",
+      ],
+      order_status: [
+        "created",
+        "vendor_pending",
+        "vendor_accepted",
+        "preparing",
+        "ready_for_pickup",
+        "runner_offered",
+        "runner_accepted",
+        "picked_up",
+        "en_route",
+        "delivered",
+        "cancelled_by_customer",
+        "cancelled_by_vendor",
+        "failed_no_runner",
+        "disputed",
+      ],
+      order_type: ["vendor_order", "custom_errand", "diaspora"],
+      payment_intent_status: [
+        "pending",
+        "processing",
+        "authorized",
+        "captured",
+        "settled",
+        "failed",
+        "refunded",
+        "partially_refunded",
+        "disputed",
+      ],
+      payment_provider: ["paystack", "flutterwave", "stripe", "internal"],
+      payout_status: ["pending", "processing", "paid", "failed", "cancelled"],
+      referral_status: ["pending", "credited", "ineligible", "fraud_flagged"],
+      runner_availability: [
+        "offline",
+        "online",
+        "on_delivery",
+        "break",
+        "suspended",
+      ],
+      tx_status: ["pending", "completed", "failed", "reversed"],
+      tx_type: [
+        "fund",
+        "spend",
+        "tip",
+        "payout",
+        "refund",
+        "referral_credit",
+        "commission",
+        "adjustment",
+      ],
+      vehicle_type: ["motorcycle", "bicycle", "car", "foot"],
+      vendor_category: ["food", "groceries", "pharmacy", "other"],
+      vendor_status: ["open", "closed", "suspended", "pending_review"],
+    },
+  },
+  storage: {
+    Enums: {
+      buckettype: ["STANDARD", "ANALYTICS", "VECTOR"],
+    },
+  },
+} as const

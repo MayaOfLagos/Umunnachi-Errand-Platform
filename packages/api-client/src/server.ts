@@ -13,7 +13,7 @@ function hasSupabaseEnv(): boolean {
   );
 }
 
-export async function createServerClient() {
+export async function createServerClient(): Promise<ReturnType<typeof create<Database>>> {
   const cookieStore = await cookies();
   return create<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
