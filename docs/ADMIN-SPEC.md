@@ -1,0 +1,304 @@
+# Admin Panel Specification
+
+Ops team surface. Desktop-first (rarely used on mobile). Built with shadcn/ui on top of Next.js 15 (sidebar-08 block as the layout shell). Neutral theme.
+
+## Who uses it
+
+Three admin sub-roles (all held via `user_roles.role = 'admin'` for MVP — we'll split into sub-roles post-launch):
+
+| Sub-role | Primary responsibility | Scope |
+|---|---|---|
+| **Ops** | Live order monitoring, dispute resolution, escalations | Read + intervene on orders, runners, vendors |
+| **Growth** | Vendor onboarding, referral fraud checks, marketing | Read + write on vendors, referrals, promotions |
+| **Finance** | Payout reconciliation, refund approvals, revenue reports | Read + write on payments, payouts, settings.pricing |
+| **Super admin** | Everything above + settings + role grants | All of the above + admin_settings write + user_roles write |
+
+## Sidebar layout (sidebar-08 block)
+
+Grouped nav. Selected item highlighted, sections collapsible.
+
+```
+┌───────────────────────────────────────┐
+│  Errand · Admin                       │
+├───────────────────────────────────────┤
+│  OVERVIEW                             │
+│  ○ Dashboard                          │
+│  ○ Live orders                        │
+│                                       │
+│  COMMERCE                             │
+│  ○ Vendors                            │
+│  ○ Menu items                         │
+│  ○ Categories                         │
+│                                       │
+│  FULFILLMENT                          │
+│  ○ Orders                             │
+│  ○ Runners                            │
+│  ○ Dispatch monitor                   │
+│                                       │
+│  PEOPLE                               │
+│  ○ Customers                          │
+│  ○ Roles & access                     │
+│                                       │
+│  MONEY                                │
+│  ○ Payments                           │
+│  ○ Payouts                            │
+│  ○ Refunds                            │
+│  ○ Wallet reconciliation              │
+│                                       │
+│  GROWTH                               │
+│  ○ Referrals                          │
+│  ○ Promotions (v2)                    │
+│  ○ Notifications sent                 │
+│                                       │
+│  PLATFORM                             │
+│  ○ System settings                    │
+│  ○ Feature flags                      │
+│  ○ Audit log                          │
+│  ○ Announcements                      │
+│                                       │
+│  ─────────────────                    │
+│  🧑 Chidinma Eze                       │
+│  ⚙ Preferences                        │
+│  ↳ Sign out                           │
+└───────────────────────────────────────┘
+```
+
+## Pages inventory
+
+### `/` — Dashboard
+
+**Purpose**: at-a-glance health of the platform.
+
+**Layout**: 4 KPI cards top row, 2 wide charts middle, 2 tables bottom.
+
+**KPI cards** (real-time via Supabase Realtime):
+- Revenue today (₦) + WoW %
+- Active orders + status split badge
+- Delivered today + on-time %
+- Avg delivery time (min) + trend arrow
+
+**Charts** (Recharts):
+- Orders per hour today (bar chart, hovering shows breakdown by category)
+- Runners online over time (line, last 24h)
+
+**Tables**:
+- Recent orders (10, live-updating)
+- Top runners today (5, by trip count + rating)
+
+**Empty states**: skeleton components during load; "no data yet" cards when platform is quiet.
+
+### `/orders` — Live orders
+
+**Purpose**: monitor + intervene on any order.
+
+**Layout**: filter bar → table → row-click opens right-side `Sheet` with detail.
+
+**Filters**: status (multi), type (vendor/errand/diaspora), village (multi), time range, has-issue.
+
+**Table columns**: ref, customer, vendor, runner, status badge, total, placed-at, actions.
+
+**Row actions** (dropdown):
+- View detail (opens Sheet)
+- Contact customer (masked call)
+- Contact runner (masked call)
+- Force-cancel (AlertDialog with reason)
+- Escalate to dispute
+- Refund (opens amount picker)
+
+**Live update**: subscribes to `admin-orders` Realtime channel. New rows animate in; status changes flash briefly.
+
+### `/orders/[id]` — Order detail
+
+**Purpose**: everything about one order in one place. Also opened via Sheet from `/orders`.
+
+**Sections**:
+- Header: ref, status badge, placed-at, type badge
+- Live map (if in progress)
+- Timeline (order_events log with actor + timestamp)
+- Customer card + vendor card + runner card (all with quick contact + view links)
+- Items table with snapshot prices
+- Money breakdown: subtotal, delivery, service, wallet applied, payment intent status, refunds
+- Actions: refund, cancel, dispute, add note
+- Notes thread (admin-visible comments)
+
+### `/dispatch` — Dispatch monitor
+
+**Purpose**: watch dispatch decisions in real time. Debug why orders sat.
+
+**Layout**: split panel — recent dispatch attempts on left, selected attempt detail on right.
+
+**Attempt row** (each dispatch attempt is a row):
+- Order ref, attempt #, radius, candidates found, winner (or reason for failure), latency, timestamp
+- Click → right panel shows all candidates + why they weren't picked (declined / expired / no active session)
+
+Powered by `dispatch_events` table (logged by `dispatch-order` fn).
+
+### `/runners` — Runners
+
+**Purpose**: manage the runner fleet.
+
+**Views**:
+- Table: name, phone, status (online/offline/on_delivery), rating, trips, active-order-link, actions
+- Map view (Google Maps): live pins for all online runners, click for status
+
+**Row actions**:
+- View profile
+- Suspend (with reason, forces offline)
+- View earnings history
+- View trip history
+- Grant/revoke runner role
+
+**Filters**: status, village, min-rating, has-active-order.
+
+### `/runners/[id]` — Runner profile
+
+**Purpose**: everything about one runner.
+
+**Sections**:
+- Header: avatar, name, phone, status, rating, trips, join date
+- Trip history table
+- Earnings summary (this week + all-time) + payout schedule
+- Ratings received (last 20, with tags)
+- Documents (license photo, vehicle photo, bank details — encrypted, decrypted for view with audit)
+- Actions: suspend, adjust earnings, force offline
+
+### `/vendors` — Vendors
+
+**Purpose**: manage the vendor catalog.
+
+**Layout**: table with search + filters. Row actions similar to runners.
+
+**Columns**: shop name, owner, category, market, village, rating, order count 7d, status badge (open/closed/suspended).
+
+**Actions**: view profile, view menu, view orders, suspend, adjust commission %, verify.
+
+### `/vendors/[id]` — Vendor detail
+
+**Sections**:
+- Header + info
+- Menu items table + inventory levels
+- Orders (recent 30) with revenue chart
+- Ratings + reviews
+- Payout history
+- Actions: suspend, feature (boost in recs), adjust commission
+
+### `/customers` — Customers
+
+**Purpose**: user directory + support lookup.
+
+**Table**: name, phone, join date, orders count, LTV, last order, status.
+
+**Row actions**: view profile, credit wallet (with reason), refund, ban, view referral chain.
+
+### `/payments` — Payments
+
+**Purpose**: reconciliation.
+
+**Table**: ref, provider, amount, currency, status, related order, timestamp.
+
+**Filters**: provider (Paystack/Flutterwave/Stripe), status, currency, date range.
+
+**Export**: CSV button for Metabase / accountant workflows.
+
+### `/payouts` — Payouts
+
+**Purpose**: manage runner + vendor withdrawals.
+
+**Tabs**: pending, processing, completed, failed.
+
+**Actions**: approve pending, retry failed, view Paystack Transfer ref.
+
+### `/refunds` — Refunds
+
+Similar layout to payouts.
+
+### `/wallet-recon` — Wallet reconciliation
+
+**Purpose**: catch any drift between wallet balances and transaction history.
+
+Runs a daily job that computes `SUM(transactions) = balance` per wallet. Discrepancies surface here for investigation.
+
+### `/referrals` — Referrals
+
+**Purpose**: monitor referral program + catch fraud.
+
+**Table**: referrer, invitee, code, status, invitee's first order, reward payout status, timestamps.
+
+**Fraud signals** flagged:
+- Same device fingerprint across referrer + invitee
+- Same IP subnet
+- Invitee cancelled first order
+- Rapid chain (>5 referrals in 24h)
+
+### `/notifications` — Notifications sent
+
+**Purpose**: audit log for all outbound notifications (SMS, WhatsApp, email, push).
+
+**Table**: channel, user, template, sent-at, provider ref, status.
+
+Useful for "did the customer actually get the SMS?" questions.
+
+### `/settings` — System settings
+
+**Purpose**: edit `admin_settings` (see [CONFIG.md](./CONFIG.md)).
+
+**Layout**: `Tabs` with sections — Pricing, Dispatch, Timings, Cancellation, Referrals, Recs, Hours, Contact, Feature flags.
+
+**Each row**: current value, description, [Edit] button. Edit opens `Dialog` with form + confirmation. Dual-approval keys show "Pending approval by second admin" until approved.
+
+**Change history**: sidebar shows recent changes across all settings, click to view diff.
+
+### `/feature-flags` — Feature flags
+
+Subset of settings, but visualized as toggle switches for fast iteration.
+
+### `/audit-log` — Audit log
+
+**Purpose**: who did what, when.
+
+Table of all `audit_log` entries. Filterable by actor, entity, action, date.
+
+Rows link to affected entities (open the order / vendor / user).
+
+### `/announcements` — Announcements
+
+**Purpose**: broadcast messages to customers, vendors, or runners.
+
+**Editor**: markdown → shows up as in-app banner on target apps.
+
+### `/roles` — Roles & access
+
+**Purpose**: grant + revoke admin sub-roles. Bootstrap first admin via SQL, all subsequent via this page.
+
+**Layout**: users table with role chips. Add role via dropdown.
+
+## Design conventions
+
+- **Neutral base color**, dark mode preferred (ops teams work at all hours).
+- **Compact density**: `text-sm`, `gap-4`, `p-4`.
+- **shadcn components only** — no ad-hoc styled divs. If it doesn't exist as a shadcn primitive, we compose from existing ones.
+- **Sheets for detail**, `Dialog` for confirmations, `AlertDialog` for destructive actions.
+- **Table row actions** always via `DropdownMenu`.
+- **Every list has**: search, filter chips, empty state, loading skeleton, error card.
+- **Every mutation**: optimistic update + rollback on error + toast confirmation.
+- **Every long list**: virtualized with `@tanstack/react-virtual` if > 200 rows.
+
+## Realtime everywhere
+
+Any page that shows current data subscribes to Supabase Realtime. Row inserts/updates flow in without polling. Visual feedback: brief background pulse on updated rows, subtle badge on new rows.
+
+## Audit + safety
+
+- Every admin action writes to `audit_log` with `actor_id`, `action`, `entity_type`, `entity_id`, `before`, `after` JSONB
+- Destructive actions require typed confirmation ("Type SUSPEND to confirm")
+- Dual-approval for high-impact settings (commission %, referral rewards, dispatch tunings)
+- Session timeout: 30 min idle
+- IP allowlist (post-pilot): only office + VPN
+
+## Not in v1
+
+- Multi-tenant / multi-town (v2)
+- Automated fraud rules engine (v2 — for now, flags only)
+- Bulk operations (v2)
+- Vendor self-service onboarding portal (v2 — all onboarding through admin for now)
+- SSO for admin (v2 — phone OTP is fine for pilot)

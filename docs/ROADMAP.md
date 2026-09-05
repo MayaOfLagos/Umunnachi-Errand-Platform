@@ -2,28 +2,39 @@
 
 Target: **pilot launch Q1 2027** (per pitch mockup). Working backward, MVP feature-complete by end of Month 4.
 
-## Phase 0 — Foundation (Week 0, ~3–5 days)
+## Phase 0 — Foundation ✅
 
-Land before any feature work.
-
-- [ ] Monorepo scaffold (pnpm + Turborepo)
-- [ ] Four Next.js 15 apps + `marketing`
-- [ ] Shared packages: `ui`, `db-types`, `api-client`, `i18n`, `config`
-- [ ] Supabase project (dev + staging + prod)
-- [ ] Initial migrations (identity, roles, villages, markets seed)
-- [ ] Vercel projects + Cloudflare DNS + subdomains (`customer.` / `runner.` / `vendor.` / `admin.` / `www.`)
-- [ ] GitHub Actions CI (lint, typecheck, test, preview deploy)
+- [x] Monorepo scaffold (pnpm + Turborepo)
+- [x] Four Next.js 15 apps + `marketing`
+- [x] Shared packages: `ui`, `db-types`, `api-client`, `i18n`, `config`
+- [x] Supabase project (dev + staging + prod)
+- [x] Initial migrations (identity, roles, villages, markets seed)
+- [x] `.env.example` + secret management pattern
+- [x] Phone OTP auth wired across all 4 apps
+- [x] Customer PWA frontend surface (13 pages, mobile + desktop, dummy data)
+- [ ] Vercel projects + Cloudflare DNS + subdomains
 - [ ] Sentry + PostHog wired up
-- [ ] `.env.example` + secret management pattern
+
+## Backend Phase (in progress — this session)
+
+**Goal**: Wire the actual engine. Complete schema, admin panel foundation, dispatch algorithm.
+
+- [x] Docs: BACKEND-SPEC, FLOWS, CONFIG, ADMIN-SPEC (this session)
+- [ ] Complete DB migrations: vendors, menu_items, inventory, orders, payments, ratings, wallet, admin_settings
+- [ ] Recommendation SQL views (rating × distance × past-orders × open-now)
+- [ ] Admin shell: shadcn sidebar-08 in Neutral theme
+- [ ] Admin read pages: dashboard, vendors, orders, runners
+- [ ] `dispatch-order` Edge Function with PostGIS
+- [ ] Regenerate DB types
 
 ## Month 1 — Auth, shells, vendor menu
 
 **Goal**: All four apps launch, users can sign up and log in, vendors can list what they sell.
 
-- [ ] Phone OTP auth via Termii (Supabase Auth custom SMS provider)
-- [ ] Role selection at signup + profile creation
-- [ ] English + Igbo language toggle wired everywhere
-- [ ] Customer PWA: home + vendor browse + vendor detail
+- [x] Phone OTP auth via Termii (Supabase Auth custom SMS provider)
+- [x] Role selection at signup + profile creation (auto via trigger; admin grants roles)
+- [ ] English + Igbo language toggle wired everywhere (bundles ready, wiring pending)
+- [x] Customer PWA: home + vendor browse + vendor detail (with dummy data — hook to real backend next)
 - [ ] Vendor PWA: menu CRUD, inventory CRUD (with local units), store status toggle
 - [ ] Admin: read-only users + vendors table
 - [ ] PWA install prompts + app manifests + icons

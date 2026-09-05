@@ -192,6 +192,66 @@ Every string ships through **next-intl** from the first commit. English and Igbo
 
 ---
 
+## ADR-10: Split config between `.env` and `admin_settings`
+
+**Date**: 2026-09-05
+**Status**: Accepted
+
+### Context
+Two categories of configuration:
+1. **Secrets** (API keys, SMTP creds, encryption keys, webhook secrets) — leaking these leaks the business.
+2. **Business tuning** (delivery fees, dispatch radii, referral rewards, operating hours) — ops wants to change these without a deploy, sometimes urgently (e.g. surge during a rainstorm).
+
+Putting secrets in an admin-editable table means any admin can exfiltrate them; putting business tunings in `.env` means every fee change requires a deploy + a developer.
+
+### Decision
+Two systems, zero overlap:
+- **Secrets → `.env` / Supabase Vault**. Includes SMTP, all payment provider keys, Termii, Resend, Google Maps server keys, VAPID private keys, service-role key, Wise FX token. Set once per environment. Never visible to any admin. See [CONFIG.md](./CONFIG.md).
+- **Business config → `admin_settings` table (jsonb per key)**. Editable via admin panel with full audit + dual-approval for high-impact keys (commission %, referral rewards, dispatch tunings). Public-safe keys exposed via `admin_settings_public` view for the client. All changes broadcast on Realtime so open sessions see updates immediately.
+
+### Consequences
+- **+** No secret ever lives in the DB — clean audit story, safe backups
+- **+** Ops can hot-tune pricing/dispatch without waking a developer
+- **+** Every business config change is audited + reversible
+- **+** Client always fetches current settings via a small cached endpoint
+- **−** Two systems to keep in sync (what belongs where must be documented — CONFIG.md is the source of truth)
+- **−** Dual-approval flow adds friction for the most sensitive settings (this is on purpose)
+
+---
+
+## ADR-11: Simple SQL recommendation ranker for MVP
+
+**Date**: 2026-09-05
+**Status**: Accepted
+
+### Context
+Pilot has no order history to train on. Users open the customer app for the first time and need a decent "featured vendors" ranking within seconds. Options: heuristic SQL, collaborative filtering, or ML embeddings (pgvector).
+
+### Decision
+For MVP: **a SQL ranker as a Postgres function** returning per-user vendor scores. Weights are stored in `admin_settings.recs.weights.*` so ops can tune without a deploy.
+
+```
+score = vendor.rating_avg
+      × (1 / (1 + distance_km))
+      × (1 + past_orders_with_vendor × 0.1)
+      × (open_now ? 1.0 : 0.3)
+```
+
+Refreshed via materialized view every 15 minutes. Weights tunable via admin panel.
+
+Post-MVP: co-occurrence table for "customers who ordered X also ordered Y" (needs order history), then pgvector embeddings if the catalog grows large enough to justify semantic search.
+
+### Consequences
+- **+** Zero cold-start problem — works from day one with no training data
+- **+** Explainable — we can tell ops exactly why a vendor is ranked where it is
+- **+** Tunable — weights are business config, not code
+- **+** Fast — single SQL query with GiST index on `vendors.location`
+- **−** Not personal beyond "past orders with this vendor" — no "similar to Nzube" until we have data
+- **−** Won't discover long-tail preferences (e.g. "you order spicy on Fridays")
+- **Upgrade path**: swap the function body for a hybrid ranker (SQL + pgvector) without changing callers
+
+---
+
 ## Template for future ADRs
 
 ```
