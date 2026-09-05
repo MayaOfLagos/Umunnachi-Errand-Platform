@@ -1,0 +1,105 @@
+/**
+ * Supabase Auth "Send SMS Hook" — called by GoTrue every time it needs to send
+ * an OTP. We route to Termii in production, or log the OTP to console when
+ * TERMII_API_KEY is not set (dev fallback).
+ *
+ * Docs: https://supabase.com/docs/guides/auth/auth-hooks/send-sms-hook
+ *
+ * Configuration:
+ *   1. Deploy:            supabase functions deploy send-sms --no-verify-jwt
+ *   2. Enable hook:       Dashboard → Authentication → Hooks → Send SMS →
+ *                         URL = https://<project>.supabase.co/functions/v1/send-sms
+ *                         Secret = <generate one and set as SEND_SMS_HOOK_SECRET>
+ *   3. Set secrets:       supabase secrets set --env-file .env.production
+ *      Required:          SEND_SMS_HOOK_SECRET (base64 of the secret set in Dashboard)
+ *      Optional:          TERMII_API_KEY, TERMII_SENDER_ID
+ */
+
+import { Webhook } from 'https://esm.sh/standardwebhooks@1.0.0';
+
+interface SendSmsPayload {
+  user: {
+    id: string;
+    phone: string;
+  };
+  sms: {
+    otp: string;
+  };
+}
+
+const TERMII_ENDPOINT = 'https://api.ng.termii.com/api/sms/send';
+
+async function sendViaTermii(phone: string, otp: string): Promise<Response> {
+  const apiKey = Deno.env.get('TERMII_API_KEY');
+  const senderId = Deno.env.get('TERMII_SENDER_ID') ?? 'Errand';
+  if (!apiKey) throw new Error('TERMII_API_KEY missing');
+
+  const body = {
+    to: phone,
+    from: senderId,
+    sms: `Ndeewo! Your Errand code is ${otp}. It expires in 5 minutes. Do not share this code with anyone.`,
+    type: 'plain',
+    channel: 'generic',
+    api_key: apiKey,
+  };
+
+  const res = await fetch(TERMII_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const errBody = await res.text();
+    throw new Error(`Termii ${res.status}: ${errBody}`);
+  }
+  return res;
+}
+
+Deno.serve(async (req) => {
+  try {
+    const raw = await req.text();
+    const headers = Object.fromEntries(req.headers);
+    const secret = Deno.env.get('SEND_SMS_HOOK_SECRET');
+
+    // Verify the Standard Webhooks signature — refuse if secret configured and invalid
+    if (secret) {
+      const base64 = secret.replace('v1,whsec_', '').replace('whsec_', '');
+      const wh = new Webhook(base64);
+      wh.verify(raw, headers);
+    } else {
+      console.warn(
+        '[send-sms] SEND_SMS_HOOK_SECRET missing — signature verification disabled. ' +
+          'Set this in production or anyone can spam this endpoint.',
+      );
+    }
+
+    const payload = JSON.parse(raw) as SendSmsPayload;
+    const { phone } = payload.user;
+    const { otp } = payload.sms;
+
+    if (Deno.env.get('TERMII_API_KEY')) {
+      await sendViaTermii(phone, otp);
+      console.log(`[send-sms] Sent OTP to ${phone.slice(0, 6)}*** via Termii`);
+    } else {
+      // Dev fallback — OTP visible in Supabase Edge Function logs
+      console.log(
+        `[send-sms] TERMII_API_KEY not set. DEV OTP for ${phone}: ${otp}\n` +
+          `           To send real SMS, set TERMII_API_KEY via ` +
+          `\`supabase secrets set TERMII_API_KEY=<value>\`.`,
+      );
+    }
+
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  } catch (err) {
+    console.error('[send-sms] failed:', err);
+    const message = err instanceof Error ? err.message : String(err);
+    return new Response(JSON.stringify({ error: { message } }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+});

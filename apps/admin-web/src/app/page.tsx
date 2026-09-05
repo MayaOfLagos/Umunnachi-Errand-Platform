@@ -1,11 +1,26 @@
 import { Card } from '@errand/ui';
+import { getUser } from '@errand/api-client/server';
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const user = await getUser();
+
   return (
     <main className="mx-auto max-w-7xl p-8">
-      <header className="mb-8">
-        <h1 className="font-display text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-        <p className="text-gray-500">Live ops for Umunnachi Errand Platform</p>
+      <header className="mb-8 flex items-start justify-between">
+        <div>
+          <h1 className="font-display text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+          <p className="text-gray-500">Live ops for Umunnachi Errand Platform</p>
+        </div>
+        {user && (
+          <form action="/logout" method="POST">
+            <button
+              type="submit"
+              className="text-sm font-semibold text-gray-500 hover:text-brand-orange"
+            >
+              Sign out {user.phone ?? user.email ?? ''}
+            </button>
+          </form>
+        )}
       </header>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">

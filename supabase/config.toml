@@ -61,10 +61,19 @@ enable_confirmations = false
 [auth.sms]
 enable_signup = true
 enable_confirmations = true
-template = "Your Errand code is {{ .Code }}"
+template = "Ndeewo! Your Errand code is {{ .Code }}. Expires in 5 minutes."
+# Test OTPs for dev — skip actually sending SMS for these numbers.
+# Add real numbers here for demos without a Termii account.
+[auth.sms.test_otp]
+# Example: "2348012345678" = "123456"
 
-# Termii will be wired via Supabase Auth's custom SMS provider in production.
-# For local dev, SMS codes appear in the Auth logs (127.0.0.1:54323).
+# Send SMS Hook — routes OTPs to our Edge Function which calls Termii.
+# Local dev: hook fires against the locally-served Edge Function.
+# Production: enable via Dashboard → Authentication → Hooks and set the secret.
+[auth.hook.send_sms]
+enabled = false  # flip to true after `supabase functions deploy send-sms`
+uri = "http://host.docker.internal:54321/functions/v1/send-sms"
+secrets = "env(SEND_SMS_HOOK_SECRET)"
 
 [auth.external.google]
 enabled = false
