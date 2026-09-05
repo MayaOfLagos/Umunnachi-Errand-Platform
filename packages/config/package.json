@@ -1,0 +1,14 @@
+{
+  "name": "@errand/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./eslint": "./eslint-preset.cjs",
+    "./tailwind": "./tailwind-preset.js",
+    "./tsconfig/base.json": "./tsconfig/base.json",
+    "./tsconfig/next.json": "./tsconfig/next.json",
+    "./tsconfig/package.json": "./tsconfig/package.json"
+  },
+  "files": ["eslint-preset.cjs", "tailwind-preset.js", "tsconfig"]
+}

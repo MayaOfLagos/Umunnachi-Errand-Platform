@@ -1,0 +1,44 @@
+{
+  "common": {
+    "continue": "Continue",
+    "cancel": "Cancel",
+    "back": "Back",
+    "save": "Save",
+    "loading": "Loading...",
+    "error": "Something went wrong"
+  },
+  "nav": {
+    "home": "Home",
+    "orders": "Orders",
+    "wallet": "Wallet",
+    "profile": "Profile"
+  },
+  "customer": {
+    "deliverTo": "Delivery to",
+    "search": "Search food, market...",
+    "categories": {
+      "food": "Food",
+      "groceries": "Groceries",
+      "pharmacy": "Pharmacy",
+      "customErrand": "Zipu m"
+    },
+    "diasporaMode": {
+      "title": "Diaspora Mode",
+      "subtitle": "Send home"
+    }
+  },
+  "runner": {
+    "goOnline": "Go Online",
+    "goOffline": "Go Offline",
+    "todayEarnings": "Today's earnings",
+    "acceptOrder": "Accept",
+    "declineOrder": "Decline"
+  },
+  "vendor": {
+    "storeOpen": "Open",
+    "storeClosed": "Closed",
+    "newOrders": "New Orders",
+    "preparing": "Preparing",
+    "ready": "Ready for Pickup"
+  }
+}

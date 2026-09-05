@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import '@errand/ui/styles.css';
+
+@layer base {
+  body {
+    font-family: 'Poppins', 'Inter', system-ui, sans-serif;
+  }
+}

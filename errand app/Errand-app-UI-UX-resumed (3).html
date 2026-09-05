@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Errand Vendor Panel - Umunnachi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0A66C2;
+            --primary-light: #E8F3FF;
+            --success: #00C851;
+            --warning: #FF8800;
+            --danger: #FF4444;
+            --grey-900: #1A1A1A;
+            --grey-600: #666666;
+            --grey-100: #F5F9FF;
+            --border: #E0E0E0;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: var(--grey-100); color: var(--grey-900); max-width: 390px; margin: 0 auto; }
+       .app { background: white; min-height: 100vh; position: relative; padding-bottom: 80px; }
+       .header {
+            background: var(--primary);
+            color: white;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+       .logo { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+       .logo-circle { width: 32px; height: 32px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--primary); font-size: 14px; }
+       .market-badge { background: rgba(255,255,255,0.2); padding: 4px 8px; border-radius: 6px; font-size: 12px; }
+       .store-toggle { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: white; border-bottom: 1px solid var(--border); }
+       .toggle {
+            width: 44px; height: 24px; background: var(--success); border-radius: 12px; position: relative; cursor: pointer;
+        }
+       .toggle.off { background: #ccc; }
+       .toggle-dot {
+            width: 20px; height: 20px; background: white; border-radius: 50%; position: absolute; top: 2px; right: 2px; transition: all 0.2s;
+        }
+       .toggle.off.toggle-dot { right: 22px; }
+       .stats { display: flex; padding: 16px; gap: 16px; background: white; border-bottom: 1px solid var(--border); }
+       .stat { text-align: center; flex: 1; }
+       .stat-num { font-size: 18px; font-weight: 700; color: var(--primary); }
+       .stat-label { font-size: 12px; color: var(--grey-600); }
+       .tabs { display: flex; background: white; border-bottom: 1px solid var(--border); position: sticky; top: 64px; z-index: 9; }
+       .tab { flex: 1; padding: 12px; text-align: center; font-size: 14px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; }
+       .tab.active { color: var(--primary); border-bottom: 2px solid var(--primary); }
+       .tab-badge { background: var(--danger); color: white; font-size: 10px; padding: 2px 6px; border-radius: 10px; margin-left: 4px; }
+       .content { padding: 16px; }
+       .order-card {
+            background: white; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 12px; overflow: hidden;
+        }
+       .order-card.preparing { background: #FFF4E6; border-left: 4px solid var(--warning); }
+       .order-card.ready { background: var(--primary-light); border-left: 4px solid var(--primary); }
+       .order-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 14px; }
+       .order-id { font-weight: 700; }
+       .order-time { color: var(--grey-600); }
+       .order-body { padding: 16px; }
+       .order-items { font-size: 15px; margin-bottom: 12px; line-height: 1.5; }
+       .order-meta { font-size: 13px; color: var(--grey-600); margin-bottom: 16px; }
+       .order-actions { display: flex; gap: 8px; }
+       .btn {
+            flex: 1; padding: 12px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; border: none; text-align: center;
+        }
+       .btn-primary { background: var(--primary); color: white; }
+       .btn-success { background: var(--success); color: white; }
+       .btn-outline { background: white; color: var(--danger); border: 1px solid var(--danger); }
+       .btn-full { width: 100%; height: 56px; font-size: 16px; }
+       .pickup-code {
+            background: var(--grey-100); padding: 16px; border-radius: 8px; text-align: center; margin: 16px 0;
+        }
+       .code { font-size: 32px; font-weight: 700; letter-spacing: 8px; color: var(--primary); }
+       .menu-item {
+            background: white; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 12px;
+        }
+       .menu-item.off { opacity: 0.6; }
+       .menu-img { width: 48px; height: 48px; background: var(--grey-100); border-radius: 8px; }
+       .menu-info { flex: 1; }
+       .menu-name { font-weight: 600; margin-bottom: 4px; }
+       .menu-price { font-size: 14px; color: var(--grey-600); }
+       .menu-toggle {
+            width: 44px; height: 24px; background: var(--primary); border-radius: 12px; position: relative; cursor: pointer;
+        }
+       .menu-toggle.off { background: #ccc; }
+       .menu-toggle.dot {
+            width: 20px; height: 20px; background: white; border-radius: 50%; position: absolute; top: 2px; right: 2px; transition: all 0.2s;
+        }
+       .menu-toggle.off.dot { right: 22px; }
+       .bottom-nav {
+            position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 390px; background: white; border-top: 1px solid var(--border); display: flex;
+        }
+       .nav-item { flex: 1; padding: 12px; text-align: center; font-size: 12px; color: var(--grey-600); cursor: pointer; }
+       .nav-item.active { color: var(--primary); font-weight: 600; }
+       .nav-icon { font-size: 20px; margin-bottom: 4px; }
+       .toast {
+            position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); background: var(--grey-900); color: white; padding: 12px 24px; border-radius: 8px; font-size: 14px; display: none; z-index: 100;
+        }
+       .hidden { display: none; }
+       .empty { text-align: center; padding: 60px 20px; color: var(--grey-600); }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="header">
+            <div class="logo">
+                <div class="logo-circle">E</div>
+                <span>ERRAND VENDOR</span>
+            </div>
+            <div class="market-badge" onclick="changeMarket()">Eke Umunnachi ▼</div>
+        </div>
+
+        <div class="store-toggle">
+            <div class="toggle" id="storeToggle" onclick="toggleStore()">
+                <div class="toggle-dot"></div>
+            </div>
+            <div>
+                <div style="font-weight: 600;">Store Status</div>
+                <div style="font-size: 13px; color: var(--grey-600);" id="storeStatus">Open • Receiving orders</div>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat"><div class="stat-num">8</div><div class="stat-label">New</div></div>
+            <div class="stat"><div class="stat-num">3</div><div class="stat-label">Preparing</div></div>
+            <div class="stat"><div class="stat-num">5</div><div class="stat-label">Ready</div></div>
+            <div class="stat"><div class="stat-num">₦12.4k</div><div class="stat-label">Today</div></div>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('orders')">Orders<span class="tab-badge">2</span></div>
+            <div class="tab" onclick="switchTab('menu')">Menu</div>
+            <div class="tab" onclick="switchTab('history')">History</div>
+        </div>
+
+        <!-- ORDERS TAB -->
+        <div class="content" id="ordersTab">
+            <div class="order-card" id="order1">
+                <div class="order-header">
+                    <span class="order-id">#E241</span>
+                    <span class="order-time">12min ago • ₦2,800</span>
+                </div>
+                <div class="order-body">
+                    <div class="order-items">2 paints Garri, 1 custard Egusi, 1 bag Rice</div>
+                    <div class="order-meta">Runner: Chidi O. • 0.8km away • ETA 6min • From Umueze</div>
+                    <div class="order-actions">
+                        <button class="btn btn-outline" onclick="declineOrder('order1')">Decline</button>
+                        <button class="btn btn-primary" onclick="acceptOrder('order1')">Accept Order</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="order-card preparing" id="order2">
+                <div class="order-header">
+                    <span class="order-id">#E240 • PREPARING</span>
+                    <span class="order-time">Started 8min ago</span>
+                </div>
+                <div class="order-body">
+                    <div class="order-items">1 plate Jollof + Chicken, 1 Coke</div>
+                    <div class="order-meta">Runner: Amaka • Arriving in 3min • From Ozzuh</div>
+                    <button class="btn btn-primary btn-full" onclick="markReady('order2')">READY FOR PICKUP</button>
+                </div>
+            </div>
+
+            <div class="order-card ready hidden" id="order2ready">
+                <div class="order-header">
+                    <span class="order-id">#E240 • READY</span>
+                    <span class="order-time">Waiting for pickup</span>
+                </div>
+                <div class="order-body">
+                    <div class="pickup-code">
+                        <div style="font-size: 14px; color: var(--grey-600); margin-bottom: 8px;">Pickup Code</div>
+                        <div class="code">5829</div>
+                    </div>
+                    <div class="order-meta">Runner Amaka • 200m away • ★4.9</div>
+                    <div class="order-actions">
+                        <button class="btn btn-outline">Call</button>
+                        <button class="btn btn-outline">Chat</button>
+                    </div>
+                    <button class="btn btn-success btn-full" style="margin-top: 8px;" onclick="markPickedUp('order2ready')">MARK AS PICKED UP</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MENU TAB -->
+        <div class="content hidden" id="menuTab">
+            <div class="menu-item" id="item1">
+                <div class="menu-img"></div>
+                <div class="menu-info">
+                    <div class="menu-name">Jollof Rice + Chicken</div>
+                    <div class="menu-price">₦2,500 • 12 sold today</div>
+                </div>
+                <div class="menu-toggle" onclick="toggleItem('item1')">
+                    <div class="dot"></div>
+                </div>
+            </div>
+            <div class="menu-item off" id="item2">
+                <div class="menu-img"></div>
+                <div class="menu-info">
+                    <div class="menu-name">Egusi Soup + Poundo</div>
+                    <div class="menu-price">₦3,000 • Hidden from customers</div>
+                </div>
+                <div class="menu-toggle off" onclick="toggleItem('item2')">
+                    <div class="dot"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HISTORY TAB -->
+        <div class="content hidden" id="historyTab">
+            <div class="empty">Completed orders from Eke, Afor, Oyeagu & Nkwo will appear here</div>
+        </div>
+
+        <div class="bottom-nav">
+            <div class="nav-item active" onclick="switchTab('orders')">
+                <div class="nav-icon">📦</div>Orders
+            </div>
+            <div class="nav-item" onclick="switchTab('menu')">
+                <div class="nav-icon">🍲</div>Menu
+            </div>
+            <div class="nav-item" onclick="switchTab('history')">
+                <div class="nav-icon">📊</div>History
+            </div>
+            <div class="nav-item">
+                <div class="nav-icon">👤</div>Profile
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script>
+        let storeOpen = true;
+        let currentMarket = 'Eke Umunnachi';
+
+        function toggleStore() {
+            storeOpen =!storeOpen;
+            const toggle = document.getElementById('storeToggle');
+            const status = document.getElementById('storeStatus');
+            if (storeOpen) {
+                toggle.classList.remove('off');
+                status.textContent = 'Open • Receiving orders';
+                showToast('Store is now open');
+            } else {
+                toggle.classList.add('off');
+                status.textContent = 'Closed • New orders paused';
+                showToast('Store closed');
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.content').forEach(c => c.classList.add('hidden'));
+
+            if (tab === 'orders') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.querySelectorAll('.nav-item')[0].classList.add('active');
+                document.getElementById('ordersTab').classList.remove('hidden');
+            } else if (tab === 'menu') {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.querySelectorAll('.nav-item')[1].classList.add('active');
+                document.getElementById('menuTab').classList.remove('hidden');
+            } else if (tab === 'history') {
+                document.querySelectorAll('.tab')[2].classList.add('active');
+                document.querySelectorAll('.nav-item')[2].classList.add('active');
+                document.getElementById('historyTab').classList.remove('hidden');
+            }
+        }
+
+        function acceptOrder(id) {
+            const card = document.getElementById(id);
+            card.style.display = 'none';
+            showToast('Order #E241 accepted');
+        }
+
+        function markReady(id) {
+            document.getElementById(id).classList.add('hidden');
+            document.getElementById('order2ready').classList.remove('hidden');
+            showToast('Runner notified: Order is ready!');
+        }
+
+        function markPickedUp(id) {
+            document.getElementById(id).style.display = 'none';
+            showToast('Order completed ✓');
+        }
+
+        function declineOrder(id) {
+            document.getElementById(id).style.display = 'none';
+            showToast('Order declined');
+        }
+
+        function toggleItem(id) {
+            const item = document.getElementById(id);
+            const toggle = item.querySelector('.menu-toggle');
+            if (toggle.classList.contains('off')) {
+                toggle.classList.remove('off');
+                item.classList.remove('off');
+                showToast('Item now available to customers');
+            } else {
+                toggle.classList.add('off');
+                item.classList.add('off');
+                showToast('Item hidden from customers');
+            }
+        }
+
+        function changeMarket() {
+            const markets = ['Eke Umunnachi', 'Afor Igwe', 'Oyeagu', 'Nkwo'];
+            const next = markets[(markets.indexOf(currentMarket) + 1) % markets.length];
+            currentMarket = next;
+            document.querySelector('.market-badge').textContent = next + ' ▼';
+            showToast('Switched to ' + next);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 2000);
+        }
+    </script>
+</body>
+</html>

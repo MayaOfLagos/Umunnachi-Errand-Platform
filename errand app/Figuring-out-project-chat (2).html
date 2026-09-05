@@ -1,0 +1,816 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERRAND - User Dashboard | Umunnachi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0073E6;
+            --primary-deep: #0052B4;
+            --primary-light: #E8F3FF;
+            --success: #00C851;
+            --warning: #FF8800;
+            --diaspora: #667eea;
+            --grey-900: #1A1A1A;
+            --grey-600: #666666;
+            --grey-100: #F5F9FF;
+            --border: #E0E0E0;
+            --bg: #F5F9FF;
+            --bg-dark: #0A1628;
+            --card: #FFFFFF;
+            --card-dark: #1A2332;
+            --text: #1A1A1A;
+            --text-dark: #E8F0FE;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        
+        body { 
+            background: var(--bg); 
+            color: var(--text); 
+            max-width: 390px; 
+            margin: 0 auto; 
+            transition: all 0.3s;
+        }
+        
+        body.dark {
+            background: var(--bg-dark);
+            color: var(--text-dark);
+        }
+        
+        .app { 
+            background: var(--card); 
+            min-height: 100vh; 
+            position: relative; 
+            padding-bottom: 80px; 
+        }
+        
+        body.dark .app { background: var(--card-dark); }
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+            color: white;
+            padding: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .greeting { font-size: 14px; opacity: 0.9; }
+        .username { font-size: 18px; font-weight: 700; }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .location-pill {
+            background: rgba(255,255,255,0.2); 
+            padding: 6px 12px; 
+            border-radius: 20px; 
+            font-size: 13px; 
+            display: flex; 
+            align-items: center; 
+            gap: 4px; 
+            cursor: pointer;
+        }
+        
+        .theme-btn {
+            width: 36px;
+            height: 36px;
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+        
+        .theme-btn:hover { background: rgba(255,255,255,0.3); }
+        
+        .search-bar {
+            background: white; 
+            border-radius: 12px; 
+            padding: 12px 16px; 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+            color: var(--grey-600); 
+            cursor: pointer;
+        }
+        
+        body.dark .search-bar {
+            background: var(--bg-dark);
+            color: var(--text-dark);
+        }
+
+        .diaspora-toggle-bar {
+            background: linear-gradient(135deg, var(--diaspora), #764ba2);
+            margin: -8px 16px 16px;
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+        }
+
+        .diaspora-toggle-info h4 {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .diaspora-toggle-info p {
+            font-size: 11px;
+            opacity: 0.9;
+        }
+
+        .toggle-switch {
+            width: 48px;
+            height: 26px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 13px;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .toggle-switch.active { background: white; }
+        
+        .toggle-knob {
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: all 0.3s;
+        }
+
+        .toggle-switch.active .toggle-knob {
+            left: 24px;
+            background: var(--diaspora);
+        }
+
+        .diaspora-fields {
+            display: none;
+            background: var(--primary-light);
+            border-radius: 12px;
+            padding: 16px;
+            margin: 0 16px 16px;
+            border: 2px solid var(--diaspora);
+        }
+
+        body.dark .diaspora-fields {
+            background: rgba(102,126,234,0.15);
+        }
+
+        .diaspora-fields.show { display: block; }
+
+        .diaspora-badge {
+            background: var(--diaspora);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-block;
+            margin-bottom: 12px;
+        }
+        
+        .quick-actions { padding: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .action-card {
+            background: var(--card); 
+            border: 1px solid var(--border); 
+            border-radius: 12px; 
+            padding: 16px; 
+            text-align: center; 
+            cursor: pointer;
+        }
+        
+        body.dark .action-card { 
+            background: var(--bg-dark); 
+            border-color: #2D3748;
+        }
+        
+        .action-icon { font-size: 28px; margin-bottom: 8px; }
+        .action-title { font-weight: 600; font-size: 14px; }
+        .action-desc { font-size: 12px; color: var(--grey-600); margin-top: 4px; }
+        .section { padding: 0 16px 16px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .section-title { font-size: 16px; font-weight: 700; }
+        .section-link { color: var(--primary); font-size: 13px; font-weight: 600; cursor: pointer; }
+        .markets-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; }
+        .market-tag {
+            background: #FFF4E6; 
+            color: #D46B08; 
+            border: 1px solid #FFD591; 
+            padding: 8px 14px; 
+            border-radius: 20px; 
+            font-size: 13px; 
+            font-weight: 600; 
+            white-space: nowrap; 
+            cursor: pointer;
+        }
+        .active-errand {
+            background: var(--primary-light); 
+            border: 1px solid var(--primary); 
+            border-radius: 12px; 
+            padding: 16px; 
+            margin-bottom: 16px;
+        }
+        
+        body.dark .active-errand {
+            background: rgba(0,115,230,0.15);
+        }
+        
+        .errand-status { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+        .status-dot { width: 8px; height: 8px; background: var(--warning); border-radius: 50%; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .status-text { font-weight: 600; font-size: 14px; }
+        .errand-detail { font-size: 15px; margin-bottom: 8px; }
+        .errand-meta { font-size: 13px; color: var(--grey-600); margin-bottom: 12px; }
+        .progress-bar { background: #D1E7FF; height: 6px; border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
+        .progress-fill { background: var(--primary); height: 100%; width: 60%; transition: width 0.3s; }
+        .btn { padding: 12px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; border: none; text-align: center; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-outline { background: white; color: var(--primary); border: 1px solid var(--primary); }
+        .btn-full { width: 100%; height: 48px; font-size: 16px; }
+        
+        body.dark .btn-outline { 
+            background: var(--bg-dark); 
+            border-color: var(--primary);
+        }
+        
+        .service-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .service-item { text-align: center; cursor: pointer; }
+        .service-icon {
+            width: 56px; 
+            height: 56px; 
+            background: var(--grey-100); 
+            border-radius: 16px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            margin: 0 auto 8px; 
+            font-size: 24px;
+        }
+        
+        body.dark .service-icon { background: var(--bg-dark); }
+        
+        .service-name { font-size: 12px; }
+        .bottom-nav {
+            position: fixed; 
+            bottom: 0; 
+            left: 50%; 
+            transform: translateX(-50%); 
+            width: 100%; 
+            max-width: 390px; 
+            background: var(--card); 
+            border-top: 1px solid var(--border); 
+            display: flex;
+        }
+        
+        body.dark .bottom-nav { 
+            background: var(--card-dark); 
+            border-color: #2D3748;
+        }
+        
+        .nav-item { flex: 1; padding: 12px; text-align: center; font-size: 12px; color: var(--grey-600); cursor: pointer; }
+        .nav-item.active { color: var(--primary); font-weight: 600; }
+        .nav-icon { font-size: 20px; margin-bottom: 4px; }
+        .modal {
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: rgba(0,0,0,0.5); 
+            display: none; 
+            align-items: flex-end; 
+            z-index: 100;
+        }
+        .modal-content {
+            background: var(--card); 
+            width: 100%; 
+            max-width: 390px; 
+            margin: 0 auto; 
+            border-radius: 16px 16px 0 0; 
+            padding: 24px; 
+            animation: slideUp 0.3s; 
+            max-height: 90vh; 
+            overflow-y: auto;
+        }
+        
+        body.dark .modal-content { background: var(--card-dark); }
+        
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .modal-header { font-size: 18px; font-weight: 700; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+        .close-x { font-size: 24px; cursor: pointer; color: var(--grey-600); }
+        .input-group { margin-bottom: 16px; }
+        .input-label { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+        .input, .select, .textarea {
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid var(--border); 
+            border-radius: 8px; 
+            font-size: 15px; 
+            font-family: 'Inter', sans-serif;
+            background: var(--card);
+            color: var(--text);
+        }
+        
+        body.dark .input, 
+        body.dark .select, 
+        body.dark .textarea {
+            background: var(--bg-dark);
+            border-color: #2D3748;
+            color: var(--text-dark);
+        }
+        
+        .textarea { min-height: 80px; resize: vertical; }
+        .village-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .chip {
+            padding: 6px 12px; 
+            border: 1px solid var(--border); 
+            border-radius: 20px; 
+            font-size: 13px; 
+            cursor: pointer;
+        }
+        
+        body.dark .chip { border-color: #2D3748; }
+        
+        .chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .runner-card {
+            background: var(--card); 
+            border: 1px solid var(--border); 
+            border-radius: 12px; 
+            padding: 16px; 
+            margin-bottom: 12px; 
+            cursor: pointer; 
+            transition: all 0.2s;
+        }
+        
+        body.dark .runner-card { 
+            background: var(--bg-dark); 
+            border-color: #2D3748;
+        }
+        
+        .runner-card:active { transform: scale(0.98); background: var(--grey-100); }
+        .runner-header { display: flex; gap: 12px; margin-bottom: 12px; }
+        .runner-avatar {
+            width: 48px; 
+            height: 48px; 
+            background: var(--primary-light); 
+            border-radius: 50%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-weight: 700; 
+            color: var(--primary);
+        }
+        .runner-info { flex: 1; }
+        .runner-name { font-weight: 600; margin-bottom: 4px; }
+        .runner-meta { font-size: 13px; color: var(--grey-600); display: flex; align-items: center; gap: 8px; }
+        .runner-badge { background: var(--success); color: white; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+        .runner-stats { display: flex; gap: 16px; font-size: 13px; color: var(--grey-600); padding-top: 12px; border-top: 1px solid var(--border); }
+        
+        body.dark .runner-stats { border-color: #2D3748; }
+        
+        .runner-stat strong { color: var(--grey-900); }
+        
+        body.dark .runner-stat strong { color: var(--text-dark); }
+        
+        .fee-box {
+            background: var(--primary-light); 
+            border-radius: 8px; 
+            padding: 12px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin: 16px 0;
+        }
+        
+        body.dark .fee-box { background: rgba(0,115,230,0.15); }
+        
+        .fee-label { font-size: 14px; color: var(--grey-600); }
+        .fee-amount { font-size: 18px; font-weight: 700; color: var(--primary); }
+        .hidden { display: none; }
+        .empty { text-align: center; padding: 60px 20px; color: var(--grey-600); }
+        
+        .footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 12px;
+            color: var(--grey-600);
+            margin-top: 20px;
+        }
+        
+        .footer strong {
+            color: var(--primary);
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="header">
+            <div class="top-row">
+                <div>
+                    <div class="greeting">Good morning,</div>
+                    <div class="username">Nzube 👋</div>
+                </div>
+                <div class="header-right">
+                    <div class="location-pill" onclick="changeVillage()">📍 Nagbana ▼</div>
+                    <div class="theme-btn" onclick="toggleDarkMode()" id="themeBtn">🌙</div>
+                </div>
+            </div>
+            <div class="search-bar" onclick="openPostErrand()">
+                <span>🔍</span>
+                <span>What do you need today?</span>
+            </div>
+        </div>
+
+        <div class="diaspora-toggle-bar" onclick="toggleDiaspora()">
+            <div class="diaspora-toggle-info">
+                <h4>🌍 Diaspora Mode</h4>
+                <p>Order for family in Nigeria</p>
+            </div>
+            <div class="toggle-switch" id="diasporaToggle">
+                <div class="toggle-knob"></div>
+            </div>
+        </div>
+
+        <div class="diaspora-fields" id="diasporaFields">
+            <div class="diaspora-badge">🌍 DIASPORA ORDER</div>
+            <div class="input-group">
+                <div class="input-label">Recipient's Phone Number</div>
+                <input type="tel" class="input" id="recipientPhone" placeholder="+234 803 xxx xxxx">
+            </div>
+            <div class="input-group">
+                <div class="input-label">Message for Recipient</div>
+                <input type="text" class="input" id="recipientMsg" placeholder="From London with love">
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            <div class="action-card" onclick="openPostErrand('market')">
+                <div class="action-icon">🛒</div>
+                <div class="action-title">Market Run</div>
+                <div class="action-desc">Eke, Afor, Nkwo</div>
+            </div>
+            <div class="action-card" onclick="openPostErrand('food')">
+                <div class="action-icon">🍲</div>
+                <div class="action-title">Food Pickup</div>
+                <div class="action-desc">From local vendors</div>
+            </div>
+        </div>
+
+        <div class="section" id="activeSection">
+            <div class="section-header">
+                <div class="section-title">Active Errand</div>
+                <div class="section-link" onclick="showToast('View all')">See all</div>
+            </div>
+            <div class="active-errand">
+                <div class="errand-status">
+                    <div class="status-dot"></div>
+                    <div class="status-text">Runner is at Eke Umunnachi</div>
+                </div>
+                <div class="errand-detail">2 paints Garri + 1 custard Egusi</div>
+                <div class="errand-meta">Runner: Chidi O. • Ozzuh • ETA 6min</div>
+                <div class="progress-bar"><div class="progress-fill"></div></div>
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn btn-outline" style="flex: 1;">Call</button>
+                    <button class="btn btn-primary" style="flex: 2;" onclick="trackErrand()">Track Live</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header">
+                <div class="section-title">Nearby Markets</div>
+            </div>
+            <div class="markets-scroll">
+                <div class="market-tag" onclick="filterMarket('Eke Umunnachi')">Eke Umunnachi</div>
+                <div class="market-tag" onclick="filterMarket('Afor Igwe')">Afor Igwe</div>
+                <div class="market-tag" onclick="filterMarket('Oyeagu')">Oyeagu</div>
+                <div class="market-tag" onclick="filterMarket('Nkwo')">Nkwo</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header">
+                <div class="section-title">Send Errands</div>
+            </div>
+            <div class="service-grid">
+                <div class="service-item" onclick="openPostErrand('market')">
+                    <div class="service-icon">🛍</div>
+                    <div class="service-name">Market</div>
+                </div>
+                <div class="service-item" onclick="openPostErrand('food')">
+                    <div class="service-icon">🍛</div>
+                    <div class="service-name">Food</div>
+                </div>
+                <div class="service-item" onclick="openPostErrand('document')">
+                    <div class="service-icon">📄</div>
+                    <div class="service-name">Document</div>
+                </div>
+                <div class="service-item" onclick="openPostErrand('pharmacy')">
+                    <div class="service-icon">💊</div>
+                    <div class="service-name">Pharmacy</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p><strong>ERRAND DELIVERY & MORE</strong></p>
+            <p>Powered by <strong>Eduinfo Global Limited</strong></p>
+            <p>Umunnachi, Anambra State</p>
+        </div>
+
+        <div class="bottom-nav">
+            <div class="nav-item active">
+                <div class="nav-icon">🏠</div>Home
+            </div>
+            <div class="nav-item" onclick="showToast('Errands history')">
+                <div class="nav-icon">📋</div>Errands
+            </div>
+            <div class="nav-item" onclick="showToast('Wallet coming soon')">
+                <div class="nav-icon">💰</div>Wallet
+            </div>
+            <div class="nav-item" onclick="showToast('Profile')">
+                <div class="nav-icon">👤</div>Profile
+            </div>
+        </div>
+
+        <div class="modal" id="postModal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span id="modalTitle">Post New Errand</span>
+                    <span class="close-x" onclick="closePostErrand()">×</span>
+                </div>
+                <div class="input-group">
+                    <div class="input-label">What do you need?</div>
+                    <textarea class="textarea" placeholder="e.g. 2 paints of garri from Eke, 1 custard egusi" id="errandDesc"></textarea>
+                </div>
+                <div class="input-group">
+                    <div class="input-label">Pickup from</div>
+                    <select class="select" id="pickupSelect">
+                        <option>Eke Umunnachi Market</option>
+                        <option>Afor Igwe Market</option>
+                        <option>Oyeagu Market</option>
+                        <option>Nkwo Market</option>
+                        <option>Specific address</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <div class="input-label">Deliver to village</div>
+                    <div class="village-chips">
+                        <div class="chip active" onclick="selectVillage(this)">Ozzuh</div>
+                        <div class="chip" onclick="selectVillage(this)">Mgbuke</div>
+                        <div class="chip" onclick="selectVillage(this)">Umueze</div>
+                        <div class="chip" onclick="selectVillage(this)">Nkwelle</div>
+                        <div class="chip" onclick="selectVillage(this)">Nagbana</div>
+                    </div>
+                <div class="input-group">
+                    <div class="input-label">Your budget for items</div>
+                    <input class="input" placeholder="₦2,000" type="number" id="budget">
+                </div>
+                <div class="fee-box">
+                    <div class="fee-label">Delivery fee</div>
+                    <div class="fee-amount" id="feeAmount">₦800</div>
+                </div>
+                <button class="btn btn-primary btn-full" onclick="showRunnerList()" id="findRunnersBtn">Find Runners</button>
+            </div>
+        </div>
+
+        <div class="modal" id="runnerModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span>Choose Runner</span>
+                    <span class="close-x" onclick="closeRunnerList()">×</span>
+                </div>
+                <div style="font-size: 14px; color: var(--grey-600); margin-bottom: 16px;">
+                    5 runners available near Eke Umunnachi • Umueze
+                </div>
+                
+                <div class="runner-card" onclick="selectRunner('Chidi O.', 'Ozzuh')">
+                    <div class="runner-header">
+                        <div class="runner-avatar">CO</div>
+                        <div class="runner-info">
+                            <div class="runner-name">Chidi Okafor</div>
+                            <div class="runner-meta">
+                                <span>⭐ 4.9</span>
+                                <span>•</span>
+                                <span>Ozzuh Village</span>
+                                <span class="runner-badge">FAST</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="runner-stats">
+                        <div class="runner-stat"><strong>142</strong> trips</div>
+                        <div class="runner-stat"><strong>6min</strong> away</div>
+                        <div class="runner-stat"><strong>₦800</strong> fee</div>
+                    </div>
+                </div>
+
+                <div class="runner-card" onclick="selectRunner('Amaka N.', 'Umueze')">
+                    <div class="runner-header">
+                        <div class="runner-avatar">AN</div>
+                        <div class="runner-info">
+                            <div class="runner-name">Amaka Nwosu</div>
+                            <div class="runner-meta">
+                                <span>⭐ 5.0</span>
+                                <span>•</span>
+                                <span>Umueze Village</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="runner-stats">
+                        <div class="runner-stat"><strong>89</strong> trips</div>
+                        <div class="runner-stat"><strong>3min</strong> away</div>
+                        <div class="runner-stat"><strong>₦800</strong> fee</div>
+                    </div>
+                </div>
+
+                <div class="runner-card" onclick="selectRunner('Emeka U.', 'Mgbuke')">
+                    <div class="runner-header">
+                        <div class="runner-avatar">EU</div>
+                        <div class="runner-info">
+                            <div class="runner-name">Emeka Ude</div>
+                            <div class="runner-meta">
+                                <span>⭐ 4.7</span>
+                                <span>•</span>
+                                <span>Mgbuke Village</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="runner-stats">
+                        <div class="runner-stat"><strong>203</strong> trips</div>
+                        <div class="runner-stat"><strong>8min</strong> away</div>
+                        <div class="runner-stat"><strong>₦800</strong> fee</div>
+                    </div>
+                </div>
+
+                <div class="runner-card" onclick="selectRunner('Ngozi E.', 'Nkwelle')">
+                    <div class="runner-header">
+                        <div class="runner-avatar">NE</div>
+                        <div class="runner-info">
+                            <div class="runner-name">Ngozi Eze</div>
+                            <div class="runner-meta">
+                                <span>⭐ 4.8</span>
+                                <span>•</span>
+                                <span>Nkwelle Village</span>
+                                <span class="runner-badge">TOP RATED</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="runner-stats">
+                        <div class="runner-stat"><strong>156</strong> trips</div>
+                        <div class="runner-stat"><strong>5min</strong> away</div>
+                        <div class="runner-stat"><strong>₦800</strong> fee</div>
+                    </div>
+                </div>
+
+                <div class="runner-card" onclick="selectRunner('Kenechukwu O.', 'Nagbana')">
+                    <div class="runner-header">
+                        <div class="runner-avatar">KO</div>
+                        <div class="runner-info">
+                            <div class="runner-name">Kenechukwu Okoye</div>
+                            <div class="runner-meta">
+                                <span>⭐ 4.6</span>
+                                <span>•</span>
+                                <span>Nagbana Village</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="runner-stats">
+                        <div class="runner-stat"><strong>67</strong> trips</div>
+                        <div class="runner-stat"><strong>12min</strong> away</div>
+                        <div class="runner-stat"><strong>₦900</strong> fee</div>
+                    </div>
+                </div>
+
+                <button class="btn btn-outline" style="width: 100%; margin-top: 8px;" onclick="closeRunnerList()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentVillage = 'Nagbana';
+        let selectedDeliveryVillage = 'Ozzuh';
+        let diasporaMode = false;
+
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark');
+            const btn = document.getElementById('themeBtn');
+            btn.textContent = document.body.classList.contains('dark') ? '☀' : '🌙';
+            showToast(document.body.classList.contains('dark') ? 'Dark Mode ON' : 'Light Mode ON');
+        }
+
+        function toggleDiaspora() {
+            diasporaMode = !diasporaMode;
+            document.getElementById('diasporaToggle').classList.toggle('active');
+            document.getElementById('diasporaFields').classList.toggle('show');
+            
+            const modalTitle = document.getElementById('modalTitle');
+            const findRunnersBtn = document.getElementById('findRunnersBtn');
+            
+            if (diasporaMode) {
+                showToast('🌍 Diaspora Mode ON — Order for family');
+                if (modalTitle) modalTitle.textContent = 'Diaspora Order';
+                if (findRunnersBtn) findRunnersBtn.textContent = 'Pay Online & Find Runners';
+            } else {
+                showToast('🏠 Normal Mode ON');
+                if (modalTitle) modalTitle.textContent = 'Post New Errand';
+                if (findRunnersBtn) findRunnersBtn.textContent = 'Find Runners';
+            }
+        }
+
+        function openPostErrand(type) {
+            document.getElementById('postModal').style.display = 'flex';
+            if(type === 'market') {
+                document.getElementById('errandDesc').placeholder = 'Items from Eke Umunnachi market';
+                document.getElementById('pickupSelect').value = 'Eke Umunnachi Market';
+            }
+        }
+
+        function closePostErrand() {
+            document.getElementById('postModal').style.display = 'none';
+        }
+
+        function showRunnerList() {
+            const desc = document.getElementById('errandDesc').value;
+            if(!desc) {
+                showToast('Please describe what you need');
+                return;
+            }
+            document.getElementById('postModal').style.display = 'none';
+            document.getElementById('runnerModal').style.display = 'flex';
+        }
+
+        function closeRunnerList() {
+            document.getElementById('runnerModal').style.display = 'none';
+        }
+
+        function selectRunner(name, village) {
+            document.getElementById('runnerModal').style.display = 'none';
+            if (diasporaMode) {
+                showToast('Payment link sent! ' + name + ' notified ✓');
+            } else {
+                showToast('Errand sent to ' + name + ' from ' + village + ' ✓');
+            }
+        }
+
+        function selectVillage(el) {
+            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            selectedDeliveryVillage = el.textContent;
+        }
+
+        function changeVillage() {
+            const villages = ['Ozzuh', 'Mgbuke', 'Umueze', 'Nkwelle', 'Nagbana'];
+            const next = villages[(villages.indexOf(currentVillage) + 1) % villages.length];
+            currentVillage = next;
+            document.querySelector('.location-pill').innerHTML = '📍 ' + next + ' ▼';
+            showToast('Location changed to ' + next);
+        }
+
+        function filterMarket(market) {
+            showToast('Showing errands from ' + market);
+        }
+
+        function trackErrand() {
+            showToast('Opening live map...');
+        }
+
+        function showToast(msg) {
+            const toast = document.createElement('div');
+            toast.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#1A1A1A;color:white;padding:12px 24px;border-radius:8px;font-size:14px;z-index:200;';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+
+        document.getElementById('postModal').addEventListener('click', function(e) {
+            if(e.target === this) closePostErrand();
+        });
+        document.getElementById('runnerModal').addEventListener('click', function(e) {
+            if(e.target === this) closeRunnerList();
+        });
+
+        const hour = new Date().getHours();
+        const greetingEl = document.querySelector('.greeting');
+        if (hour < 12) greetingEl.textContent = 'Good morning,';
+        else if (hour < 17) greetingEl.textContent = 'Good afternoon,';
+        else greetingEl.textContent = 'Good evening,';
+    </script>
+</body>
+</html>

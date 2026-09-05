@@ -1,0 +1,527 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERRAND - Invite & Earn | Umunnachi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0073E6;
+            --primary-deep: #0052B4;
+            --primary-light: #E8F3FF;
+            --success: #00C851;
+            --warning: #FF8800;
+            --referral: #8B5CF6;
+            --grey-900: #1A1A1A;
+            --grey-600: #666666;
+            --grey-100: #F5F9FF;
+            --border: #E0E0E0;
+            --bg: #F5F9FF;
+            --card: #FFFFFF;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); color: var(--grey-900); max-width: 390px; margin: 0 auto; }
+
+       .app { background: var(--card); min-height: 100vh; position: relative; }
+
+       .header {
+            background: linear-gradient(135deg, var(--referral), #7C3AED);
+            color: white;
+            padding: 24px 16px 32px;
+            text-align: center;
+        }
+       .header-icon { font-size: 48px; margin-bottom: 12px; }
+       .header-title { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+       .header-subtitle { font-size: 14px; opacity: 0.9; }
+
+       .earnings-card {
+            background: var(--card);
+            margin: -20px 16px 16px;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+       .earnings-label { font-size: 13px; color: var(--grey-600); margin-bottom: 8px; }
+       .earnings-amount { font-size: 36px; font-weight: 700; color: var(--referral); }
+       .earnings-subtext { font-size: 12px; color: var(--grey-600); margin-top: 8px; }
+
+       .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding: 0 16px 16px;
+        }
+       .stat-box {
+            background: var(--grey-100);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+       .stat-value { font-size: 24px; font-weight: 700; color: var(--grey-900); }
+       .stat-label { font-size: 12px; color: var(--grey-600); margin-top: 4px; }
+
+       .section { padding: 0 16px 16px; }
+       .section-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+
+        /* Referral Code Card */
+       .code-card {
+            background: linear-gradient(135deg, var(--primary-light), #F0E7FF);
+            border: 2px dashed var(--referral);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+       .code-label { font-size: 13px; color: var(--grey-600); margin-bottom: 8px; }
+       .code-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--referral);
+            letter-spacing: 4px;
+            margin-bottom: 16px;
+        }
+       .btn-group { display: flex; gap: 8px; }
+       .btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+       .btn-primary { background: var(--referral); color: white; }
+       .btn-outline { background: white; color: var(--referral); border: 1px solid var(--referral); }
+
+        /* How It Works */
+       .steps { margin-bottom: 16px; }
+       .step {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+       .step-number {
+            width: 32px;
+            height: 32px;
+            background: var(--referral);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+       .step-content { flex: 1; }
+       .step-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+       .step-desc { font-size: 13px; color: var(--grey-600); }
+
+        /* Referral List */
+       .referral-item {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+       .referral-avatar {
+            width: 44px;
+            height: 44px;
+            background: var(--primary-light);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: var(--primary);
+            flex-shrink: 0;
+        }
+       .referral-info { flex: 1; }
+       .referral-name { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+       .referral-meta { font-size: 12px; color: var(--grey-600); }
+       .referral-status { text-align: right; }
+       .referral-amount { font-size: 15px; font-weight: 700; color: var(--success); }
+       .referral-badge {
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-weight: 700;
+            margin-top: 4px;
+            display: inline-block;
+        }
+       .badge-pending { background: #FFF3CD; color: #856404; }
+       .badge-earned { background: #D4EDDA; color: #155724; }
+
+       .empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--grey-600);
+        }
+       .empty-icon { font-size: 48px; margin-bottom: 12px; }
+
+       .tabs {
+            display: flex;
+            background: var(--grey-100);
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 16px;
+        }
+       .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 8px;
+            color: var(--grey-600);
+        }
+       .tab.active { background: white; color: var(--referral); box-shadow: 0 2px 4px rgba(0,0,0,0.06); }
+
+       .withdraw-card {
+            background: var(--grey-100);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+       .withdraw-header { display: flex; justify-content: space-between; margin-bottom: 12px; }
+       .withdraw-label { font-size: 13px; color: var(--grey-600); }
+       .withdraw-amount { font-size: 20px; font-weight: 700; color: var(--grey-900); }
+       .btn-full { width: 100%; }
+
+       .back-btn {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            width: 36px;
+            height: 36px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            z-index: 20;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="back-btn" onclick="history.back()">←</div>
+
+        <!-- HEADER -->
+        <div class="header">
+            <div class="header-icon">🎁</div>
+            <div class="header-title">Invite & Earn</div>
+            <div class="header-subtitle">Share ERRAND, earn ₦500 per friend</div>
+        </div>
+
+        <!-- EARNINGS CARD -->
+        <div class="earnings-card">
+            <div class="earnings-label">Total Earned</div>
+            <div class="earnings-amount" id="totalEarned">₦0</div>
+            <div class="earnings-subtext">Available to withdraw: <strong id="availableBalance">₦0</strong></div>
+        </div>
+
+        <!-- STATS -->
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-value" id="totalInvites">0</div>
+                <div class="stat-label">Friends Invited</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="totalCompleted">0</div>
+                <div class="stat-label">Completed Orders</div>
+            </div>
+        </div>
+
+        <!-- REFERRAL CODE -->
+        <div class="section">
+            <div class="section-title">Your Referral Code</div>
+            <div class="code-card">
+                <div class="code-label">Share this code with friends</div>
+                <div class="code-value" id="referralCode">LOADING</div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="copyCode()">
+                        📋 Copy Code
+                    </button>
+                    <button class="btn btn-outline" onclick="shareCode()">
+                        📤 Share
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- HOW IT WORKS -->
+        <div class="section">
+            <div class="section-title">How It Works</div>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <div class="step-title">Share your code</div>
+                        <div class="step-desc">Send your code to friends in Umunnachi or diaspora</div>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <div class="step-title">Friend signs up</div>
+                        <div class="step-desc">They enter your code when creating account</div>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <div class="step-title">You both earn ₦500</div>
+                        <div class="step-desc">After their first completed errand, bonus drops instantly</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABS -->
+        <div class="section">
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('referrals', this)">My Referrals</div>
+                <div class="tab" onclick="switchTab('withdraw', this)">Withdraw</div>
+            </div>
+
+            <!-- REFERRALS TAB -->
+            <div id="referralsTab">
+                <div id="referralsList">
+                    <div class="empty">
+                        <div class="empty-icon">👥</div>
+                        <div>No referrals yet</div>
+                        <div style="font-size:13px;margin-top:8px;">Share your code to start earning</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WITHDRAW TAB -->
+            <div id="withdrawTab" class="hidden">
+                <div class="withdraw-card">
+                    <div class="withdraw-header">
+                        <div>
+                            <div class="withdraw-label">Available Balance</div>
+                            <div class="withdraw-amount" id="withdrawBalance">₦0</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-full" onclick="withdraw()" id="withdrawBtn" disabled>
+                        Withdraw to Bank
+                    </button>
+                    <div style="font-size:11px;color:var(--grey-600);margin-top:8px;text-align:center;">
+                        Minimum withdrawal: ₦1,000
+                    </div>
+                </div>
+
+                <div class="section-title">Payout History</div>
+                <div id="payoutsList">
+                    <div class="empty">No withdrawals yet</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+        const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let currentUser = null;
+        let userReferralCode = '';
+        let totalEarned = 0;
+        let availableBalance = 0;
+
+        async function init() {
+            const { data: { user } } = await supabase.auth.getUser();
+            if(!user) {
+                alert('Please log in first');
+                return;
+            }
+            currentUser = user;
+            await loadUserData();
+            await loadReferrals();
+            subscribeToReferrals();
+        }
+
+        async function loadUserData() {
+            // Get or create referral code
+            const { data: userData } = await supabase
+               .from('users')
+               .select('referral_code, phone')
+               .eq('id', currentUser.id)
+               .single();
+
+            if(!userData?.referral_code) {
+                // Generate code: First 3 letters of phone + random 3 digits
+                const phone = userData?.phone || currentUser.phone;
+                const prefix = phone? phone.slice(-3) : 'ERR';
+                const code = prefix + Math.floor(100 + Math.random() * 900);
+
+                await supabase
+                   .from('users')
+                   .update({ referral_code: code })
+                   .eq('id', currentUser.id);
+
+                userReferralCode = code;
+            } else {
+                userReferralCode = userData.referral_code;
+            }
+
+            document.getElementById('referralCode').textContent = userReferralCode;
+
+            // Load earnings
+            const { data: earnings } = await supabase
+               .from('referral_earnings')
+               .select('amount, status')
+               .eq('referrer_id', currentUser.id);
+
+            totalEarned = earnings?.reduce((sum, e) => sum + e.amount, 0) || 0;
+            availableBalance = earnings?.filter(e => e.status === 'earned').reduce((sum, e) => sum + e.amount, 0) || 0;
+
+            document.getElementById('totalEarned').textContent = '₦' + totalEarned.toLocaleString();
+            document.getElementById('availableBalance').textContent = '₦' + availableBalance.toLocaleString();
+            document.getElementById('withdrawBalance').textContent = '₦' + availableBalance.toLocaleString();
+            document.getElementById('withdrawBtn').disabled = availableBalance < 1000;
+        }
+
+        async function loadReferrals() {
+            const { data: referrals } = await supabase
+               .from('referrals')
+               .select(`
+                    id, status, created_at, bonus_amount,
+                    referred:users!referred_id(full_name, phone),
+                    errand:errands(status)
+                `)
+               .eq('referrer_id', currentUser.id)
+               .order('created_at', { ascending: false });
+
+            document.getElementById('totalInvites').textContent = referrals?.length || 0;
+            document.getElementById('totalCompleted').textContent = referrals?.filter(r => r.status === 'completed').length || 0;
+
+            const list = document.getElementById('referralsList');
+            if(!referrals?.length) {
+                list.innerHTML = `
+                    <div class="empty">
+                        <div class="empty-icon">👥</div>
+                        <div>No referrals yet</div>
+                        <div style="font-size:13px;margin-top:8px;">Share your code to start earning</div>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = referrals.map(r => {
+                const initials = r.referred?.full_name?.split(' ').map(n => n[0]).join('') || 'U';
+                const statusBadge = r.status === 'completed'?
+                    '<span class="referral-badge badge-earned">✓ Earned</span>' :
+                    '<span class="referral-badge badge-pending">Pending</span>';
+
+                return `
+                    <div class="referral-item">
+                        <div class="referral-avatar">${initials}</div>
+                        <div class="referral-info">
+                            <div class="referral-name">${r.referred?.full_name || 'New User'}</div>
+                            <div class="referral-meta">
+                                Joined ${new Date(r.created_at).toLocaleDateString()}
+                                ${r.errand?.status === 'delivered'? ' • 1st order done' : ' • No order yet'}
+                            </div>
+                        <div class="referral-status">
+                            <div class="referral-amount">₦${r.bonus_amount || 500}</div>
+                            ${statusBadge}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function switchTab(tab, el) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById('referralsTab').classList.add('hidden');
+            document.getElementById('withdrawTab').classList.add('hidden');
+            document.getElementById(tab + 'Tab').classList.remove('hidden');
+        }
+
+        function copyCode() {
+            navigator.clipboard.writeText(userReferralCode);
+            showToast('Code copied! Share with friends');
+        }
+
+        function shareCode() {
+            const text = `Join me on ERRAND! Use my code ${userReferralCode} and we both get ₦500 when you complete your first order in Umunnachi. Download: https://errand.ng`;
+
+            if(navigator.share) {
+                navigator.share({ title: 'Join ERRAND', text });
+            } else {
+                navigator.clipboard.writeText(text);
+                showToast('Message copied! Paste in WhatsApp');
+            }
+        }
+
+        async function withdraw() {
+            if(availableBalance < 1000) {
+                showToast('Minimum ₦1,000 to withdraw');
+                return;
+            }
+
+            if(!confirm(`Withdraw ₦${availableBalance.toLocaleString()} to your bank?`)) return;
+
+            // Create withdrawal request
+            await supabase.from('withdrawals').insert({
+                user_id: currentUser.id,
+                amount: availableBalance,
+                status: 'pending'
+            });
+
+            // Mark earnings as withdrawn
+            await supabase
+               .from('referral_earnings')
+               .update({ status: 'withdrawn' })
+               .eq('referrer_id', currentUser.id)
+               .eq('status', 'earned');
+
+            showToast('Withdrawal request sent! Money arrives in 24hrs');
+            await loadUserData();
+            await loadReferrals();
+        }
+
+        function subscribeToReferrals() {
+            supabase
+               .channel('user-referrals')
+               .on('postgres_changes', {
+                    event: '*',
+                    schema: 'public',
+                    table: 'referrals',
+                    filter: `referrer_id=eq.${currentUser.id}`
+                }, () => {
+                    loadUserData();
+                    loadReferrals();
+                })
+               .subscribe();
+        }
+
+        function showToast(msg) {
+            const toast = document.createElement('div');
+            toast.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#1A1A1A;color:white;padding:12px 24px;border-radius:8px;font-size:14px;z-index:200;';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+
+        init();
+    </script>
+</body>
+</html>

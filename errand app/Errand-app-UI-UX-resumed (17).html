@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory | Mama Chika's Store - Eke Market</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0A66C2;
+            --success: #00C851;
+            --warning: #FF8800;
+            --danger: #FF4444;
+            --grey-900: #1A1A1A;
+            --grey-600: #666666;
+            --grey-100: #F5F9FF;
+            --border: #E0E0E0;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: var(--grey-100); color: var(--grey-900); max-width: 390px; margin: 0 auto; }
+      .app { background: white; min-height: 100vh; position: relative; padding-bottom: 80px; }
+      .header {
+            background: white;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+      .header-left { display: flex; align-items: center; gap: 12px; }
+      .back-btn { font-size: 24px; cursor: pointer; }
+      .header-title { font-size: 18px; font-weight: 700; }
+      .add-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+      }
+      .search-bar {
+            padding: 16px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+      }
+      .search-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 15px;
+            background: var(--grey-100);
+      }
+      .filter-tabs {
+            display: flex;
+            gap: 8px;
+            padding: 16px;
+            background: white;
+            overflow-x: auto;
+      }
+      .filter-tab {
+            padding: 8px 16px;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            background: white;
+      }
+      .filter-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+      .content { padding: 16px; }
+      .stock-alert {
+            background: #FFF4E6;
+            border-left: 4px solid var(--warning);
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+      }
+      .stock-alert strong { color: var(--warning); }
+      .inventory-item {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: all 0.2s;
+      }
+      .inventory-item.out-of-stock {
+            opacity: 0.6;
+            background: #FAFAFA;
+      }
+      .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 12px;
+      }
+      .item-info { flex: 1; }
+      .item-name { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+      .item-category { font-size: 13px; color: var(--grey-600); }
+      .item-price { font-weight: 700; font-size: 18px; color: var(--primary); }
+      .item-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 12px;
+      }
+      .stock-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+      }
+      .stock-btn {
+            width: 36px;
+            height: 36px;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 8px;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+      }
+      .stock-btn:active { background: var(--grey-100); }
+      .stock-value {
+            font-weight: 700;
+            font-size: 18px;
+            min-width: 40px;
+            text-align: center;
+      }
+      .stock-unit { font-size: 13px; color: var(--grey-600); }
+      .toggle-switch {
+            position: relative;
+            width: 52px;
+            height: 28px;
+            background: #E0E0E0;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: background 0.3s;
+      }
+      .toggle-switch.active { background: var(--success); }
+      .toggle-slider {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      }
+      .toggle-switch.active .toggle-slider { transform: translateX(24px); }
+      .status-badge {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+      }
+      .badge-in-stock { background: #E8F5E9; color: var(--success); }
+      .badge-low-stock { background: #FFF4E6; color: var(--warning); }
+      .badge-out { background: #FFEBEE; color: var(--danger); }
+      .quick-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 12px;
+      }
+      .quick-btn {
+            padding: 10px;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+      }
+      .quick-btn.danger { color: var(--danger); border-color: var(--danger); }
+      .empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--grey-600);
+      }
+      .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.3; }
+      .toast {
+            position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); background: var(--grey-900); color: white; padding: 12px 24px; border-radius: 8px; font-size: 14px; display: none; z-index: 200;
+      }
+      .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; align-items: flex-end; z-index: 300;
+      }
+      .modal-content {
+            background: white; width: 100%; max-width: 390px; margin: 0 auto; border-radius: 16px 16px 0 0; padding: 24px; animation: slideUp 0.3s;
+      }
+      @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+      .modal-header { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+      .input-group { margin-bottom: 16px; }
+      .input-label { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+      .input {
+            width: 100%; padding: 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px;
+      }
+      .btn-primary {
+            width: 100%; padding: 16px; background: var(--primary); color: white; border: none; border-radius: 12px; font-weight: 700; font-size: 16px; cursor: pointer;
+      }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="header">
+            <div class="header-left">
+                <div class="back-btn" onclick="showToast('Back to Dashboard')">←</div>
+                <div class="header-title" id="headerTitle">Inventory</div>
+            </div>
+            <button class="add-btn" onclick="openAddModal()">+ Add</button>
+        </div>
+
+        <div class="search-bar">
+            <input type="text" class="search-input" placeholder="Search garri, egusi, rice..." id="searchInput" oninput="filterItems()">
+        </div>
+
+        <div class="filter-tabs">
+            <div class="filter-tab active" onclick="filterCategory('all')">All Items</div>
+            <div class="filter-tab" onclick="filterCategory('garri')">Garri</div>
+            <div class="filter-tab" onclick="filterCategory('grains')">Grains</div>
+            <div class="filter-tab" onclick="filterCategory('soup')">Soup Items</div>
+            <div class="filter-tab" onclick="filterCategory('out')">Out of Stock</div>
+        </div>
+
+        <div class="content">
+            <div class="stock-alert" id="stockAlert">
+                <strong>⚠️ Low Stock Alert:</strong> <span id="lowStockCount">2</span> items running low. Restock soon!
+            </div>
+
+            <div id="inventoryList">
+                <!-- Items loaded by JS -->
+            </div>
+
+            <div class="empty" id="emptyState" style="display:none;">
+                <div class="empty-icon">📦</div>
+                <div>No items found</div>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        <!-- ADD ITEM MODAL -->
+        <div class="modal" id="addModal">
+            <div class="modal-content">
+                <div class="modal-header">Add New Item</div>
+                <div class="input-group">
+                    <div class="input-label">Item Name</div>
+                    <input class="input" type="text" id="newItemName" placeholder="e.g. 1 Paint Garri Ijebu">
+                </div>
+                <div class="input-group">
+                    <div class="input-label">Price (₦)</div>
+                    <input class="input" type="number" id="newItemPrice" placeholder="1200">
+                </div>
+                <div class="input-group">
+                    <div class="input-label">Stock Quantity</div>
+                    <input class="input" type="number" id="newItemStock" placeholder="10">
+                </div>
+                <div class="input-group">
+                    <div class="input-label">Category</div>
+                    <select class="input" id="newItemCategory">
+                        <option>Garri</option>
+                        <option>Grains</option>
+                        <option>Soup Items</option>
+                        <option>Others</option>
+                    </select>
+                </div>
+                <button class="btn-primary" onclick="addItem()">Add Item</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isIgbo = false;
+        let currentFilter = 'all';
+        let searchQuery = '';
+
+        // Inventory data for Mama Chika's store
+        let inventory = [
+            { id: 1, name: 'Garri Ijebu (1 Paint)', category: 'garri', price: 1200, stock: 8, active: true, unit: 'paints' },
+            { id: 2, name: 'Garri White (1 Paint)', category: 'garri', price: 1000, stock: 2, active: true, unit: 'paints' },
+            { id: 3, name: 'Egusi (1 Custard)', category: 'soup', price: 400, stock: 15, active: true, unit: 'custards' },
+            { id: 4, name: 'Rice (1 Congo)', category: 'grains', price: 800, stock: 0, active: false, unit: 'congos' },
+            { id: 5, name: 'Beans Brown (1 Custard)', category: 'grains', price: 600, stock: 12, active: true, unit: 'custards' },
+            { id: 6, name: 'Palm Oil (1 Bottle)', category: 'soup', price: 1500, stock: 5, active: true, unit: 'bottles' },
+            { id: 7, name: 'Tomatoes (1 Basket)', category: 'soup', price: 2500, stock: 0, active: false, unit: 'baskets' },
+            { id: 8, name: 'Yam (1 Tuber)', category: 'grains', price: 1200, stock: 20, active: true, unit: 'tubers' }
+        ];
+
+        // Initialize
+        window.onload = function() {
+            renderInventory();
+            updateStockAlert();
+        };
+
+        function renderInventory() {
+            const list = document.getElementById('inventoryList');
+            const empty = document.getElementById('emptyState');
+            
+            let filtered = inventory.filter(item => {
+                const matchCategory = currentFilter === 'all' || 
+                                    (currentFilter === 'out' && item.stock === 0) ||
+                                    item.category === currentFilter;
+                const matchSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
+                return matchCategory && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                list.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+
+            empty.style.display = 'none';
+            list.innerHTML = filtered.map(item => {
+                const status = item.stock === 0 ? 'out' : item.stock <= 3 ? 'low-stock' : 'in-stock';
+                const statusText = item.stock === 0 ? 'OUT OF STOCK' : item.stock <= 3 ? 'LOW STOCK' : 'IN STOCK';
+                
+                return `
+                <div class="inventory-item ${item.stock === 0 ? 'out-of-stock' : ''}">
+                    <div class="item-header">
+                        <div class="item-info">
+                            <div class="item-name">${item.name}</div>
+                            <div class="item-category">${item.category}</div>
+                        </div>
+                        <div>
+                            <div class="item-price">₦${item.price.toLocaleString()}</div>
+                            <div class="status-badge badge-${status}" style="margin-top:4px;">${statusText}</div>
+                        </div>
+                    </div>
+
+                    <div class="item-controls">
+                        <div class="stock-control">
+                            <button class="stock-btn" onclick="updateStock(${item.id}, -1)">−</button>
+                            <div>
+                                <div class="stock-value">${item.stock}</div>
+                                <div class="stock-unit">${item.unit}</div>
+                            </div>
+                            <button class="stock-btn" onclick="updateStock(${item.id}, 1)">+</button>
+                        </div>
+
+                        <div class="toggle-switch ${item.active ? 'active' : ''}" onclick="toggleActive(${item.id})">
+                            <div class="toggle-slider"></div>
+                        </div>
+                    </div>
+
+                    <div class="quick-actions">
+                        <button class="quick-btn" onclick="setStock(${item.id}, 0)">Mark Empty</button>
+                        <button class="quick-btn danger" onclick="deleteItem(${item.id})">Delete</button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function updateStock(id, change) {
+            const item = inventory.find(i => i.id === id);
+            if (!item) return;
+            
+            item.stock = Math.max(0, item.stock + change);
+            
+            // Auto-disable if stock hits 0
+            if (item.stock === 0) {
+                item.active = false;
+                showToast(isIgbo ? `${item.name} agwụla! Orders akwụsịla` : `${item.name} out of stock! Orders stopped`);
+            } else if (change > 0 && !item.active) {
+                item.active = true;
+                showToast(isIgbo ? `${item.name} dị ọzọ!` : `${item.name} back in stock!`);
+            }
+            
+            renderInventory();
+            updateStockAlert();
+        }
+
+        function setStock(id, value) {
+            const item = inventory.find(i => i.id === id);
+            if (!item) return;
+            
+            item.stock = value;
+            item.active = value > 0;
+            
+            if (value === 0) {
+                showToast(isIgbo ? `${item.name} agwụla. Orders akwụsịla.` : `${item.name} marked empty. Orders stopped.`);
+            }
+            
+            renderInventory();
+            updateStockAlert();
+        }
+
+        function toggleActive(id) {
+            const item = inventory.find(i => i.id === id);
+            if (!item) return;
+            
+            if (item.stock === 0 && !item.active) {
+                showToast(isIgbo ? 'Tinye stock mbụ!' : 'Add stock first!');
+                return;
+            }
+            
+            item.active = !item.active;
+            showToast(item.active 
+                ? (isIgbo ? `${item.name} meghere maka orders` : `${item.name} enabled for orders`)
+                : (isIgbo ? `${item.name} emechiri` : `${item.name} disabled`));
+            renderInventory();
+        }
+
+        function deleteItem(id) {
+            const item = inventory.find(i => i.id === id);
+            if (confirm(isIgbo ? `I choro ihichapụ ${item.name}?` : `Delete ${item.name}?`)) {
+                inventory = inventory.filter(i => i.id !== id);
+                showToast(isIgbo ? 'Ehichapụrụ' : 'Item deleted');
+                renderInventory();
+                updateStockAlert();
+            }
+        }
+
+        function filterCategory(cat) {
+            currentFilter = cat;
+            document.querySelectorAll('.filter-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            renderInventory();
+        }
+
+        function filterItems() {
+            searchQuery = document.getElementById('searchInput').value;
+            renderInventory();
+        }
+
+        function updateStockAlert() {
+            const lowStock = inventory.filter(i => i.stock > 0 && i.stock <= 3).length;
+            document.getElementById('lowStockCount').textContent = lowStock;
+            document.getElementById('stockAlert').style.display = lowStock > 0 ? 'block' : 'none';
+        }
+
+        function openAddModal() {
+            document.getElementById('addModal').style.display = 'flex';
+        }
+
+        function addItem() {
+            const name = document.getElementById('newItemName').value;
+            const price = parseInt(document.getElementById('newItemPrice').value);
+            const stock = parseInt(document.getElementById('newItemStock').value);
+            const category = document.getElementById('newItemCategory').value.toLowerCase().replace(' ', '');
+            
+            if (!name || !price || stock < 0) {
+                showToast(isIgbo ? 'Dejupụta ihe niile' : 'Fill all fields');
+                return;
+            }
+            
+            const newId = Math.max(...inventory.map(i => i.id)) + 1;
+            inventory.push({
+                id: newId,
+                name: name,
+                category: category,
+                price: price,
+                stock: stock,
+                active: stock > 0,
+                unit: 'units'
+            });
+            
+            document.getElementById('addModal').style.display = 'none';
+            document.getElementById('newItemName').value = '';
+            document.getElementById('newItemPrice').value = '';
+            document.getElementById('newItemStock').value = '';
+            
+            showToast(isIgbo ? 'Etinyela ihe ọhụrụ!' : 'Item added!');
+            renderInventory();
+            updateStockAlert();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 2000);
+        }
+
+        // Close modal on click outside
+        document.getElementById('addModal').addEventListener('click', function(e) {
+            if (e.target === this) this.style.display = 'none';
+        });
+    </script>
+</body>
+</html>

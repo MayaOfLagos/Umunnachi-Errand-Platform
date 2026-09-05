@@ -1,0 +1,44 @@
+{
+  "common": {
+    "continue": "Gaa n'ihu",
+    "cancel": "Kagbuo",
+    "back": "Laghachi",
+    "save": "Chekwaa",
+    "loading": "Na-ebu...",
+    "error": "Ihe adịghị mma mere"
+  },
+  "nav": {
+    "home": "Ụlọ",
+    "orders": "Iwu",
+    "wallet": "Akpa ego",
+    "profile": "Profaịlụ"
+  },
+  "customer": {
+    "deliverTo": "Nyefee na",
+    "search": "Chọọ nri, ahịa...",
+    "categories": {
+      "food": "Nri",
+      "groceries": "Ahịa",
+      "pharmacy": "Ọgwụ",
+      "customErrand": "Zipu m"
+    },
+    "diasporaMode": {
+      "title": "Ọnọdụ Diaspora",
+      "subtitle": "Zipu ihe n'ụlọ"
+    }
+  },
+  "runner": {
+    "goOnline": "Bịa n'ịntanetị",
+    "goOffline": "Pụọ n'ịntanetị",
+    "todayEarnings": "Ego taa",
+    "acceptOrder": "Nabata",
+    "declineOrder": "Jụ"
+  },
+  "vendor": {
+    "storeOpen": "Mepee",
+    "storeClosed": "Mechie",
+    "newOrders": "Iwu Ọhụrụ",
+    "preparing": "Na-akwado",
+    "ready": "Dị njikere"
+  }
+}
