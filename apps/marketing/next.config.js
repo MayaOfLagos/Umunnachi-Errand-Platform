@@ -1,6 +1,11 @@
 // Load .env.local from the monorepo root so all apps share one env file.
 const path = require('path');
-require('@next/env').loadEnvConfig(path.resolve(__dirname, '../..'));
+// forceReload=true is REQUIRED: @next/env memoizes per process, and Next has
+// already called loadEnvConfig(appDir) before next.config.js runs — that first
+// call finds nothing in apps/<app>/ and caches the empty result. Without
+// forceReload our root-dir call is a no-op.
+const isDev = process.env.NODE_ENV !== 'production';
+require('@next/env').loadEnvConfig(path.resolve(__dirname, '../..'), isDev, console, true);
 
 // Next inlines NEXT_PUBLIC_* into the client bundle from its own env scan,
 // which runs BEFORE next.config.js — so loadEnvConfig above is too late for
