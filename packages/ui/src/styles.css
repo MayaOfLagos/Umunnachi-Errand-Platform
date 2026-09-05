@@ -1,16 +1,16 @@
-/* Shared design-token utilities — import from apps' globals.css */
-@layer base {
-  :root {
-    --color-brand-orange: 255 122 0;
-    --color-brand-green: 10 92 54;
-  }
+/* Shared design-token utilities — imported from each app's globals.css. */
+/* Kept as plain CSS (no @layer) so each app's PostCSS pipeline can consume */
+/* this file independently of its Tailwind directive context. */
+
+:root {
+  --color-brand-orange: 255 122 0;
+  --color-brand-green: 10 92 54;
 }
 
-@layer utilities {
-  .safe-bottom {
-    padding-bottom: env(safe-area-inset-bottom, 0);
-  }
-  .safe-top {
-    padding-top: env(safe-area-inset-top, 0);
-  }
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0);
 }
