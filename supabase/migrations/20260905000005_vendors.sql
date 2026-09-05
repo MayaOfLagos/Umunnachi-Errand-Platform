@@ -6,6 +6,8 @@
 -- local Nigerian units (paint, custard, bottle, tuber, basket, bag).
 -- ============================================================================
 
+set local search_path = public, extensions;
+
 create type public.vendor_category as enum ('food', 'groceries', 'pharmacy', 'other');
 create type public.vendor_status as enum ('open', 'closed', 'suspended', 'pending_review');
 create type public.inventory_unit as enum (
