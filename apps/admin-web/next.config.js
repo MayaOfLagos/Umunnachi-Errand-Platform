@@ -18,6 +18,9 @@ const publicEnv = Object.fromEntries(
 const nextConfig = {
   reactStrictMode: true,
   env: publicEnv,
+  // Lets a second instance (verification, CI preview) run alongside `pnpm dev`
+  // without fighting over .next/trace on Windows. Default is unchanged.
+  distDir: process.env.NEXT_DIST_DIR ?? '.next',
   transpilePackages: ['@errand/ui', '@errand/api-client', '@errand/db-types', '@errand/i18n'],
   typedRoutes: true,
 };

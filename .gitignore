@@ -59,3 +59,6 @@ supabase/.temp/
 # Misc
 *.pem
 .cache/
+
+# per-instance Next build dir (NEXT_DIST_DIR) for verification / CI
+.next-verify/

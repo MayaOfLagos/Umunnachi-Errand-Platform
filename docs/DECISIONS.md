@@ -252,6 +252,33 @@ Post-MVP: co-occurrence table for "customers who ordered X also ordered Y" (need
 
 ---
 
+## ADR-12: admin-web on Tailwind v4; the other four apps stay on v3
+
+**Date**: 2026-09-06
+**Status**: Accepted
+
+### Context
+shadcn/ui CLI v4 (the `radix-nova` style we chose for admin) emits components written for Tailwind v4: `w-(--sidebar-width)` var shorthand, bare `data-open:` / `data-vertical:` variants, `has-data-[…]:` / `in-data-[…]:` / `not-data-[…]:` compound variants, `focus:**:` descendant variant, `[--x:--spacing(4)]` theme functions, `outline-hidden`, trailing `size-3!` importants. Tailwind v3 cannot parse any of it. Our first attempt — keeping admin on v3 and patching the CSS variables + `tailwind.config.ts` — produced a completely unstyled dashboard: every color utility nested to `oklch(oklch(…))` (invalid) and every v4-only class was silently dropped.
+
+Two ways out: (a) hand-convert ~15 shadcn components to v3 syntax and repeat on every future `shadcn add`, or (b) move admin-web to Tailwind v4.
+
+### Decision
+**admin-web runs Tailwind v4** (`tailwindcss@^4`, `@tailwindcss/postcss`, CSS-first — no `tailwind.config.ts`). Customer, Runner, Vendor, and Marketing **stay on v3** with the shared `@errand/config` preset.
+
+This is not drift; it's a deliberate isolation that was already true in spirit — admin never consumed the shared preset, has its own Neutral design system, and imports nothing from `@errand/ui`. pnpm scopes the two Tailwind majors per app with no conflict.
+
+Admin's `globals.css` owns the `@theme inline` color bridge (`--color-background: var(--background)` …). `shadcn/tailwind.css` supplies only the custom variants and keyframes, not the color tokens — a detail worth knowing before assuming the import "does everything".
+
+### Consequences
+- **+** Every `shadcn add` just works; no per-component surgery
+- **+** Admin gets v4's smaller output, native container queries, `@custom-variant dark`
+- **+** Zero blast radius on the four customer-facing apps
+- **−** Two Tailwind majors in the repo. Anyone touching admin CSS must know it's v4 syntax; anyone touching the PWAs must know it's v3. Enforced by convention + this ADR, not tooling
+- **−** `@errand/ui` components cannot be used in admin (they're v3-preset-dependent). Admin uses shadcn exclusively — which was already the rule
+- **Revisit when**: the four PWAs migrate to v4 (Tailwind v3 → v4 upgrade is a separate, planned ADR). At that point delete this ADR and unify
+
+---
+
 ## Template for future ADRs
 
 ```
