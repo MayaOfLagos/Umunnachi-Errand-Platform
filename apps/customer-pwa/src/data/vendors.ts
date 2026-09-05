@@ -1,0 +1,217 @@
+export interface Vendor {
+  id: string;
+  name: string;
+  category: 'food' | 'groceries' | 'pharmacy';
+  tagline: string;
+  emoji: string;
+  bgGradient: string;
+  rating: number;
+  ratingsCount: number;
+  distanceMeters: number;
+  etaMinutes: [number, number];
+  minOrderKobo: number;
+  deliveryFeeKobo: number;
+  market: string;
+  village: string;
+  featured?: boolean;
+  isOpen: boolean;
+  tags: string[];
+}
+
+export const vendors: Vendor[] = [
+  {
+    id: 'mama-ngozi',
+    name: 'Mama Ngozi Kitchen',
+    category: 'food',
+    tagline: 'Home-style Igbo dishes',
+    emoji: '🍲',
+    bgGradient: 'from-orange-300 via-orange-400 to-orange-600',
+    rating: 4.9,
+    ratingsCount: 862,
+    distanceMeters: 1200,
+    etaMinutes: [18, 25],
+    minOrderKobo: 100000,
+    deliveryFeeKobo: 60000,
+    market: 'Eke Umunnachi',
+    village: 'Ozzuh',
+    featured: true,
+    isOpen: true,
+    tags: ['Jollof', 'Egusi', 'Ofe Nsala'],
+  },
+  {
+    id: 'oye-market',
+    name: 'Oye Market Express',
+    category: 'groceries',
+    tagline: 'Fresh produce, delivered fast',
+    emoji: '🛒',
+    bgGradient: 'from-emerald-400 via-emerald-500 to-emerald-700',
+    rating: 4.8,
+    ratingsCount: 412,
+    distanceMeters: 800,
+    etaMinutes: [25, 35],
+    minOrderKobo: 200000,
+    deliveryFeeKobo: 80000,
+    market: 'Oyeagu',
+    village: 'Umueze',
+    featured: true,
+    isOpen: true,
+    tags: ['Garri', 'Tomatoes', 'Palm oil'],
+  },
+  {
+    id: 'chidi-suya',
+    name: 'Chidi Suya Spot',
+    category: 'food',
+    tagline: 'Nightly grill · Live fire',
+    emoji: '🥩',
+    bgGradient: 'from-red-400 via-red-500 to-red-700',
+    rating: 4.7,
+    ratingsCount: 288,
+    distanceMeters: 2100,
+    etaMinutes: [22, 30],
+    minOrderKobo: 80000,
+    deliveryFeeKobo: 70000,
+    market: 'Nkwo',
+    village: 'Nkwelle',
+    isOpen: true,
+    tags: ['Suya', 'Kilishi', 'Peppered gizzard'],
+  },
+  {
+    id: 'iya-basira',
+    name: 'Iya Basira Amala',
+    category: 'food',
+    tagline: 'Amala + ewedu · Every day',
+    emoji: '🍚',
+    bgGradient: 'from-amber-400 via-orange-500 to-amber-700',
+    rating: 4.6,
+    ratingsCount: 156,
+    distanceMeters: 1500,
+    etaMinutes: [20, 28],
+    minOrderKobo: 100000,
+    deliveryFeeKobo: 65000,
+    market: 'Afor Igwe',
+    village: 'Mgbuke',
+    isOpen: true,
+    tags: ['Amala', 'Ewedu', 'Gbegiri'],
+  },
+  {
+    id: 'the-slice',
+    name: 'The Slice · Umuahia',
+    category: 'food',
+    tagline: 'Wood-fired pizza + shawarma',
+    emoji: '🍕',
+    bgGradient: 'from-yellow-400 via-orange-400 to-red-500',
+    rating: 4.8,
+    ratingsCount: 604,
+    distanceMeters: 3400,
+    etaMinutes: [30, 40],
+    minOrderKobo: 250000,
+    deliveryFeeKobo: 90000,
+    market: 'Oyeagu',
+    village: 'Umueze',
+    featured: true,
+    isOpen: true,
+    tags: ['Pizza', 'Shawarma', 'Wings'],
+  },
+  {
+    id: 'sunrise-bakery',
+    name: 'Sunrise Bakery',
+    category: 'food',
+    tagline: 'Fresh loaves + meat pies',
+    emoji: '🥐',
+    bgGradient: 'from-yellow-300 via-orange-300 to-orange-500',
+    rating: 4.7,
+    ratingsCount: 209,
+    distanceMeters: 900,
+    etaMinutes: [15, 20],
+    minOrderKobo: 50000,
+    deliveryFeeKobo: 50000,
+    market: 'Eke Umunnachi',
+    village: 'Ozzuh',
+    isOpen: true,
+    tags: ['Bread', 'Meat pie', 'Doughnuts'],
+  },
+  {
+    id: 'mama-chika-store',
+    name: "Mama Chika's Store",
+    category: 'groceries',
+    tagline: 'The market, on your phone',
+    emoji: '🥬',
+    bgGradient: 'from-emerald-400 via-teal-500 to-emerald-700',
+    rating: 4.9,
+    ratingsCount: 331,
+    distanceMeters: 700,
+    etaMinutes: [20, 30],
+    minOrderKobo: 150000,
+    deliveryFeeKobo: 75000,
+    market: 'Eke Umunnachi',
+    village: 'Ozzuh',
+    featured: true,
+    isOpen: true,
+    tags: ['Rice', 'Beans', 'Egusi'],
+  },
+  {
+    id: 'freshpick',
+    name: 'FreshPick Grocers',
+    category: 'groceries',
+    tagline: 'Fruit + veg from Awka farms',
+    emoji: '🍅',
+    bgGradient: 'from-lime-400 via-emerald-500 to-emerald-700',
+    rating: 4.6,
+    ratingsCount: 118,
+    distanceMeters: 1900,
+    etaMinutes: [25, 35],
+    minOrderKobo: 200000,
+    deliveryFeeKobo: 85000,
+    market: 'Afor Igwe',
+    village: 'Mgbuke',
+    isOpen: false,
+    tags: ['Fruits', 'Vegetables', 'Herbs'],
+  },
+  {
+    id: 'health-plus',
+    name: 'HealthPlus Pharmacy',
+    category: 'pharmacy',
+    tagline: 'OTC · Prescriptions · Wellness',
+    emoji: '💊',
+    bgGradient: 'from-red-400 via-rose-500 to-red-700',
+    rating: 4.8,
+    ratingsCount: 402,
+    distanceMeters: 1100,
+    etaMinutes: [15, 25],
+    minOrderKobo: 100000,
+    deliveryFeeKobo: 70000,
+    market: 'Nkwo',
+    village: 'Nkwelle',
+    featured: true,
+    isOpen: true,
+    tags: ['Prescriptions', 'OTC', 'Baby care'],
+  },
+  {
+    id: 'medland',
+    name: 'MedLand Pharmacy',
+    category: 'pharmacy',
+    tagline: 'Chemist · 24/7 hotline',
+    emoji: '🏥',
+    bgGradient: 'from-pink-400 via-red-500 to-rose-700',
+    rating: 4.5,
+    ratingsCount: 90,
+    distanceMeters: 2600,
+    etaMinutes: [22, 32],
+    minOrderKobo: 100000,
+    deliveryFeeKobo: 80000,
+    market: 'Oyeagu',
+    village: 'Umueze',
+    isOpen: true,
+    tags: ['Chemist', 'Vitamins'],
+  },
+];
+
+export function getVendor(id: string): Vendor | undefined {
+  return vendors.find((v) => v.id === id);
+}
+
+export function vendorsByCategory(cat: Vendor['category']): Vendor[] {
+  return vendors.filter((v) => v.category === cat);
+}
+
+export const featuredVendors = vendors.filter((v) => v.featured);
