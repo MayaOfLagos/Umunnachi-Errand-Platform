@@ -1,0 +1,307 @@
+/**
+ * dispatch-order — Order dispatch algorithm.
+ *
+ * Called when an order transitions to `ready_for_pickup`. Finds nearby online
+ * runners via PostGIS, offers them the order one at a time (or in parallel
+ * post-MVP), and expands the search radius up to N times before failing.
+ *
+ * See docs/FLOWS.md § Dispatch algorithm for the design.
+ *
+ * INVOCATION
+ *   POST /functions/v1/dispatch-order
+ *   Body: { order_id: string }
+ *   Auth: service-role JWT OR call from a DB trigger with local pg_net
+ *
+ * FLOW
+ *   for each radius in dispatch.radius_expansion_km:
+ *     candidates = nearby online runners with fresh location and no active order
+ *     for each candidate in candidates (top N):
+ *       INSERT runner_offers (broadcasts on runner-offers:{id} via Postgres CDC)
+ *       poll runner_offers.status every 500ms up to offer_ttl_seconds
+ *       if accepted → return success
+ *       if declined/expired → try next candidate
+ *   → mark order as failed_no_runner, initiate refund
+ */
+
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+
+interface DispatchRequest {
+  order_id: string;
+}
+
+interface Settings {
+  radius_expansion_km: number[];
+  max_attempts: number;
+  candidates_per_attempt: number;
+  offer_ttl_seconds: number;
+  location_freshness_seconds: number;
+}
+
+interface Candidate {
+  user_id: string;
+  distance_meters: number;
+  rating_avg: number;
+  trips_count: number;
+}
+
+const DEFAULT_SETTINGS: Settings = {
+  radius_expansion_km: [3, 5, 8],
+  max_attempts: 3,
+  candidates_per_attempt: 5,
+  offer_ttl_seconds: 15,
+  location_freshness_seconds: 90,
+};
+
+const POLL_INTERVAL_MS = 500;
+
+// ---------------------------------------------------------------------------
+
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') {
+    return json({ error: 'method_not_allowed' }, 405);
+  }
+
+  const started = Date.now();
+  try {
+    const body = (await req.json()) as DispatchRequest;
+    if (!body?.order_id) return json({ error: 'missing_order_id' }, 400);
+
+    const sb = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+      { auth: { persistSession: false } },
+    );
+
+    // Load order + validate state
+    const { data: order, error: orderErr } = await sb
+      .from('orders')
+      .select('id, status, pickup_location, ref')
+      .eq('id', body.order_id)
+      .single();
+    if (orderErr || !order) return json({ error: 'order_not_found' }, 404);
+    if (order.status !== 'ready_for_pickup') {
+      return json({ error: 'wrong_state', state: order.status }, 409);
+    }
+
+    // Load runtime settings
+    const settings = await loadSettings(sb);
+
+    // Track runners we've already tried
+    const triedRunners = new Set<string>();
+
+    for (let attempt = 0; attempt < settings.max_attempts; attempt++) {
+      const radiusKm = settings.radius_expansion_km[attempt] ?? 8;
+      const candidates = await findCandidates(
+        sb,
+        body.order_id,
+        radiusKm,
+        settings,
+        Array.from(triedRunners),
+      );
+
+      await sb.from('dispatch_events').insert({
+        order_id: body.order_id,
+        attempt_number: attempt + 1,
+        radius_km: radiusKm,
+        candidates_count: candidates.length,
+        outcome: candidates.length === 0 ? 'no_candidates' : 'searching',
+        duration_ms: Date.now() - started,
+      });
+
+      for (const candidate of candidates.slice(0, settings.candidates_per_attempt)) {
+        triedRunners.add(candidate.user_id);
+        const result = await offerToRunner(
+          sb,
+          body.order_id,
+          candidate,
+          attempt + 1,
+          radiusKm,
+          settings.offer_ttl_seconds,
+        );
+
+        if (result === 'accepted') {
+          // Winner. Advance order state, broadcast, exit.
+          await sb.rpc('advance_order_to_runner_accepted', {
+            _order_id: body.order_id,
+            _runner_id: candidate.user_id,
+          }).then(() => {}).catch(() => {
+            // Fallback if the RPC doesn't exist yet: direct UPDATE
+            return sb
+              .from('orders')
+              .update({
+                status: 'runner_accepted',
+                runner_id: candidate.user_id,
+                accepted_at: new Date().toISOString(),
+              })
+              .eq('id', body.order_id);
+          });
+
+          await sb.from('dispatch_events').insert({
+            order_id: body.order_id,
+            attempt_number: attempt + 1,
+            radius_km: radiusKm,
+            candidates_count: candidates.length,
+            winner_runner_id: candidate.user_id,
+            outcome: 'accepted',
+            duration_ms: Date.now() - started,
+          });
+
+          return json({
+            ok: true,
+            runner_id: candidate.user_id,
+            attempt: attempt + 1,
+            radius_km: radiusKm,
+            elapsed_ms: Date.now() - started,
+          });
+        }
+        // else declined/expired — loop to next candidate
+      }
+    }
+
+    // All attempts exhausted. Fail the order + refund.
+    await sb.from('orders').update({
+      status: 'failed_no_runner',
+      cancelled_at: new Date().toISOString(),
+      cancel_reason: 'No runner accepted within radius expansion',
+    }).eq('id', body.order_id);
+
+    await sb.from('order_events').insert({
+      order_id: body.order_id,
+      type: 'failed_no_runner',
+      payload: { attempts: settings.max_attempts, elapsed_ms: Date.now() - started },
+    });
+
+    // TODO: enqueue refund via `refund-order` fn (Month 3 followup)
+
+    return json(
+      {
+        ok: false,
+        reason: 'no_runner_matched',
+        attempts: settings.max_attempts,
+        elapsed_ms: Date.now() - started,
+      },
+      200,
+    );
+  } catch (err) {
+    console.error('[dispatch-order] fatal:', err);
+    const message = err instanceof Error ? err.message : String(err);
+    return json({ error: 'internal', message }, 500);
+  }
+});
+
+// ---------------------------------------------------------------------------
+
+async function loadSettings(sb: ReturnType<typeof createClient>): Promise<Settings> {
+  const { data } = await sb
+    .from('admin_settings')
+    .select('key, value')
+    .in('key', [
+      'dispatch.radius_expansion_km',
+      'dispatch.max_attempts',
+      'dispatch.candidates_per_attempt',
+      'dispatch.offer_ttl_seconds',
+      'dispatch.location_freshness_seconds',
+    ]);
+
+  const map = new Map<string, unknown>((data ?? []).map((r: any) => [r.key, r.value]));
+  return {
+    radius_expansion_km:
+      (map.get('dispatch.radius_expansion_km') as number[]) ??
+      DEFAULT_SETTINGS.radius_expansion_km,
+    max_attempts:
+      (map.get('dispatch.max_attempts') as number) ?? DEFAULT_SETTINGS.max_attempts,
+    candidates_per_attempt:
+      (map.get('dispatch.candidates_per_attempt') as number) ??
+      DEFAULT_SETTINGS.candidates_per_attempt,
+    offer_ttl_seconds:
+      (map.get('dispatch.offer_ttl_seconds') as number) ??
+      DEFAULT_SETTINGS.offer_ttl_seconds,
+    location_freshness_seconds:
+      (map.get('dispatch.location_freshness_seconds') as number) ??
+      DEFAULT_SETTINGS.location_freshness_seconds,
+  };
+}
+
+async function findCandidates(
+  sb: ReturnType<typeof createClient>,
+  orderId: string,
+  radiusKm: number,
+  settings: Settings,
+  exclude: string[],
+): Promise<Candidate[]> {
+  // We can't easily do ST_DWithin from the JS client — call a SQL function.
+  // The function `find_dispatch_candidates` is defined in the recommendation
+  // migration alongside `vendors_ranked_for_user`. See below for its body.
+  const { data, error } = await sb.rpc('find_dispatch_candidates', {
+    _order_id: orderId,
+    _radius_meters: radiusKm * 1000,
+    _location_freshness_seconds: settings.location_freshness_seconds,
+    _exclude_runners: exclude,
+    _limit: settings.candidates_per_attempt,
+  });
+  if (error) {
+    console.error('[dispatch-order] candidate query failed:', error);
+    return [];
+  }
+  return (data ?? []) as Candidate[];
+}
+
+async function offerToRunner(
+  sb: ReturnType<typeof createClient>,
+  orderId: string,
+  candidate: Candidate,
+  attemptNumber: number,
+  radiusKm: number,
+  ttlSeconds: number,
+): Promise<'accepted' | 'declined' | 'expired'> {
+  const expiresAt = new Date(Date.now() + ttlSeconds * 1000).toISOString();
+
+  const { data: offer, error: insertErr } = await sb
+    .from('runner_offers')
+    .insert({
+      order_id: orderId,
+      runner_id: candidate.user_id,
+      expires_at: expiresAt,
+      attempt_number: attemptNumber,
+      radius_km: radiusKm,
+      distance_meters: candidate.distance_meters,
+    })
+    .select('id')
+    .single();
+  if (insertErr || !offer) {
+    console.error('[dispatch-order] insert offer failed:', insertErr);
+    return 'declined';
+  }
+
+  // Poll until the offer is accepted / declined, or TTL elapses
+  const deadline = Date.now() + ttlSeconds * 1000;
+  while (Date.now() < deadline) {
+    await sleep(POLL_INTERVAL_MS);
+    const { data: current } = await sb
+      .from('runner_offers')
+      .select('status')
+      .eq('id', offer.id)
+      .single();
+    if (current?.status === 'accepted') return 'accepted';
+    if (current?.status === 'declined') return 'declined';
+  }
+
+  // TTL elapsed — mark expired (idempotent: only if still pending)
+  await sb
+    .from('runner_offers')
+    .update({ status: 'expired', responded_at: new Date().toISOString() })
+    .eq('id', offer.id)
+    .eq('status', 'pending');
+  return 'expired';
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+function json(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
