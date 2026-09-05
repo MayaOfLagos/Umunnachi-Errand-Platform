@@ -7,6 +7,12 @@ import type { AppRole } from './auth';
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
+function hasSupabaseEnv(): boolean {
+  return Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  );
+}
+
 export async function createServerClient() {
   const cookieStore = await cookies();
   return create<Database>(
@@ -33,9 +39,19 @@ export async function createServerClient() {
 
 /**
  * Server helper: read the current user, or return null if not signed in.
- * Use in Server Components + Route Handlers.
+ * Also returns null (with a dev-only warning) when Supabase env vars are
+ * missing, so pages render an unauthenticated state instead of crashing.
  */
 export async function getUser() {
+  if (!hasSupabaseEnv()) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn(
+        '[getUser] Supabase env vars missing — treating as signed out. ' +
+          'Set NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local.',
+      );
+    }
+    return null;
+  }
   const supabase = await createServerClient();
   const {
     data: { user },
