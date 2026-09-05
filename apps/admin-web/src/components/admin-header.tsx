@@ -16,8 +16,11 @@ interface AdminHeaderProps {
 }
 
 export function AdminHeader({ crumbs, actions }: AdminHeaderProps) {
+  // md:rounded-t-xl matches SidebarInset's md:rounded-xl (same --radius-xl).
+  // This header is the inset's first child and has a background, so without
+  // it the square header paints over the card's rounded top corners.
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b bg-background/95 backdrop-blur md:rounded-t-xl">
       <div className="flex flex-1 items-center gap-2 px-4">
         <SidebarTrigger className="-ml-1" />
         <Separator
