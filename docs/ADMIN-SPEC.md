@@ -15,53 +15,59 @@ Three admin sub-roles (all held via `user_roles.role = 'admin'` for MVP — we'l
 
 ## Sidebar layout (sidebar-08 block)
 
-Grouped nav. Selected item highlighted, sections collapsible.
+The shadcn **sidebar-08** block's primitives (`variant="inset"` — page content sits in a rounded card beside the rail) with a **flat grouped nav**: every page is visible under its section label, no collapsing. Current page highlighted.
+
+| Block slot | What we put there | Component |
+|---|---|---|
+| Header | `Errand` / `Ops · Admin` badge, links to `/` | `SidebarHeader` |
+| Main nav | 7 labelled groups, each page a direct link with its own icon | `SidebarGroup` × 7 |
+| Bottom links (`mt-auto`, small) | Support (`mailto:ops@…`), Feedback (`mailto:feedback@…`) | `NavSecondary` |
+| Footer | Signed-in admin: initials avatar, name, email. Dropdown → Account, Notifications, Log out (`POST /logout`) | `NavUser` |
+
+The block's `NavMain` (collapsible) and `NavProjects` are not used and are removed from the repo.
 
 ```
 ┌───────────────────────────────────────┐
-│  Errand · Admin                       │
+│ [✓] Errand                            │
+│     Ops · Admin                       │
 ├───────────────────────────────────────┤
-│  OVERVIEW                             │
-│  ○ Dashboard                          │
-│  ○ Live orders                        │
+│ OVERVIEW                              │
+│   ⌂ Dashboard              ◀ current  │
+│   ◉ Live orders                       │
+│ COMMERCE                              │
+│   🏪 Vendors                          │
+│   🧺 Menu items                       │
+│   🏷 Categories                       │
+│ FULFILLMENT                           │
+│   📋 Orders                           │
+│   🏍 Runners                          │
+│   ✦ Dispatch monitor                  │
+│ PEOPLE                                │
+│   👥 Customers                        │
+│   🔑 Roles & access                   │
+│ MONEY                                 │
+│   💳 Payments                         │
+│   💰 Payouts                          │
+│   ↺ Refunds                           │
+│   🧾 Wallet recon                     │
+│ GROWTH                                │
+│   🎁 Referrals                        │
+│   🔔 Notifications sent               │
+│ PLATFORM                              │
+│   ⚙ System settings                   │
+│   ⚑ Feature flags                     │
+│   🕘 Audit log                        │
+│   📣 Announcements                    │
 │                                       │
-│  COMMERCE                             │
-│  ○ Vendors                            │
-│  ○ Menu items                         │
-│  ○ Categories                         │
-│                                       │
-│  FULFILLMENT                          │
-│  ○ Orders                             │
-│  ○ Runners                            │
-│  ○ Dispatch monitor                   │
-│                                       │
-│  PEOPLE                               │
-│  ○ Customers                          │
-│  ○ Roles & access                     │
-│                                       │
-│  MONEY                                │
-│  ○ Payments                           │
-│  ○ Payouts                            │
-│  ○ Refunds                            │
-│  ○ Wallet reconciliation              │
-│                                       │
-│  GROWTH                               │
-│  ○ Referrals                          │
-│  ○ Promotions (v2)                    │
-│  ○ Notifications sent                 │
-│                                       │
-│  PLATFORM                             │
-│  ○ System settings                    │
-│  ○ Feature flags                      │
-│  ○ Audit log                          │
-│  ○ Announcements                      │
-│                                       │
-│  ─────────────────                    │
-│  🧑 Chidinma Eze                       │
-│  ⚙ Preferences                        │
-│  ↳ Sign out                           │
+│   ⛑ Support                           │
+│   ➤ Feedback                          │
+├───────────────────────────────────────┤
+│ [MO] MayaOfLagos                  ⇅   │
+│      mayaoflagos@…                    │
 └───────────────────────────────────────┘
 ```
+
+(Promotions is v2 and not yet in the nav.) Edits to the block's files are limited to `NavUser`: real initials, Upgrade/Billing demo entries dropped, Log out posts to `/logout`. `nav-secondary.tsx` is untouched — its links are `mailto:`, where a plain `<a>` is correct.
 
 ## Pages inventory
 

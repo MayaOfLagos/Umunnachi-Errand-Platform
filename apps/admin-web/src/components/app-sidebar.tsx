@@ -4,6 +4,9 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Route } from 'next';
+
+import { NavSecondary } from '@/components/nav-secondary';
+import { NavUser } from '@/components/nav-user';
 import {
   Sidebar,
   SidebarContent,
@@ -18,7 +21,7 @@ import {
 } from '@/components/ui/sidebar';
 import {
   Activity,
-  BadgeCheck,
+  BadgeCheckIcon,
   BellRing,
   Bike,
   ClipboardList,
@@ -26,11 +29,12 @@ import {
   Gauge,
   Gift,
   History,
+  LifeBuoyIcon,
   Megaphone,
   ReceiptText,
   RefreshCcw,
+  SendIcon,
   Settings,
-  ShieldCheck,
   ShoppingBasket,
   Sparkles,
   Store,
@@ -40,70 +44,81 @@ import {
   Wallet,
   WalletCards,
 } from 'lucide-react';
-import { NavUser } from '@/components/nav-user';
 
-// href intentionally `string` — many of these routes are stubs; typedRoutes
-// enforcement moves to individual usage sites.
-type NavItem = { title: string; href: string; icon: React.ComponentType<{ className?: string }> };
+// sidebar-08 block (inset variant) with a flat grouped nav: every page is
+// visible under its section label, no collapsing. Block components used
+// as shipped: Sidebar primitives, NavSecondary (bottom links), NavUser (footer).
+// Nav inventory per docs/ADMIN-SPEC.md.
+
+type NavItem = { title: string; url: string; icon: React.ComponentType<{ className?: string }> };
 type NavGroup = { label: string; items: NavItem[] };
 
 const nav: NavGroup[] = [
   {
     label: 'Overview',
     items: [
-      { title: 'Dashboard', href: '/', icon: Gauge },
-      { title: 'Live orders', href: '/orders', icon: Activity },
+      { title: 'Dashboard', url: '/', icon: Gauge },
+      { title: 'Live orders', url: '/orders', icon: Activity },
     ],
   },
   {
     label: 'Commerce',
     items: [
-      { title: 'Vendors', href: '/vendors', icon: Store },
-      { title: 'Menu items', href: '/menu', icon: ShoppingBasket },
-      { title: 'Categories', href: '/categories', icon: Tags },
+      { title: 'Vendors', url: '/vendors', icon: Store },
+      { title: 'Menu items', url: '/menu', icon: ShoppingBasket },
+      { title: 'Categories', url: '/categories', icon: Tags },
     ],
   },
   {
     label: 'Fulfillment',
     items: [
-      { title: 'Orders', href: '/orders-all', icon: ClipboardList },
-      { title: 'Runners', href: '/runners', icon: Bike },
-      { title: 'Dispatch monitor', href: '/dispatch', icon: Sparkles },
+      { title: 'Orders', url: '/orders-all', icon: ClipboardList },
+      { title: 'Runners', url: '/runners', icon: Bike },
+      { title: 'Dispatch monitor', url: '/dispatch', icon: Sparkles },
     ],
   },
   {
     label: 'People',
     items: [
-      { title: 'Customers', href: '/customers', icon: Users },
-      { title: 'Roles & access', href: '/roles', icon: UserCog },
+      { title: 'Customers', url: '/customers', icon: Users },
+      { title: 'Roles & access', url: '/roles', icon: UserCog },
     ],
   },
   {
     label: 'Money',
     items: [
-      { title: 'Payments', href: '/payments', icon: WalletCards },
-      { title: 'Payouts', href: '/payouts', icon: Wallet },
-      { title: 'Refunds', href: '/refunds', icon: RefreshCcw },
-      { title: 'Wallet recon', href: '/wallet-recon', icon: ReceiptText },
+      { title: 'Payments', url: '/payments', icon: WalletCards },
+      { title: 'Payouts', url: '/payouts', icon: Wallet },
+      { title: 'Refunds', url: '/refunds', icon: RefreshCcw },
+      { title: 'Wallet recon', url: '/wallet-recon', icon: ReceiptText },
     ],
   },
   {
     label: 'Growth',
     items: [
-      { title: 'Referrals', href: '/referrals', icon: Gift },
-      { title: 'Notifications sent', href: '/notifications', icon: BellRing },
+      { title: 'Referrals', url: '/referrals', icon: Gift },
+      { title: 'Notifications sent', url: '/notifications', icon: BellRing },
     ],
   },
   {
     label: 'Platform',
     items: [
-      { title: 'System settings', href: '/settings', icon: Settings },
-      { title: 'Feature flags', href: '/feature-flags', icon: Flag },
-      { title: 'Audit log', href: '/audit-log', icon: History },
-      { title: 'Announcements', href: '/announcements', icon: Megaphone },
+      { title: 'System settings', url: '/settings', icon: Settings },
+      { title: 'Feature flags', url: '/feature-flags', icon: Flag },
+      { title: 'Audit log', url: '/audit-log', icon: History },
+      { title: 'Announcements', url: '/announcements', icon: Megaphone },
     ],
   },
 ];
+
+const navSecondary = [
+  { title: 'Support', url: 'mailto:ops@errand.ng', icon: <LifeBuoyIcon /> },
+  { title: 'Feedback', url: 'mailto:feedback@errand.ng', icon: <SendIcon /> },
+];
+
+function isPathActive(pathname: string, url: string) {
+  return url === '/' ? pathname === '/' : pathname === url || pathname.startsWith(`${url}/`);
+}
 
 export function AppSidebar({
   user,
@@ -121,11 +136,11 @@ export function AppSidebar({
             <SidebarMenuButton size="lg" asChild>
               <Link href={'/' as Route}>
                 <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                  <BadgeCheck className="size-4" />
+                  <BadgeCheckIcon className="size-4" />
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">Errand</span>
-                  <span className="truncate text-xs text-muted-foreground">Ops · Admin</span>
+                  <span className="truncate font-medium">Errand</span>
+                  <span className="truncate text-xs">Ops · Admin</span>
                 </div>
               </Link>
             </SidebarMenuButton>
@@ -140,16 +155,16 @@ export function AppSidebar({
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.items.map((item) => {
-                  const active =
-                    item.href === '/'
-                      ? pathname === '/'
-                      : pathname.startsWith(item.href);
                   const Icon = item.icon;
                   return (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
-                        <Link href={item.href as Route}>
-                          <Icon className="size-4" />
+                    <SidebarMenuItem key={item.url}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isPathActive(pathname, item.url)}
+                        tooltip={item.title}
+                      >
+                        <Link href={item.url as Route}>
+                          <Icon />
                           <span>{item.title}</span>
                         </Link>
                       </SidebarMenuButton>
@@ -160,28 +175,14 @@ export function AppSidebar({
             </SidebarGroupContent>
           </SidebarGroup>
         ))}
-
-        <SidebarGroup className="mt-auto">
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Support">
-                  <a href="mailto:ops@errand.ng">
-                    <ShieldCheck className="size-4" />
-                    <span>Support</span>
-                  </a>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        <NavSecondary items={navSecondary} className="mt-auto" />
       </SidebarContent>
 
       <SidebarFooter>
         <NavUser
           user={{
             name: user.name,
-            email: user.phone ?? user.email ?? '—',
+            email: user.email ?? user.phone ?? '—',
             avatar: '',
           }}
         />
