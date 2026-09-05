@@ -4,6 +4,8 @@
 -- so ops can rebalance without a deploy.
 -- ============================================================================
 
+set local search_path = public, extensions;
+
 -- Vendors ranked for a given user ------------------------------------------
 --
 -- score = rating × (1 / (1 + distance_km)) × (1 + past_orders × w.past_orders)
@@ -20,6 +22,7 @@ returns table (
   is_open           boolean
 )
 language sql stable
+set search_path = public, extensions
 as $$
   with weights as (
     select

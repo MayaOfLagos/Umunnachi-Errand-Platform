@@ -5,6 +5,8 @@
 -- shuffling millions of points through the network.
 -- ============================================================================
 
+set local search_path = public, extensions;
+
 create or replace function public.find_dispatch_candidates(
   _order_id                   uuid,
   _radius_meters              int,
@@ -19,6 +21,7 @@ returns table (
   trips_count     int
 )
 language sql stable
+set search_path = public, extensions
 as $$
   with order_pickup as (
     select pickup_location from public.orders where id = _order_id

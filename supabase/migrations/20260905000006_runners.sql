@@ -5,6 +5,8 @@
 -- and locations (frequent inserts, partitioned by day).
 -- ============================================================================
 
+set local search_path = public, extensions;
+
 create type public.vehicle_type as enum ('motorcycle', 'bicycle', 'car', 'foot');
 create type public.runner_availability as enum ('offline', 'online', 'on_delivery', 'break', 'suspended');
 

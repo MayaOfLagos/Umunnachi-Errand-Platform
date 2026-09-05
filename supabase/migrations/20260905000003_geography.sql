@@ -2,7 +2,12 @@
 -- ============================================================================
 -- PostGIS point columns with GiST indexes. Boundaries are polygons we can
 -- populate later from GeoJSON. See docs/DATA-MODEL.md.
+--
+-- Supabase Cloud installs PostGIS in the `extensions` schema, so we set
+-- search_path here to resolve unqualified `geography` and `ST_*` symbols.
 -- ============================================================================
+
+set local search_path = public, extensions;
 
 create table public.villages (
   id         uuid primary key default gen_random_uuid(),

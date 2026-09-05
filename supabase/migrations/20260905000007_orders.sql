@@ -3,6 +3,8 @@
 -- The core of the platform. See docs/FLOWS.md for the state machine.
 -- ============================================================================
 
+set local search_path = public, extensions;
+
 create type public.order_type as enum ('vendor_order', 'custom_errand', 'diaspora');
 
 create type public.order_status as enum (
