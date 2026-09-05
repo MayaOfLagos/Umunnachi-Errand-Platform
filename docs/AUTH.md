@@ -1,8 +1,15 @@
 # Authentication
 
-Phone-OTP auth via Supabase Auth. All four apps (Customer, Runner, Vendor, Admin) share the same flow — the only difference is which role each app requires.
+Two auth methods, chosen by who the user is:
 
-## Flow at a glance
+| Method | Apps | Why |
+|---|---|---|
+| **Phone OTP** (SMS) | Customer, Runner, Vendor | Nigerian users live on their phones; no email habit. Diaspora payers use their home-country number. |
+| **Email + password** | Admin | Internal ops tool. No SMS provider needed. Accounts are provisioned by an existing admin, never self-signup. |
+
+Both land in the same `auth.users` → `profiles` → `user_roles` model. The middleware and `requireRole()` helpers don't care which method was used.
+
+## Phone OTP flow (Customer / Runner / Vendor)
 
 1. User types phone → `signInWithPhone(supabase, "+2348012345678")`
 2. Supabase Auth generates a 6-digit OTP and calls our **Send SMS Hook** Edge Function
@@ -21,7 +28,27 @@ Phone-OTP auth via Supabase Auth. All four apps (Customer, Runner, Vendor, Admin
 
 Users without the required role are redirected to `/unauthorized`, which offers a sign-out button.
 
-## Dev testing without a Termii account
+## Admin: email + password
+
+Admin Web uses `signInWithPassword(supabase, email, password)`. No SMS provider, no OTP, no dashboard test-number config.
+
+### Provisioning an admin
+
+Never through the UI — there's no signup form. Use the script, which reads the service-role key from `.env.local`:
+
+```bash
+pnpm admin:create --email ops@errand.ng --password 'a-strong-password' --name "Chidinma Eze"
+```
+
+It creates the `auth.users` row (email pre-confirmed), lets the `handle_new_user` trigger create the profile, then grants `admin` in `user_roles`. Idempotent — re-running on an existing email just ensures the role.
+
+Sign in at `http://localhost:3003/login`. If you land on `/unauthorized`, the role grant didn't stick — re-run the script.
+
+### Locking down email signup in production
+
+`[auth.email] enable_signup` in `supabase/config.toml` (and the matching toggle in the dashboard) controls whether the public `signUp()` endpoint accepts email accounts. Set it to **false** in production so only the service-role script can mint admin accounts. The phone-OTP signup path for the other three apps is governed separately by `[auth.sms] enable_signup`.
+
+## Dev testing phone OTP without a Termii account
 
 You don't need Termii keys to develop the auth flow. Two options:
 
@@ -76,21 +103,17 @@ Get Termii credentials from https://accounts.termii.com/ (Sender ID must be pre-
 
 Save. Every OTP request now goes through your Edge Function → Termii.
 
-## Granting a role to a user
+## Granting runner / vendor roles
 
-Users are automatically created in `auth.users` and `public.profiles` on their first OTP verification (via the `handle_new_user` trigger). Roles are separate — grant them via SQL:
+Phone-OTP users are auto-created in `auth.users` and `public.profiles` on first sign-in (via the `handle_new_user` trigger). Roles are separate — grant runner and vendor_owner via SQL for now:
 
 ```sql
 -- Make a user a runner
 INSERT INTO public.user_roles (user_id, role)
-VALUES ('<user-uuid>', 'runner');
-
--- Bootstrap the first admin
-INSERT INTO public.user_roles (user_id, role)
-SELECT id, 'admin' FROM public.profiles WHERE phone = '+2348012345678';
+SELECT id, 'runner' FROM public.profiles WHERE phone = '+2348012345678';
 ```
 
-In production, build an admin page for role management. For pilot, direct SQL is fine.
+Admin roles go through `pnpm admin:create` (above), not SQL. The `/roles` admin page (ADMIN-SPEC.md) will replace both paths post-pilot.
 
 ## Client / server helper reference
 
@@ -100,11 +123,22 @@ All exports live at `@errand/api-client`:
 
 ```ts
 import { createBrowserClient } from '@errand/api-client/browser';
-import { signInWithPhone, verifyPhoneOtp, signOut } from '@errand/api-client/auth';
+import {
+  signInWithPhone,
+  verifyPhoneOtp,
+  signInWithPassword,
+  signOut,
+} from '@errand/api-client/auth';
 
 const supabase = createBrowserClient();
+
+// Customer / Runner / Vendor
 await signInWithPhone(supabase, '+2348012345678');
 await verifyPhoneOtp(supabase, '+2348012345678', '123456');
+
+// Admin
+await signInWithPassword(supabase, 'ops@errand.ng', 'password');
+
 await signOut(supabase);
 ```
 
@@ -142,14 +176,16 @@ export const config = {
 
 | File | Purpose |
 |---|---|
-| `packages/api-client/src/auth.ts` | `signInWithPhone`, `verifyPhoneOtp`, `signOut` |
+| `packages/api-client/src/auth.ts` | `signInWithPhone`, `verifyPhoneOtp`, `signInWithPassword`, `signOut` |
 | `packages/api-client/src/server.ts` | `getUser`, `requireUser`, `requireRole` |
 | `packages/api-client/src/middleware.ts` | `updateSession` — session refresh + auth/role gating |
 | `packages/ui/src/components/phone-input.tsx` | Country-code dropdown + national number field |
 | `packages/ui/src/components/otp-input.tsx` | 6-box OTP input with paste + auto-advance |
 | `supabase/functions/send-sms/index.ts` | Send SMS Hook — Termii + dev fallback |
+| `scripts/create-admin.mjs` | `pnpm admin:create` — provision admin via Admin API + grant role |
 | `apps/*/src/middleware.ts` | Per-app auth middleware (with role gate) |
-| `apps/*/src/app/login/page.tsx` | Phone → OTP flow |
+| `apps/{customer,runner,vendor}-pwa/src/app/login/page.tsx` | Phone → OTP flow |
+| `apps/admin-web/src/app/login/page.tsx` | Email + password form (shadcn) |
 | `apps/*/src/app/logout/route.ts` | POST logout endpoint |
 | `apps/*/src/app/unauthorized/page.tsx` | Wrong-role screen (runner/vendor/admin apps) |
 

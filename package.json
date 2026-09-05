@@ -16,10 +16,11 @@
     "clean": "turbo run clean && rm -rf node_modules",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,yaml,yml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,yaml,yml}\"",
-    "db:types": "supabase gen types typescript --local > packages/db-types/src/database.ts",
+    "db:types": "supabase gen types typescript --linked > packages/db-types/src/database.ts",
     "db:reset": "supabase db reset",
     "db:diff": "supabase db diff",
-    "db:push": "supabase db push"
+    "db:push": "supabase db push",
+    "admin:create": "node scripts/create-admin.mjs"
   },
   "devDependencies": {
     "prettier": "^3.3.3",

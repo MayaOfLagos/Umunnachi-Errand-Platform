@@ -1,50 +1,44 @@
 'use client';
 
-import { Suspense, useState, useTransition } from 'react';
+import { Suspense, useState, useTransition, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { Route } from 'next';
-import { Button, PhoneInput, OtpInput, Card } from '@errand/ui';
+import { BadgeCheck, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { createBrowserClient } from '@errand/api-client/browser';
-import { signInWithPhone, verifyPhoneOtp } from '@errand/api-client/auth';
-
-type Step = 'phone' | 'otp';
+import { signInWithPassword } from '@errand/api-client/auth';
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get('next') ?? '/';
 
-  const [step, setStep] = useState<Step>('phone');
-  const [phone, setPhone] = useState('+234');
-  const [otp, setOtp] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const supabase = createBrowserClient();
-
-  function submitPhone() {
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
     setError(null);
     startTransition(async () => {
-      if (phone.replace(/\D/g, '').length < 10) {
-        setError('Enter a valid phone number');
-        return;
-      }
-      const { error: err } = await signInWithPhone(supabase, phone);
+      const supabase = createBrowserClient();
+      const { error: err } = await signInWithPassword(supabase, email.trim(), password);
       if (err) {
-        setError(err.message);
-        return;
-      }
-      setStep('otp');
-    });
-  }
-
-  function submitOtp(code: string) {
-    setError(null);
-    startTransition(async () => {
-      const { error: err } = await verifyPhoneOtp(supabase, phone, code);
-      if (err) {
-        setError(err.message);
-        setOtp('');
+        setError(
+          err.message === 'Invalid login credentials'
+            ? 'Wrong email or password.'
+            : err.message,
+        );
         return;
       }
       router.push(next as Route);
@@ -53,66 +47,58 @@ function LoginForm() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center p-6">
-      <div className="mb-6">
-        <h1 className="mb-2 font-display text-3xl font-bold text-gray-900">Admin sign in</h1>
-        <p className="text-gray-500">
-          {step === 'phone' ? 'Ops dashboard — restricted access.' : `Sent to ${phone}`}
-        </p>
-      </div>
-
-      <Card className="p-6">
-        {step === 'phone' ? (
-          <>
-            <label className="mb-2 block text-sm font-semibold text-gray-700">
-              Phone number
-            </label>
-            <PhoneInput value={phone} onChange={setPhone} disabled={pending} className="mb-4" />
-            {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
-            <Button
-              variant="primary"
-              className="w-full"
-              onClick={submitPhone}
-              disabled={pending}
-            >
-              {pending ? 'Sending…' : 'Send code'}
-            </Button>
-          </>
-        ) : (
-          <>
-            <label className="mb-4 block text-sm font-semibold text-gray-700">6-digit code</label>
-            <div className="mb-4 flex justify-center">
-              <OtpInput
-                value={otp}
-                onChange={setOtp}
-                autoFocus
+    <main className="flex min-h-screen items-center justify-center bg-muted/40 p-6">
+      <Card className="w-full max-w-sm">
+        <CardHeader className="space-y-3">
+          <div className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <BadgeCheck className="size-5" />
+          </div>
+          <div>
+            <CardTitle>Errand · Admin</CardTitle>
+            <CardDescription>Ops dashboard — restricted access.</CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={onSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 disabled={pending}
-                onComplete={submitOtp}
+                placeholder="you@errand.ng"
               />
             </div>
-            {error && <p className="mb-4 text-center text-sm text-red-600">{error}</p>}
-            <Button
-              variant="primary"
-              className="w-full"
-              onClick={() => submitOtp(otp)}
-              disabled={pending || otp.length !== 6}
-            >
-              {pending ? 'Verifying…' : 'Verify'}
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={pending}
+              />
+            </div>
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
+            <Button type="submit" className="w-full" disabled={pending}>
+              {pending && <Loader2 className="size-4 animate-spin" />}
+              {pending ? 'Signing in…' : 'Sign in'}
             </Button>
-            <button
-              type="button"
-              className="mt-4 block w-full text-center text-sm font-semibold text-gray-500 hover:text-brand-orange"
-              onClick={() => {
-                setStep('phone');
-                setOtp('');
-                setError(null);
-              }}
-              disabled={pending}
-            >
-              ← Change number
-            </button>
-          </>
-        )}
+          </form>
+          <p className="mt-4 text-center text-xs text-muted-foreground">
+            No self-signup. Accounts are provisioned by an existing admin.
+          </p>
+        </CardContent>
       </Card>
     </main>
   );

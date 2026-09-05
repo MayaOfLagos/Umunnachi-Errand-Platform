@@ -9,8 +9,9 @@ type AnySupabaseClient = SupabaseClient<any, any, any>;
 
 /**
  * Send an SMS OTP to `phone` (E.164 format, e.g. "+2348012345678").
- * Supabase Auth calls the send_sms hook which routes to Termii in prod
- * or logs to the Edge Function console in dev.
+ * Used by Customer / Runner / Vendor PWAs. Supabase Auth calls the send_sms
+ * hook which routes to Termii in prod or logs to the Edge Function console
+ * in dev.
  */
 export async function signInWithPhone(
   supabase: AnySupabaseClient,
@@ -37,6 +38,20 @@ export async function verifyPhoneOtp(
     token,
     type: 'sms',
   });
+  return { error };
+}
+
+/**
+ * Email + password sign-in. Used by Admin Web only — ops staff are internal,
+ * don't need SMS, and accounts are provisioned via `pnpm admin:create` rather
+ * than self-signup. No SMS provider required.
+ */
+export async function signInWithPassword(
+  supabase: AnySupabaseClient,
+  email: string,
+  password: string,
+): Promise<{ error: Error | null }> {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
   return { error };
 }
 
