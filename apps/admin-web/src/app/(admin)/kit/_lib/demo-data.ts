@@ -24,7 +24,7 @@ export const DEMO_SORTABLE = [
   'total_kobo',
   'placed_at',
 ] as const;
-export const DEMO_FACETS = ['status', 'type', 'village'] as const;
+export const DEMO_FACETS = ['status', 'type', 'village', 'from', 'to'] as const;
 
 const CUSTOMERS = [
   'Ngozi Okafor',
@@ -130,11 +130,17 @@ export function queryDemoOrders(params: TableSearchParams): { rows: DemoOrder[];
   const statuses = new Set(params.facets.status ?? []);
   const types = new Set(params.facets.type ?? []);
   const villages = new Set(params.facets.village ?? []);
+  // `?from=YYYY-MM-DD&to=YYYY-MM-DD` — inclusive day bounds, like a real query would use.
+  const fromMs = params.facets.from?.[0] ? Date.parse(`${params.facets.from[0]}T00:00:00`) : NaN;
+  const toMs = params.facets.to?.[0] ? Date.parse(`${params.facets.to[0]}T23:59:59.999`) : NaN;
 
   let rows = DEMO_ORDERS.filter((o) => {
     if (statuses.size && !statuses.has(o.status)) return false;
     if (types.size && !types.has(o.type)) return false;
     if (villages.size && !villages.has(o.village_name)) return false;
+    const placed = Date.parse(o.placed_at);
+    if (!Number.isNaN(fromMs) && placed < fromMs) return false;
+    if (!Number.isNaN(toMs) && placed > toMs) return false;
     if (!q) return true;
     return (
       o.ref.toLowerCase().includes(q) ||

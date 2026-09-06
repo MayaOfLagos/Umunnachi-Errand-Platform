@@ -88,7 +88,9 @@ const { rows, total } = await loadOrders(params);
 // _lib/queries.ts
 const { from, to } = toRange(params.page, params.size);
 let query = sb.from('admin_orders').select('*', { count: 'exact' });
-if (params.q) query = query.or(`ref.ilike.%${params.q}%,customer_name.ilike.%${params.q}%`);
+// `.or()` takes a filter *string*: strip the characters that would change its grammar first.
+const q = params.q.replace(/[,().%]/g, ' ').trim();
+if (q) query = query.or(`ref.ilike.%${q}%,customer_name.ilike.%${q}%`);
 for (const s of facet(params, 'status')) … // or query.in('status', facet(params, 'status'))
 query = query.order(params.sort ?? 'placed_at', { ascending: params.dir === 'asc' }).range(from, to);
 ```
@@ -202,3 +204,83 @@ Dialog at `md+`, bottom Drawer below. Always include a Title.
 ```
 
 `lib/status.ts` is keyed by the generated enums, so a new enum value fails the typecheck until it has a label. `statusOptions('order')` feeds `DataTableFacetedFilter`; `ACTIVE_ORDER_STATUSES`, `TERMINAL_ORDER_STATUSES`, `ATTENTION_ORDER_STATUSES` and `CREDIT_TRANSACTION_TYPES` are the shared groupings.
+
+---
+
+## Batch 2 — display primitives, export, dates, JSON
+
+| Piece                                       | File                    | Client? |
+| ------------------------------------------- | ----------------------- | ------- |
+| `Money`                                     | `money.tsx`             | server  |
+| `RelativeTime`, `formatDateTime`            | `relative-time.tsx`     | client  |
+| `DetailList`, `DetailItem`                  | `detail-list.tsx`       | server  |
+| `UserChip`                                  | `user-chip.tsx`         | client  |
+| `CopyButton`                                | `copy-button.tsx`       | client  |
+| `CsvExportButton` + `lib/csv.ts`            | `csv-export-button.tsx` | client  |
+| `DateRangePicker` (alias `DateRangeFilter`) | `date-range-picker.tsx` | client  |
+| `JsonViewer` = `JsonTree` / `JsonDiff`      | `json-viewer.tsx`       | client  |
+| `MarkdownPreview`                           | `markdown-preview.tsx`  | server  |
+| `icon.svg`, `manifest.ts`, `robots.ts`      | `src/app/`              | —       |
+
+```tsx
+<Money kobo={row.total_kobo} />                       // ₦4,350
+<Money kobo={tx.amount_kobo} tone="auto" />           // +₦2,500 green / −₦2,500
+<RelativeTime value={row.placed_at} />                // "6m ago", full Lagos time in a tooltip
+<UserChip name={r.customer_name} phone={r.customer_phone} href={`/customers/${r.customer_id}` as Route} />
+<CopyButton value={order.id} label="Copy order ID" toastLabel="Order ID" />
+
+<DetailList columns={2}>
+  <DetailItem label="Customer"><UserChip … /></DetailItem>
+  <DetailItem label="Total" hint="incl. delivery"><Money kobo={o.total_kobo} /></DetailItem>
+  <DetailItem label="Address" span>…</DetailItem>
+</DetailList>
+
+<JsonViewer value={row.payload} />                    // collapsible tree + copy
+<JsonViewer before={row.before} after={row.after} />  // audit diff: added / removed / changed rows
+<MarkdownPreview body={announcement.body_md} />
+```
+
+### DataTable row slots (R-6)
+
+```tsx
+<DataTable
+  …
+  rowActions={(o) => (
+    <>
+      <DropdownMenuItem onSelect={() => router.push(`/orders/${o.id}` as Route)}>View</DropdownMenuItem>
+      <DropdownMenuItem variant="destructive" onSelect={() => setCancelling(o)}>Cancel</DropdownMenuItem>
+    </>
+  )}
+  rowActionsLabel={(o) => `Actions for order ${o.ref}`}
+  renderRowDetail={(o, close) => (
+    <Sheet open onOpenChange={(open) => !open && close()}>
+      <SheetContent>…<DetailList>…</DetailList>…</SheetContent>
+    </Sheet>
+  )}
+/>
+<ConfirmDialog open={cancelling !== null} onOpenChange={(o) => !o && setCancelling(null)} … />
+```
+
+`rowActions` appends the `⋯` column for you (no display column needed). `renderRowDetail` makes rows clickable/keyboard-activatable and renders your Sheet with the picked row; keep one `ConfirmDialog` per table and have menu items pick the row.
+
+### Dates and CSV
+
+```tsx
+<DataTableToolbar actions={<CsvExportButton rows={rows} columns={ORDER_CSV} filename="orders" />}>
+  <DateRangePicker title="Placed" /> // ?from=2026-08-01&to=2026-08-31 (local dates), presets, Apply
+</DataTableToolbar>;
+
+// _lib/queries.ts
+const from = facetOne(params, 'from');
+const to = facetOne(params, 'to');
+if (from) query = query.gte('placed_at', `${from}T00:00:00+01:00`);
+if (to) query = query.lte('placed_at', `${to}T23:59:59.999+01:00`);
+
+// lib/csv.ts
+const ORDER_CSV: CsvColumn<OrderRow>[] = [
+  { key: 'ref', header: 'Ref' },
+  { key: 'total_kobo', header: 'Total (₦)', value: (r) => r.total_kobo / 100 },
+];
+```
+
+`CsvExportButton` exports the rows you give it (the current page) or whatever `getRows` returns (a server action fetching everything that matches). RFC 4180 quoting, UTF-8 BOM so Excel shows ₦, and cells starting with `=`/`@` are neutralised.

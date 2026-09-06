@@ -3,12 +3,19 @@ import type { Route } from 'next';
 import Link from 'next/link';
 import { BikeIcon, BookOpenIcon, RefreshCwIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CopyButton } from '@/components/admin/copy-button';
 import { DataTableSkeleton } from '@/components/admin/data-table';
+import { DetailItem, DetailList } from '@/components/admin/detail-list';
 import { EmptyState } from '@/components/admin/empty-state';
 import { ErrorState } from '@/components/admin/error-state';
+import { JsonViewer } from '@/components/admin/json-viewer';
+import { MarkdownPreview } from '@/components/admin/markdown-preview';
+import { Money } from '@/components/admin/money';
 import { PageHeader } from '@/components/admin/page-header';
 import { PageShell } from '@/components/admin/page-shell';
+import { RelativeTime } from '@/components/admin/relative-time';
 import { StatusBadge } from '@/components/admin/status-badge';
+import { UserChip } from '@/components/admin/user-chip';
 import { STATUS_MAPS, statusOptions, type StatusKind } from '@/lib/status';
 import { parseTableSearchParams, type RawSearchParams } from '@/lib/table-search-params';
 import { KitConfirmDialogs, KitResponsiveDialog, KitToasts } from './_components/kit-dialogs';
@@ -17,6 +24,42 @@ import { KitTable } from './_components/kit-table';
 import { DEMO_FACETS, DEMO_SORTABLE, queryDemoOrders } from './_lib/demo-data';
 
 export const metadata: Metadata = { title: 'Kit' };
+
+const SAMPLE_PAYLOAD = {
+  order_id: '00000000-0000-4000-8000-000000000012',
+  ref: 'Q7M2KD',
+  channel: 'push',
+  template_key: 'order.en_route',
+  recipient: { user_id: 'a1b2c3', phone: '+2348035550192', locale: 'ig' },
+  items: [
+    { name: 'Jollof rice (large)', qty: 2, unit_price_kobo: 250000 },
+    { name: 'Chapman', qty: 1, unit_price_kobo: 80000 },
+  ],
+  delivered: false,
+  note: null,
+};
+
+const SETTING_BEFORE = {
+  commission: { default_pct: 12, food_pct: 12 },
+  dispatch: { radius_km: 3, offer_timeout_s: 45, max_attempts: 3 },
+  referral: { reward_kobo: 50000 },
+};
+const SETTING_AFTER = {
+  commission: { default_pct: 12, food_pct: 10 },
+  dispatch: { radius_km: 5, offer_timeout_s: 45 },
+  referral: { reward_kobo: 50000, cap_per_month: 5 },
+};
+
+const SAMPLE_MD = `# Market day change
+Afor market moves to **Thursday** this week because of the festival.
+
+## What runners should do
+- Be online from 07:00
+- Expect more grocery errands than food
+1. Confirm pickup at the vendor
+2. Call the customer on arrival
+
+Full notice: [Village council](https://example.com/notice) <script>alert(1)</script>`;
 
 const KINDS: { kind: StatusKind; title: string }[] = [
   { kind: 'order', title: 'order' },
@@ -97,6 +140,97 @@ export default async function KitPage({
         </div>
         <KitLabel>toast.add / toast.promise</KitLabel>
         <KitToasts />
+      </KitSection>
+
+      <KitSection
+        id="primitives"
+        title="Money · RelativeTime · CopyButton · UserChip · DetailList"
+        description="Click any row in the table above to see them together in a row-detail Sheet."
+      >
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+          <span className="flex items-center gap-2">
+            <KitLabel>money</KitLabel>
+            <Money kobo={435000} />
+            <Money kobo={435000} tone="credit" />
+            <Money kobo={-250000} tone="auto" />
+            <Money kobo={1250000} mono />
+            <Money kobo={null} />
+          </span>
+          <span className="flex items-center gap-2">
+            <KitLabel>relative time</KitLabel>
+            <RelativeTime value={new Date(Date.now() - 6 * 60_000).toISOString()} />
+            <RelativeTime value={new Date(Date.now() - 3 * 86_400_000).toISOString()} />
+            <RelativeTime value={null} />
+          </span>
+          <span className="flex items-center gap-2">
+            <KitLabel>copy</KitLabel>
+            <span className="font-mono text-xs">00000000-0000-4000-8000-000000000012</span>
+            <CopyButton
+              value="00000000-0000-4000-8000-000000000012"
+              label="Copy order ID"
+              toastLabel="Order ID"
+            />
+            <CopyButton value="+2348035550192" variant="outline" size="icon-sm">
+              Copy phone
+            </CopyButton>
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-6">
+          <UserChip
+            name="Ngozi Okafor"
+            phone="+234 803 555 0192"
+            href={'/customers/a1b2c3' as Route}
+          />
+          <UserChip name="Emeka Obi" email="emeka@errand.test" size="sm" />
+          <UserChip name="Chidinma Uche" secondary="Runner · 4.8★" />
+          <UserChip name={null} />
+        </div>
+        <DetailList columns={3}>
+          <DetailItem label="Customer">
+            <UserChip name="Ngozi Okafor" phone="+234 803 555 0192" size="sm" />
+          </DetailItem>
+          <DetailItem label="Total" hint="incl. ₦500 delivery">
+            <Money kobo={435000} />
+          </DetailItem>
+          <DetailItem label="Placed">
+            <RelativeTime value={new Date(Date.now() - 24 * 60_000).toISOString()} />
+          </DetailItem>
+          <DetailItem label="Drop-off address" span>
+            Opposite St. Mary&apos;s, Umuofor — ask for Mama Nkechi
+          </DetailItem>
+        </DetailList>
+      </KitSection>
+
+      <KitSection
+        id="json"
+        title="JsonViewer"
+        description="Tree for jsonb payloads (settings values, notification payloads); before/after diff for audit_log rows."
+      >
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <KitLabel>{'<JsonViewer value={payload} />'}</KitLabel>
+            <JsonViewer value={SAMPLE_PAYLOAD} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <KitLabel>{'<JsonViewer before={…} after={…} />'}</KitLabel>
+            <JsonViewer before={SETTING_BEFORE} after={SETTING_AFTER} />
+          </div>
+        </div>
+      </KitSection>
+
+      <KitSection
+        id="markdown"
+        title="MarkdownPreview"
+        description="Safe subset for announcements — headings, bold, links, lists. Raw HTML stays literal text."
+      >
+        <div className="grid gap-4 lg:grid-cols-2">
+          <pre className="bg-muted/50 overflow-auto whitespace-pre-wrap rounded-lg border p-3 font-mono text-xs">
+            {SAMPLE_MD}
+          </pre>
+          <div className="rounded-lg border p-4">
+            <MarkdownPreview body={SAMPLE_MD} />
+          </div>
+        </div>
       </KitSection>
 
       <KitSection

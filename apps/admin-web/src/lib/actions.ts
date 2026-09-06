@@ -27,15 +27,10 @@ import 'server-only';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { createServerClient } from '@errand/api-client/server';
-// Type-only (erased at build time): `createAdminClient` returns `SupabaseClient<Database>`,
-// which is the correctly typed client for supabase-js 2.115. The `@supabase/ssr@0.5` typing of
-// `createServerClient` is out of sync with it (rpc args → undefined, insert → never[]), so we
-// borrow the right type and cast the cookie-bound client — same runtime class, no service key.
-import type { createAdminClient } from '@errand/api-client/admin';
 import type { Database } from '@errand/db-types';
 
-/** The cookie-bound Supabase client (RLS as the signed-in admin), correctly typed. */
-export type AdminClient = ReturnType<typeof createAdminClient>;
+/** The cookie-bound Supabase client (RLS as the signed-in admin), `SupabaseClient<Database>`. */
+export type AdminClient = Awaited<ReturnType<typeof createServerClient>>;
 
 type Json = NonNullable<Database['public']['Tables']['audit_log']['Row']['after']>;
 
@@ -83,9 +78,7 @@ export class ActionError extends Error {
 
 /** Minimal zod-compatible surface so `opts.schema` accepts any `z.ZodType<TInput>`. */
 export interface InputSchema<TInput> {
-  safeParse(
-    input: unknown,
-  ):
+  safeParse(input: unknown):
     | { success: true; data: TInput }
     | {
         success: false;
@@ -129,7 +122,7 @@ export function adminAction<TInput = void, TOutput = void>(
 
     let sb: AdminClient;
     try {
-      sb = (await createServerClient()) as unknown as AdminClient;
+      sb = await createServerClient();
     } catch (e) {
       return fail('unknown', describeError(e).message);
     }

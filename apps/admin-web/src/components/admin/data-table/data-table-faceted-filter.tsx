@@ -1,5 +1,6 @@
 'use client';
 
+import * as React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { CirclePlusIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -55,8 +56,21 @@ export function DataTableFacetedFilter({
   className,
 }: DataTableFacetedFilterProps) {
   const { params, setParams } = useTableSearchParams();
-  const selected = new Set(params.facets[paramKey] ?? []);
+  const urlValues = params.facets[paramKey] ?? [];
+  const urlKey = urlValues.join(',');
   const showSearch = searchable ?? options.length > 6;
+
+  // Optimistic: the chip and the checks update on click; the URL (and the rows) follow
+  // after the server round-trip, then re-sync here.
+  const [selected, setSelected] = React.useState<Set<string>>(() => new Set(urlValues));
+  React.useEffect(() => {
+    setSelected(new Set(urlKey ? urlKey.split(',') : []));
+  }, [urlKey]);
+
+  const commit = (next: Set<string>) => {
+    setSelected(next);
+    setParams({ [paramKey]: next.size ? [...next] : null });
+  };
 
   const toggle = (value: string) => {
     const next = new Set(selected);
@@ -68,10 +82,10 @@ export function DataTableFacetedFilter({
       }
     } else if (next.has(value)) next.delete(value);
     else next.add(value);
-    setParams({ [paramKey]: [...next] });
+    commit(next);
   };
 
-  const clear = () => setParams({ [paramKey]: null });
+  const clear = () => commit(new Set());
 
   const selectedOptions = options.filter((o) => selected.has(o.value));
 

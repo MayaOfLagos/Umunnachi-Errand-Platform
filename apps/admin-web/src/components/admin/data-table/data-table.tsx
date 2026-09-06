@@ -24,14 +24,16 @@ import {
 } from '@/components/ui/table';
 import { EmptyState } from '@/components/admin/empty-state';
 import { useTableSearchParams } from '@/hooks/use-table-search-params';
-import { hasActiveFilters, type SortDir } from '@/lib/table-search-params';
+import { hasActiveFilters, pageCount, type SortDir } from '@/lib/table-search-params';
 import { cn } from '@/lib/utils';
 import { DataTableContext, type DataTableContextValue } from './context';
 import { DataTablePagination } from './data-table-pagination';
+import { DataTableRowActions } from './data-table-row-actions';
 import {
   ALIGN_CLASS,
   adminTableFeatures,
   columnMeta,
+  createAdminColumnHelper,
   type AdminColumnDef,
   type AdminTableFeatures,
 } from './features';
@@ -56,6 +58,15 @@ export interface DataTableProps<TData extends RowData> {
   /** Makes rows clickable (keyboard too). Row actions stop propagation themselves. */
   onRowClick?: (row: TData) => void;
   rowClassName?: (row: TData) => string | undefined;
+  /** Appends the `⋯` menu column; return the row's `DropdownMenuItem`s. */
+  rowActions?: (row: TData) => React.ReactNode;
+  /** Accessible name for the `⋯` trigger: `(o) => \`Actions for order ${o.ref}\``. */
+  rowActionsLabel?: (row: TData) => string;
+  /**
+   * Row click (and Enter/Space) opens a detail slot — render a `Sheet` here. Receives the
+   * row and `close()`; combine with `onRowClick` freely.
+   */
+  renderRowDetail?: (row: TData, close: () => void) => React.ReactNode;
   /** Columns hidden until toggled in "View": `{ village_name: false }`. */
   defaultColumnVisibility?: ColumnVisibilityState;
   /** Toolbar slot — `<DataTableToolbar>` with facets. Rendered above the table. */
@@ -95,6 +106,9 @@ export function DataTable<TData extends RowData>({
   getRowId = defaultRowId,
   onRowClick,
   rowClassName,
+  rowActions,
+  rowActionsLabel,
+  renderRowDetail,
   defaultColumnVisibility,
   children,
   hidePagination = false,
@@ -102,6 +116,34 @@ export function DataTable<TData extends RowData>({
   className,
 }: DataTableProps<TData>) {
   const { params, setParams, clearFilters, isPending } = useTableSearchParams();
+  const [detailRow, setDetailRow] = React.useState<TData | null>(null);
+  const closeDetail = React.useCallback(() => setDetailRow(null), []);
+
+  // Read the callbacks through refs so an inline `rowActions={(o) => …}` (new identity every
+  // render) does not rebuild the column set — TanStack re-derives columns on identity change.
+  const rowActionsRef = React.useRef(rowActions);
+  rowActionsRef.current = rowActions;
+  const rowActionsLabelRef = React.useRef(rowActionsLabel);
+  rowActionsLabelRef.current = rowActionsLabel;
+  const hasRowActions = Boolean(rowActions);
+
+  const allColumns = React.useMemo<ReadonlyArray<AdminColumnDef<TData>>>(() => {
+    if (!hasRowActions) return columns;
+    const col = createAdminColumnHelper<TData>();
+    return [
+      ...columns,
+      col.display({
+        id: '__actions',
+        enableHiding: false,
+        cell: ({ row }) => (
+          <DataTableRowActions label={rowActionsLabelRef.current?.(row.original) ?? 'Row actions'}>
+            {rowActionsRef.current?.(row.original)}
+          </DataTableRowActions>
+        ),
+        meta: { className: 'w-10 pr-2', headerClassName: 'w-10' },
+      }),
+    ];
+  }, [columns, hasRowActions]);
 
   const sorting = React.useMemo<SortingState>(
     () => (sort ? [{ id: sort, desc: dir === 'desc' }] : []),
@@ -135,7 +177,7 @@ export function DataTable<TData extends RowData>({
 
   const table = useTable<AdminTableFeatures, TData>({
     features: adminTableFeatures,
-    columns,
+    columns: allColumns,
     data: isLoading ? (EMPTY as TData[]) : data,
     getRowId,
     manualSorting: true,
@@ -166,6 +208,9 @@ export function DataTable<TData extends RowData>({
   const visibleColumnCount = table.getVisibleLeafColumns().length;
   const busy = isPending || isLoading;
   const filtered = hasActiveFilters(params);
+  const lastPage = pageCount(total, size);
+  // `?page=` beyond the last page (stale link, filters narrowed the set): say so, offer the last page.
+  const outOfRange = total > 0 && page > lastPage;
 
   return (
     <DataTableContext.Provider value={contextValue}>
@@ -223,43 +268,65 @@ export function DataTable<TData extends RowData>({
               ) : rows.length === 0 ? (
                 <TableRow className="hover:bg-transparent">
                   <TableCell colSpan={visibleColumnCount} className="h-64 whitespace-normal p-4">
-                    {emptyState ?? (
+                    {outOfRange ? (
                       <EmptyState
                         bordered={false}
-                        icon={filtered ? <SearchXIcon /> : undefined}
-                        title={filtered ? 'No matches' : 'Nothing here yet'}
-                        description={
-                          filtered
-                            ? 'Nothing matches your search and filters.'
-                            : 'Rows appear here as soon as there is data.'
-                        }
+                        icon={<SearchXIcon />}
+                        title="Nothing on this page"
+                        description={`Only ${lastPage} ${lastPage === 1 ? 'page matches' : 'pages match'} — this link points past the end.`}
                         action={
-                          filtered ? (
-                            <Button variant="outline" size="sm" onClick={clearFilters}>
-                              Clear filters
-                            </Button>
-                          ) : undefined
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setParams({ page: lastPage })}
+                          >
+                            Go to page {lastPage}
+                          </Button>
                         }
                       />
+                    ) : (
+                      (emptyState ?? (
+                        <EmptyState
+                          bordered={false}
+                          icon={filtered ? <SearchXIcon /> : undefined}
+                          title={filtered ? 'No matches' : 'Nothing here yet'}
+                          description={
+                            filtered
+                              ? 'Nothing matches your search and filters.'
+                              : 'Rows appear here as soon as there is data.'
+                          }
+                          action={
+                            filtered ? (
+                              <Button variant="outline" size="sm" onClick={clearFilters}>
+                                Clear filters
+                              </Button>
+                            ) : undefined
+                          }
+                        />
+                      ))
                     )}
                   </TableCell>
                 </TableRow>
               ) : (
                 rows.map((row) => {
-                  const clickable = Boolean(onRowClick);
+                  const clickable = Boolean(onRowClick || renderRowDetail);
+                  const activate = () => {
+                    onRowClick?.(row.original);
+                    if (renderRowDetail) setDetailRow(row.original);
+                  };
                   return (
                     <TableRow
                       key={row.id}
                       data-row-id={row.id}
                       tabIndex={clickable ? 0 : undefined}
-                      onClick={clickable ? () => onRowClick?.(row.original) : undefined}
+                      onClick={clickable ? activate : undefined}
                       onKeyDown={
                         clickable
                           ? (e) => {
                               if (e.target !== e.currentTarget) return;
                               if (e.key === 'Enter' || e.key === ' ') {
                                 e.preventDefault();
-                                onRowClick?.(row.original);
+                                activate();
                               }
                             }
                           : undefined
@@ -293,6 +360,8 @@ export function DataTable<TData extends RowData>({
         </div>
 
         {!hidePagination && <DataTablePagination />}
+
+        {renderRowDetail && detailRow !== null && renderRowDetail(detailRow, closeDetail)}
       </div>
     </DataTableContext.Provider>
   );
