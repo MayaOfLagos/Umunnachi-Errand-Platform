@@ -1,6 +1,5 @@
 'use client';
 
-import * as React from 'react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -14,6 +13,7 @@ import { DateRangePicker } from '@/components/admin/date-range-picker';
 import { RelativeTime } from '@/components/admin/relative-time';
 import { UserChip } from '@/components/admin/user-chip';
 import { entityHref, shortId } from '@/components/growth/entity-link';
+import { humanize } from '@/lib/status';
 import type { SortDir } from '@/lib/table-search-params';
 import type { AuditLogRow } from '../_lib/queries';
 import { AuditLogSheet } from './audit-log-sheet';
@@ -54,7 +54,7 @@ const columns = col.columns([
       const href = entityHref(entity_type, entity_id);
       const label = (
         <span className="inline-flex items-center gap-1 text-xs">
-          <span className="text-foreground">{entity_type}</span>
+          <span className="text-foreground">{humanize(entity_type)}</span>
           <span className="text-muted-foreground font-mono">{shortId(entity_id)}</span>
         </span>
       );
@@ -103,35 +103,25 @@ export function AuditLogTable({
   actionOptions,
   entityTypeOptions,
 }: AuditLogTableProps) {
-  const [selected, setSelected] = React.useState<AuditLogRow | null>(null);
-
   return (
-    <>
-      <DataTable
-        columns={columns}
-        data={rows}
-        total={total}
-        page={page}
-        size={size}
-        sort={sort}
-        dir={dir}
-        caption="Audit log"
-        getRowId={(row) => row.id ?? ''}
-        onRowClick={(row) => setSelected(row)}
-      >
-        <DataTableToolbar searchPlaceholder="Search action, entity, actor…">
-          <DataTableFacetedFilter paramKey="actor" title="Actor" options={actorOptions} />
-          <DataTableFacetedFilter paramKey="action" title="Action" options={actionOptions} />
-          <DataTableFacetedFilter
-            paramKey="entity_type"
-            title="Entity"
-            options={entityTypeOptions}
-          />
-          <DateRangePicker title="Date" />
-        </DataTableToolbar>
-      </DataTable>
-
-      <AuditLogSheet row={selected} onOpenChange={(open) => !open && setSelected(null)} />
-    </>
+    <DataTable
+      columns={columns}
+      data={rows}
+      total={total}
+      page={page}
+      size={size}
+      sort={sort}
+      dir={dir}
+      caption="Audit log"
+      getRowId={(row) => row.id ?? ''}
+      renderRowDetail={(row, close) => <AuditLogSheet row={row} close={close} />}
+    >
+      <DataTableToolbar searchPlaceholder="Search action, entity, actor…">
+        <DataTableFacetedFilter paramKey="actor" title="Actor" options={actorOptions} />
+        <DataTableFacetedFilter paramKey="action" title="Action" options={actionOptions} />
+        <DataTableFacetedFilter paramKey="entity_type" title="Entity" options={entityTypeOptions} />
+        <DateRangePicker title="Date" />
+      </DataTableToolbar>
+    </DataTable>
   );
 }
