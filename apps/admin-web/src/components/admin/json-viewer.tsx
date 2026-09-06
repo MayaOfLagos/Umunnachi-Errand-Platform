@@ -67,9 +67,11 @@ function Node({
 
   if (!isBranch) {
     return (
-      <div className="flex min-w-0 gap-1 break-all py-0.5 pl-5">
-        {label}
-        <Primitive value={value} />
+      <div className="flex min-w-0 gap-1 py-0.5 pl-5">
+        {label && <span className="shrink-0 whitespace-nowrap">{label}</span>}
+        <span className="min-w-0 break-all">
+          <Primitive value={value} />
+        </span>
       </div>
     );
   }

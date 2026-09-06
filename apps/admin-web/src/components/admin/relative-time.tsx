@@ -38,11 +38,14 @@ export function RelativeTime({
   className,
 }: RelativeTimeProps) {
   const [, tick] = React.useReducer((n: number) => n + 1, 0);
+  // Key the interval on the instant, not the `Date` identity, so a parent re-render
+  // passing `new Date(x)` does not re-subscribe every time.
+  const instant = value instanceof Date ? value.getTime() : (value ?? null);
   React.useEffect(() => {
-    if (!refreshMs || !value) return;
+    if (!refreshMs || instant === null) return;
     const id = setInterval(tick, refreshMs);
     return () => clearInterval(id);
-  }, [refreshMs, value]);
+  }, [refreshMs, instant]);
 
   if (!value) return <span className={cn('text-muted-foreground', className)}>{fallback}</span>;
 

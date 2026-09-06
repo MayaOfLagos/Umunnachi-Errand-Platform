@@ -113,7 +113,7 @@ export function DataTablePagination({
           <PaginationContent>
             <PaginationItem>
               <PaginationPrevious
-                href={hrefFor({ page: page - 1 })}
+                href={hrefFor({ page: Math.max(1, page - 1) })}
                 onClick={go(page - 1)}
                 aria-disabled={!canPrev || undefined}
                 tabIndex={canPrev ? undefined : -1}
@@ -147,7 +147,7 @@ export function DataTablePagination({
 
             <PaginationItem>
               <PaginationNext
-                href={hrefFor({ page: page + 1 })}
+                href={hrefFor({ page: Math.min(count, page + 1) })}
                 onClick={go(page + 1)}
                 aria-disabled={!canNext || undefined}
                 tabIndex={canNext ? undefined : -1}

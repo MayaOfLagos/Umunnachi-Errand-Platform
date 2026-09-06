@@ -29,6 +29,7 @@ export interface ToCsvOptions {
 }
 
 const NEEDS_QUOTES = /[",\r\n;\t]/;
+const BOM = 'FEFF';
 
 /** One cell → RFC 4180 text: quote when needed, double inner quotes. */
 export function csvEscape(
@@ -65,7 +66,7 @@ export function toCsv<T>(
         .join(delimiter),
     );
   }
-  return `${options.bom === false ? '' : '﻿'}${lines.join('\r\n')}\r\n`;
+  return `${options.bom === false ? '' : BOM}${lines.join('\r\n')}\r\n`;
 }
 
 /** `orders` → `orders-2026-09-06.csv` (local date). */

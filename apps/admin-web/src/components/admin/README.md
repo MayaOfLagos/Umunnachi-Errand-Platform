@@ -88,7 +88,9 @@ const { rows, total } = await loadOrders(params);
 // _lib/queries.ts
 const { from, to } = toRange(params.page, params.size);
 let query = sb.from('admin_orders').select('*', { count: 'exact' });
-if (params.q) query = query.or(`ref.ilike.%${params.q}%,customer_name.ilike.%${params.q}%`);
+// `.or()` takes a filter *string*: strip the characters that would change its grammar first.
+const q = params.q.replace(/[,().%]/g, ' ').trim();
+if (q) query = query.or(`ref.ilike.%${q}%,customer_name.ilike.%${q}%`);
 for (const s of facet(params, 'status')) … // or query.in('status', facet(params, 'status'))
 query = query.order(params.sort ?? 'placed_at', { ascending: params.dir === 'asc' }).range(from, to);
 ```

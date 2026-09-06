@@ -5,6 +5,7 @@ import { format, isValid, parse, startOfMonth, subDays } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
 import { CalendarIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ButtonGroup } from '@/components/ui/button-group';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
@@ -100,10 +101,13 @@ export function DateRangePicker({
   const [open, setOpen] = React.useState(false);
   const [draft, setDraft] = React.useState<DateRange | undefined>(committed);
 
-  // Start every open from what is committed.
+  // Start every open from what is committed. Keyed on the instants, not the object, so a
+  // controlled parent passing a fresh `{ from, to }` each render cannot clobber the draft.
+  const committedKey = `${committed?.from?.getTime() ?? ''}-${committed?.to?.getTime() ?? ''}`;
   React.useEffect(() => {
     if (open) setDraft(committed);
-  }, [open, committed]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, committedKey]);
 
   const commit = (next: DateRange | undefined) => {
     const normalized = next?.from || next?.to ? next : undefined;
@@ -121,38 +125,31 @@ export function DateRangePicker({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className={cn('border-dashed', active && 'border-solid', className)}
-          aria-label={active ? `${title}: ${rangeLabel(committed, title)}` : title}
-        >
-          <CalendarIcon />
-          {rangeLabel(committed, title)}
-          {active && (
-            <span
-              role="button"
-              tabIndex={0}
-              aria-label={`Clear ${title.toLowerCase()}`}
-              className="text-muted-foreground hover:text-foreground -mr-1 ml-0.5 inline-flex size-4 items-center justify-center rounded-sm"
-              onClick={(e) => {
-                e.stopPropagation();
-                commit(undefined);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  commit(undefined);
-                }
-              }}
-            >
-              <XIcon className="size-3.5" />
-            </span>
-          )}
-        </Button>
-      </PopoverTrigger>
+      {/* The clear control is a sibling button, never nested inside the trigger. */}
+      <ButtonGroup className={className}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            size="sm"
+            className={cn('border-dashed', active && 'border-solid')}
+            aria-label={active ? `${title}: ${rangeLabel(committed, title)}` : title}
+          >
+            <CalendarIcon />
+            {rangeLabel(committed, title)}
+          </Button>
+        </PopoverTrigger>
+        {active && (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={`Clear ${title.toLowerCase()}`}
+            className="text-muted-foreground hover:text-foreground px-1.5"
+            onClick={() => commit(undefined)}
+          >
+            <XIcon />
+          </Button>
+        )}
+      </ButtonGroup>
       <PopoverContent className="w-auto p-0" align="start">
         <div className="flex flex-col sm:flex-row">
           {presets && presets.length > 0 && (

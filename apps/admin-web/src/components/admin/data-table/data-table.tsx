@@ -119,8 +119,16 @@ export function DataTable<TData extends RowData>({
   const [detailRow, setDetailRow] = React.useState<TData | null>(null);
   const closeDetail = React.useCallback(() => setDetailRow(null), []);
 
+  // Read the callbacks through refs so an inline `rowActions={(o) => …}` (new identity every
+  // render) does not rebuild the column set — TanStack re-derives columns on identity change.
+  const rowActionsRef = React.useRef(rowActions);
+  rowActionsRef.current = rowActions;
+  const rowActionsLabelRef = React.useRef(rowActionsLabel);
+  rowActionsLabelRef.current = rowActionsLabel;
+  const hasRowActions = Boolean(rowActions);
+
   const allColumns = React.useMemo<ReadonlyArray<AdminColumnDef<TData>>>(() => {
-    if (!rowActions) return columns;
+    if (!hasRowActions) return columns;
     const col = createAdminColumnHelper<TData>();
     return [
       ...columns,
@@ -128,14 +136,14 @@ export function DataTable<TData extends RowData>({
         id: '__actions',
         enableHiding: false,
         cell: ({ row }) => (
-          <DataTableRowActions label={rowActionsLabel?.(row.original) ?? 'Row actions'}>
-            {rowActions(row.original)}
+          <DataTableRowActions label={rowActionsLabelRef.current?.(row.original) ?? 'Row actions'}>
+            {rowActionsRef.current?.(row.original)}
           </DataTableRowActions>
         ),
         meta: { className: 'w-10 pr-2', headerClassName: 'w-10' },
       }),
     ];
-  }, [columns, rowActions, rowActionsLabel]);
+  }, [columns, hasRowActions]);
 
   const sorting = React.useMemo<SortingState>(
     () => (sort ? [{ id: sort, desc: dir === 'desc' }] : []),
