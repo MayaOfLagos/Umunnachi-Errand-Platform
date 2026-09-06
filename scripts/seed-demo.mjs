@@ -21,9 +21,11 @@
  *   - payment intents (Paystack order payments + wallet top-ups, Stripe
  *     diaspora in GBP/USD, 3 failed with gateway_response events)
  *   - a fully reconciling wallet ledger: every delivered order credits the
- *     vendor (net of commission) and runner, debits the customer; refunds per
- *     the cancellation policy; referral credits; weekly payouts (paid /
- *     pending / processing / failed with a compensating reversal)
+ *     vendor (net of commission) and runner; wallet-paid orders debit the
+ *     customer (≈75 %, with Paystack top-ups when short) while Paystack /
+ *     Stripe-paid orders never touch the wallet; refunds per the cancellation
+ *     policy always land in the wallet; referral credits; weekly payouts
+ *     (paid / pending / processing / failed with a compensating reversal)
  *   - referrals incl. a fraud-looking chain (7 invitees in 24 h with adjacent
  *     phones, one cancelled first order) and a circular pair
  *   - ~120 notification_log rows over the notification matrix
@@ -681,9 +683,11 @@ async function main() {
       paymentEvents.push({ _intentKey: key, type: 'webhook_received', from_status: 'pending', to_status: 'authorized', raw_payload: { event: paidWith === 'stripe' ? 'payment_intent.succeeded' : 'charge.success', reference: ref }, created_at: iso(placedAt - 50 * SEC) });
       paymentEvents.push({ _intentKey: key, type: 'status_changed', from_status: 'authorized', to_status: 'captured', raw_payload: { amount: amountMinor, currency }, created_at: iso(placedAt - 40 * SEC) });
       if (settled) paymentEvents.push({ _intentKey: key, type: 'status_changed', from_status: 'captured', to_status: 'settled', raw_payload: { settlement: 'daily batch' }, created_at: iso(placedAt + DAY) });
-      txs.push({ wallet_id: customer.id, type: 'fund', direction: '+', amount_kobo: total, _ts: placedAt - 30 * SEC, note: `${paidWith === 'stripe' ? 'Card' : 'Paystack'} payment ${ref}`, _intentKey: key, _orderIndex: orders.length });
+    } else {
+      // wallet-paid: the customer's wallet is debited (a top-up is inserted first when short — see step 6).
+      // Provider-paid orders never touch the wallet, so admin_orders.paid_with reads the provider.
+      txs.push({ wallet_id: customer.id, type: 'spend', direction: '-', amount_kobo: total, _ts: placedAt, note: 'Order payment', _orderIndex: orders.length });
     }
-    txs.push({ wallet_id: customer.id, type: 'spend', direction: '-', amount_kobo: total, _ts: placedAt, note: 'Order payment', _orderIndex: orders.length });
     if (status === 'delivered' || status === 'disputed') {
       const dAt = new Date(row.delivered_at).getTime();
       if (vendor) {
