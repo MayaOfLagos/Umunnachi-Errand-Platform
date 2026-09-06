@@ -76,7 +76,6 @@ export async function requireUser(loginPath = '/login') {
 export async function requireRole(role: AppRole, unauthorizedPath = '/unauthorized') {
   const user = await requireUser();
   const supabase = await createServerClient();
-  // @ts-expect-error placeholder Database has no Functions; regenerate with `pnpm db:types`
   const { data: ok } = await supabase.rpc('has_role', { _user_id: user.id, _role: role });
   if (!ok) redirect(unauthorizedPath as Route);
   return user;
