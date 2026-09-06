@@ -46,7 +46,8 @@ function parseBlocks(source: string): Block[] {
 
     const heading = /^(#{1,3})\s+(.*)$/.exec(line);
     if (heading) {
-      blocks.push({ kind: 'heading', level: heading[1].length as 1 | 2 | 3, text: heading[2] ?? '' });
+      const level = (heading[1]?.length ?? 1) as 1 | 2 | 3;
+      blocks.push({ kind: 'heading', level, text: heading[2] ?? '' });
       i += 1;
       continue;
     }
