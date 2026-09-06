@@ -96,7 +96,6 @@ export async function updateSession(
 
   // Role gating
   if (user && opts.requireRole && !isPublic) {
-    // @ts-expect-error placeholder Database has no Functions; regenerate with `pnpm db:types`
     const { data: hasRole } = await supabase.rpc('has_role', {
       _user_id: user.id,
       _role: opts.requireRole,
