@@ -9,6 +9,7 @@
 
 import * as React from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import type { Route } from 'next';
 import { DownloadIcon, SearchIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
@@ -31,7 +32,8 @@ export function SettingsSearch({ initialQuery }: { initialQuery: string }) {
       else params.delete('q');
       const query = params.toString();
       startTransition(() => {
-        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+        // `typedRoutes` cannot know a runtime query string.
+        router.replace((query ? `${pathname}?${query}` : pathname) as Route, { scroll: false });
       });
     },
     [pathname, router, searchParams],

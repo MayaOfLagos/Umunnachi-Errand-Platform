@@ -372,7 +372,22 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-/** True when the two JSON values are the same — mirrors the RPC's `is not distinct from`. */
+/**
+ * True when the two JSON values are the same — mirrors the RPC's
+ * `is not distinct from`, which compares jsonb semantically. Postgres stores
+ * jsonb keys in its own order (shortest first, then alphabetically), so a plain
+ * `JSON.stringify` comparison would call an unchanged object "changed"; keys are
+ * sorted before comparing.
+ */
 export function sameValue(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  return canonical(a ?? null) === canonical(b ?? null);
+}
+
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (isRecord(value)) {
+    const keys = Object.keys(value).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(value ?? null);
 }

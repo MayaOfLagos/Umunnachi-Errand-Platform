@@ -7,13 +7,16 @@ import { EmptyState } from '@/components/admin/empty-state';
 import { ErrorState } from '@/components/admin/error-state';
 import { PageHeader } from '@/components/admin/page-header';
 import { PageShell } from '@/components/admin/page-shell';
+import { compareByRegistryOrder } from '@/components/settings/key-meta';
 import { FeatureFlagList } from './_components/feature-flag-list';
 import { loadFeatureFlags } from '../settings/_lib/queries';
 
 export const metadata: Metadata = { title: 'Feature flags' };
 
 export default async function FeatureFlagsPage() {
-  const { rows, error } = await loadFeatureFlags();
+  const { rows: unordered, error } = await loadFeatureFlags();
+  // docs/CONFIG.md order, not the alphabet the view returns.
+  const rows = [...unordered].sort(compareByRegistryOrder);
   const on = rows.filter((r) => r.enabled === true).length;
 
   return (

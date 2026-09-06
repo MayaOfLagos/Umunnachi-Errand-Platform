@@ -18,7 +18,7 @@ import { EmptyState } from '@/components/admin/empty-state';
 import { JsonDiff } from '@/components/admin/json-viewer';
 import { RelativeTime } from '@/components/admin/relative-time';
 import { metaFor } from '@/components/settings/key-meta';
-import { SettingValue } from '@/components/settings/setting-value';
+import { formatSettingValue } from '@/components/settings/setting-value';
 import type { HistoryRow } from '../_lib/queries';
 
 export function RecentChanges({ rows }: { rows: HistoryRow[] }) {
@@ -67,8 +67,11 @@ function HistoryEntry({ row }: { row: HistoryRow }) {
           />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium">{meta.label}</span>
-            <span className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-1 text-xs">
-              <SettingValue value={row.to_value} type={meta.type} />
+            <span className="text-muted-foreground mt-0.5 flex flex-wrap items-baseline gap-1 text-xs">
+              {/* A one-line summary, not the full renderer: this sits inside a button. */}
+              <span className="text-foreground font-medium">
+                {formatSettingValue(row.to_value, meta.type)}
+              </span>
               <span>
                 · {row.changed_by_name ?? 'system'} <RelativeTime value={row.changed_at} />
               </span>

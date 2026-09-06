@@ -218,10 +218,12 @@ function EditorBody({
             disabled={isPending}
             invalid={showError}
           />
+          {/* Not a FieldDescription: that renders a <p>, and object values render a <dl>. */}
           {parsed.ok && !unchanged && meta.type.kind !== 'boolean' && (
-            <FieldDescription>
-              Saves as <SettingValueInline value={parsed.value} meta={meta} />
-            </FieldDescription>
+            <div className="text-muted-foreground flex flex-wrap items-baseline gap-1.5 text-sm">
+              <span>Saves as</span>
+              <SettingValue value={parsed.value} type={meta.type} />
+            </div>
           )}
           {unchanged && <FieldDescription>Same as the current value.</FieldDescription>}
           {showError && <FieldError>{parsed.error}</FieldError>}
@@ -271,20 +273,6 @@ function EditorBody({
         </Button>
       </ResponsiveDialogFooter>
     </form>
-  );
-}
-
-function SettingValueInline({
-  value,
-  meta,
-}: {
-  value: unknown;
-  meta: ReturnType<typeof metaFor>;
-}) {
-  return (
-    <span className="inline-flex align-middle">
-      <SettingValue value={value} type={meta.type} />
-    </span>
   );
 }
 

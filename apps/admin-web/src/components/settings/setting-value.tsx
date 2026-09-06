@@ -56,7 +56,8 @@ function Kobo({ kobo, muted }: { kobo: number; muted?: boolean }) {
 
 function entryLabel(type: SettingValueType, key: string): string {
   if (type.kind === 'map' && type.entryLabels?.[key]) return type.entryLabels[key] as string;
-  return key.replace(/_/g, ' ');
+  const words = key.replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /** A one-line summary used in tight places (the pending card, the flag list). */
@@ -84,8 +85,18 @@ export function formatSettingValue(value: unknown, type: SettingValueType): stri
       return Array.isArray(value)
         ? value.map((v) => `${v}${type.unit ? ` ${type.unit}` : ''}`).join(', ')
         : JSON.stringify(value);
-    default:
-      return JSON.stringify(value);
+    case 'map': {
+      const count = typeof value === 'object' && !Array.isArray(value) ? Object.keys(value).length : 0;
+      return `${count} ${count === 1 ? 'value' : 'values'}`;
+    }
+    case 'villageMultipliers': {
+      const count = typeof value === 'object' && !Array.isArray(value) ? Object.keys(value).length : 0;
+      return count === 0 ? 'no surge' : `${count} ${count === 1 ? 'village' : 'villages'}`;
+    }
+    default: {
+      const text = JSON.stringify(value);
+      return text.length > 48 ? `${text.slice(0, 45)}…` : text;
+    }
   }
 }
 
@@ -188,12 +199,10 @@ export function SettingValue({ value, type, muted, className }: SettingValueProp
         ...Object.keys(obj).filter((k) => !type.entries.includes(k)),
       ];
       return (
-        <dl className={cn('grid gap-x-4 gap-y-1 sm:grid-cols-2', className)}>
+        <dl className={cn('grid gap-x-4 gap-y-1', className)}>
           {keys.map((k) => (
             <div key={k} className="flex items-baseline justify-between gap-2">
-              <dt className="text-muted-foreground truncate text-xs capitalize">
-                {entryLabel(type, k)}
-              </dt>
+              <dt className="text-muted-foreground min-w-0 text-xs">{entryLabel(type, k)}</dt>
               <dd className="font-mono text-xs font-medium tabular-nums">
                 {type.entryType === 'kobo' && typeof obj[k] === 'number'
                   ? formatNaira(obj[k] as number)

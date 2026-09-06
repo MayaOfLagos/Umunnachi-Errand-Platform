@@ -66,14 +66,15 @@ export function SettingRowItem({ row, onEdit }: SettingRowItemProps) {
 
       <div className="min-w-0 sm:flex-1">
         <SettingValue value={row.value} type={meta.type} />
+        {/* A div, not a p: object values render a <dl>. */}
         {pending && (
-          <p className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-1 text-xs">
+          <div className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-1 text-xs">
             <span>Proposed:</span>
             <SettingValue value={row.pending_value} type={meta.type} muted />
             <span>
               by {row.pending_by_name ?? 'an admin'} <RelativeTime value={row.pending_at} />
             </span>
-          </p>
+          </div>
         )}
         <p className="text-muted-foreground mt-1 text-xs">
           {row.updated_by_name ? `Changed by ${row.updated_by_name} ` : 'Last changed '}

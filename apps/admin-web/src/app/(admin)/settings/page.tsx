@@ -114,20 +114,21 @@ export default async function SettingsPage({
         />
       )}
 
-      <div className="grid gap-4 md:gap-6 lg:grid-cols-3">
-        <div className="min-w-0 lg:col-span-2">
-          {settings.error ? null : (
-            <SettingsTabs rows={settings.rows} villages={villages} tab={tab} q={q} />
-          )}
-        </div>
-        <div className="min-w-0">
-          {history.error ? (
-            <ErrorState variant="inline" title="History unavailable" message={history.error} />
-          ) : (
-            <RecentChanges rows={history.rows} />
-          )}
-        </div>
-      </div>
+      {!settings.error && (
+        <SettingsTabs
+          rows={settings.rows}
+          villages={villages}
+          tab={tab}
+          q={q}
+          sidebar={
+            history.error ? (
+              <ErrorState variant="inline" title="History unavailable" message={history.error} />
+            ) : (
+              <RecentChanges rows={history.rows} />
+            )
+          }
+        />
+      )}
     </PageShell>
   );
 }

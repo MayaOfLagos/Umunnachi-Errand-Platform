@@ -157,6 +157,13 @@ export interface SettingMeta {
   consequence?: (value: unknown) => string | null;
   /** True when this page must not offer an editor (feature flags live elsewhere). */
   readOnlyHere?: boolean;
+  /**
+   * Position within the group, following docs/CONFIG.md rather than the
+   * alphabet — "Base delivery fee" then "Fee per kilometre", not
+   * "base_delivery_fee_kobo" then "custom_errand_service_fee_kobo". Filled in
+   * from the registry order; unknown keys sort last.
+   */
+  order: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -169,7 +176,10 @@ function num(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-const REGISTRY: readonly SettingMeta[] = [
+/** The registry as written — `order` is added below from the array index. */
+type RegistryEntry = Omit<SettingMeta, 'order'>;
+
+const REGISTRY_SOURCE: readonly RegistryEntry[] = [
   // --- Pricing -------------------------------------------------------------
   {
     key: 'pricing.base_delivery_fee_kobo',
@@ -540,6 +550,11 @@ const REGISTRY: readonly SettingMeta[] = [
   },
 ];
 
+const REGISTRY: readonly SettingMeta[] = REGISTRY_SOURCE.map((m, index) => ({
+  ...m,
+  order: index,
+}));
+
 const BY_KEY = new Map(REGISTRY.map((m) => [m.key, m]));
 
 /** Prefix → group, for keys the registry has never seen. */
@@ -586,7 +601,15 @@ export function metaFor(key: string): SettingMeta {
     label: humaniseKey(key),
     type: { kind: 'json' },
     readOnlyHere: prefix === 'features',
+    order: Number.MAX_SAFE_INTEGER,
   };
+}
+
+/** Sort comparator: docs/CONFIG.md order first, then the key alphabetically. */
+export function compareByRegistryOrder(a: { key: string }, b: { key: string }): number {
+  const ma = metaFor(a.key);
+  const mb = metaFor(b.key);
+  return ma.order - mb.order || ma.key.localeCompare(mb.key);
 }
 
 /** Every key the registry knows, in registry order. Used by tests and the export. */
