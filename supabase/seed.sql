@@ -2,7 +2,13 @@
 -- ============================================================================
 -- Villages + markets from the mockups. Coordinates from
 -- errand app/Errand-app-UI-UX-resumed (7).html (Google Maps integration).
+--
+-- Runs on local `db reset` / `start`. On the hosted project it does NOT run
+-- with a plain `db push` — use `supabase db push --include-seed`.
+-- PostGIS lives in the `extensions` schema on Supabase, hence the search_path.
 -- ============================================================================
+
+set local search_path = public, extensions;
 
 -- Villages (5)
 insert into public.villages (name, location) values

@@ -45,14 +45,16 @@ This writes `packages/db-types/src/database.ts` — commit the diff.
 
 ## Seed data
 
-`supabase/seed.sql` seeds the 5 villages and 4 markets. Runs on `supabase db reset` and `supabase start`.
+`supabase/seed.sql` seeds the 5 villages and 4 markets. Runs automatically on local `supabase db reset` / `supabase start`. **It does not run on a plain `db push`** — for the hosted project use `--include-seed` (below). It's idempotent (`on conflict do nothing`).
+
+For realistic demo data on top of that (users, vendors, ~45 orders, transactions), see `pnpm db:seed:demo` in the root `package.json` — it needs villages/markets to exist first.
 
 ## Deploy to Supabase Cloud
 
 ```bash
 supabase link --project-ref <your-project-ref>
-supabase db push          # apply migrations to remote
-supabase functions deploy # deploy all edge functions
+supabase db push --include-seed   # migrations + seed.sql (villages, markets)
+supabase functions deploy         # deploy all edge functions
 ```
 
 ## Schema

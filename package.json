@@ -20,7 +20,8 @@
     "db:reset": "supabase db reset",
     "db:diff": "supabase db diff",
     "db:push": "supabase db push",
-    "admin:create": "node scripts/create-admin.mjs"
+    "admin:create": "node scripts/create-admin.mjs",
+    "db:seed:demo": "node scripts/seed-demo.mjs"
   },
   "devDependencies": {
     "prettier": "^3.3.3",
