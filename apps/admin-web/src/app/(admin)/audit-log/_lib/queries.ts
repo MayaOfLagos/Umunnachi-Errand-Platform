@@ -45,7 +45,8 @@ export async function loadAuditLog(params: TableSearchParams): Promise<LoadAudit
     const dateTo = facetOne(params, 'to');
     if (dateTo) query = query.lte('created_at', `${dateTo}T23:59:59.999Z`);
 
-    const sortColumn = params.sort && SORTABLE_COLUMNS.has(params.sort) ? params.sort : 'created_at';
+    const sortColumn =
+      params.sort && SORTABLE_COLUMNS.has(params.sort) ? params.sort : 'created_at';
     query = query.order(sortColumn, { ascending: params.dir === 'asc' }).range(from, to);
 
     const { data, count, error } = await query;
@@ -80,7 +81,11 @@ export async function loadAuditFacets(): Promise<AuditFacets> {
 
     const actors = (actorsRes.data ?? [])
       .filter((a): a is typeof a & { actor_id: string } => Boolean(a.actor_id))
-      .map((a) => ({ value: a.actor_id, label: a.actor_name ?? 'Unknown admin', count: a.entries ?? 0 }));
+      .map((a) => ({
+        value: a.actor_id,
+        label: a.actor_name ?? 'Unknown admin',
+        count: a.entries ?? 0,
+      }));
 
     const actionRows = actionsRes.data ?? [];
     const actions = actionRows
@@ -90,7 +95,10 @@ export async function loadAuditFacets(): Promise<AuditFacets> {
     const entityTypeTotals = new Map<string, number>();
     for (const row of actionRows) {
       if (!row.entity_type) continue;
-      entityTypeTotals.set(row.entity_type, (entityTypeTotals.get(row.entity_type) ?? 0) + (row.entries ?? 0));
+      entityTypeTotals.set(
+        row.entity_type,
+        (entityTypeTotals.get(row.entity_type) ?? 0) + (row.entries ?? 0),
+      );
     }
     const entityTypes = Array.from(entityTypeTotals.entries())
       .sort((a, b) => b[1] - a[1])
