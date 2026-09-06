@@ -62,3 +62,6 @@ supabase/.temp/
 
 # per-instance Next build dir (NEXT_DIST_DIR) for verification / CI
 .next-verify/
+
+# local QA harness state (credentials, storage state, screenshots)
+.qa/

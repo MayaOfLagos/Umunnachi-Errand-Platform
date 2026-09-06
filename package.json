@@ -24,6 +24,7 @@
     "db:seed:demo": "node scripts/seed-demo.mjs"
   },
   "devDependencies": {
+    "playwright": "^1.63.0",
     "prettier": "^3.3.3",
     "prettier-plugin-tailwindcss": "^0.6.6",
     "turbo": "^2.1.3",
