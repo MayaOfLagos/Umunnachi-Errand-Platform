@@ -145,7 +145,9 @@ export function visibleRange(
 ): { from: number; to: number } {
   if (total <= 0) return { from: 0, to: 0 };
   const { from } = toRange(page, size);
-  return { from: Math.min(from + 1, total), to: Math.min(from + size, total) };
+  // A page past the end has no rows: `{ 0, 0 }` lets the caller say so instead of "8–8 of 8".
+  if (from >= total) return { from: 0, to: 0 };
+  return { from: from + 1, to: Math.min(from + size, total) };
 }
 
 export function facet(params: TableSearchParams, key: string): string[] {

@@ -75,7 +75,11 @@ export function DataTablePagination({
       )}
     >
       <p className="text-muted-foreground text-sm tabular-nums" aria-live="polite">
-        {total === 0 ? 'No results' : `Showing ${from}–${to} of ${total.toLocaleString('en-NG')}`}
+        {total === 0
+          ? 'No results'
+          : from === 0
+            ? `Page ${page} is past the end · ${total.toLocaleString('en-NG')} ${total === 1 ? 'result' : 'results'}`
+            : `Showing ${from}–${to} of ${total.toLocaleString('en-NG')}`}
       </p>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -109,7 +113,7 @@ export function DataTablePagination({
           <PaginationContent>
             <PaginationItem>
               <PaginationPrevious
-                href={hrefFor({ page: page - 1 })}
+                href={hrefFor({ page: Math.max(1, page - 1) })}
                 onClick={go(page - 1)}
                 aria-disabled={!canPrev || undefined}
                 tabIndex={canPrev ? undefined : -1}
@@ -143,7 +147,7 @@ export function DataTablePagination({
 
             <PaginationItem>
               <PaginationNext
-                href={hrefFor({ page: page + 1 })}
+                href={hrefFor({ page: Math.min(count, page + 1) })}
                 onClick={go(page + 1)}
                 aria-disabled={!canNext || undefined}
                 tabIndex={canNext ? undefined : -1}
