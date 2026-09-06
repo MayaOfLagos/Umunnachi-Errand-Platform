@@ -1,21 +1,53 @@
 #!/usr/bin/env node
 /**
- * Seed realistic demo data so the admin dashboard has something to show.
+ * Seed rich, realistic demo data so every admin page has something to show.
  *
  *   pnpm db:seed:demo            # seed (refuses if demo data already exists)
  *   pnpm db:seed:demo --reset    # delete previous demo data, then seed
  *
- * Creates 3 customers, 3 runners, 3 vendor owners (phone users, tagged
- * user_metadata.demo=true), 3 vendors with menus, ~45 orders over the last
- * 7 days weighted toward today, with items, lifecycle events, and wallet
- * transactions. Deterministic — re-seeding produces the same data.
+ * What it creates (all users tagged user_metadata.demo = true):
+ *   - 40 customers, 10 runners (4 online with fresh locations, 3 on delivery,
+ *     2 offline, 1 suspended), 12 vendor owners, 1 demo admin ("Ops Lead")
+ *   - 12 vendors across food / groceries / pharmacy / other and the 4 markets,
+ *     ~35 menu items + ~56 inventory items (with restock events)
+ *   - ~250 orders over the last 45 days (≈70 % delivered, customer / vendor /
+ *     admin cancellations, failed_no_runner, custom errands, diaspora orders)
+ *     with a coherent order_events trail, dispatch_events + runner_offers for
+ *     every dispatched order, order_items, ratings, tips
+ *   - a time-aware "today" slice: live orders in every active state relative
+ *     to the moment the seed runs (vendor_pending ×2, preparing,
+ *     ready_for_pickup stuck, runner_offered with pending offers,
+ *     runner_accepted, picked_up, en_route) plus delivered orders earlier today
+ *   - payment intents (Paystack order payments + wallet top-ups, Stripe
+ *     diaspora in GBP/USD, 3 failed with gateway_response events)
+ *   - a fully reconciling wallet ledger: every delivered order credits the
+ *     vendor (net of commission) and runner; wallet-paid orders debit the
+ *     customer (≈75 %, with Paystack top-ups when short) while Paystack /
+ *     Stripe-paid orders never touch the wallet; refunds per the cancellation
+ *     policy always land in the wallet; referral credits; weekly payouts
+ *     (paid / pending / processing / failed with a compensating reversal)
+ *   - referrals incl. a fraud-looking chain (7 invitees in 24 h with adjacent
+ *     phones, one cancelled first order) and a circular pair
+ *   - ~120 notification_log rows over the notification matrix
+ *   - 3 announcements, 2 pending dual-approval settings proposed by the demo
+ *     admin, audit rows from real admin RPC calls (as the QA admin) plus ~10
+ *     with ip_address / user_agent
+ *   - DELIBERATE WALLET DRIFT on two wallets (see `nudgeDrift`): +₦250 and
+ *     −₦120 written straight to wallets.balance_kobo so /wallet-recon has
+ *     something to catch. Everything else reconciles to the kobo.
  *
- * Uses the service-role key from .env.local via plain fetch (supabase-js
- * needs Node 22 for WebSocket).
+ * Deterministic: a seeded PRNG drives every choice, so re-seeding reproduces
+ * the same catalogue (timestamps are relative to "now").
+ *
+ * Talks to Supabase with plain fetch (Node 20; supabase-js needs Node 22 for
+ * WebSocket). Uses the service-role key from .env.local; signs in as the QA
+ * admin (.qa/credentials.json) and the demo admin (ops-lead@errand.demo, whose
+ * password is generated per run and printed once) to exercise the admin RPCs.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { randomBytes } from 'node:crypto';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const RESET = process.argv.includes('--reset');
@@ -32,145 +64,304 @@ const env = Object.fromEntries(
 );
 const SB = env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = env.SUPABASE_SERVICE_ROLE_KEY;
+const ANON = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (!SB || !KEY) {
   console.error('NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in .env.local');
   process.exit(1);
 }
 const H = { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' };
 
+// --- http helpers -------------------------------------------------------
 async function rest(path, init = {}) {
   const res = await fetch(`${SB}/rest/v1/${path}`, { ...init, headers: { ...H, ...(init.headers ?? {}) } });
   if (!res.ok) {
     const body = await res.text();
-    throw new Error(`${init.method ?? 'GET'} ${path} → ${res.status}: ${body.slice(0, 400)}`);
+    throw new Error(`${init.method ?? 'GET'} ${path} → ${res.status}: ${body.slice(0, 500)}`);
   }
   const text = await res.text();
   return text ? JSON.parse(text) : null;
 }
-const insert = (table, rows) =>
-  rest(table, { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(rows) });
-const del = (table, filter) => rest(`${table}?${filter}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+const get = (path) => rest(path);
+const patch = (table, filter, body) =>
+  rest(`${table}?${filter}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) });
 
-// --- deterministic PRNG -------------------------------------------------
-let seed = 20260906;
-const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
-const between = (a, b) => a + Math.floor(rnd() * (b - a + 1));
-
-// --- demo user catalogue ------------------------------------------------
-const PEOPLE = {
-  customers: [
-    { name: 'Nzube Okeke', phone: '+2348010000001' },
-    { name: 'Amaka Nwosu', phone: '+2348010000002' },
-    { name: 'Chidi Okafor', phone: '+2348010000003' },
-  ],
-  runners: [
-    { name: 'Emeka Ude', phone: '+2348010000011', plate: 'ANM-234-KJ' },
-    { name: 'Chukwudi Okoro', phone: '+2348010000012', plate: 'ANM-118-QP' },
-    { name: 'Ifeanyi Eze', phone: '+2348010000013', plate: 'ANM-402-LM' },
-  ],
-  vendorOwners: [
-    { name: 'Ngozi Obi', phone: '+2348010000021' },
-    { name: 'Chika Anyanwu', phone: '+2348010000022' },
-    { name: 'Basira Adeyemi', phone: '+2348010000023' },
-  ],
-};
-
-const VENDORS = [
-  {
-    name: 'Mama Ngozi Kitchen', slug: 'demo-mama-ngozi', category: 'food', tagline: 'Home-style Igbo dishes',
-    menu: [
-      { name: 'Jollof rice + beef', price: 350000, section: 'main' },
-      { name: 'Egusi soup + pounded yam', price: 400000, section: 'main' },
-      { name: 'Zobo drink · 1L', price: 120000, section: 'drink' },
-    ],
-  },
-  {
-    name: "Mama Chika's Store", slug: 'demo-mama-chika', category: 'groceries', tagline: 'The market, on your phone',
-    menu: [
-      { name: 'Garri · 1 paint', price: 180000, section: 'other' },
-      { name: 'Palm oil · 1 bottle', price: 250000, section: 'other' },
-      { name: 'Fresh tomatoes · basket', price: 350000, section: 'other' },
-    ],
-  },
-  {
-    name: 'Iya Basira Amala', slug: 'demo-iya-basira', category: 'food', tagline: 'Amala + ewedu · every day',
-    menu: [
-      { name: 'Amala + ewedu + gbegiri', price: 280000, section: 'main' },
-      { name: 'Peppered snail', price: 500000, section: 'side' },
-    ],
-  },
-];
-
-// --- admin API helpers --------------------------------------------------
-async function listDemoUsers() {
-  const res = await fetch(`${SB}/auth/v1/admin/users?per_page=1000`, { headers: H });
-  const { users = [] } = await res.json();
-  return users.filter((u) => u.user_metadata?.demo === true);
+/** Bulk insert in chunks; PostgREST needs identical keys on every row, so each chunk is normalised. */
+async function insert(table, rows, { returning = false, select = '*', chunk = 200 } = {}) {
+  const out = [];
+  for (let i = 0; i < rows.length; i += chunk) {
+    const part = rows.slice(i, i + chunk);
+    const keys = [...new Set(part.flatMap((r) => Object.keys(r).filter((k) => !k.startsWith('_'))))];
+    const norm = part.map((r) => Object.fromEntries(keys.map((k) => [k, r[k] === undefined ? null : r[k]])));
+    const res = await rest(`${table}${returning ? `?select=${select}` : ''}`, {
+      method: 'POST',
+      headers: { Prefer: returning ? 'return=representation' : 'return=minimal' },
+      body: JSON.stringify(norm),
+    });
+    if (returning) out.push(...res);
+  }
+  return out;
 }
-async function createPhoneUser({ name, phone }, role) {
-  const res = await fetch(`${SB}/auth/v1/admin/users`, {
-    method: 'POST',
-    headers: H,
-    body: JSON.stringify({ phone, phone_confirm: true, user_metadata: { display_name: name, demo: true, role } }),
+/** DELETE where column in (ids), chunked so the URL stays short. */
+async function delIn(table, column, ids) {
+  for (let i = 0; i < ids.length; i += 80) {
+    const part = ids.slice(i, i + 80);
+    await rest(`${table}?${column}=in.(${part.join(',')})`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+  }
+}
+async function count(table, filter = '') {
+  const res = await fetch(`${SB}/rest/v1/${table}?select=*${filter ? '&' + filter : ''}`, {
+    method: 'HEAD',
+    headers: { ...H, Prefer: 'count=exact' },
   });
-  if (!res.ok) throw new Error(`create user ${phone} → ${res.status}: ${await res.text()}`);
+  return Number((res.headers.get('content-range') ?? '*/0').split('/')[1]);
+}
+
+// --- auth helpers -------------------------------------------------------
+async function listDemoUsers() {
+  const users = [];
+  for (let page = 1; page <= 10; page++) {
+    const res = await fetch(`${SB}/auth/v1/admin/users?page=${page}&per_page=200`, { headers: H });
+    const body = await res.json();
+    const batch = body.users ?? [];
+    users.push(...batch.filter((u) => u.user_metadata?.demo === true));
+    if (batch.length < 200) break;
+  }
+  return users;
+}
+async function createUser(payload) {
+  const res = await fetch(`${SB}/auth/v1/admin/users`, { method: 'POST', headers: H, body: JSON.stringify(payload) });
+  if (!res.ok) throw new Error(`create user ${payload.phone ?? payload.email} → ${res.status}: ${await res.text()}`);
   return (await res.json()).id;
 }
 async function deleteUser(id) {
   const res = await fetch(`${SB}/auth/v1/admin/users/${id}`, { method: 'DELETE', headers: H });
   if (!res.ok && res.status !== 404) throw new Error(`delete user ${id} → ${res.status}`);
 }
+async function signIn(email, password) {
+  const res = await fetch(`${SB}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: ANON, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  const body = await res.json();
+  if (!body.access_token) throw new Error(`sign in ${email} failed: ${JSON.stringify(body).slice(0, 200)}`);
+  return { token: body.access_token, id: body.user.id };
+}
+async function rpc(session, name, args) {
+  const res = await fetch(`${SB}/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: { apikey: ANON, Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args ?? {}),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`rpc ${name} → ${res.status}: ${text.slice(0, 300)}`);
+  return text ? JSON.parse(text) : null;
+}
 
-// --- reset --------------------------------------------------------------
+// --- deterministic PRNG -------------------------------------------------
+let seed = 20260907;
+const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+const between = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+const chance = (p) => rnd() < p;
+const shuffle = (arr) => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+// --- time ---------------------------------------------------------------
+const NOW = Date.now();
+const SEC = 1000, MIN = 60 * SEC, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const LAGOS = 1 * HOUR; // WAT = UTC+1, no DST
+const todayStart = (() => {
+  const l = new Date(NOW + LAGOS);
+  return Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate()) - LAGOS;
+})();
+const at = (daysAgo, hour, minute = 0) => todayStart - daysAgo * DAY + hour * HOUR + minute * MIN;
+const iso = (t) => new Date(t).toISOString();
+const dateOnly = (t) => new Date(t).toISOString().slice(0, 10);
+
+// --- geography ------------------------------------------------------------
+// [lng, lat] from supabase/seed.sql
+const VILLAGE_XY = {
+  Ozzuh: [6.9012, 6.1889], Mgbuke: [6.9145, 6.1751], Umueze: [6.9089, 6.1823],
+  Nkwelle: [6.921, 6.1698], Nagbana: [6.9058, 6.1934],
+};
+const MARKET_VILLAGE = { 'Eke Umunnachi': 'Ozzuh', 'Afor Igwe': 'Mgbuke', Oyeagu: 'Umueze', Nkwo: 'Nkwelle' };
+const jitter = ([lng, lat], meters = 400) => {
+  const dLat = ((rnd() - 0.5) * 2 * meters) / 111_000;
+  const dLng = ((rnd() - 0.5) * 2 * meters) / (111_000 * Math.cos((lat * Math.PI) / 180));
+  return [lng + dLng, lat + dLat];
+};
+const wkt = ([lng, lat]) => `SRID=4326;POINT(${lng.toFixed(6)} ${lat.toFixed(6)})`;
+const distanceM = ([lng1, lat1], [lng2, lat2]) => {
+  const R = 6371000, toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(a)));
+};
+
+// --- people ----------------------------------------------------------------
+const FIRST = ['Nzube', 'Amaka', 'Chidi', 'Ngozi', 'Obinna', 'Ifeoma', 'Emeka', 'Adaeze', 'Uche', 'Chinwe', 'Ikenna', 'Nneka', 'Kelechi', 'Oluchi', 'Tobenna', 'Chiamaka', 'Ebuka', 'Onyeka', 'Somto', 'Adanna', 'Chukwuemeka', 'Ugochi', 'Nnamdi', 'Ijeoma', 'Okezie', 'Chinaza', 'Uzoma', 'Nkiru', 'Chibueze', 'Amarachi', 'Ekene', 'Ogechi', 'Tochukwu', 'Munachi', 'Kosiso', 'Ifunanya', 'Chinedu', 'Olaedo', 'Dubem', 'Ozioma'];
+const LAST = ['Okeke', 'Nwosu', 'Okafor', 'Obi', 'Eze', 'Ude', 'Okoro', 'Anyanwu', 'Nwachukwu', 'Igwe', 'Chukwu', 'Okonkwo', 'Nnaji', 'Onwuka', 'Umeh', 'Mbah', 'Ezeh', 'Agu', 'Ibe', 'Nwankwo'];
+const PREFIXES = ['803', '805', '806', '807', '810', '813', '814', '816', '703', '706', '708', '802', '808', '812', '901', '902', '903', '905', '906', '907', '908', '909', '915', '916'];
+const BANKS = ['Access Bank', 'GTBank', 'Zenith Bank', 'First Bank', 'UBA', 'OPay', 'Moniepoint', 'Kuda'];
+const usedPhones = new Set();
+function phone() {
+  let p;
+  do p = `+234${pick(PREFIXES)}${String(between(1000000, 9999999))}`;
+  while (usedPhones.has(p));
+  usedPhones.add(p);
+  return p;
+}
+function phoneNear(base, delta) {
+  const p = '+' + (BigInt(base.slice(1)) + BigInt(delta)).toString();
+  usedPhones.add(p);
+  return p;
+}
+
+const CUSTOMERS = Array.from({ length: 40 }, (_, i) => ({
+  name: `${FIRST[i]} ${LAST[(i * 7 + 3) % LAST.length]}`,
+  phone: phone(),
+  village: pick(Object.keys(VILLAGE_XY)),
+}));
+// fraud chain: customer 5 refers customers 30..36 whose numbers sit next to hers
+for (let k = 0; k < 7; k++) CUSTOMERS[30 + k].phone = phoneNear(CUSTOMERS[5].phone, [-3, -2, -1, 1, 2, 3, 4][k]);
+
+const RUNNERS = [
+  { name: 'Emeka Ude', vehicle: 'motorcycle', plate: 'ANM-234-KJ' },
+  { name: 'Chukwudi Okoro', vehicle: 'motorcycle', plate: 'ANM-118-QP' },
+  { name: 'Ifeanyi Eze', vehicle: 'motorcycle', plate: 'ANM-402-LM' },
+  { name: 'Obiora Nwankwo', vehicle: 'bicycle', plate: null },
+  { name: 'Kingsley Agu', vehicle: 'motorcycle', plate: 'AWK-771-BC' },
+  { name: 'Chisom Mbah', vehicle: 'motorcycle', plate: 'ANM-905-XY' },
+  { name: 'Tobe Onwuka', vehicle: 'car', plate: 'AWK-320-GH' },
+  { name: 'Nnaemeka Ibe', vehicle: 'motorcycle', plate: 'ANM-660-DD' },
+  { name: 'Uchenna Nnaji', vehicle: 'foot', plate: null },
+  { name: 'Sopuruchi Umeh', vehicle: 'motorcycle', plate: 'ANM-088-TT' },
+].map((r) => ({ ...r, phone: phone() }));
+// index: 0..2 on delivery today · 3..6 online · 7..8 offline · 9 suspended (via RPC)
+
+const M = (name, price, section, extra = {}) => ({ name, price_kobo: price * 100, section, ...extra });
+const I = (name, price, unit, stock, tag, extra = {}) => ({ name, price_kobo: price * 100, unit, stock_qty: stock, category_tag: tag, ...extra });
+const VENDORS = [
+  { name: 'Mama Ngozi Kitchen', slug: 'mama-ngozi-kitchen', category: 'food', market: 'Eke Umunnachi', tagline: 'Home-style Igbo dishes', owner: 'Ngozi Obi', status: 'open', verified: true, featured: true,
+    menu: [M('Jollof rice + beef', 3500, 'main', { is_popular: true }), M('Egusi soup + pounded yam', 4000, 'main', { is_popular: true }), M('Ofe nsala + fufu', 4200, 'main'), M('Fried rice + chicken', 3800, 'main'), M('Moi moi', 800, 'side'), M('Peppered goat meat', 2500, 'side', { is_spicy: true }), M('Zobo · 1L', 1200, 'drink'), M('Chapman', 1500, 'drink')] },
+  { name: 'Iya Basira Amala', slug: 'iya-basira-amala', category: 'food', market: 'Oyeagu', tagline: 'Amala + ewedu · every day', owner: 'Basira Adeyemi', status: 'open', verified: true, featured: false,
+    menu: [M('Amala + ewedu + gbegiri', 2800, 'main', { is_popular: true }), M('Amala + efo riro', 3000, 'main'), M('Ewa agoyin + bread', 1800, 'main'), M('Peppered snail', 5000, 'side', { is_spicy: true }), M('Assorted meat', 2000, 'side'), M('Fanta · 50cl', 500, 'drink'), M('Pure water · bag', 300, 'drink')] },
+  { name: "Chef Obinna's Grill", slug: 'chef-obinna-grill', category: 'food', market: 'Nkwo', tagline: 'Fish, suya and bole from the grill', owner: 'Obinna Okafor', status: 'open', verified: true, featured: true,
+    menu: [M('Grilled catfish', 6500, 'main', { is_popular: true }), M('Chicken suya platter', 4500, 'main', { is_spicy: true }), M('Beef suya', 2500, 'starter', { is_spicy: true }), M('Bole + sauce', 1500, 'side'), M('Chips + chicken', 3200, 'main'), M('Malt', 700, 'drink'), M('Fruit smoothie', 2000, 'drink', { is_new: true })] },
+  { name: "Nkechi's Pot", slug: 'nkechis-pot', category: 'food', market: 'Afor Igwe', tagline: 'Soups the way Mgbuke likes them', owner: 'Nkechi Nwachukwu', status: 'closed', verified: true, featured: false,
+    menu: [M('Oha soup + fufu', 3800, 'main', { is_popular: true }), M('Okro soup + eba', 3200, 'main'), M('Abacha (African salad)', 2500, 'starter'), M('Nkwobi', 4500, 'side', { is_spicy: true }), M('Ugba', 1500, 'side'), M('Palm wine · 1L', 1200, 'drink'), M('Jollof spaghetti', 2800, 'main', { is_new: true })] },
+  { name: 'Uche Suya Spot', slug: 'uche-suya-spot', category: 'food', market: 'Eke Umunnachi', tagline: 'Suya till late', owner: 'Uche Chukwu', status: 'open', verified: false, featured: false,
+    menu: [M('Beef suya', 2000, 'main', { is_popular: true, is_spicy: true }), M('Ram suya', 3500, 'main', { is_spicy: true }), M('Kilishi · 100g', 3000, 'side'), M('Masa · 6 pcs', 1200, 'side'), M('Suya combo', 5500, 'combo'), M('Coke · 50cl', 500, 'drink')] },
+  { name: "Mama Chika's Store", slug: 'mama-chika-store', category: 'groceries', market: 'Afor Igwe', tagline: 'The market, on your phone', owner: 'Chika Anyanwu', status: 'open', verified: true, featured: true, commission: 8.5,
+    inventory: [I('Garri · 1 paint', 1800, 'paint', 24, 'staples'), I('Palm oil · 1 bottle', 2500, 'bottle', 18, 'oils'), I('Fresh tomatoes · basket', 3500, 'basket', 6, 'produce'), I('Rice · 5kg bag', 9500, 'bag', 12, 'staples'), I('Yam · tuber', 2200, 'tuber', 30, 'produce'), I('Beans · custard', 4000, 'custard', 9, 'staples'), I('Onions · bag', 6000, 'bag', 4, 'produce'), I('Crayfish · cup', 1500, 'custard', 15, 'condiments')] },
+  { name: 'Eke Market Fresh', slug: 'eke-market-fresh', category: 'groceries', market: 'Eke Umunnachi', tagline: 'Picked this morning', owner: 'Adaeze Eze', status: 'open', verified: true, featured: false,
+    inventory: [I('Ugu leaves · bunch', 500, 'bunch', 40, 'produce'), I('Okro · bunch', 800, 'bunch', 22, 'produce'), I('Pepper · basket', 3000, 'basket', 5, 'produce'), I('Plantain · bunch', 3500, 'bunch', 10, 'produce'), I('Egusi · cup', 1800, 'custard', 14, 'condiments'), I('Stockfish · piece', 2500, 'piece', 3, 'protein'), I('Dry fish · piece', 1200, 'piece', 20, 'protein'), I('Vegetable oil · 1L', 2800, 'litre', 16, 'oils')] },
+  { name: 'Oyeagu Provisions', slug: 'oyeagu-provisions', category: 'groceries', market: 'Oyeagu', tagline: 'Provisions and household', owner: 'Ikenna Igwe', status: 'open', verified: true, featured: false,
+    inventory: [I('Indomie · carton', 7500, 'crate', 8, 'packaged'), I('Peak milk · tin', 1800, 'tin', 25, 'packaged'), I('Milo · 400g tin', 3200, 'tin', 12, 'packaged'), I('Sugar · 1kg', 1500, 'pack', 30, 'staples'), I('Semovita · 1kg', 1400, 'pack', 18, 'staples'), I('Bread · loaf', 1000, 'piece', 0, 'bakery'), I('Eggs · crate', 4500, 'crate', 7, 'protein'), I('Detergent · 1kg', 2200, 'pack', 11, 'household')] },
+  { name: 'Nkwo Farm Produce', slug: 'nkwo-farm-produce', category: 'groceries', market: 'Nkwo', tagline: 'Straight from the farm', owner: 'Nnamdi Okonkwo', status: 'pending_review', verified: false, featured: false,
+    inventory: [I('Cassava · basket', 2500, 'basket', 9, 'produce'), I('Cocoyam · tuber', 900, 'tuber', 26, 'produce'), I('Sweet potato · bag', 4500, 'bag', 5, 'produce'), I('Fresh corn · 6 pcs', 1500, 'pack', 12, 'produce'), I('Groundnut · cup', 700, 'custard', 20, 'snacks'), I('Palm fruit · basket', 3000, 'basket', 4, 'produce'), I('Bitter leaf · bunch', 400, 'bunch', 15, 'produce')] },
+  { name: 'Chidera Pharmacy', slug: 'chidera-pharmacy', category: 'pharmacy', market: 'Oyeagu', tagline: 'Licensed · PCN 04412', owner: 'Chidera Nnaji', status: 'open', verified: true, featured: false, commission: 12,
+    inventory: [I('Paracetamol 500mg · pack', 400, 'pack', 60, 'analgesics'), I('Amoxicillin 500mg · pack', 1500, 'pack', 22, 'antibiotics'), I('Malaria kit (ACT)', 2800, 'pack', 14, 'antimalarials'), I('Vitamin C · 100 tabs', 1200, 'pack', 30, 'vitamins'), I('ORS sachets · 5 pack', 600, 'pack', 3, 'first-aid'), I('Glucose strips · 50', 4500, 'pack', 6, 'diagnostics'), I('Hand sanitizer · 250ml', 1500, 'bottle', 18, 'hygiene'), I('Face masks · 50 pack', 2500, 'pack', 9, 'hygiene')] },
+  { name: 'Ozzuh HealthPlus', slug: 'ozzuh-healthplus', category: 'pharmacy', market: 'Eke Umunnachi', tagline: 'Open till 10pm', owner: 'Oluchi Onwuka', status: 'open', verified: true, featured: false,
+    inventory: [I('Ibuprofen 400mg · pack', 600, 'pack', 35, 'analgesics'), I('Cough syrup · bottle', 1800, 'bottle', 12, 'cold-flu'), I('Multivitamin · 30 tabs', 2500, 'pack', 16, 'vitamins'), I('Insulin pen', 12000, 'piece', 2, 'chronic'), I('Plaster · roll', 500, 'roll', 25, 'first-aid'), I('Antiseptic · 500ml', 2200, 'bottle', 10, 'first-aid'), I('Pregnancy test kit', 800, 'piece', 20, 'diagnostics'), I('Zinc tablets', 900, 'pack', 14, 'vitamins')] },
+  { name: 'Ikenna Gas & Household', slug: 'ikenna-gas-household', category: 'other', market: 'Nkwo', tagline: 'Gas refills and home essentials', owner: 'Ikenna Umeh', status: 'open', verified: true, featured: false,
+    inventory: [I('Cooking gas · 12.5kg refill', 14500, 'kg', 20, 'fuel'), I('Kerosene · 4L', 6000, 'litre', 10, 'fuel'), I('Candles · pack', 800, 'pack', 40, 'household'), I('Matches · roll', 300, 'roll', 50, 'household'), I('Torchlight', 2500, 'piece', 8, 'household'), I('Mosquito coil · pack', 700, 'pack', 30, 'household'), I('Bucket · 20L', 3500, 'piece', 6, 'household'), I('Broom', 1200, 'piece', 15, 'household')] },
+];
+// index 10 (Ozzuh HealthPlus) gets suspended via RPC at the end so the audit trail is real.
+const VENDOR_TO_SUSPEND = 10;
+
+const DROPOFF_LABELS = ['Home', 'Office', "Mama's compound", 'Shop', 'School gate', 'Church'];
+const STREETS = ['Market Road', 'Umunnachi Road', 'Eke Lane', 'St. Mary Street', 'Ozzuh Close', 'Afor Igwe Road', 'Nkwo Junction', 'Oyeagu Street'];
+const CANCEL_REASONS = ['Changed my mind', 'Ordered by mistake', 'Taking too long', 'Found it cheaper nearby', 'Wrong address entered'];
+const VENDOR_DECLINE_REASONS = ['Item sold out', 'Kitchen closing early', 'Too many orders right now', 'Power outage, cannot cook'];
+const ERRANDS = [
+  { d: 'Buy 2 tubers of yam and a bottle of palm oil at Eke market', budget: 6000 },
+  { d: 'Pick up my dry cleaning from Blessing Laundry and drop at the office', budget: 2500 },
+  { d: 'Collect the prescription from Chidera Pharmacy, name Nwosu', budget: 4000 },
+  { d: 'Buy a 12.5kg gas refill and bring it to the compound', budget: 15000 },
+  { d: 'Get 4 loaves of bread and 1 crate of eggs from Oyeagu', budget: 9000 },
+  { d: 'Pay NEPA bill at the Nkwelle office, receipt to me', budget: 12000 },
+  { d: 'Buy phone charger (Type-C) from any shop at Nkwo', budget: 3500 },
+  { d: 'Pick up a parcel from the bus park (Peace Mass, waybill 4471)', budget: 2000 },
+];
+const RATING_TAGS = { runner: ['fast', 'polite', 'knows_area', 'careful'], vendor: ['tasty', 'fresh', 'good_portion', 'well_packed'] };
+const RATING_COMMENTS = ['Delivered hot, thank you!', 'Runner was very polite.', 'A bit late but food was great.', 'Perfect, will order again.', 'Packaging could be better.', null, null, null];
+
+// --- reset ---------------------------------------------------------------
 async function reset() {
   const users = await listDemoUsers();
-  if (users.length === 0) { console.log('• no demo users to remove'); return; }
+  if (users.length === 0) {
+    console.log('• no demo users to remove');
+    return;
+  }
   const ids = users.map((u) => u.id);
-  const inList = `in.(${ids.join(',')})`;
   console.log(`• removing demo data for ${ids.length} users`);
+  const entityIds = [...ids];
 
-  const orders = await rest(`orders?customer_id=${inList}&select=id`);
-  if (orders.length) {
-    const oid = `in.(${orders.map((o) => o.id).join(',')})`;
-    await del('order_events', `order_id=${oid}`);
-    await del('order_items', `order_id=${oid}`);
-    await del('dispatch_events', `order_id=${oid}`);
-    await del('runner_offers', `order_id=${oid}`);
-    await del('ratings', `order_id=${oid}`);
-    await del('tips', `order_id=${oid}`);
-    await del('wallet_transactions', `related_order_id=${oid}`);
-    await del('orders', `id=${oid}`);
+  // referrals reference orders (invitee_first_order_id, no cascade) → delete first
+  for (let i = 0; i < ids.length; i += 80) {
+    const part = ids.slice(i, i + 80).join(',');
+    const refs = await get(`referrals?select=id&or=(referrer_id.in.(${part}),invitee_id.in.(${part}))`);
+    entityIds.push(...refs.map((r) => r.id));
+    await rest(`referrals?or=(referrer_id.in.(${part}),invitee_id.in.(${part}))`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
   }
-  await del('wallet_transactions', `wallet_id=${inList}`);
-  const vendors = await rest(`vendors?owner_id=${inList}&select=id`);
-  if (vendors.length) {
-    const vid = `in.(${vendors.map((v) => v.id).join(',')})`;
-    await del('menu_items', `vendor_id=${vid}`);
-    await del('inventory_items', `vendor_id=${vid}`);
-    await del('vendors', `id=${vid}`);
+
+  const orders = [];
+  for (let i = 0; i < ids.length; i += 80) {
+    orders.push(...(await get(`orders?customer_id=in.(${ids.slice(i, i + 80).join(',')})&select=id`)));
   }
-  await del('runner_status', `user_id=${inList}`);
-  await del('runners', `user_id=${inList}`);
-  for (const id of ids) await deleteUser(id); // cascades profiles, wallets, user_roles
+  const oids = orders.map((o) => o.id);
+  if (oids.length) {
+    for (const t of ['order_events', 'order_items', 'dispatch_events', 'runner_offers', 'ratings', 'tips']) await delIn(t, 'order_id', oids);
+    await delIn('notification_log', 'related_order_id', oids);
+    await delIn('wallet_transactions', 'related_order_id', oids);
+    await delIn('payment_intents', 'order_id', oids);
+    await delIn('orders', 'id', oids);
+    entityIds.push(...oids);
+  }
+  const payouts = [];
+  for (let i = 0; i < ids.length; i += 80) payouts.push(...(await get(`payouts?user_id=in.(${ids.slice(i, i + 80).join(',')})&select=id`)));
+  await delIn('wallet_transactions', 'wallet_id', ids);
+  await delIn('wallet_transactions', 'actor_id', ids);
+  await delIn('payouts', 'user_id', ids);
+  await delIn('payment_intents', 'user_id', ids);
+  await delIn('notification_log', 'user_id', ids);
+  entityIds.push(...payouts.map((p) => p.id));
+
+  const vendors = [];
+  for (let i = 0; i < ids.length; i += 80) vendors.push(...(await get(`vendors?owner_id=in.(${ids.slice(i, i + 80).join(',')})&select=id`)));
+  const vids = vendors.map((v) => v.id);
+  if (vids.length) {
+    await delIn('menu_items', 'vendor_id', vids);
+    await delIn('inventory_items', 'vendor_id', vids);
+    await delIn('vendors', 'id', vids);
+    entityIds.push(...vids);
+  }
+  await delIn('runner_locations', 'user_id', ids);
+  await delIn('runner_status', 'user_id', ids);
+  await delIn('runners', 'user_id', ids);
+
+  const anns = [];
+  for (let i = 0; i < ids.length; i += 80) anns.push(...(await get(`announcements?created_by=in.(${ids.slice(i, i + 80).join(',')})&select=id`)));
+  await delIn('announcements', 'id', anns.map((a) => a.id));
+  entityIds.push(...anns.map((a) => a.id));
+  await delIn('admin_settings_pending', 'proposed_by', ids);
+  await delIn('wallet_recon_runs', 'ran_by', ids);
+  await delIn('audit_log', 'actor_id', ids);
+  await delIn('audit_log', 'entity_id', entityIds);
+
+  for (const id of ids) await deleteUser(id); // cascades profiles, wallets, user_roles, referral_codes
   console.log('✓ demo data removed');
 }
 
 // --- seed ---------------------------------------------------------------
-async function seedUsers() {
-  const out = { customers: [], runners: [], vendorOwners: [] };
-  for (const p of PEOPLE.customers) out.customers.push({ ...p, id: await createPhoneUser(p, 'customer') });
-  for (const p of PEOPLE.runners) out.runners.push({ ...p, id: await createPhoneUser(p, 'runner') });
-  for (const p of PEOPLE.vendorOwners) out.vendorOwners.push({ ...p, id: await createPhoneUser(p, 'vendor_owner') });
-  await insert('user_roles', [
-    ...out.customers.map((u) => ({ user_id: u.id, role: 'customer' })),
-    ...out.runners.map((u) => ({ user_id: u.id, role: 'runner' })),
-    ...out.vendorOwners.map((u) => ({ user_id: u.id, role: 'vendor_owner' })),
-  ]);
-  console.log(`✓ ${out.customers.length + out.runners.length + out.vendorOwners.length} demo users`);
-  return out;
-}
-
 async function main() {
   if (RESET) await reset();
   else if ((await listDemoUsers()).length > 0) {
@@ -178,154 +369,682 @@ async function main() {
     process.exit(1);
   }
 
-  const villages = await rest('villages?select=id,name,location&order=name');
-  const markets = await rest('markets?select=id,name,village_id');
+  const villages = await get('villages?select=id,name&order=name');
+  const markets = await get('markets?select=id,name,village_id');
   if (!villages.length || !markets.length) {
     throw new Error('villages/markets not seeded — run `supabase db push --include-seed` (seed.sql does not run on a plain push)');
   }
-  const villageByName = Object.fromEntries(villages.map((v) => [v.name, v]));
-  // PostgREST returns geography as a hex EWKB string (not GeoJSON) and accepts
-  // that same string back verbatim, so village/vendor locations round-trip as-is.
-  const wkt = (loc) => loc;
+  const villageId = Object.fromEntries(villages.map((v) => [v.name, v.id]));
+  const marketByName = Object.fromEntries(markets.map((m) => [m.name, m]));
+  const settings = Object.fromEntries((await get('admin_settings?select=key,value')).map((s) => [s.key, s.value]));
+  const refundPolicy = settings['cancellation.refund_pct'] ?? {};
+  const platformCommission = Number(settings['pricing.vendor_commission_pct'] ?? 10);
+  const referralReward = Number(settings['referral.reward_referrer_kobo'] ?? 50000);
 
-  const users = await seedUsers();
+  // ---- 1. users ------------------------------------------------------------
+  // The demo admin exists so a second admin can propose dual-approval settings
+  // and author announcements. Its password is generated per run (never stored
+  // in the repo) and printed once; it is tagged demo=true like every other demo
+  // user, so `--reset` removes it.
+  const DEMO_ADMIN = { email: 'ops-lead@errand.demo', password: randomBytes(18).toString('base64url'), name: 'Ops Lead (demo)' };
+  const demoAdminId = await createUser({ email: DEMO_ADMIN.email, password: DEMO_ADMIN.password, email_confirm: true, user_metadata: { display_name: DEMO_ADMIN.name, demo: true, role: 'admin' } });
+  console.log(`• demo admin ${DEMO_ADMIN.email} — password (dev only, shown once, not stored): ${DEMO_ADMIN.password}`);
+  for (const c of CUSTOMERS) c.id = await createUser({ phone: c.phone, phone_confirm: true, user_metadata: { display_name: c.name, demo: true, role: 'customer' } });
+  for (const r of RUNNERS) r.id = await createUser({ phone: r.phone, phone_confirm: true, user_metadata: { display_name: r.name, demo: true, role: 'runner' } });
+  for (const v of VENDORS) {
+    v.ownerPhone = phone();
+    v.ownerId = await createUser({ phone: v.ownerPhone, phone_confirm: true, user_metadata: { display_name: v.owner, demo: true, role: 'vendor_owner' } });
+  }
+  await insert('user_roles', [
+    { user_id: demoAdminId, role: 'admin' },
+    ...CUSTOMERS.map((c) => ({ user_id: c.id, role: 'customer' })),
+    ...RUNNERS.map((r) => ({ user_id: r.id, role: 'runner' })),
+    ...VENDORS.map((v) => ({ user_id: v.ownerId, role: 'vendor_owner' })),
+  ]);
+  // villages + backdated join dates (profiles.created_at drives "joined")
+  for (const c of CUSTOMERS) {
+    c.joined = NOW - between(2, 60) * DAY - between(0, 23) * HOUR;
+    await patch('profiles', `id=eq.${c.id}`, { village_id: villageId[c.village], created_at: iso(c.joined) });
+  }
+  for (const r of RUNNERS) {
+    r.village = pick(Object.keys(VILLAGE_XY));
+    r.joined = NOW - between(30, 120) * DAY;
+    await patch('profiles', `id=eq.${r.id}`, { village_id: villageId[r.village], created_at: iso(r.joined) });
+  }
+  console.log(`✓ ${CUSTOMERS.length + RUNNERS.length + VENDORS.length + 1} demo users`);
 
-  // runners ------------------------------------------------------------
-  await insert('runners', users.runners.map((r, i) => ({
-    user_id: r.id, vehicle_type: 'motorcycle', plate_number: r.plate,
-    rating_avg: [4.9, 4.8, 4.7][i], ratings_count: [128, 96, 41][i], trips_count: [128, 96, 41][i],
-    verified_at: new Date().toISOString(),
+  // ---- 2. runners ------------------------------------------------------------
+  await insert('runners', RUNNERS.map((r, i) => ({
+    user_id: r.id, vehicle_type: r.vehicle, plate_number: r.plate,
+    bank_name: pick(BANKS), bank_account_number: String(between(1000000000, 2147483647)), bank_account_name: r.name,
+    verified_at: iso(r.joined + 2 * DAY), verified_by: null, created_at: iso(r.joined), updated_at: iso(r.joined),
   })));
-  await insert('runner_status', users.runners.map((r, i) => ({
-    user_id: r.id, status: i < 2 ? 'online' : 'offline',
+  const runnerState = (i) => (i <= 2 ? 'on_delivery' : i <= 6 ? 'online' : 'offline');
+  await insert('runner_status', RUNNERS.map((r, i) => ({
+    user_id: r.id, status: runnerState(i),
+    last_seen_at: iso(i <= 6 ? NOW - between(5, 50) * SEC : i === 9 ? NOW - 6 * DAY : NOW - between(2, 9) * HOUR),
   })));
-  console.log('✓ 3 runners (2 online)');
+  const locations = [];
+  RUNNERS.forEach((r, i) => {
+    const base = VILLAGE_XY[r.village];
+    const n = i <= 6 ? 6 : 2;
+    for (let k = n - 1; k >= 0; k--) {
+      const t = i <= 6 ? NOW - k * 20 * SEC - between(5, 15) * SEC : i === 9 ? NOW - 6 * DAY - k * HOUR : NOW - between(2, 9) * HOUR - k * 10 * MIN;
+      locations.push({ user_id: r.id, location: wkt(jitter(base, 600)), heading: between(0, 359), speed: i <= 2 ? between(4, 12) : i <= 6 ? between(0, 3) : 0, accuracy: between(5, 25), recorded_at: iso(t) });
+    }
+  });
+  await insert('runner_locations', locations);
+  console.log(`✓ ${RUNNERS.length} runners (4 online, 3 on delivery, 2 offline, 1 to be suspended), ${locations.length} location pings`);
 
-  // vendors + menus ----------------------------------------------------
-  const vendorVillages = [villageByName['Ozzuh'], villageByName['Umueze'], villageByName['Mgbuke']];
-  const vendorRows = await insert('vendors', VENDORS.map((v, i) => ({
-    owner_id: users.vendorOwners[i].id, name: v.name, slug: v.slug, tagline: v.tagline,
-    category: v.category, status: 'open',
-    village_id: vendorVillages[i].id,
-    market_id: markets.find((m) => m.village_id === vendorVillages[i].id)?.id ?? markets[0].id,
-    location: wkt(vendorVillages[i].location),
-    rating_avg: [4.9, 4.9, 4.6][i], ratings_count: [862, 331, 156][i],
-    min_order_kobo: 100000, opens_at: '07:00', closes_at: '21:00',
-  })));
-  const menuRows = await insert('menu_items', vendorRows.flatMap((vr, i) =>
-    VENDORS[i].menu.map((m, j) => ({
-      vendor_id: vr.id, name: m.name, section: m.section, price_kobo: m.price,
-      is_available: true, is_popular: j === 0, display_order: j,
-    })),
-  ));
-  const menuByVendor = {};
-  for (const m of menuRows) (menuByVendor[m.vendor_id] ??= []).push(m);
-  console.log(`✓ ${vendorRows.length} vendors, ${menuRows.length} menu items`);
-
-  // orders --------------------------------------------------------------
-  const now = new Date();
-  const lagosOffsetMin = 60; // WAT = UTC+1, no DST
-  const lagosNow = new Date(now.getTime() + lagosOffsetMin * 60000);
-  const todayLagosStart = new Date(Date.UTC(lagosNow.getUTCFullYear(), lagosNow.getUTCMonth(), lagosNow.getUTCDate()) - lagosOffsetMin * 60000);
-  const currentHourLagos = lagosNow.getUTCHours();
-
-  const orders = [];
-  const items = [];
-  const events = [];
-  const txs = [];
-  let txn = 0;
-
-  function makeOrder(placedAt, forceStatus) {
-    const customer = pick(users.customers);
-    const vendor = pick(vendorRows);
-    const menu = menuByVendor[vendor.id];
-    const lines = [pick(menu)];
-    if (rnd() < 0.45) lines.push(pick(menu.filter((m) => m.id !== lines[0].id)) ?? menu[0]);
-    const subtotal = lines.reduce((s, m) => s + m.price_kobo * between(1, 2), 0);
-    const delivery = between(6, 15) * 10000;
-    const service = Math.min(Math.round(subtotal * 0.025), 30000);
-    const total = subtotal + delivery + service;
-    const custVillage = pick(villages);
-    const status = forceStatus ?? (rnd() < 0.9 ? 'delivered' : pick(['cancelled_by_customer', 'failed_no_runner']));
-    const isDone = status === 'delivered';
-    const runner = isDone || ['runner_accepted', 'picked_up', 'en_route'].includes(status) ? pick(users.runners.slice(0, 2)) : null;
-    const t = (min) => new Date(placedAt.getTime() + min * 60000).toISOString();
-    const deliveredMin = between(18, 45);
-    const order = {
-      type: 'vendor_order', status,
-      customer_id: customer.id, vendor_id: vendor.id, runner_id: runner?.id ?? null,
-      pickup_location: vendor.location, dropoff_location: wkt(custVillage.location),
-      delivery_village_id: custVillage.id,
-      dropoff_address_line1: `${between(3, 48)} Market Road`, dropoff_label: 'Home',
-      distance_meters: between(600, 3800),
-      subtotal_kobo: subtotal, delivery_fee_kobo: delivery, service_fee_kobo: service, total_kobo: total,
-      pickup_code: String(between(1000, 9999)),
-      placed_at: placedAt.toISOString(), created_at: placedAt.toISOString(),
-      accepted_at: isDone || runner ? t(2) : null,
-      ready_at: isDone || runner ? t(deliveredMin - 12) : null,
-      picked_up_at: isDone || status === 'picked_up' || status === 'en_route' ? t(deliveredMin - 9) : null,
-      delivered_at: isDone ? t(deliveredMin) : null,
-      cancelled_at: status.startsWith('cancelled') || status === 'failed_no_runner' ? t(4) : null,
-      eta_minutes: runner && !isDone ? between(4, 12) : null,
-      _lines: lines, _customer: customer, _runner: runner, _t: t, _deliveredMin: deliveredMin,
+  // ---- 3. vendors + catalogue ---------------------------------------------------
+  const vendorRows = await insert('vendors', VENDORS.map((v) => {
+    const market = marketByName[v.market];
+    const village = MARKET_VILLAGE[v.market];
+    v.xy = jitter(VILLAGE_XY[village], 350);
+    v.village = village;
+    return {
+      owner_id: v.ownerId, name: v.name, slug: v.slug, tagline: v.tagline, category: v.category,
+      market_id: market.id, village_id: villageId[village], location: wkt(v.xy), phone: v.ownerPhone,
+      status: v.status, commission_pct: v.commission ?? null, is_verified: v.verified, verified_at: v.verified ? iso(NOW - between(5, 40) * DAY) : null,
+      is_featured: v.featured, min_order_kobo: v.category === 'groceries' ? 200000 : 100000,
+      bank_name: pick(BANKS), bank_account_number: String(between(1000000000, 2147483647)), bank_account_name: v.owner,
+      opens_at: v.category === 'food' ? '08:00' : '07:00', closes_at: v.category === 'pharmacy' ? '22:00' : '20:00',
+      created_at: iso(NOW - between(20, 70) * DAY),
     };
-    orders.push(order);
-    return order;
+  }), { returning: true, select: 'id,name' });
+  vendorRows.forEach((row, i) => (VENDORS[i].id = row.id));
+
+  const menuRows = await insert('menu_items', VENDORS.flatMap((v) =>
+    (v.menu ?? []).map((m, j) => ({ vendor_id: v.id, name: m.name, section: m.section, price_kobo: m.price_kobo, is_available: !(v.slug === 'uche-suya-spot' && j === 4), is_popular: !!m.is_popular, is_spicy: !!m.is_spicy, is_new: !!m.is_new, display_order: j })),
+  ), { returning: true, select: 'id,vendor_id,name,price_kobo' });
+  const invRows = await insert('inventory_items', VENDORS.flatMap((v) =>
+    (v.inventory ?? []).map((it) => ({ vendor_id: v.id, name: it.name, unit: it.unit, price_kobo: it.price_kobo, stock_qty: it.stock_qty, low_stock_threshold: 5, is_available: it.stock_qty > 0, category_tag: it.category_tag })),
+  ), { returning: true, select: 'id,vendor_id,name,price_kobo,unit,stock_qty' });
+  await insert('inventory_events', invRows.filter((r) => r.stock_qty > 0).map((r) => ({
+    item_id: r.id, type: 'restock', qty_delta: r.stock_qty, qty_after: r.stock_qty, note: 'Opening stock', actor_id: VENDORS.find((v) => v.id === r.vendor_id).ownerId, created_at: iso(NOW - between(3, 20) * DAY),
+  })));
+  const catalogue = {};
+  for (const m of menuRows) (catalogue[m.vendor_id] ??= []).push({ ...m, source_type: 'menu_item' });
+  for (const it of invRows) (catalogue[it.vendor_id] ??= []).push({ ...it, source_type: 'inventory_item' });
+  console.log(`✓ ${VENDORS.length} vendors, ${menuRows.length} menu items, ${invRows.length} inventory items`);
+
+  // ---- 4. orders ----------------------------------------------------------------
+  const orders = []; // each: row fields + _children
+  const txs = [];    // { wallet_id, type, direction, amount_kobo, _ts, related_*: ..., note, _intentKey }
+  const intents = []; // { _key, ...row }
+  const paymentEvents = []; // { _intentKey, ... }
+  const orderCustomers = CUSTOMERS.slice(0, 30);
+  const activeRunners = (placedAt) => (placedAt < NOW - 20 * DAY ? RUNNERS : RUNNERS.slice(0, 9));
+  const TERMINAL = ['delivered', 'cancelled_by_customer', 'cancelled_by_vendor', 'cancelled_by_admin', 'failed_no_runner'];
+  let intentSeq = 1000;
+
+  function deliveryFee(distance) {
+    const raw = 60000 + Math.round((distance / 1000) * 15000);
+    return Math.round(Math.min(Math.max(raw, 60000), 350000) / 10000) * 10000;
   }
 
-  // last 6 days: 4–6 orders/day, business hours
-  for (let d = 6; d >= 1; d--) {
-    const n = between(4, 6);
+  /**
+   * Build one order with a coherent trail. `status` is the final status;
+   * `stage` (for customer cancels) is where it was cancelled; `live` orders
+   * stop at `status` with timestamps relative to now.
+   */
+  function makeOrder({ placedAt, status, type = 'vendor_order', stage, customer, vendor, runner, paidWith, errand, diaspora, dispatchStyle, offeredPending }) {
+    customer ??= pick(orderCustomers);
+    const isErrand = type === 'custom_errand';
+    vendor ??= isErrand ? null : pick(VENDORS.filter((v) => v.status === 'open' || v.status === 'closed'));
+    const dropXY = jitter(VILLAGE_XY[customer.village], 500);
+    const pickupXY = isErrand ? jitter(VILLAGE_XY[MARKET_VILLAGE[pick(Object.keys(MARKET_VILLAGE))]], 200) : vendor.xy;
+    const distance = Math.max(300, distanceM(pickupXY, dropXY) + between(100, 900));
+    const needsRunner = ['delivered', 'runner_accepted', 'picked_up', 'en_route', 'disputed'].includes(status);
+    runner ??= needsRunner ? pick(activeRunners(placedAt)) : null;
+
+    // lines
+    const lines = [];
+    let subtotal = 0;
+    if (isErrand) {
+      errand ??= pick(ERRANDS);
+      subtotal = errand.budget * 100;
+      lines.push({ source_type: 'custom', source_id: null, name: errand.d, qty: 1, unit: null, unit_price_kobo: subtotal, subtotal_kobo: subtotal, notes: 'Budget estimate' });
+    } else {
+      const items = shuffle(catalogue[vendor.id]).slice(0, between(1, 3));
+      for (const it of items) {
+        const qty = between(1, 2);
+        lines.push({ source_type: it.source_type, source_id: it.id, name: it.name, qty, unit: it.unit ?? null, unit_price_kobo: it.price_kobo, subtotal_kobo: it.price_kobo * qty, notes: chance(0.15) ? pick(['No pepper', 'Extra sauce', 'Call on arrival', 'Well done']) : null });
+        subtotal += it.price_kobo * qty;
+      }
+    }
+    const delivery = deliveryFee(distance);
+    const service = isErrand ? Number(settings['pricing.custom_errand_service_fee_kobo'] ?? 50000) : Math.min(Math.round(subtotal * 0.025), 30000);
+    const tip = status === 'delivered' && chance(0.22) ? pick([20000, 30000, 50000, 100000]) : 0;
+    const total = subtotal + delivery + service + tip;
+
+    // timeline (minutes after placedAt)
+    const tAccept = between(2, 6), tPrep = tAccept + 1, tReady = tPrep + between(7, 16);
+    const tOffer = tReady + 0.5, tRunnerAcc = tOffer + between(3, 14) / 60 + 0.1, tPick = tRunnerAcc + between(4, 10), tRoute = tPick + 0.5, tDeliv = tRoute + between(8, 22);
+    const T = (m) => placedAt + Math.round(m * MIN);
+    const ev = [];
+    const push = (typ, m, actor, payload = null) => ev.push({ type: typ, actor_id: actor, payload, created_at: iso(T(m)), _t: T(m) });
+    const vendorActor = vendor?.ownerId ?? null;
+    const row = {
+      type, status, customer_id: customer.id, vendor_id: vendor?.id ?? null, runner_id: runner?.id ?? null,
+      pickup_location: wkt(pickupXY), dropoff_location: wkt(dropXY), delivery_village_id: villageId[customer.village],
+      dropoff_address_line1: `${between(2, 48)} ${pick(STREETS)}`, dropoff_address_line2: chance(0.3) ? pick(['Opposite the church', 'Beside Eke market gate', 'Blue gate', 'Behind the filling station']) : null,
+      dropoff_label: pick(DROPOFF_LABELS), distance_meters: distance,
+      subtotal_kobo: subtotal, delivery_fee_kobo: delivery, service_fee_kobo: service, tip_kobo: tip, total_kobo: total, currency: 'NGN',
+      pickup_code: String(between(1000, 9999)),
+      notes_for_runner: chance(0.2) ? pick(['Call when you reach the gate', 'Dogs in the compound, wait outside', 'Ask for Mama Nkechi']) : null,
+      notes_for_vendor: !isErrand && chance(0.2) ? pick(['Less pepper please', 'Pack the soup separately', 'No onions']) : null,
+      placed_at: iso(placedAt), created_at: iso(placedAt),
+      accepted_at: null, ready_at: null, picked_up_at: null, delivered_at: null, cancelled_at: null, cancel_reason: null, eta_minutes: null,
+    };
+    push('created', 0, customer.id, { total_kobo: total, items: lines.length });
+
+    const dispatch = { attempts: [], offers: [] }; // built when the order reaches dispatch
+    function buildDispatch(readyMin, outcome) {
+      // outcome: 'accepted' | 'failed' | 'stuck' | 'offered'
+      const pendingIds = new Set((offeredPending ?? []).map((r) => r.id));
+      const others = shuffle(activeRunners(placedAt).filter((r) => r.id !== runner?.id && !pendingIds.has(r.id)));
+      let attempt = 1, m = readyMin + 0.3;
+      const offer = (r, st, attemptNo, radius, offeredMin) => {
+        // a still-pending offer is one made seconds ago that expires seconds from now
+        const offeredAt = st === 'pending' ? NOW - between(3, 7) * SEC : T(offeredMin);
+        const expires = st === 'pending' ? NOW + between(8, 12) * SEC : offeredAt + 15 * SEC;
+        const responded = st === 'pending' ? null : st === 'expired' ? expires : offeredAt + between(3, 14) * SEC;
+        dispatch.offers.push({ runner_id: r.id, status: st, attempt_number: attemptNo, radius_km: radius, distance_meters: between(300, radius * 1000), offered_at: iso(offeredAt), responded_at: responded ? iso(responded) : null, expires_at: iso(expires) });
+        return (responded ?? expires) - placedAt;
+      };
+      const attemptRow = (attemptNo, radius, candidates, out, winner, mEnd) =>
+        dispatch.attempts.push({ attempt_number: attemptNo, radius_km: radius, candidates_count: candidates, outcome: out, winner_runner_id: winner ?? null, duration_ms: Math.round((mEnd - readyMin) * MIN), created_at: iso(T(mEnd)) });
+      if (outcome === 'accepted' || outcome === 'offered') {
+        const twoAttempts = outcome === 'accepted' && chance(0.2);
+        if (twoAttempts) {
+          const decliners = others.slice(0, 2);
+          for (const d of decliners) m = offer(d, pick(['declined', 'expired']), 1, 3, m) / MIN + 0.05;
+          attemptRow(1, 3, decliners.length, 'all_declined', null, m);
+          attempt = 2;
+        }
+        const radius = attempt === 1 ? 3 : 5;
+        const pre = others.slice(twoAttempts ? 2 : 0, (twoAttempts ? 2 : 0) + between(0, 2));
+        for (const d of pre) m = offer(d, pick(['declined', 'expired', 'declined']), attempt, radius, m) / MIN + 0.05;
+        if (outcome === 'accepted') {
+          m = offer(runner, 'accepted', attempt, radius, m) / MIN;
+          attemptRow(attempt, radius, pre.length + 1, 'accepted', runner.id, m);
+          return m;
+        }
+        // offered: one declined, then pending offers still open
+        for (const r of offeredPending) offer(r, 'pending', attempt, radius, m);
+        attemptRow(attempt, radius, pre.length + offeredPending.length, 'searching', null, m);
+        return m;
+      }
+      if (outcome === 'stuck') {
+        attemptRow(1, 3, 0, 'no_candidates', null, m + 0.1);
+        return m + 0.1;
+      }
+      // failed: three widening attempts, nobody around, then the terminal row
+      const withOffers = chance(0.5);
+      if (withOffers) {
+        for (const d of others.slice(0, 2)) m = offer(d, 'expired', 1, 3, m) / MIN + 0.05;
+        attemptRow(1, 3, 2, 'all_expired', null, m);
+      } else attemptRow(1, 3, 0, 'no_candidates', null, (m += 0.2));
+      attemptRow(2, 5, 0, 'no_candidates', null, (m += 0.3));
+      attemptRow(3, 8, 0, 'no_candidates', null, (m += 0.3));
+      attemptRow(3, 8, 0, 'exhausted', null, (m += 0.05));
+      return m;
+    }
+
+    const vendorSteps = (upTo) => {
+      if (isErrand) {
+        if (upTo >= 3) { push('ready_for_pickup', 0.2, null, { auto: true }); row.ready_at = iso(T(0.2)); }
+        return 0.2;
+      }
+      if (upTo >= 1) { push('vendor_accepted', tAccept, vendorActor); row.accepted_at = iso(T(tAccept)); }
+      if (upTo >= 2) push('preparing_started', tPrep, vendorActor);
+      if (upTo >= 3) { push('ready_for_pickup', tReady, vendorActor, { pickup_code: row.pickup_code }); row.ready_at = iso(T(tReady)); }
+      return tReady;
+    };
+    const runnerSteps = (upTo, fromMin) => {
+      const acc = isErrand ? fromMin + between(3, 14) / 60 : Math.max(tRunnerAcc, fromMin + 0.05);
+      const pk = acc + between(4, 10), rt = pk + 0.5, dl = rt + between(8, 22);
+      push('runner_offered', Math.max(fromMin - 0.25, 0.1), null, { attempt: dispatch.attempts.length || 1 });
+      if (upTo >= 1) { push('runner_accepted', acc, runner.id, { runner_id: runner.id }); row.accepted_at ??= iso(T(acc)); }
+      if (upTo >= 2) { push('picked_up', pk, runner.id, { pickup_code_ok: true }); row.picked_up_at = iso(T(pk)); }
+      if (upTo >= 3) { push('en_route', rt, runner.id, { eta_minutes: between(5, 18) }); row.eta_minutes = between(4, 12); }
+      if (upTo >= 4) { push('delivered', dl, runner.id, { photo: chance(0.4) ? 'delivery-proof.jpg' : null }); row.delivered_at = iso(T(dl)); row.eta_minutes = null; }
+      return { acc, pk, rt, dl };
+    };
+
+    let refundPct = 0, refundNote = null, refundAt = null, cancelActor = null;
+    const finalBy = (m) => { row.updated_at = iso(T(m)); };
+
+    switch (status) {
+      case 'delivered': case 'disputed': {
+        const ready = vendorSteps(3);
+        const m = buildDispatch(ready, 'accepted');
+        const t = runnerSteps(4, m);
+        finalBy(t.dl);
+        break;
+      }
+      case 'cancelled_by_customer': {
+        const st = stage ?? pick(['created', 'vendor_pending', 'vendor_accepted', 'vendor_accepted', 'preparing', 'ready_for_pickup']);
+        const upTo = { created: 0, vendor_pending: 0, vendor_accepted: 1, preparing: 2, ready_for_pickup: 3 }[st];
+        const last = upTo === 0 ? 0 : vendorSteps(upTo);
+        const mCancel = (upTo === 0 ? between(1, 4) : upTo === 1 ? tAccept + between(1, 5) : upTo === 2 ? tPrep + between(1, 5) : last + between(1, 6));
+        const reason = pick(CANCEL_REASONS);
+        push('cancelled_by_customer', mCancel, customer.id, { reason, stage: st });
+        row.cancelled_at = iso(T(mCancel)); row.cancel_reason = reason;
+        refundPct = Number(refundPolicy[st] ?? 100); refundNote = `Cancelled at ${st.replace(/_/g, ' ')} — ${refundPct}% refund`; refundAt = T(mCancel + 1); cancelActor = customer.id;
+        finalBy(mCancel);
+        break;
+      }
+      case 'cancelled_by_vendor': {
+        const mDecl = between(3, 7), reason = pick(VENDOR_DECLINE_REASONS);
+        push('vendor_declined', mDecl, vendorActor, { reason });
+        push('cancelled_by_vendor', mDecl + 0.05, vendorActor, { reason });
+        row.cancelled_at = iso(T(mDecl)); row.cancel_reason = reason;
+        refundPct = 100; refundNote = 'Vendor declined — full refund'; refundAt = T(mDecl + 1);
+        finalBy(mDecl);
+        break;
+      }
+      case 'cancelled_by_admin': {
+        const last = vendorSteps(2);
+        const mCancel = last + between(2, 8), reason = pick(['Vendor unreachable', 'Duplicate order', 'Customer complaint — refunded']);
+        push('cancelled_by_admin', mCancel, demoAdminId, { reason, refund_pct: 100, previous_status: 'preparing' });
+        row.cancelled_at = iso(T(mCancel)); row.cancel_reason = reason;
+        refundPct = 100; refundNote = reason; refundAt = T(mCancel + 0.5); cancelActor = demoAdminId;
+        finalBy(mCancel);
+        break;
+      }
+      case 'failed_no_runner': {
+        const ready = vendorSteps(3);
+        push('runner_offered', ready + 0.3, null, { attempt: 1 });
+        const m = buildDispatch(ready, 'failed');
+        push('failed_no_runner', m + 0.1, null, { attempts: 3, elapsed_ms: Math.round((m - ready) * MIN) });
+        row.cancelled_at = iso(T(m + 0.1)); row.cancel_reason = 'No runner accepted within radius expansion';
+        refundPct = 100; refundNote = 'No runner found — full refund'; refundAt = T(m + 1.5);
+        finalBy(m + 0.1);
+        break;
+      }
+      // ---- live states (timestamps relative to now) ----
+      case 'vendor_pending': finalBy(0); break;
+      case 'preparing': finalBy(vendorSteps(2) - tReady + tPrep); break;
+      case 'ready_for_pickup': { const ready = vendorSteps(3); const m = buildDispatch(ready, 'stuck'); push('runner_offered', ready + 0.3, null, { attempt: 1 }); finalBy(m); break; }
+      case 'runner_offered': { const ready = vendorSteps(3); const m = buildDispatch(ready, 'offered'); push('runner_offered', m, null, { attempt: 1, pending: offeredPending.length }); finalBy(m); break; }
+      case 'runner_accepted': { const ready = vendorSteps(3); const m = buildDispatch(ready, 'accepted'); const t = runnerSteps(1, m); row.eta_minutes = between(6, 14); finalBy(t.acc); break; }
+      case 'picked_up': { const ready = vendorSteps(3); const m = buildDispatch(ready, 'accepted'); const t = runnerSteps(2, m); row.eta_minutes = between(5, 12); finalBy(t.pk); break; }
+      case 'en_route': { const ready = vendorSteps(3); const m = buildDispatch(ready, 'accepted'); const t = runnerSteps(3, m); finalBy(t.rt); break; }
+      default: throw new Error(`unhandled status ${status}`);
+    }
+    if (status === 'vendor_pending') row.status = 'vendor_pending';
+
+    // ---- money ----
+    paidWith ??= diaspora ? 'stripe' : chance(0.25) ? 'paystack' : 'wallet';
+    const key = `pay-${orders.length}`;
+    if (paidWith !== 'wallet') {
+      const ref = paidWith === 'stripe' ? `pi_3Q${between(100000, 999999)}${intentSeq++}` : `T${between(100000000, 999999999)}${intentSeq++}`;
+      const currency = diaspora?.currency ?? 'NGN';
+      const amountMinor = diaspora ? Math.round((total / 100 / diaspora.fx) * 100) : total;
+      const settled = placedAt < NOW - 2 * DAY;
+      intents.push({ _key: key, provider: paidWith, external_ref: ref, user_id: customer.id, amount_minor: amountMinor, currency, status: settled ? 'settled' : 'captured', purpose: diaspora ? 'diaspora_order' : 'order_payment',
+        raw_metadata: { channel: paidWith === 'stripe' ? 'card' : pick(['card', 'bank_transfer', 'ussd']), ...(diaspora ? { payer_country: diaspora.country, fx_rate: diaspora.fx } : {}) },
+        authorized_at: iso(placedAt - 50 * SEC), captured_at: iso(placedAt - 40 * SEC), settled_at: settled ? iso(placedAt + DAY) : null, created_at: iso(placedAt - 60 * SEC), updated_at: iso(settled ? placedAt + DAY : placedAt - 40 * SEC), _orderIndex: orders.length });
+      paymentEvents.push({ _intentKey: key, type: 'webhook_received', from_status: 'pending', to_status: 'authorized', raw_payload: { event: paidWith === 'stripe' ? 'payment_intent.succeeded' : 'charge.success', reference: ref }, created_at: iso(placedAt - 50 * SEC) });
+      paymentEvents.push({ _intentKey: key, type: 'status_changed', from_status: 'authorized', to_status: 'captured', raw_payload: { amount: amountMinor, currency }, created_at: iso(placedAt - 40 * SEC) });
+      if (settled) paymentEvents.push({ _intentKey: key, type: 'status_changed', from_status: 'captured', to_status: 'settled', raw_payload: { settlement: 'daily batch' }, created_at: iso(placedAt + DAY) });
+    } else {
+      // wallet-paid: the customer's wallet is debited (a top-up is inserted first when short — see step 6).
+      // Provider-paid orders never touch the wallet, so admin_orders.paid_with reads the provider.
+      txs.push({ wallet_id: customer.id, type: 'spend', direction: '-', amount_kobo: total, _ts: placedAt, note: 'Order payment', _orderIndex: orders.length });
+    }
+    if (status === 'delivered' || status === 'disputed') {
+      const dAt = new Date(row.delivered_at).getTime();
+      if (vendor) {
+        const commission = vendor.commission ?? platformCommission;
+        const net = Math.round(subtotal * (1 - commission / 100));
+        txs.push({ wallet_id: vendor.ownerId, type: 'earning', direction: '+', amount_kobo: net, _ts: dAt + 10 * SEC, note: `Order earnings (${commission}% commission)`, _orderIndex: orders.length });
+      }
+      txs.push({ wallet_id: runner.id, type: 'earning', direction: '+', amount_kobo: delivery, _ts: dAt + 12 * SEC, note: 'Delivery fee', _orderIndex: orders.length });
+      if (tip > 0) txs.push({ wallet_id: runner.id, type: 'tip', direction: '+', amount_kobo: tip, _ts: dAt + 14 * SEC, note: `Tip from ${customer.name}`, _orderIndex: orders.length });
+    }
+    if (refundPct > 0) {
+      const amount = Math.round((total * refundPct) / 100);
+      if (amount > 0) {
+        txs.push({ wallet_id: customer.id, type: 'refund', direction: '+', amount_kobo: amount, _ts: refundAt, note: refundNote, _orderIndex: orders.length, _actor: cancelActor === demoAdminId ? demoAdminId : null });
+        push('refunded', (refundAt - placedAt) / MIN, cancelActor === demoAdminId ? demoAdminId : null, { amount_kobo: amount, pct: refundPct });
+      }
+    }
+
+    orders.push({ ...row, _creationIndex: orders.length, _lines: lines, _events: ev, _dispatch: dispatch, _customer: customer, _vendor: vendor, _runner: runner, _errand: isErrand ? errand : null, _diaspora: diaspora ?? null, _tip: tip, _paidWith: paidWith });
+    return orders[orders.length - 1];
+  }
+
+  // history: 45 days back
+  const specials = { admin: 3, failed: 3, errand: 8, diaspora: 4 };
+  const DIASPORA_PAYERS = CUSTOMERS.slice(0, 4).map((c, i) => ({ customer: c, country: ['GB', 'US', 'GB', 'US'][i], currency: ['GBP', 'USD', 'GBP', 'USD'][i], fx: [1450, 1120, 1450, 1120][i] }));
+  for (let d = 45; d >= 1; d--) {
+    const n = between(4, 7);
     for (let i = 0; i < n; i++) {
-      const hour = pick([8, 9, 11, 12, 12, 13, 13, 17, 18, 19, 19, 20]);
-      const placed = new Date(todayLagosStart.getTime() - d * 86400000 + hour * 3600000 + between(0, 59) * 60000);
-      makeOrder(placed);
+      const hour = pick([8, 9, 10, 11, 12, 12, 13, 13, 14, 16, 17, 18, 18, 19, 19, 20, 21]);
+      const placedAt = at(d, hour, between(0, 59));
+      let status = 'delivered';
+      const r = rnd();
+      if (r > 0.72 && r <= 0.84) status = 'cancelled_by_customer';
+      else if (r > 0.84 && r <= 0.89) status = 'cancelled_by_vendor';
+      else if (r > 0.89 && r <= 0.905 && specials.admin > 0) { status = 'cancelled_by_admin'; specials.admin--; }
+      else if (r > 0.905 && r <= 0.92 && specials.failed > 0) { status = 'failed_no_runner'; specials.failed--; }
+      const wantErrand = specials.errand > 0 && chance(0.06);
+      const wantDiaspora = !wantErrand && specials.diaspora > 0 && chance(0.04) && status === 'delivered';
+      if (wantErrand) {
+        specials.errand--;
+        if (status === 'cancelled_by_vendor' || status === 'cancelled_by_admin') status = 'delivered'; // errands have no vendor
+      }
+      if (wantDiaspora) specials.diaspora--;
+      const dia = wantDiaspora ? DIASPORA_PAYERS[3 - specials.diaspora] : undefined;
+      makeOrder({ placedAt, status, type: wantErrand ? 'custom_errand' : wantDiaspora ? 'diaspora' : 'vendor_order', customer: dia?.customer, diaspora: dia });
     }
   }
-  // today: ~18 orders up to the current hour, lunch/dinner weighted, 3 still active
-  const todayHours = [7, 8, 9, 10, 11, 12, 12, 12, 13, 13, 13, 14, 15, 16, 17, 18, 18, 19, 19, 20, 20, 21].filter((h) => h <= currentHourLagos);
-  const activeStatuses = ['vendor_pending', 'runner_accepted', 'en_route'];
-  todayHours.forEach((hour, i) => {
-    const placed = new Date(todayLagosStart.getTime() + hour * 3600000 + between(0, 59) * 60000);
-    if (placed > now) return;
-    const isLatest = i >= todayHours.length - 3;
-    makeOrder(placed, isLatest ? activeStatuses[todayHours.length - 1 - i] : undefined);
-  });
+  // the fraud-chain invitee's first (and only) order: cancelled 4 days ago
+  makeOrder({ placedAt: at(4, 13, 20), status: 'cancelled_by_customer', stage: 'vendor_accepted', customer: CUSTOMERS[30] });
+  // two recent delivered orders that get disputed via RPC at the end
+  const toDispute = [makeOrder({ placedAt: at(3, 19, 5), status: 'delivered' }), makeOrder({ placedAt: at(1, 12, 40), status: 'delivered' })];
+  // one delivered order that gets a partial refund via RPC
+  const toRefund = makeOrder({ placedAt: at(2, 18, 15), status: 'delivered', paidWith: 'paystack' });
+  // one order from 70 minutes ago, cancelled by the QA admin via RPC at the end
+  const toAdminCancel = makeOrder({ placedAt: NOW - 70 * MIN, status: 'vendor_pending' });
 
-  const insertedOrders = await insert('orders', orders.map(({ _lines, _customer, _runner, _t, _deliveredMin, ...o }) => o));
-  console.log(`✓ ${insertedOrders.length} orders`);
-
-  insertedOrders.forEach((io, idx) => {
-    const o = orders[idx];
-    for (const m of o._lines) {
-      const qty = between(1, 2);
-      items.push({ order_id: io.id, source_type: 'menu_item', source_id: m.id, name: m.name, qty, unit_price_kobo: m.price_kobo, subtotal_kobo: m.price_kobo * qty });
-    }
-    const ev = (type, min, actor) => events.push({ order_id: io.id, type, actor_id: actor ?? null, created_at: o._t(min) });
-    ev('created', 0, o._customer.id);
-    if (o.status === 'delivered' || o._runner) ev('vendor_accepted', 2, vendorRows.find((v) => v.id === o.vendor_id) && users.vendorOwners[vendorRows.findIndex((v) => v.id === o.vendor_id)].id);
-    if (o.status === 'delivered' || ['runner_accepted', 'en_route'].includes(o.status)) ev('runner_accepted', 5, o._runner?.id);
-    if (o.status === 'delivered' || o.status === 'en_route') { ev('picked_up', o._deliveredMin - 9, o._runner?.id); ev('en_route', o._deliveredMin - 8, o._runner?.id); }
-    if (o.status === 'delivered') {
-      ev('delivered', o._deliveredMin, o._runner?.id);
-      txs.push({ wallet_id: o._customer.id, type: 'spend', status: 'completed', amount_kobo: o.total_kobo, direction: '-', balance_after: between(2000, 60000) * 100, related_order_id: io.id, idempotency_key: `demo-spend-${txn++}`, created_at: o._t(0) });
-      txs.push({ wallet_id: o._runner.id, type: 'payout', status: 'completed', amount_kobo: o.delivery_fee_kobo, direction: '+', balance_after: between(5000, 90000) * 100, related_order_id: io.id, idempotency_key: `demo-earn-${txn++}`, created_at: o._t(o._deliveredMin) });
-    } else if (o.status === 'cancelled_by_customer' || o.status === 'failed_no_runner') {
-      ev(o.status, 4, o.status === 'failed_no_runner' ? null : o._customer.id);
-      txs.push({ wallet_id: o._customer.id, type: 'refund', status: 'completed', amount_kobo: o.total_kobo, direction: '+', balance_after: between(2000, 60000) * 100, related_order_id: io.id, idempotency_key: `demo-refund-${txn++}`, created_at: o._t(5) });
-    }
-  });
-  // a few wallet top-ups so the transactions table shows credits too
-  for (const c of users.customers) {
-    // related_order_id: null is required — PostgREST bulk inserts need identical keys on every row.
-    txs.push({ wallet_id: c.id, type: 'fund', status: 'completed', amount_kobo: between(10, 40) * 100000, direction: '+', balance_after: between(20000, 80000) * 100, related_order_id: null, idempotency_key: `demo-fund-${txn++}`, created_at: new Date(now.getTime() - between(1, 5) * 86400000).toISOString() });
+  // today, earlier: delivered orders in the last hours (time-aware: whenever the seed runs)
+  const windowStart = Math.max(todayStart + 6 * HOUR, NOW - 6 * HOUR);
+  const windowEnd = NOW - 80 * MIN; // a full trail takes up to ~75 minutes, so nothing lands in the future
+  if (windowEnd - windowStart > 40 * MIN) {
+    for (let i = 0; i < 6; i++) makeOrder({ placedAt: windowStart + Math.floor(rnd() * (windowEnd - windowStart)), status: chance(0.85) ? 'delivered' : 'cancelled_by_customer' });
   }
+  // today, live: every active state relative to now. placed_at is chosen so the
+  // trail up to the current state fits before now (vendor accept ≤ 6 min, ready ≤ 23 min, pickup ≤ 10 min after).
+  const live = [
+    makeOrder({ placedAt: NOW - 9 * MIN, status: 'vendor_pending' }),                                          // vendor slow (accept timeout 5 min)
+    makeOrder({ placedAt: NOW - 2 * MIN, status: 'vendor_pending' }),
+    makeOrder({ placedAt: NOW - 12 * MIN, status: 'preparing' }),
+    makeOrder({ placedAt: NOW - 40 * MIN, status: 'ready_for_pickup' }),                                       // stuck: ready 15 min ago, no runner
+    makeOrder({ placedAt: NOW - 28 * MIN, status: 'runner_offered', offeredPending: [RUNNERS[3], RUNNERS[4]] }), // 2 pending offers expiring in seconds
+    makeOrder({ placedAt: NOW - 26 * MIN, status: 'runner_accepted', runner: RUNNERS[0] }),
+    makeOrder({ placedAt: NOW - 36 * MIN, status: 'picked_up', runner: RUNNERS[1] }),
+    makeOrder({ placedAt: NOW - 44 * MIN, status: 'en_route', runner: RUNNERS[2] }),
+  ];
+  // the stuck order must look stuck: ready 15 minutes ago
+  live[3].ready_at = iso(NOW - 15 * MIN); live[3].updated_at = iso(NOW - 15 * MIN);
 
+  orders.sort((a, b) => new Date(a.placed_at) - new Date(b.placed_at)); // refs (E1xxxx) then follow time
+  const inserted = await insert('orders', orders, { returning: true, select: 'id,ref' });
+  inserted.forEach((row, i) => { orders[i]._id = row.id; orders[i]._ref = row.ref; });
+  // money/intent rows were tagged with the order's creation index; resolve after the sort
+  const orderByCreation = new Map(orders.map((o) => [o._creationIndex, o]));
+  const orderIdFor = (creationIndex) => (creationIndex === undefined ? null : orderByCreation.get(creationIndex)?._id ?? null);
+  console.log(`✓ ${inserted.length} orders`);
+
+  // children -------------------------------------------------------------------
+  const items = [], events = [], dispatchRows = [], offerRows = [], errandRows = [], diasporaRows = [], ratings = [], tips = [];
+  for (const o of orders) {
+    for (const l of o._lines) items.push({ order_id: o._id, ...l });
+    for (const e of o._events) events.push({ order_id: o._id, type: e.type, actor_id: e.actor_id, payload: e.payload, created_at: e.created_at });
+    for (const a of o._dispatch.attempts) dispatchRows.push({ order_id: o._id, ...a });
+    for (const f of o._dispatch.offers) offerRows.push({ order_id: o._id, ...f });
+    if (o._errand) errandRows.push({ order_id: o._id, description: o._errand.d, budget_kobo: o._errand.budget * 100, reimbursement_kobo: o.status === 'delivered' ? o._errand.budget * 100 - between(0, 800) * 100 : null, created_at: o.placed_at });
+    if (o._diaspora) diasporaRows.push({ order_id: o._id, payer_id: o._customer.id, payer_country: o._diaspora.country, payer_currency: o._diaspora.currency, payer_amount_minor: Math.round((o.total_kobo / 100 / o._diaspora.fx) * 100), fx_rate_snapshot: o._diaspora.fx, fx_source: 'wise', recipient_name: `${pick(FIRST)} ${pick(LAST)}`, recipient_phone: phone(), recipient_relationship: pick(['Mother', 'Brother', 'Aunt', 'Friend']), recipient_message: pick(['From London with love', 'Enjoy, call me later', 'For the weekend']), otp_delivered_at: o.delivered_at, created_at: o.placed_at });
+    if (o.status === 'delivered' && chance(0.6)) {
+      const t = new Date(o.delivered_at).getTime() + between(5, 240) * MIN;
+      ratings.push({ order_id: o._id, rater_id: o._customer.id, rated_user_id: o._runner.id, rated_vendor_id: null, stars: pick([5, 5, 5, 4, 4, 3]), tags: shuffle(RATING_TAGS.runner).slice(0, between(0, 2)), comment: pick(RATING_COMMENTS), created_at: iso(t) });
+      if (o._vendor) ratings.push({ order_id: o._id, rater_id: o._customer.id, rated_user_id: null, rated_vendor_id: o._vendor.id, stars: pick([5, 5, 4, 4, 4, 3, 2]), tags: shuffle(RATING_TAGS.vendor).slice(0, between(0, 2)), comment: pick(RATING_COMMENTS), created_at: iso(t + 5 * SEC) });
+    }
+    if (o._tip > 0) tips.push({ order_id: o._id, from_user_id: o._customer.id, to_runner_id: o._runner.id, amount_kobo: o._tip, created_at: iso(new Date(o.delivered_at).getTime() + 2 * MIN) });
+  }
   await insert('order_items', items);
   await insert('order_events', events);
-  await insert('wallet_transactions', txs);
-  console.log(`✓ ${items.length} items, ${events.length} events, ${txs.length} transactions`);
-  console.log('\nOpen http://localhost:3003 — the dashboard is populated. `--reset` to wipe.');
+  await insert('dispatch_events', dispatchRows);
+  await insert('runner_offers', offerRows);
+  await insert('custom_errand_details', errandRows);
+  await insert('diaspora_orders', diasporaRows);
+  await insert('ratings', ratings);
+  await insert('tips', tips);
+  console.log(`✓ ${items.length} items, ${events.length} events, ${dispatchRows.length} dispatch attempts, ${offerRows.length} offers, ${errandRows.length} errands, ${diasporaRows.length} diaspora, ${ratings.length} ratings, ${tips.length} tips`);
+
+  // ---- 5. referrals ---------------------------------------------------------------
+  const referralCodes = CUSTOMERS.slice(0, 15).map((c) => ({ code: `${c.name.split(' ')[0].toUpperCase()}${between(10, 99)}`, user_id: c.id, created_at: iso(c.joined + HOUR) }));
+  await insert('referral_codes', referralCodes);
+  const codeOf = (c) => referralCodes.find((r) => r.user_id === c.id).code;
+  const firstOrderOf = (c) => orders.find((o) => o._customer.id === c.id) ?? null;
+  const referrals = [];
+  const credited = [];
+  // credited ×12: referrers 0..4,6..9, invitees 12..23 with a delivered first order
+  for (let k = 0; k < 12; k++) {
+    const referrer = CUSTOMERS[[0, 1, 2, 3, 4, 6, 7, 8, 9][k % 9]], invitee = CUSTOMERS[12 + k];
+    const fo = orders.find((o) => o._customer.id === invitee.id && o.status === 'delivered') ?? firstOrderOf(invitee);
+    const createdAt = fo ? new Date(fo.placed_at).getTime() - between(1, 10) * DAY : NOW - between(10, 40) * DAY;
+    const rewardedAt = fo?.delivered_at ? new Date(fo.delivered_at).getTime() + 5 * MIN : createdAt + 2 * DAY;
+    referrals.push({ referrer_id: referrer.id, invitee_id: invitee.id, code_used: codeOf(referrer), invitee_first_order_id: fo?._id ?? null, status: 'credited', fraud_signals: [], rewarded_at: iso(rewardedAt), created_at: iso(createdAt), _referrer: referrer, _invitee: invitee, _rewardedAt: rewardedAt });
+  }
+  // pending ×6: 3 with a first order (due), 3 without
+  for (const [ri, ii] of [[0, 24], [1, 25], [2, 26], [3, 37], [4, 38], [6, 39]]) {
+    const invitee = CUSTOMERS[ii], fo = ii < 30 ? firstOrderOf(invitee) : null;
+    const createdAt = fo ? new Date(fo.placed_at).getTime() - between(1, 5) * DAY : NOW - between(3, 20) * DAY;
+    referrals.push({ referrer_id: CUSTOMERS[ri].id, invitee_id: invitee.id, code_used: codeOf(CUSTOMERS[ri]), invitee_first_order_id: fo?._id ?? null, status: 'pending', fraud_signals: [], rewarded_at: null, created_at: iso(createdAt) });
+  }
+  // ineligible ×3 (voided with a note)
+  for (const [ri, ii] of [[7, 27], [8, 28], [9, 29]]) {
+    const invitee = CUSTOMERS[ii], fo = firstOrderOf(invitee);
+    referrals.push({ referrer_id: CUSTOMERS[ri].id, invitee_id: invitee.id, code_used: codeOf(CUSTOMERS[ri]), invitee_first_order_id: fo?._id ?? null, status: 'ineligible', fraud_signals: [], rewarded_at: null, admin_note: pick(['Invitee order below the minimum', 'Same household as referrer', 'Invitee account closed']), created_at: iso(NOW - between(8, 30) * DAY) });
+  }
+  // fraud chain ×7: customer 5 → 30..36 inside 24 h, five days ago
+  const chainStart = at(5, 9, 10);
+  for (let k = 0; k < 7; k++) {
+    const invitee = CUSTOMERS[30 + k];
+    referrals.push({ referrer_id: CUSTOMERS[5].id, invitee_id: invitee.id, code_used: codeOf(CUSTOMERS[5]), invitee_first_order_id: k === 0 ? firstOrderOf(invitee)?._id ?? null : null, status: k < 4 ? 'fraud_flagged' : 'pending', fraud_signals: k < 4 ? ['same_device'] : [], rewarded_at: null, admin_note: k < 4 ? 'Same device fingerprint across sign-ups' : null, created_at: iso(chainStart + k * between(60, 170) * MIN) });
+  }
+  // circular pair 10 ↔ 11
+  referrals.push({ referrer_id: CUSTOMERS[10].id, invitee_id: CUSTOMERS[11].id, code_used: codeOf(CUSTOMERS[10]), invitee_first_order_id: firstOrderOf(CUSTOMERS[11])?._id ?? null, status: 'pending', fraud_signals: [], rewarded_at: null, created_at: iso(NOW - 9 * DAY) });
+  referrals.push({ referrer_id: CUSTOMERS[11].id, invitee_id: CUSTOMERS[10].id, code_used: codeOf(CUSTOMERS[11]), invitee_first_order_id: firstOrderOf(CUSTOMERS[10])?._id ?? null, status: 'pending', fraud_signals: [], rewarded_at: null, created_at: iso(NOW - 9 * DAY + 3 * HOUR) });
+  const referralRows = await insert('referrals', referrals.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !k.startsWith('_')))), { returning: true, select: 'id,invitee_id' });
+  referralRows.forEach((row, i) => (referrals[i]._id = row.id));
+  for (const r of referrals.filter((x) => x.status === 'credited')) {
+    txs.push({ wallet_id: r._referrer.id, type: 'referral_credit', direction: '+', amount_kobo: referralReward, _ts: r._rewardedAt, note: `Referral reward — ${r._invitee.name}`, related_referral_id: r._id });
+    txs.push({ wallet_id: r._invitee.id, type: 'referral_credit', direction: '+', amount_kobo: Number(settings['referral.reward_invitee_kobo'] ?? 50000), _ts: r._rewardedAt + 2 * SEC, note: 'Welcome reward', related_referral_id: r._id });
+    credited.push(r);
+  }
+  console.log(`✓ ${referralCodes.length} referral codes, ${referrals.length} referrals (${credited.length} credited, fraud chain of 7, circular pair)`);
+
+  // ---- 6. wallet ledger: intents, auto top-ups, payouts, chronological insert ----
+
+  // 3 failed Paystack attempts before wallet-paid orders (then paid from wallet)
+  const failedTargets = shuffle(orders.filter((o) => o.status === 'delivered' && o._paidWith === 'wallet')).slice(0, 3);
+  const FAILS = ['Insufficient funds', 'Declined by issuer', 'Transaction timed out'];
+  failedTargets.forEach((o, i) => {
+    const key = `fail-${i}`, t = new Date(o.placed_at).getTime() - 3 * MIN, ref = `T${between(100000000, 999999999)}F${i}`;
+    intents.push({ _key: key, provider: 'paystack', external_ref: ref, user_id: o._customer.id, order_id: o._id, amount_minor: o.total_kobo, currency: 'NGN', status: 'failed', purpose: 'order_payment', raw_metadata: { channel: 'card', failure_reason: FAILS[i] }, created_at: iso(t), updated_at: iso(t + 40 * SEC) });
+    paymentEvents.push({ _intentKey: key, type: 'webhook_received', from_status: 'pending', to_status: 'failed', raw_payload: { event: 'charge.failed', gateway_response: FAILS[i], reference: ref }, created_at: iso(t + 40 * SEC) });
+  });
+
+  // customers: top up before a spend when the balance is short (Paystack wallet_fund)
+  const bal = {};
+  const sortedTx = [...txs].sort((a, b) => a._ts - b._ts);
+  const fundsToAdd = [];
+  for (const t of sortedTx) {
+    bal[t.wallet_id] ??= 0;
+    if (t.direction === '-' && bal[t.wallet_id] < t.amount_kobo) {
+      const need = t.amount_kobo - bal[t.wallet_id] + between(0, 30) * 10000;
+      const amount = Math.ceil(need / 500000) * 500000;
+      const key = `fund-${fundsToAdd.length}`, ref = `T${between(100000000, 999999999)}W${fundsToAdd.length}`;
+      const tsF = t._ts - 90 * SEC;
+      intents.push({ _key: key, provider: 'paystack', external_ref: ref, user_id: t.wallet_id, amount_minor: amount, currency: 'NGN', status: tsF < NOW - 2 * DAY ? 'settled' : 'captured', purpose: 'wallet_fund', raw_metadata: { channel: pick(['card', 'bank_transfer', 'ussd']) }, authorized_at: iso(tsF - 20 * SEC), captured_at: iso(tsF - 10 * SEC), settled_at: tsF < NOW - 2 * DAY ? iso(tsF + DAY) : null, created_at: iso(tsF - 30 * SEC), updated_at: iso(tsF - 10 * SEC) });
+      paymentEvents.push({ _intentKey: key, type: 'webhook_received', from_status: 'pending', to_status: 'captured', raw_payload: { event: 'charge.success', reference: ref, amount }, created_at: iso(tsF - 10 * SEC) });
+      fundsToAdd.push({ wallet_id: t.wallet_id, type: 'fund', direction: '+', amount_kobo: amount, _ts: tsF, note: `Wallet top-up ${ref}`, _intentKey: key });
+      bal[t.wallet_id] += amount;
+    }
+    bal[t.wallet_id] += t.direction === '+' ? t.amount_kobo : -t.amount_kobo;
+  }
+  txs.push(...fundsToAdd);
+
+  // payouts: weekly for runners + vendor owners (paid), plus last week's pending / processing / failed
+  const payees = [...RUNNERS.map((r) => ({ id: r.id, name: r.name })), ...VENDORS.map((v) => ({ id: v.ownerId, name: v.owner }))];
+  const payoutRows = [];
+  // balance at time t = ledger rows so far minus payouts already requested (their debits are pushed after insert)
+  const balanceAt = (wallet, t) =>
+    txs.filter((x) => x.wallet_id === wallet && x._ts <= t).reduce((s, x) => s + (x.direction === '+' ? x.amount_kobo : -x.amount_kobo), 0) -
+    payoutRows.filter((p) => p._wallet === wallet && p._requestedAt <= t && p.status !== 'failed').reduce((s, p) => s + p._amount, 0);
+  const lagosDow = new Date(NOW + LAGOS).getUTCDay(); // 0 = Sunday
+  const lastSunday = todayStart - ((lagosDow + 7) % 7) * DAY; // most recent Sunday 00:00 (today if Sunday)
+  for (let w = 5; w >= 1; w--) {
+    const weekEnd = lastSunday - (w - 1) * 7 * DAY; // Sunday 00:00 closing week w
+    const requestedAt = weekEnd - 6 * HOUR; // Saturday 18:00
+    const periodStart = weekEnd - 7 * DAY;
+    let slots = w === 1 ? ['pending', 'pending', 'pending', 'processing', 'failed'] : ['paid', 'paid', 'paid', 'paid'];
+    for (const p of shuffle(payees)) {
+      if (!slots.length) break;
+      const b = balanceAt(p.id, requestedAt);
+      if (b < 300000) continue;
+      const amount = Math.floor((b * 0.9) / 10000) * 10000;
+      const status = slots.shift();
+      const acct = String(between(1000000000, 2147483647));
+      const row = { user_id: p.id, amount_kobo: amount, currency: 'NGN', provider: 'paystack', destination_bank: pick(BANKS), destination_account_number: acct, destination_account_name: p.name,
+        external_ref: status === 'paid' || status === 'processing' ? `TRF_${between(100000, 999999)}${w}` : null, status,
+        failure_reason: status === 'failed' ? 'Account number could not be resolved' : null,
+        requested_at: iso(requestedAt), processed_at: status === 'pending' ? null : iso(requestedAt + 2 * HOUR), paid_at: status === 'paid' ? iso(requestedAt + 3 * HOUR) : null,
+        period_start: dateOnly(periodStart), period_end: dateOnly(weekEnd - 1), updated_at: iso(status === 'pending' ? requestedAt : requestedAt + 3 * HOUR), _amount: amount, _wallet: p.id, _requestedAt: requestedAt };
+      payoutRows.push(row);
+    }
+  }
+  const insertedPayouts = await insert('payouts', payoutRows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !k.startsWith('_')))), { returning: true, select: 'id,status' });
+  insertedPayouts.forEach((row, i) => {
+    const p = payoutRows[i];
+    txs.push({ wallet_id: p._wallet, type: 'payout', direction: '-', amount_kobo: p._amount, _ts: p._requestedAt, note: `Payout to ${p.destination_bank} ••••${p.destination_account_number.slice(-4)}`, related_payout_id: row.id });
+    if (p.status === 'failed') txs.push({ wallet_id: p._wallet, type: 'payout', direction: '+', amount_kobo: p._amount, _ts: p._requestedAt + 2 * HOUR + MIN, note: 'payout reversed', related_payout_id: row.id });
+  });
+  console.log(`✓ ${insertedPayouts.length} payouts (${payoutRows.filter((p) => p.status === 'paid').length} paid, 3 pending, 1 processing, 1 failed)`);
+
+  // intents + events
+  const intentRows = await insert('payment_intents', intents.map((it) => ({ ...it, order_id: it.order_id ?? orderIdFor(it._orderIndex) })), { returning: true, select: 'id' });
+  const intentId = {};
+  intentRows.forEach((row, i) => (intentId[intents[i]._key] = row.id));
+  await insert('payment_events', paymentEvents.map((e) => ({ intent_id: intentId[e._intentKey], type: e.type, from_status: e.from_status, to_status: e.to_status, provider_signature_hash: 'sha512:' + between(100000, 999999), raw_payload: e.raw_payload, created_at: e.created_at })));
+  console.log(`✓ ${intentRows.length} payment intents, ${paymentEvents.length} payment events`);
+
+  // chronological ledger insert; per-wallet timestamps strictly increasing so running balances match balance_after
+  txs.sort((a, b) => a._ts - b._ts);
+  const lastTs = {};
+  let txn = 0;
+  const txRows = txs.map((t) => {
+    let ts = t._ts;
+    if (lastTs[t.wallet_id] !== undefined && ts <= lastTs[t.wallet_id]) ts = lastTs[t.wallet_id] + SEC;
+    lastTs[t.wallet_id] = ts;
+    return {
+      wallet_id: t.wallet_id, type: t.type, direction: t.direction, status: 'completed', amount_kobo: t.amount_kobo, balance_after: 0,
+      related_order_id: orderIdFor(t._orderIndex),
+      related_payout_id: t.related_payout_id ?? null, related_intent_id: t._intentKey ? intentId[t._intentKey] : null, related_referral_id: t.related_referral_id ?? null,
+      actor_id: t._actor ?? null, note: t.note ?? null, idempotency_key: `demo-${txn++}-${Math.floor(rnd() * 1e9)}`, created_at: iso(ts),
+    };
+  });
+  await insert('wallet_transactions', txRows, { chunk: 150 });
+  console.log(`✓ ${txRows.length} wallet transactions (ledger reconciles)`);
+
+  // trips_count from delivered orders
+  for (const r of RUNNERS) await patch('runners', `user_id=eq.${r.id}`, { trips_count: orders.filter((o) => o._runner?.id === r.id && o.status === 'delivered').length });
+
+  // DELIBERATE DRIFT — the only place balances are written directly. Small and documented:
+  //   customer 7: +₦250 (balance higher than the ledger), vendor owner 1: −₦120 (lower).
+  async function nudgeDrift() {
+    const [w1] = await get(`wallets?user_id=eq.${CUSTOMERS[7].id}&select=balance_kobo`);
+    await patch('wallets', `user_id=eq.${CUSTOMERS[7].id}`, { balance_kobo: w1.balance_kobo + 25000 });
+    const [w2] = await get(`wallets?user_id=eq.${VENDORS[1].ownerId}&select=balance_kobo`);
+    await patch('wallets', `user_id=eq.${VENDORS[1].ownerId}`, { balance_kobo: Math.max(0, w2.balance_kobo - 12000) });
+  }
+  await nudgeDrift();
+  console.log('✓ deliberate drift: +₦250 on a customer wallet, −₦120 on a vendor wallet');
+
+  // ---- 7. notifications ------------------------------------------------------------
+  const CHANNELS = ['push', 'push', 'push', 'push', 'sms', 'sms', 'sms', 'whatsapp', 'whatsapp', 'email', 'in_app'];
+  const PROVIDER = { push: 'web_push', sms: 'termii', whatsapp: 'twilio', email: 'resend', in_app: null };
+  const ERRORS = { push: 'web-push: 410 Gone (subscription expired)', sms: 'Termii: 400 Invalid phone number', whatsapp: 'Twilio: 63016 Failed to send freeform message (outside 24h window)', email: 'Resend: 422 recipient rejected', in_app: null };
+  const dest = (ch, user) => (ch === 'email' ? `${user.name.toLowerCase().replace(/[^a-z]+/g, '.')}@example.com` : ch === 'push' ? `https://fcm.googleapis.com/fcm/send/${between(100000, 999999)}` : user.phone);
+  const notifications = [];
+  const notify = (user, ch, template, payload, t, orderId = null) => {
+    const r = rnd();
+    const status = r < 0.5 ? 'sent' : r < 0.75 ? 'delivered' : r < 0.85 ? 'failed' : r < 0.93 ? 'pending' : 'bounced';
+    notifications.push({ user_id: user.id, channel: ch, template_key: template, payload, destination: dest(ch, user), provider: PROVIDER[ch], provider_ref: status === 'pending' || !PROVIDER[ch] ? null : `${PROVIDER[ch]}-${between(100000000, 999999999)}`, status, error: status === 'failed' ? ERRORS[ch] : null, related_order_id: orderId, created_at: iso(t), sent_at: status === 'sent' || status === 'delivered' ? iso(t + between(1, 8) * SEC) : null });
+  };
+  const sampleOrders = shuffle(orders).slice(0, 22);
+  for (const o of sampleOrders) {
+    const t0 = new Date(o.placed_at).getTime();
+    notify(o._customer, pick(CHANNELS), 'order_created', { ref: o._ref, total_kobo: o.total_kobo }, t0 + 2 * SEC, o._id);
+    if (o.accepted_at) notify(o._customer, pick(CHANNELS), 'order_accepted', { ref: o._ref }, new Date(o.accepted_at).getTime() + 2 * SEC, o._id);
+    if (o._runner && o._events.some((e) => e.type === 'runner_accepted')) notify(o._customer, pick(CHANNELS), 'runner_assigned', { ref: o._ref, runner: o._runner.name }, new Date(o._events.find((e) => e.type === 'runner_accepted').created_at).getTime() + 2 * SEC, o._id);
+    if (o.picked_up_at) notify(o._customer, pick(CHANNELS), 'runner_picked_up', { ref: o._ref }, new Date(o.picked_up_at).getTime() + 2 * SEC, o._id);
+    if (o.status === 'delivered' && chance(0.6)) notify(o._customer, 'push', 'eta_15_min', { ref: o._ref, eta: 15 }, new Date(o.delivered_at).getTime() - 15 * MIN, o._id);
+    if (o.delivered_at) notify(o._customer, pick(CHANNELS), 'delivered', { ref: o._ref }, new Date(o.delivered_at).getTime() + 3 * SEC, o._id);
+    if (o.status.startsWith('cancelled')) notify(o._customer, pick(CHANNELS), 'cancelled', { ref: o._ref, reason: o.cancel_reason }, new Date(o.cancelled_at).getTime() + 2 * SEC, o._id);
+    if (o.status === 'failed_no_runner') notify(o._customer, 'sms', 'no_runner_found', { ref: o._ref }, new Date(o.cancelled_at).getTime() + 2 * SEC, o._id);
+    if (o._diaspora) notify(o._customer, 'email', 'diaspora_receipt', { ref: o._ref, currency: o._diaspora.currency }, t0 + 30 * SEC, o._id);
+  }
+  for (const o of failedTargets) notify(o._customer, 'push', 'payment_failed', { ref: o._ref }, new Date(o.placed_at).getTime() - 2 * MIN, o._id);
+  for (let i = 0; i < 12; i++) { const c = pick(CUSTOMERS); notify(c, 'sms', 'otp_login', { code_length: 6 }, NOW - between(1, 40) * DAY - between(0, 23) * HOUR); }
+  for (const p of [...RUNNERS.slice(0, 6), ...VENDORS.slice(0, 5).map((v) => ({ id: v.ownerId, name: v.owner, phone: v.ownerPhone }))]) notify(p, pick(['email', 'whatsapp', 'push']), 'weekly_earnings', { week: dateOnly(lastSunday - 7 * DAY) }, lastSunday - 7 * DAY + 9 * HOUR);
+  await insert('notification_log', notifications);
+  console.log(`✓ ${notifications.length} notifications`);
+
+  // ---- 8. admin actions through the real RPCs -------------------------------------------
+  const credsPath = resolve(root, '.qa/credentials.json');
+  let qa = null;
+  if (existsSync(credsPath)) {
+    const creds = JSON.parse(readFileSync(credsPath, 'utf8'));
+    qa = await signIn(creds.email, creds.password);
+  } else console.warn('• .qa/credentials.json missing — skipping QA-admin RPC actions (disputes, refund, suspensions, notes)');
+  const ops = await signIn(DEMO_ADMIN.email, DEMO_ADMIN.password);
+
+  // demo admin: announcements + two dual-approval proposals
+  await rpc(ops, 'admin_upsert_announcement', { _payload: { title: 'Free delivery this Saturday at Eke market', body_md: 'Order from any **Eke Umunnachi** vendor on Saturday and pay **no delivery fee**. Offer applies to orders above ₦3,000.', audience: ['customer'], starts_at: iso(NOW - DAY), ends_at: iso(NOW + 4 * DAY), is_active: true } });
+  await rpc(ops, 'admin_upsert_announcement', { _payload: { title: 'Runner safety briefing — Thursday 7am', body_md: 'All runners: reflective vests will be handed out at the Nkwo park. Attendance counts toward the weekly bonus.', audience: ['runner'], starts_at: iso(NOW + 2 * DAY), ends_at: iso(NOW + 5 * DAY), is_active: true } });
+  await rpc(ops, 'admin_upsert_announcement', { _payload: { title: 'Commission holiday for new vendors ended', body_md: 'The 0% commission window for vendors who joined in August has closed. Standard rates apply from this week.', audience: ['vendor_owner'], starts_at: iso(NOW - 10 * DAY), ends_at: iso(NOW - 3 * DAY), is_active: true } });
+  await rpc(ops, 'admin_update_setting', { _key: 'pricing.vendor_commission_pct', _value: 12.5, _note: 'Proposal: align with Q4 margin target' });
+  await rpc(ops, 'admin_update_setting', { _key: 'dispatch.offer_ttl_seconds', _value: 20, _note: 'Runners on bicycles need a longer accept window' });
+  console.log('✓ 3 announcements, 2 pending setting proposals (by the demo admin)');
+
+  if (qa) {
+    for (const o of toDispute) await rpc(qa, 'admin_mark_disputed', { _order_id: o._id, _reason: pick(['Customer says the order never arrived', 'Wrong items delivered, customer sent photos']) });
+    await rpc(qa, 'admin_issue_refund', { _order_id: toRefund._id, _amount_kobo: 50000, _reason: 'Missing drink — partial refund' });
+    await rpc(qa, 'admin_cancel_order', { _order_id: toAdminCancel._id, _reason: 'Vendor did not respond for over an hour' });
+    for (const o of [live[0], live[3], orders.find((x) => x.status === 'failed_no_runner') ?? live[4]]) await rpc(qa, 'admin_add_order_note', { _order_id: o._id, _note: pick(['Called the vendor, they are on it', 'Customer phoned support — asked for an update', 'Watching this one; no runners near Nkwelle']) });
+    await rpc(qa, 'admin_set_vendor_status', { _vendor_id: VENDORS[VENDOR_TO_SUSPEND].id, _status: 'suspended', _reason: 'Expired PCN licence on file' });
+    await rpc(qa, 'admin_verify_vendor', { _vendor_id: VENDORS[4].id, _verified: true });
+    await rpc(qa, 'admin_set_runner_suspended', { _user_id: RUNNERS[9].id, _suspended: true, _reason: 'Three no-shows after accepting offers' });
+    await rpc(qa, 'admin_flag_referral', { _id: referrals[referrals.length - 2]._id, _flag: 'circular_referral', _note: 'Referred each other within three hours' });
+    await rpc(qa, 'admin_set_user_banned', { _user_id: CUSTOMERS[33].id, _banned: true, _reason: 'Chargeback fraud — confirmed by Paystack' });
+    await rpc(qa, 'admin_wallet_recon_run', {});
+    console.log('✓ QA-admin RPC actions: 2 disputes, 1 partial refund, 1 admin cancel, 3 notes, vendor suspended + verified, runner suspended, referral flagged, user banned, reconciliation run');
+  }
+
+  // ~10 audit rows with ip/user_agent so those columns render
+  const UAS = ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/128.0 Safari/537.36', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/17.5', 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/128.0 Mobile Safari/537.36'];
+  const IPS = ['102.89.33.17', '197.210.52.4', '105.112.98.201', '41.58.144.9'];
+  const actors = [ops.id, ...(qa ? [qa.id] : [])];
+  await insert('audit_log', [
+    ...VENDORS.slice(0, 3).map((v, i) => ({ actor_id: pick(actors), action: 'vendor_status_changed', entity_type: 'vendor', entity_id: v.id, before: { status: 'pending_review' }, after: { status: 'open', reason: 'Documents verified' }, ip_address: pick(IPS), user_agent: pick(UAS), created_at: iso(NOW - (20 + i) * DAY) })),
+    ...RUNNERS.slice(0, 3).map((r, i) => ({ actor_id: pick(actors), action: 'role_granted', entity_type: 'user', entity_id: r.id, before: { roles: ['customer'] }, after: { roles: ['customer', 'runner'], role: 'runner' }, ip_address: pick(IPS), user_agent: pick(UAS), created_at: iso(NOW - (25 + i) * DAY) })),
+    { actor_id: ops.id, action: 'setting_updated', entity_type: 'admin_settings', entity_id: null, before: { key: 'pricing.per_km_kobo', value: 12000 }, after: { key: 'pricing.per_km_kobo', value: 15000 }, ip_address: pick(IPS), user_agent: pick(UAS), created_at: iso(NOW - 12 * DAY) },
+    { actor_id: ops.id, action: 'feature_flag_set', entity_type: 'feature_flag', entity_id: null, before: { key: 'features.pharmacy_category' }, after: { key: 'features.pharmacy_category', enabled: true }, ip_address: pick(IPS), user_agent: pick(UAS), created_at: iso(NOW - 11 * DAY) },
+    { actor_id: pick(actors), action: 'payout.marked_paid', entity_type: 'payout', entity_id: insertedPayouts[0]?.id ?? null, before: { status: 'processing' }, after: { status: 'paid' }, ip_address: pick(IPS), user_agent: pick(UAS), created_at: iso(NOW - 8 * DAY) },
+    { actor_id: pick(actors), action: 'menu_item_availability_set', entity_type: 'menu_item', entity_id: menuRows[3]?.id ?? null, before: { is_available: true }, after: { is_available: false }, ip_address: pick(IPS), user_agent: pick(UAS), created_at: iso(NOW - 2 * DAY) },
+  ]);
+
+  // ---- summary --------------------------------------------------------------------------
+  const tables = ['orders', 'order_events', 'dispatch_events', 'runner_offers', 'vendors', 'menu_items', 'inventory_items', 'runners', 'payment_intents', 'payouts', 'wallet_transactions', 'referrals', 'notification_log', 'audit_log', 'announcements', 'admin_settings_pending', 'ratings', 'tips'];
+  const counts = {};
+  for (const t of tables) counts[t] = await count(t);
+  const byStatus = await get('orders?select=status');
+  const mix = byStatus.reduce((m, o) => ((m[o.status] = (m[o.status] ?? 0) + 1), m), {});
+  const drift = await count('admin_wallet_recon', 'has_drift=eq.true');
+  console.log('\nTotals:', JSON.stringify(counts));
+  console.log('Order mix:', JSON.stringify(mix));
+  console.log(`Wallets with drift: ${drift} (expected 2)`);
+  console.log('\nOpen the admin — every page is populated. `--reset` to wipe and reseed (the demo admin above is removed with the rest).');
 }
 
-main().catch((e) => { console.error('✗', e.message); process.exit(1); });
+main().catch((e) => {
+  console.error('✗', e.message);
+  process.exit(1);
+});
