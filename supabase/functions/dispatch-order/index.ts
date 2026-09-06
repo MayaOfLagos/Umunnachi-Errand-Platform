@@ -158,7 +158,18 @@ Deno.serve(async (req) => {
       }
     }
 
-    // All attempts exhausted. Fail the order + refund.
+    // All attempts exhausted. Write the terminal dispatch row first so the
+    // admin dispatch monitor can tell "gave up" from "still searching"
+    // (R-Okoro-2), then fail the order.
+    await sb.from('dispatch_events').insert({
+      order_id: body.order_id,
+      attempt_number: settings.max_attempts,
+      radius_km: settings.radius_expansion_km[settings.max_attempts - 1] ?? 8,
+      candidates_count: 0,
+      outcome: 'exhausted',
+      duration_ms: Date.now() - started,
+    });
+
     await sb.from('orders').update({
       status: 'failed_no_runner',
       cancelled_at: new Date().toISOString(),
