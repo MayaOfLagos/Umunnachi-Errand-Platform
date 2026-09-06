@@ -192,6 +192,20 @@ export type Database = {
             foreignKeyName: "custom_errand_details_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: true
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "custom_errand_details_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "custom_errand_details_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -248,6 +262,20 @@ export type Database = {
             foreignKeyName: "diaspora_orders_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: true
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "diaspora_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "diaspora_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -295,6 +323,20 @@ export type Database = {
           winner_runner_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "dispatch_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "dispatch_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
+          },
           {
             foreignKeyName: "dispatch_events_order_id_fkey"
             columns: ["order_id"]
@@ -404,6 +446,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "inventory_items"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_events_related_order_fkey"
+            columns: ["related_order"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "inventory_events_related_order_fkey"
+            columns: ["related_order"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
           },
           {
             foreignKeyName: "inventory_events_related_order_fkey"
@@ -634,6 +690,20 @@ export type Database = {
             foreignKeyName: "notification_log_related_order_id_fkey"
             columns: ["related_order_id"]
             isOneToOne: false
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -678,6 +748,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
           },
           {
             foreignKeyName: "order_events_order_id_fkey"
@@ -729,6 +813,20 @@ export type Database = {
           unit_price_kobo?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
+          },
           {
             foreignKeyName: "order_items_order_id_fkey"
             columns: ["order_id"]
@@ -1006,6 +1104,20 @@ export type Database = {
             foreignKeyName: "payment_intents_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "payment_intents_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "payment_intents_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -1205,6 +1317,20 @@ export type Database = {
             foreignKeyName: "ratings_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "ratings_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "ratings_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -1298,6 +1424,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "referral_codes"
             referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "referrals_invitee_first_order_id_fkey"
+            columns: ["invitee_first_order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "referrals_invitee_first_order_id_fkey"
+            columns: ["invitee_first_order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
           },
           {
             foreignKeyName: "referrals_invitee_first_order_id_fkey"
@@ -1463,6 +1603,20 @@ export type Database = {
             foreignKeyName: "runner_offers_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "runner_offers_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "runner_offers_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -1619,6 +1773,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tips_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "tips_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
           },
           {
             foreignKeyName: "tips_order_id_fkey"
@@ -1860,6 +2028,20 @@ export type Database = {
             foreignKeyName: "wallet_transactions_related_order_id_fkey"
             columns: ["related_order_id"]
             isOneToOne: false
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -1928,6 +2110,51 @@ export type Database = {
           runners_delivering: number | null
           runners_online: number | null
           vendors_open: number | null
+        }
+        Relationships: []
+      }
+      admin_orders_by_hour_today: {
+        Row: {
+          hour: number | null
+          orders: number | null
+          revenue_kobo: number | null
+        }
+        Relationships: []
+      }
+      admin_recent_activity: {
+        Row: {
+          actor_name: string | null
+          created_at: string | null
+          id: string | null
+          order_id: string | null
+          order_ref: string | null
+          order_status: Database["public"]["Enums"]["order_status"] | null
+          order_total_kobo: number | null
+          payload: Json | null
+          type: Database["public"]["Enums"]["order_event_type"] | null
+        }
+        Relationships: []
+      }
+      admin_recent_transactions: {
+        Row: {
+          amount_kobo: number | null
+          created_at: string | null
+          direction: string | null
+          id: string | null
+          order_id: string | null
+          order_ref: string | null
+          status: Database["public"]["Enums"]["tx_status"] | null
+          type: Database["public"]["Enums"]["tx_type"] | null
+          user_name: string | null
+          user_phone: string | null
+        }
+        Relationships: []
+      }
+      admin_revenue_last_7_days: {
+        Row: {
+          day: string | null
+          orders: number | null
+          revenue_kobo: number | null
         }
         Relationships: []
       }

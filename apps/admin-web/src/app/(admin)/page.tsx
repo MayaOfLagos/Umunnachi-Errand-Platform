@@ -1,4 +1,11 @@
+import Link from 'next/link';
+import type { Route } from 'next';
+import { Activity, Bike, ClipboardList, Receipt, Timer, TrendingUp, ArrowRight } from 'lucide-react';
 import { AdminHeader } from '@/components/admin-header';
+import { StatCard } from '@/components/stat-card';
+import { OrdersByHourChart } from '@/components/charts/orders-by-hour-chart';
+import { RevenueTrendChart } from '@/components/charts/revenue-trend-chart';
+import { Badge } from '@/components/ui/badge';
 import {
   Card,
   CardContent,
@@ -6,7 +13,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -16,192 +22,288 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { createServerClient } from '@errand/api-client/server';
-import { formatNaira, formatMinutes, formatNumber, pct } from '@/lib/format';
-import { Bike, ClipboardList, Store, TrendingDown, TrendingUp, Users } from 'lucide-react';
+import type { Database } from '@errand/db-types';
+import { formatMinutes, formatNaira, formatNumber, formatRelativeTime } from '@/lib/format';
 
-interface KPIs {
-  revenue_today_kobo: number;
-  revenue_yesterday_kobo: number;
-  active_orders: number;
-  delivered_today: number;
-  runners_online: number;
-  runners_delivering: number;
-  avg_delivery_minutes: number;
-  vendors_open: number;
-  new_customers_today: number;
+type Views = Database['public']['Views'];
+type Kpis = Views['admin_dashboard_kpis']['Row'];
+type HourRow = Views['admin_orders_by_hour_today']['Row'];
+type RevenueRow = Views['admin_revenue_last_7_days']['Row'];
+type TxRow = Views['admin_recent_transactions']['Row'];
+type ActivityRow = Views['admin_recent_activity']['Row'];
+
+async function loadDashboard() {
+  const sb = await createServerClient();
+  const [kpis, hours, revenue, transactions, activity] = await Promise.all([
+    sb.from('admin_dashboard_kpis').select('*').single(),
+    sb.from('admin_orders_by_hour_today').select('*'),
+    sb.from('admin_revenue_last_7_days').select('*'),
+    sb.from('admin_recent_transactions').select('*').limit(8),
+    sb.from('admin_recent_activity').select('*').limit(8),
+  ]);
+  const errors = [kpis, hours, revenue, transactions, activity]
+    .map((r) => r.error?.message)
+    .filter(Boolean) as string[];
+  return {
+    kpis: (kpis.data ?? null) as Kpis | null,
+    hours: (hours.data ?? []) as HourRow[],
+    revenue: (revenue.data ?? []) as RevenueRow[],
+    transactions: (transactions.data ?? []) as TxRow[],
+    activity: (activity.data ?? []) as ActivityRow[],
+    errors,
+  };
 }
 
-interface TopRunner {
-  user_id: string;
-  display_name: string | null;
-  phone: string | null;
-  rating_avg: number;
-  trips_today: number;
-  earnings_today_kobo: number;
-}
+const CREDIT_TYPES = new Set(['fund', 'refund', 'referral_credit', 'tip']);
 
-interface VillageRow {
-  village_id: string;
-  name: string;
-  orders_today: number;
-  revenue_today_kobo: number;
-}
+const eventLabel: Record<string, string> = {
+  created: 'Order placed',
+  vendor_accepted: 'Vendor accepted',
+  vendor_declined: 'Vendor declined',
+  preparing_started: 'Preparing',
+  ready_for_pickup: 'Ready for pickup',
+  runner_offered: 'Runner offered',
+  runner_accepted: 'Runner accepted',
+  runner_declined: 'Runner declined',
+  picked_up: 'Picked up',
+  en_route: 'En route',
+  delivered: 'Delivered',
+  cancelled_by_customer: 'Cancelled by customer',
+  cancelled_by_vendor: 'Cancelled by vendor',
+  failed_no_runner: 'No runner found',
+  refunded: 'Refunded',
+  disputed: 'Disputed',
+  note_added: 'Note added',
+};
 
-async function loadDashboardData(): Promise<{
-  kpis: KPIs | null;
-  topRunners: TopRunner[];
-  villages: VillageRow[];
-  missingSchema: boolean;
-}> {
-  try {
-    const sb = await createServerClient();
-    const [{ data: kpis }, { data: topRunners }, { data: villages }] = await Promise.all([
-      sb.from('admin_dashboard_kpis' as never).select('*').single(),
-      sb.from('admin_top_runners_today' as never).select('*').limit(5),
-      sb.from('admin_village_heatmap' as never).select('*'),
-    ]);
-    return {
-      kpis: (kpis as unknown as KPIs | null) ?? null,
-      topRunners: (topRunners as unknown as TopRunner[]) ?? [],
-      villages: (villages as unknown as VillageRow[]) ?? [],
-      missingSchema: false,
-    };
-  } catch {
-    return { kpis: null, topRunners: [], villages: [], missingSchema: true };
-  }
+function eventTone(type: string): 'default' | 'secondary' | 'destructive' | 'outline' {
+  if (type === 'delivered') return 'default';
+  if (type.startsWith('cancelled') || type === 'failed_no_runner' || type === 'disputed')
+    return 'destructive';
+  if (type === 'created') return 'outline';
+  return 'secondary';
 }
 
 export default async function DashboardPage() {
-  const { kpis, topRunners, villages, missingSchema } = await loadDashboardData();
+  const { kpis, hours, revenue, transactions, activity, errors } = await loadDashboard();
 
-  const revenueDelta = kpis
-    ? kpis.revenue_today_kobo - kpis.revenue_yesterday_kobo
-    : 0;
-  const revenueUp = revenueDelta >= 0;
+  const today = kpis?.revenue_today_kobo ?? 0;
+  const yesterday = kpis?.revenue_yesterday_kobo ?? 0;
+  const delta = today - yesterday;
+  const ordersToday = hours.reduce((s, h) => s + (h.orders ?? 0), 0);
 
   return (
     <>
       <AdminHeader crumbs={[{ label: 'Overview' }, { label: 'Dashboard' }]} />
 
-      <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
-        {missingSchema && (
+      <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
+        {errors.length > 0 && (
           <Card className="border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/20">
             <CardHeader>
               <CardTitle className="text-amber-900 dark:text-amber-100">
-                Schema not deployed yet
+                Some dashboard queries failed
               </CardTitle>
               <CardDescription className="text-amber-800 dark:text-amber-200">
-                Run <code className="font-mono">supabase db push</code> to apply migrations,
-                then <code className="font-mono">pnpm db:types</code> to regenerate types. The
-                dashboard views will populate automatically.
+                {errors[0]} — run <code className="font-mono">supabase db push</code> then{' '}
+                <code className="font-mono">pnpm db:types</code>.
               </CardDescription>
             </CardHeader>
           </Card>
         )}
 
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-          <KpiCard
-            label="Revenue today"
-            value={formatNaira(kpis?.revenue_today_kobo)}
-            deltaLabel={
+        {/* Stat widgets ------------------------------------------------- */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            title="Revenue today"
+            value={formatNaira(today)}
+            hint={
               kpis
-                ? `${revenueUp ? '+' : ''}${formatNaira(Math.abs(revenueDelta))} vs yesterday`
-                : '—'
+                ? `${delta >= 0 ? '+' : '−'}${formatNaira(Math.abs(delta))} vs yesterday`
+                : undefined
             }
-            deltaUp={revenueUp}
-            icon={<TrendingUp className="size-4" />}
+            trend={kpis ? (delta >= 0 ? 'up' : 'down') : undefined}
+            icon={TrendingUp}
+            href={'/payments' as Route}
+            hrefLabel="View payments"
           />
-          <KpiCard
-            label="Active orders"
+          <StatCard
+            title="Active orders"
             value={formatNumber(kpis?.active_orders)}
-            deltaLabel={`${kpis?.delivered_today ?? 0} delivered today`}
-            icon={<ClipboardList className="size-4" />}
+            hint={`${formatNumber(kpis?.delivered_today)} delivered today`}
+            icon={ClipboardList}
+            href={'/orders' as Route}
+            hrefLabel="View live orders"
           />
-          <KpiCard
-            label="Runners online"
+          <StatCard
+            title="Runners online"
             value={formatNumber(kpis?.runners_online)}
-            deltaLabel={`${kpis?.runners_delivering ?? 0} on delivery`}
-            icon={<Bike className="size-4" />}
+            hint={`${formatNumber(kpis?.runners_delivering)} on delivery`}
+            icon={Bike}
+            href={'/runners' as Route}
+            hrefLabel="View runners"
           />
-          <KpiCard
-            label="Avg delivery"
+          <StatCard
+            title="Avg delivery time"
             value={formatMinutes(kpis?.avg_delivery_minutes)}
-            deltaLabel={`${kpis?.vendors_open ?? 0} vendors open · ${kpis?.new_customers_today ?? 0} new users`}
-            icon={<Users className="size-4" />}
+            hint={`${formatNumber(kpis?.vendors_open)} vendors open`}
+            icon={Timer}
+            href={'/orders-all' as Route}
+            hrefLabel="View all orders"
           />
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-3">
+        {/* Charts ------------------------------------------------------- */}
+        <div className="grid gap-4 md:gap-6 lg:grid-cols-5">
+          <Card className="lg:col-span-3">
+            <CardHeader>
+              <CardTitle>Orders by hour</CardTitle>
+              <CardDescription>
+                {ordersToday === 0 ? 'No orders yet today' : `${ordersToday} orders today · Africa/Lagos`}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <OrdersByHourChart
+                data={hours.map((h) => ({ hour: h.hour ?? 0, orders: h.orders ?? 0 }))}
+              />
+            </CardContent>
+          </Card>
+
           <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle>Top runners today</CardTitle>
-              <CardDescription>Ranked by trip count then rating</CardDescription>
+              <CardTitle>Revenue · last 7 days</CardTitle>
+              <CardDescription>Delivered orders, by delivery date</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RevenueTrendChart
+                data={revenue.map((r) => ({
+                  day: String(r.day),
+                  revenue_kobo: r.revenue_kobo ?? 0,
+                  orders: r.orders ?? 0,
+                }))}
+              />
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Tables ------------------------------------------------------- */}
+        <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
+          <Card className="gap-0 py-0">
+            <CardHeader className="border-b py-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Recent transactions</CardTitle>
+                  <CardDescription>Wallet movements across all users</CardDescription>
+                </div>
+                <Link
+                  href={'/payments' as Route}
+                  className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                >
+                  All <ArrowRight className="size-3.5" />
+                </Link>
+              </div>
             </CardHeader>
             <CardContent className="p-0">
-              {topRunners.length === 0 ? (
-                <EmptyState icon={<Bike />} message="No trips delivered yet today" />
+              {transactions.length === 0 ? (
+                <EmptyState icon={<Receipt />} message="No transactions yet" />
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Runner</TableHead>
-                      <TableHead className="text-right">Trips today</TableHead>
-                      <TableHead className="text-right">Earnings</TableHead>
-                      <TableHead className="text-right">Rating</TableHead>
+                      <TableHead>User</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead className="text-right">When</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {topRunners.map((r) => (
-                      <TableRow key={r.user_id}>
-                        <TableCell>
-                          <div className="font-medium">{r.display_name ?? '—'}</div>
-                          <div className="text-xs text-muted-foreground">{r.phone ?? ''}</div>
-                        </TableCell>
-                        <TableCell className="text-right font-mono">{r.trips_today}</TableCell>
-                        <TableCell className="text-right font-mono">
-                          {formatNaira(r.earnings_today_kobo)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Badge variant="secondary">{r.rating_avg?.toFixed(1) ?? '—'}★</Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {transactions.map((t) => {
+                      const credit = CREDIT_TYPES.has(t.type ?? '');
+                      return (
+                        <TableRow key={t.id}>
+                          <TableCell>
+                            <div className="font-medium">{t.user_name ?? '—'}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {t.order_ref ? `#${t.order_ref}` : (t.user_phone ?? '')}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="capitalize">
+                              {(t.type ?? '').replace('_', ' ')}
+                            </Badge>
+                          </TableCell>
+                          <TableCell
+                            className={`text-right font-mono tabular-nums ${credit ? 'text-emerald-700' : ''}`}
+                          >
+                            {credit ? '+' : '−'}
+                            {formatNaira(t.amount_kobo)}
+                          </TableCell>
+                          <TableCell className="text-right text-xs text-muted-foreground">
+                            {formatRelativeTime(t.created_at)}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               )}
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Village heatmap</CardTitle>
-              <CardDescription>Orders per village today</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {villages.length === 0 ? (
-                <EmptyState icon={<Store />} message="No villages seeded" />
-              ) : (
-                <div className="space-y-3">
-                  {villages.map((v) => {
-                    const max = Math.max(...villages.map((x) => x.orders_today), 1);
-                    return (
-                      <div key={v.village_id}>
-                        <div className="mb-1 flex items-baseline justify-between text-sm">
-                          <span className="font-medium">{v.name}</span>
-                          <span className="font-mono text-xs text-muted-foreground">
-                            {v.orders_today} · {formatNaira(v.revenue_today_kobo)}
-                          </span>
-                        </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-muted">
-                          <div
-                            className="h-full rounded-full bg-primary"
-                            style={{ width: pct(v.orders_today, max) }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
+          <Card className="gap-0 py-0">
+            <CardHeader className="border-b py-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Recent activity</CardTitle>
+                  <CardDescription>Order lifecycle events as they happen</CardDescription>
                 </div>
+                <Link
+                  href={'/orders' as Route}
+                  className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                >
+                  All <ArrowRight className="size-3.5" />
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              {activity.length === 0 ? (
+                <EmptyState icon={<Activity />} message="No activity yet" />
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Event</TableHead>
+                      <TableHead>Order</TableHead>
+                      <TableHead>By</TableHead>
+                      <TableHead className="text-right">When</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {activity.map((e) => (
+                      <TableRow key={e.id}>
+                        <TableCell>
+                          <Badge variant={eventTone(e.type ?? '')}>
+                            {eventLabel[e.type ?? ''] ?? e.type}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Link
+                            href={`/orders/${e.order_id}` as Route}
+                            className="font-mono text-xs hover:underline"
+                          >
+                            #{e.order_ref}
+                          </Link>
+                          <div className="text-xs text-muted-foreground">
+                            {formatNaira(e.order_total_kobo)}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-sm">{e.actor_name ?? 'System'}</TableCell>
+                        <TableCell className="text-right text-xs text-muted-foreground">
+                          {formatRelativeTime(e.created_at)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               )}
             </CardContent>
           </Card>
@@ -211,47 +313,10 @@ export default async function DashboardPage() {
   );
 }
 
-function KpiCard({
-  label,
-  value,
-  deltaLabel,
-  deltaUp,
-  icon,
-}: {
-  label: string;
-  value: string;
-  deltaLabel: string;
-  deltaUp?: boolean;
-  icon: React.ReactNode;
-}) {
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between gap-2">
-          <CardDescription>{label}</CardDescription>
-          <span className="text-muted-foreground">{icon}</span>
-        </div>
-        <CardTitle className="text-2xl font-semibold tabular-nums">{value}</CardTitle>
-      </CardHeader>
-      <CardContent className="pt-0">
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          {deltaUp !== undefined &&
-            (deltaUp ? (
-              <TrendingUp className="size-3 text-emerald-500" />
-            ) : (
-              <TrendingDown className="size-3 text-red-500" />
-            ))}
-          {deltaLabel}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 function EmptyState({ icon, message }: { icon: React.ReactNode; message: string }) {
   return (
-    <div className="flex flex-col items-center gap-2 p-8 text-center">
-      <div className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground">
+    <div className="flex flex-col items-center gap-2 p-10 text-center">
+      <div className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground [&>svg]:size-5">
         {icon}
       </div>
       <p className="text-sm text-muted-foreground">{message}</p>
