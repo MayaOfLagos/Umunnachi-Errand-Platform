@@ -105,7 +105,7 @@ async function delIn(table, column, ids) {
   }
 }
 async function count(table, filter = '') {
-  const res = await fetch(`${SB}/rest/v1/${table}?select=id${filter ? '&' + filter : ''}`, {
+  const res = await fetch(`${SB}/rest/v1/${table}?select=*${filter ? '&' + filter : ''}`, {
     method: 'HEAD',
     headers: { ...H, Prefer: 'count=exact' },
   });
@@ -301,13 +301,13 @@ async function reset() {
   console.log(`• removing demo data for ${ids.length} users`);
   const entityIds = [...ids];
 
-  const referrals = await get(`referrals?select=id&or=(referrer_id.in.(${ids.slice(0, 80).join(',')}),invitee_id.in.(${ids.slice(0, 80).join(',')}))`);
   // referrals reference orders (invitee_first_order_id, no cascade) → delete first
   for (let i = 0; i < ids.length; i += 80) {
     const part = ids.slice(i, i + 80).join(',');
+    const refs = await get(`referrals?select=id&or=(referrer_id.in.(${part}),invitee_id.in.(${part}))`);
+    entityIds.push(...refs.map((r) => r.id));
     await rest(`referrals?or=(referrer_id.in.(${part}),invitee_id.in.(${part}))`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
   }
-  entityIds.push(...referrals.map((r) => r.id));
 
   const orders = [];
   for (let i = 0; i < ids.length; i += 80) {
@@ -452,7 +452,7 @@ async function main() {
     (v.inventory ?? []).map((it) => ({ vendor_id: v.id, name: it.name, unit: it.unit, price_kobo: it.price_kobo, stock_qty: it.stock_qty, low_stock_threshold: 5, is_available: it.stock_qty > 0, category_tag: it.category_tag })),
   ), { returning: true, select: 'id,vendor_id,name,price_kobo,unit,stock_qty' });
   await insert('inventory_events', invRows.filter((r) => r.stock_qty > 0).map((r) => ({
-    item_id: r.id, type: 'restock', qty_delta: r.stock_qty + between(0, 10), qty_after: r.stock_qty + between(0, 10), note: 'Opening stock', actor_id: VENDORS.find((v) => v.id === r.vendor_id).ownerId, created_at: iso(NOW - between(3, 20) * DAY),
+    item_id: r.id, type: 'restock', qty_delta: r.stock_qty, qty_after: r.stock_qty, note: 'Opening stock', actor_id: VENDORS.find((v) => v.id === r.vendor_id).ownerId, created_at: iso(NOW - between(3, 20) * DAY),
   })));
   const catalogue = {};
   for (const m of menuRows) (catalogue[m.vendor_id] ??= []).push({ ...m, source_type: 'menu_item' });
@@ -533,12 +533,15 @@ async function main() {
     const dispatch = { attempts: [], offers: [] }; // built when the order reaches dispatch
     function buildDispatch(readyMin, outcome) {
       // outcome: 'accepted' | 'failed' | 'stuck' | 'offered'
-      const others = shuffle(activeRunners(placedAt).filter((r) => r.id !== runner?.id));
+      const pendingIds = new Set((offeredPending ?? []).map((r) => r.id));
+      const others = shuffle(activeRunners(placedAt).filter((r) => r.id !== runner?.id && !pendingIds.has(r.id)));
       let attempt = 1, m = readyMin + 0.3;
       const offer = (r, st, attemptNo, radius, offeredMin) => {
-        const offeredAt = T(offeredMin), expires = offeredAt + 15 * SEC;
+        // a still-pending offer is one made seconds ago that expires seconds from now
+        const offeredAt = st === 'pending' ? NOW - between(3, 7) * SEC : T(offeredMin);
+        const expires = st === 'pending' ? NOW + between(8, 12) * SEC : offeredAt + 15 * SEC;
         const responded = st === 'pending' ? null : st === 'expired' ? expires : offeredAt + between(3, 14) * SEC;
-        dispatch.offers.push({ runner_id: r.id, status: st, attempt_number: attemptNo, radius_km: radius, distance_meters: between(300, radius * 1000), offered_at: iso(offeredAt), responded_at: responded ? iso(responded) : null, expires_at: iso(st === 'pending' ? NOW + between(8, 14) * SEC : expires) });
+        dispatch.offers.push({ runner_id: r.id, status: st, attempt_number: attemptNo, radius_km: radius, distance_meters: between(300, radius * 1000), offered_at: iso(offeredAt), responded_at: responded ? iso(responded) : null, expires_at: iso(expires) });
         return (responded ?? expires) - placedAt;
       };
       const attemptRow = (attemptNo, radius, candidates, out, winner, mEnd) =>
@@ -593,7 +596,7 @@ async function main() {
     const runnerSteps = (upTo, fromMin) => {
       const acc = isErrand ? fromMin + between(3, 14) / 60 : Math.max(tRunnerAcc, fromMin + 0.05);
       const pk = acc + between(4, 10), rt = pk + 0.5, dl = rt + between(8, 22);
-      push('runner_offered', fromMin, null, { attempt: dispatch.attempts.length || 1 });
+      push('runner_offered', Math.max(fromMin - 0.25, 0.1), null, { attempt: dispatch.attempts.length || 1 });
       if (upTo >= 1) { push('runner_accepted', acc, runner.id, { runner_id: runner.id }); row.accepted_at ??= iso(T(acc)); }
       if (upTo >= 2) { push('picked_up', pk, runner.id, { pickup_code_ok: true }); row.picked_up_at = iso(T(pk)); }
       if (upTo >= 3) { push('en_route', rt, runner.id, { eta_minutes: between(5, 18) }); row.eta_minutes = between(4, 12); }
@@ -699,7 +702,7 @@ async function main() {
       }
     }
 
-    orders.push({ ...row, _lines: lines, _events: ev, _dispatch: dispatch, _customer: customer, _vendor: vendor, _runner: runner, _errand: isErrand ? errand : null, _diaspora: diaspora ?? null, _tip: tip, _paidWith: paidWith });
+    orders.push({ ...row, _creationIndex: orders.length, _lines: lines, _events: ev, _dispatch: dispatch, _customer: customer, _vendor: vendor, _runner: runner, _errand: isErrand ? errand : null, _diaspora: diaspora ?? null, _tip: tip, _paidWith: paidWith });
     return orders[orders.length - 1];
   }
 
@@ -719,7 +722,10 @@ async function main() {
       else if (r > 0.905 && r <= 0.92 && specials.failed > 0) { status = 'failed_no_runner'; specials.failed--; }
       const wantErrand = specials.errand > 0 && chance(0.06);
       const wantDiaspora = !wantErrand && specials.diaspora > 0 && chance(0.04) && status === 'delivered';
-      if (wantErrand) specials.errand--;
+      if (wantErrand) {
+        specials.errand--;
+        if (status === 'cancelled_by_vendor' || status === 'cancelled_by_admin') status = 'delivered'; // errands have no vendor
+      }
       if (wantDiaspora) specials.diaspora--;
       const dia = wantDiaspora ? DIASPORA_PAYERS[3 - specials.diaspora] : undefined;
       makeOrder({ placedAt, status, type: wantErrand ? 'custom_errand' : wantDiaspora ? 'diaspora' : 'vendor_order', customer: dia?.customer, diaspora: dia });
@@ -734,33 +740,33 @@ async function main() {
   // one order from 70 minutes ago, cancelled by the QA admin via RPC at the end
   const toAdminCancel = makeOrder({ placedAt: NOW - 70 * MIN, status: 'vendor_pending' });
 
-  // today, earlier: delivered orders in the last hours (time-aware)
+  // today, earlier: delivered orders in the last hours (time-aware: whenever the seed runs)
   const windowStart = Math.max(todayStart + 6 * HOUR, NOW - 6 * HOUR);
-  const windowEnd = NOW - 50 * MIN;
+  const windowEnd = NOW - 80 * MIN; // a full trail takes up to ~75 minutes, so nothing lands in the future
   if (windowEnd - windowStart > 40 * MIN) {
     for (let i = 0; i < 6; i++) makeOrder({ placedAt: windowStart + Math.floor(rnd() * (windowEnd - windowStart)), status: chance(0.85) ? 'delivered' : 'cancelled_by_customer' });
   }
-  // today, live: every active state relative to now
+  // today, live: every active state relative to now. placed_at is chosen so the
+  // trail up to the current state fits before now (vendor accept ≤ 6 min, ready ≤ 23 min, pickup ≤ 10 min after).
   const live = [
-    makeOrder({ placedAt: NOW - 9 * MIN, status: 'vendor_pending' }),
+    makeOrder({ placedAt: NOW - 9 * MIN, status: 'vendor_pending' }),                                          // vendor slow (accept timeout 5 min)
     makeOrder({ placedAt: NOW - 2 * MIN, status: 'vendor_pending' }),
-    makeOrder({ placedAt: NOW - 20 * MIN, status: 'preparing' }),
-    makeOrder({ placedAt: NOW - 32 * MIN, status: 'ready_for_pickup' }),                                       // stuck ~15 min, no runner
-    makeOrder({ placedAt: NOW - 14 * MIN, status: 'runner_offered', offeredPending: [RUNNERS[3], RUNNERS[4]] }), // 2 pending offers
-    makeOrder({ placedAt: NOW - 18 * MIN, status: 'runner_accepted', runner: RUNNERS[0] }),
-    makeOrder({ placedAt: NOW - 27 * MIN, status: 'picked_up', runner: RUNNERS[1] }),
-    makeOrder({ placedAt: NOW - 38 * MIN, status: 'en_route', runner: RUNNERS[2] }),
+    makeOrder({ placedAt: NOW - 12 * MIN, status: 'preparing' }),
+    makeOrder({ placedAt: NOW - 40 * MIN, status: 'ready_for_pickup' }),                                       // stuck: ready 15 min ago, no runner
+    makeOrder({ placedAt: NOW - 28 * MIN, status: 'runner_offered', offeredPending: [RUNNERS[3], RUNNERS[4]] }), // 2 pending offers expiring in seconds
+    makeOrder({ placedAt: NOW - 26 * MIN, status: 'runner_accepted', runner: RUNNERS[0] }),
+    makeOrder({ placedAt: NOW - 36 * MIN, status: 'picked_up', runner: RUNNERS[1] }),
+    makeOrder({ placedAt: NOW - 44 * MIN, status: 'en_route', runner: RUNNERS[2] }),
   ];
   // the stuck order must look stuck: ready 15 minutes ago
   live[3].ready_at = iso(NOW - 15 * MIN); live[3].updated_at = iso(NOW - 15 * MIN);
 
-  orders.sort((a, b) => new Date(a.placed_at) - new Date(b.placed_at));
-  orders.forEach((o, i) => (o._index = i));
-  // re-point money/intent references from insertion order to sorted order
-  const idxMap = new Map(orders.map((o, i) => [o, i]));
-  const inserted = await insert('orders', orders.map((o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('_')))), { returning: true, select: 'id,ref' });
+  orders.sort((a, b) => new Date(a.placed_at) - new Date(b.placed_at)); // refs (E1xxxx) then follow time
+  const inserted = await insert('orders', orders, { returning: true, select: 'id,ref' });
   inserted.forEach((row, i) => { orders[i]._id = row.id; orders[i]._ref = row.ref; });
-  const byOrderIndex = (arr) => arr.forEach((t) => { if (t._orderIndex !== undefined) t._order = orders.find((o) => o._origIndex === t._orderIndex); });
+  // money/intent rows were tagged with the order's creation index; resolve after the sort
+  const orderByCreation = new Map(orders.map((o) => [o._creationIndex, o]));
+  const orderIdFor = (creationIndex) => (creationIndex === undefined ? null : orderByCreation.get(creationIndex)?._id ?? null);
   console.log(`✓ ${inserted.length} orders`);
 
   // children -------------------------------------------------------------------
@@ -788,14 +794,6 @@ async function main() {
   await insert('ratings', ratings);
   await insert('tips', tips);
   console.log(`✓ ${items.length} items, ${events.length} events, ${dispatchRows.length} dispatch attempts, ${offerRows.length} offers, ${errandRows.length} errands, ${diasporaRows.length} diaspora, ${ratings.length} ratings, ${tips.length} tips`);
-
-  // resolve _orderIndex (index at makeOrder time) → inserted order
-  const origOrder = []; // makeOrder pushed in creation order; rebuild that order from _index before sorting
-  // (orders were sorted in place; recover creation order via the closure list we kept in txs/intents)
-  // simplest: map creation index → object via a snapshot taken before sorting
-  // NOTE: we captured creation order implicitly — rebuild it:
-  const creationOrder = [...orders].sort((a, b) => a._creation - b._creation);
-  void origOrder; void creationOrder; void byOrderIndex; void idxMap;
 
   // ---- 5. referrals ---------------------------------------------------------------
   const referralCodes = CUSTOMERS.slice(0, 15).map((c) => ({ code: `${c.name.split(' ')[0].toUpperCase()}${between(10, 99)}`, user_id: c.id, created_at: iso(c.joined + HOUR) }));
@@ -842,13 +840,6 @@ async function main() {
   console.log(`✓ ${referralCodes.length} referral codes, ${referrals.length} referrals (${credited.length} credited, fraud chain of 7, circular pair)`);
 
   // ---- 6. wallet ledger: intents, auto top-ups, payouts, chronological insert ----
-  // map order references on txs/intents to the inserted orders (they were created in `orders` push order before sorting)
-  // creation order = the order in which makeOrder pushed; keep a copy of that sequence:
-  // (we tagged each order with the txs' _orderIndex at creation, so rebuild by scanning)
-  const creationSeq = [];
-  for (const o of orders) creationSeq[o._creationIndex ?? 0] = o;
-  // fallback if creation indices were not tagged: derive from _lines identity by re-walking txs
-  // → we tag at creation time below (see makeOrder wrapper), so this is always populated.
 
   // 3 failed Paystack attempts before wallet-paid orders (then paid from wallet)
   const failedTargets = shuffle(orders.filter((o) => o.status === 'delivered' && o._paidWith === 'wallet')).slice(0, 3);
@@ -881,8 +872,11 @@ async function main() {
 
   // payouts: weekly for runners + vendor owners (paid), plus last week's pending / processing / failed
   const payees = [...RUNNERS.map((r) => ({ id: r.id, name: r.name })), ...VENDORS.map((v) => ({ id: v.ownerId, name: v.owner }))];
-  const balanceAt = (wallet, t) => txs.filter((x) => x.wallet_id === wallet && x._ts <= t).reduce((s, x) => s + (x.direction === '+' ? x.amount_kobo : -x.amount_kobo), 0);
   const payoutRows = [];
+  // balance at time t = ledger rows so far minus payouts already requested (their debits are pushed after insert)
+  const balanceAt = (wallet, t) =>
+    txs.filter((x) => x.wallet_id === wallet && x._ts <= t).reduce((s, x) => s + (x.direction === '+' ? x.amount_kobo : -x.amount_kobo), 0) -
+    payoutRows.filter((p) => p._wallet === wallet && p._requestedAt <= t && p.status !== 'failed').reduce((s, p) => s + p._amount, 0);
   const lagosDow = new Date(NOW + LAGOS).getUTCDay(); // 0 = Sunday
   const lastSunday = todayStart - ((lagosDow + 7) % 7) * DAY; // most recent Sunday 00:00 (today if Sunday)
   for (let w = 5; w >= 1; w--) {
@@ -914,7 +908,7 @@ async function main() {
   console.log(`✓ ${insertedPayouts.length} payouts (${payoutRows.filter((p) => p.status === 'paid').length} paid, 3 pending, 1 processing, 1 failed)`);
 
   // intents + events
-  const intentRows = await insert('payment_intents', intents.map((it) => Object.fromEntries(Object.entries(it).filter(([k]) => !k.startsWith('_')).map(([k, v]) => [k, v]))).map((row, i) => ({ ...row, order_id: intents[i].order_id ?? (intents[i]._orderIndex !== undefined ? orders.find((o) => o._creationIndex === intents[i]._orderIndex)?._id ?? null : null) })), { returning: true, select: 'id' });
+  const intentRows = await insert('payment_intents', intents.map((it) => ({ ...it, order_id: it.order_id ?? orderIdFor(it._orderIndex) })), { returning: true, select: 'id' });
   const intentId = {};
   intentRows.forEach((row, i) => (intentId[intents[i]._key] = row.id));
   await insert('payment_events', paymentEvents.map((e) => ({ intent_id: intentId[e._intentKey], type: e.type, from_status: e.from_status, to_status: e.to_status, provider_signature_hash: 'sha512:' + between(100000, 999999), raw_payload: e.raw_payload, created_at: e.created_at })));
@@ -930,7 +924,7 @@ async function main() {
     lastTs[t.wallet_id] = ts;
     return {
       wallet_id: t.wallet_id, type: t.type, direction: t.direction, status: 'completed', amount_kobo: t.amount_kobo, balance_after: 0,
-      related_order_id: t._orderIndex !== undefined ? orders.find((o) => o._creationIndex === t._orderIndex)?._id ?? null : null,
+      related_order_id: orderIdFor(t._orderIndex),
       related_payout_id: t.related_payout_id ?? null, related_intent_id: t._intentKey ? intentId[t._intentKey] : null, related_referral_id: t.related_referral_id ?? null,
       actor_id: t._actor ?? null, note: t.note ?? null, idempotency_key: `demo-${txn++}-${Math.floor(rnd() * 1e9)}`, created_at: iso(ts),
     };
@@ -1039,10 +1033,6 @@ async function main() {
   console.log('\nDemo admin login: ops-lead@errand.demo / DemoAdmin!2026 (dev only)');
   console.log('Open the admin — every page is populated. `--reset` to wipe and reseed.');
 }
-
-// tag creation order on every order so money rows can find their order after sorting
-const _origMakeOrderNote = 'orders[] entries carry _creationIndex assigned in makeOrder via the push below';
-void _origMakeOrderNote;
 
 main().catch((e) => {
   console.error('✗', e.message);
