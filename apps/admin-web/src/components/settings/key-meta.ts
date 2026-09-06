@@ -1,0 +1,618 @@
+/**
+ * The settings key registry — the single place that knows what every
+ * `admin_settings` key *means*: which tab it belongs on, what to call it in
+ * plain English, how its value should be rendered and edited, and what an
+ * operator should be warned about before they change it.
+ *
+ * Every key documented in `docs/CONFIG.md` has an entry. Keys that appear in
+ * the table but not here still work: `metaFor()` infers a group from the key
+ * prefix, humanises the label, and falls back to the validated JSON editor, so
+ * the page can never hide a row it does not recognise.
+ *
+ * Secrets are the exception. `isSecretShapedKey` mirrors the guard inside
+ * `admin_update_setting` exactly; a key that matches is never rendered with a
+ * value and never editable, whatever the table says.
+ */
+
+// ---------------------------------------------------------------------------
+// Secret guard — belt and braces with the RPC
+// ---------------------------------------------------------------------------
+
+/**
+ * Same expression as `admin_update_setting`'s `_key ~* '(key|secret|token|password|smtp)'`.
+ * Business config never contains a credential; if one is ever written to
+ * `admin_settings` the page refuses to show its value and says so instead.
+ */
+export const SECRET_KEY_PATTERN = /key|secret|token|password|smtp/i;
+
+export function isSecretShapedKey(key: string): boolean {
+  return SECRET_KEY_PATTERN.test(key);
+}
+
+// ---------------------------------------------------------------------------
+// Groups (tabs), in docs/CONFIG.md order
+// ---------------------------------------------------------------------------
+
+export const SETTING_GROUPS = [
+  'pricing',
+  'dispatch',
+  'timings',
+  'cancellation',
+  'referrals',
+  'recommendations',
+  'hours',
+  'support',
+  'features',
+  'other',
+] as const;
+
+export type SettingGroup = (typeof SETTING_GROUPS)[number];
+
+export interface GroupMeta {
+  id: SettingGroup;
+  label: string;
+  description: string;
+}
+
+export const GROUP_META: Record<SettingGroup, GroupMeta> = {
+  pricing: {
+    id: 'pricing',
+    label: 'Pricing',
+    description: 'What a delivery costs the customer and what the platform keeps.',
+  },
+  dispatch: {
+    id: 'dispatch',
+    label: 'Dispatch',
+    description: 'How far and how hard we look for a runner before an order fails.',
+  },
+  timings: {
+    id: 'timings',
+    label: 'Timings',
+    description: 'How long each side of an order has before we step in.',
+  },
+  cancellation: {
+    id: 'cancellation',
+    label: 'Cancellation',
+    description: 'How much a customer gets back, by the stage the order had reached.',
+  },
+  referrals: {
+    id: 'referrals',
+    label: 'Referrals',
+    description: 'What an invite is worth and the cap that keeps it honest.',
+  },
+  recommendations: {
+    id: 'recommendations',
+    label: 'Recommendations',
+    description: 'How vendors are ranked on the customer home screen.',
+  },
+  hours: {
+    id: 'hours',
+    label: 'Hours',
+    description: 'When the platform takes orders and when night pricing applies.',
+  },
+  support: {
+    id: 'support',
+    label: 'Support & brand',
+    description: 'The contact details and names customers see.',
+  },
+  features: {
+    id: 'features',
+    label: 'Feature flags',
+    description: 'Read-only here. Flags are switched on the Feature flags page.',
+  },
+  other: {
+    id: 'other',
+    label: 'Other',
+    description: 'Keys in the table that this page has no description for yet.',
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Value types
+// ---------------------------------------------------------------------------
+
+export type SettingValueType =
+  /** Integer kobo. Shown as ₦, edited in ₦, stored in kobo. */
+  | { kind: 'kobo'; minNaira?: number; maxNaira?: number }
+  /** A percentage 0–100, one decimal place. */
+  | { kind: 'percent'; min?: number; max?: number }
+  /** A plain multiplier such as 1.3. */
+  | { kind: 'multiplier'; min?: number; max?: number }
+  /** A whole number with units ("attempts", "minutes"). */
+  | { kind: 'integer'; min?: number; max?: number; unit?: string }
+  | { kind: 'boolean' }
+  /** `"HH:MM"` 24-hour clock. */
+  | { kind: 'time' }
+  | { kind: 'text'; maxLength?: number; placeholder?: string }
+  /** Nigerian phone in E.164, e.g. +2348012345678. */
+  | { kind: 'phone' }
+  /** IANA timezone name. */
+  | { kind: 'timezone' }
+  /** An ascending list of whole numbers, one per dispatch attempt. */
+  | { kind: 'numberList'; unit?: string; min?: number; max?: number; maxItems?: number }
+  /** A fixed-key object whose entries are all of one type. */
+  | {
+      kind: 'map';
+      entryType: 'kobo' | 'percent' | 'weight';
+      /** Keys the object is expected to hold, in display order. */
+      entries: readonly string[];
+      /** Human labels for those keys. */
+      entryLabels?: Readonly<Record<string, string>>;
+    }
+  /** An open object of village name → multiplier. Keys come from the villages table. */
+  | { kind: 'villageMultipliers'; min?: number; max?: number }
+  /** Anything else: a JSON textarea with parse + shape validation. */
+  | { kind: 'json' };
+
+export interface SettingMeta {
+  key: string;
+  group: SettingGroup;
+  /** Plain-English name for the row. */
+  label: string;
+  type: SettingValueType;
+  /**
+   * A sentence shown in the editor when the new value crosses a line worth
+   * naming. Returns null when there is nothing to say.
+   */
+  consequence?: (value: unknown) => string | null;
+  /** True when this page must not offer an editor (feature flags live elsewhere). */
+  readOnlyHere?: boolean;
+  /**
+   * Position within the group, following docs/CONFIG.md rather than the
+   * alphabet — "Base delivery fee" then "Fee per kilometre", not
+   * "base_delivery_fee_kobo" then "custom_errand_service_fee_kobo". Filled in
+   * from the registry order; unknown keys sort last.
+   */
+  order: number;
+}
+
+// ---------------------------------------------------------------------------
+// The registry
+// ---------------------------------------------------------------------------
+
+const NAIRA = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString('en-NG')}`;
+
+function num(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+/** The registry as written — `order` is added below from the array index. */
+type RegistryEntry = Omit<SettingMeta, 'order'>;
+
+const REGISTRY_SOURCE: readonly RegistryEntry[] = [
+  // --- Pricing -------------------------------------------------------------
+  {
+    key: 'pricing.base_delivery_fee_kobo',
+    group: 'pricing',
+    label: 'Base delivery fee',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 20000 },
+  },
+  {
+    key: 'pricing.per_km_kobo',
+    group: 'pricing',
+    label: 'Fee per kilometre',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 10000 },
+  },
+  {
+    key: 'pricing.min_delivery_fee_kobo',
+    group: 'pricing',
+    label: 'Minimum delivery fee',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 20000 },
+  },
+  {
+    key: 'pricing.max_delivery_fee_kobo',
+    group: 'pricing',
+    label: 'Maximum delivery fee',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 100000 },
+  },
+  {
+    key: 'pricing.service_fee_pct',
+    group: 'pricing',
+    label: 'Service fee',
+    type: { kind: 'percent', min: 0, max: 50 },
+    consequence: (v) => {
+      const n = num(v);
+      return n !== null && n > 10
+        ? 'Above 10% the service fee starts to show up in customer complaints. Check with the product owner first.'
+        : null;
+    },
+  },
+  {
+    key: 'pricing.service_fee_max_kobo',
+    group: 'pricing',
+    label: 'Service fee cap',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 50000 },
+  },
+  {
+    key: 'pricing.night_multiplier',
+    group: 'pricing',
+    label: 'Night multiplier',
+    type: { kind: 'multiplier', min: 1, max: 5 },
+    consequence: (v) => {
+      const n = num(v);
+      return n !== null && n > 2
+        ? 'Doubling the fee at night is steep. Night hours are set on the Hours tab.'
+        : null;
+    },
+  },
+  {
+    key: 'pricing.rain_multiplier',
+    group: 'pricing',
+    label: 'Rain multiplier',
+    type: { kind: 'multiplier', min: 1, max: 5 },
+    consequence: () =>
+      'This only applies while the "Rain multiplier active" feature flag is on. Turn it on from Feature flags when the weather calls for it.',
+  },
+  {
+    key: 'pricing.surge_zones',
+    group: 'pricing',
+    label: 'Surge by village',
+    type: { kind: 'villageMultipliers', min: 1, max: 5 },
+    consequence: (v) => {
+      const count =
+        v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v as object).length : 0;
+      return count > 0
+        ? `${count} ${count === 1 ? 'village' : 'villages'} will be charged above the standard fee straight away.`
+        : null;
+    },
+  },
+  {
+    key: 'pricing.min_order_kobo',
+    group: 'pricing',
+    label: 'Minimum order by category',
+    type: {
+      kind: 'map',
+      entryType: 'kobo',
+      entries: ['food', 'groceries', 'pharmacy'],
+      entryLabels: { food: 'Food', groceries: 'Groceries', pharmacy: 'Pharmacy' },
+    },
+  },
+  {
+    key: 'pricing.vendor_commission_pct',
+    group: 'pricing',
+    label: 'Vendor commission',
+    type: { kind: 'percent', min: 0, max: 50 },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      return n > 15
+        ? 'Above 15% vendors have historically pushed back. This change needs a second admin to approve it.'
+        : 'Every vendor without a commission override is repriced the moment this is approved.';
+    },
+  },
+  {
+    key: 'pricing.custom_errand_service_fee_kobo',
+    group: 'pricing',
+    label: 'Custom errand fee (Zipu m)',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 20000 },
+  },
+
+  // --- Dispatch ------------------------------------------------------------
+  {
+    key: 'dispatch.radius_expansion_km',
+    group: 'dispatch',
+    label: 'Search radius per attempt',
+    type: { kind: 'numberList', unit: 'km', min: 1, max: 50, maxItems: 6 },
+    consequence: (v) =>
+      Array.isArray(v) && v.length > 0
+        ? `Dispatch will widen the search to ${v.join(' km, ')} km across ${v.length} ${v.length === 1 ? 'attempt' : 'attempts'}. Keep the list the same length as "Maximum attempts".`
+        : null,
+  },
+  {
+    key: 'dispatch.max_attempts',
+    group: 'dispatch',
+    label: 'Maximum attempts',
+    type: { kind: 'integer', min: 1, max: 10, unit: 'attempts' },
+    consequence: (v) => {
+      const n = num(v);
+      return n !== null && n > 5
+        ? 'More than five attempts keeps a customer waiting a long time before the order fails.'
+        : null;
+    },
+  },
+  {
+    key: 'dispatch.candidates_per_attempt',
+    group: 'dispatch',
+    label: 'Runners tried per attempt',
+    type: { kind: 'integer', min: 1, max: 50, unit: 'runners' },
+  },
+  {
+    key: 'dispatch.offer_ttl_seconds',
+    group: 'dispatch',
+    label: 'Offer accept window',
+    type: { kind: 'integer', min: 5, max: 120, unit: 'seconds' },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n > 30)
+        return 'Above 30 seconds expired offers pile up and dispatch slows down for everyone. docs/CONFIG.md says not to do this without a load test.';
+      return n < 10 ? 'Under 10 seconds most runners will not see the offer in time.' : null;
+    },
+  },
+  {
+    key: 'dispatch.location_freshness_seconds',
+    group: 'dispatch',
+    label: 'Runner location freshness',
+    type: { kind: 'integer', min: 15, max: 900, unit: 'seconds' },
+    consequence: (v) => {
+      const n = num(v);
+      return n !== null && n > 300
+        ? 'Accepting pings older than five minutes means offers go to runners who have already moved on.'
+        : null;
+    },
+  },
+  {
+    key: 'dispatch.parallel_offers',
+    group: 'dispatch',
+    label: 'Offer to several runners at once',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? 'Parallel offers are post-MVP and untested in production. Only turn this on with the engineer who built dispatch.'
+        : null,
+  },
+
+  // --- Timings -------------------------------------------------------------
+  {
+    key: 'orders.vendor_accept_timeout_minutes',
+    group: 'timings',
+    label: 'Vendor accept timeout',
+    type: { kind: 'integer', min: 1, max: 60, unit: 'minutes' },
+    consequence: () =>
+      'Live orders flag a vendor as slow once they pass this. Orders already waiting are re-judged immediately.',
+  },
+  {
+    key: 'orders.ready_pickup_timeout_minutes',
+    group: 'timings',
+    label: 'Pickup escalation timeout',
+    type: { kind: 'integer', min: 5, max: 240, unit: 'minutes' },
+  },
+  {
+    key: 'orders.max_active_per_customer',
+    group: 'timings',
+    label: 'Active orders per customer',
+    type: { kind: 'integer', min: 1, max: 20, unit: 'orders' },
+  },
+
+  // --- Cancellation --------------------------------------------------------
+  {
+    key: 'cancellation.refund_pct',
+    group: 'cancellation',
+    label: 'Refund by cancellation stage',
+    type: {
+      kind: 'map',
+      entryType: 'percent',
+      entries: [
+        'created',
+        'vendor_pending',
+        'vendor_accepted',
+        'preparing',
+        'ready_for_pickup',
+        'picked_up',
+      ],
+      entryLabels: {
+        created: 'Created',
+        vendor_pending: 'Waiting on vendor',
+        vendor_accepted: 'Vendor accepted',
+        preparing: 'Preparing',
+        ready_for_pickup: 'Ready for pickup',
+        picked_up: 'Picked up',
+      },
+    },
+    consequence: () =>
+      'Admin cancels read this table at the moment of cancelling. Changing it does not touch refunds already issued.',
+  },
+
+  // --- Referrals -----------------------------------------------------------
+  {
+    key: 'referral.reward_referrer_kobo',
+    group: 'referrals',
+    label: 'Reward for the referrer',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 20000 },
+    consequence: () =>
+      'Referrals already earned keep the old amount. This change needs a second admin to approve it.',
+  },
+  {
+    key: 'referral.reward_invitee_kobo',
+    group: 'referrals',
+    label: 'Reward for the invitee',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 20000 },
+    consequence: () =>
+      'Referrals already earned keep the old amount. This change needs a second admin to approve it.',
+  },
+  {
+    key: 'referral.min_order_kobo',
+    group: 'referrals',
+    label: 'Qualifying order minimum',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 100000 },
+  },
+  {
+    key: 'referral.max_earnings_per_user_kobo',
+    group: 'referrals',
+    label: 'Referral earnings cap per person',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 1000000 },
+    consequence: (v) => {
+      const n = num(v);
+      return n !== null && n > 10000000
+        ? `A cap of ${NAIRA(n)} is high enough that a fraud chain could run for a while before it bites.`
+        : null;
+    },
+  },
+
+  // --- Recommendations -----------------------------------------------------
+  {
+    key: 'recs.weights',
+    group: 'recommendations',
+    label: 'Ranking weights',
+    type: {
+      kind: 'map',
+      entryType: 'weight',
+      entries: ['rating', 'distance', 'past_orders', 'open_now'],
+      entryLabels: {
+        rating: 'Vendor rating',
+        distance: 'Closeness',
+        past_orders: 'Boost per past order',
+        open_now: 'Open right now',
+      },
+    },
+    consequence: () =>
+      'The customer home screen reorders on the next recommendation refresh, not instantly.',
+  },
+  {
+    key: 'recs.refresh_interval_minutes',
+    group: 'recommendations',
+    label: 'Recommendation refresh',
+    type: { kind: 'integer', min: 1, max: 1440, unit: 'minutes' },
+  },
+
+  // --- Hours ---------------------------------------------------------------
+  { key: 'hours.platform_open', group: 'hours', label: 'Platform opens', type: { kind: 'time' } },
+  { key: 'hours.platform_close', group: 'hours', label: 'Platform closes', type: { kind: 'time' } },
+  {
+    key: 'hours.night_surge_start',
+    group: 'hours',
+    label: 'Night pricing starts',
+    type: { kind: 'time' },
+  },
+  {
+    key: 'hours.night_surge_end',
+    group: 'hours',
+    label: 'Night pricing ends',
+    type: { kind: 'time' },
+  },
+  { key: 'hours.timezone', group: 'hours', label: 'Reference timezone', type: { kind: 'timezone' } },
+
+  // --- Support & brand -----------------------------------------------------
+  { key: 'support.phone', group: 'support', label: 'Support phone', type: { kind: 'phone' } },
+  { key: 'support.whatsapp', group: 'support', label: 'Support WhatsApp', type: { kind: 'phone' } },
+  {
+    key: 'support.hours',
+    group: 'support',
+    label: 'Support hours (display copy)',
+    type: { kind: 'text', maxLength: 80, placeholder: 'Mon–Sun 07:00–22:00' },
+  },
+  {
+    key: 'brand.name',
+    group: 'support',
+    label: 'Brand name',
+    type: { kind: 'text', maxLength: 40, placeholder: 'Errand' },
+    consequence: () => 'This name appears in every app, every SMS and every receipt.',
+  },
+  {
+    key: 'brand.tagline',
+    group: 'support',
+    label: 'Brand tagline',
+    type: { kind: 'text', maxLength: 80, placeholder: 'Errands, done.' },
+  },
+
+  // --- Feature flags (read-only here) --------------------------------------
+  {
+    key: 'features.diaspora_mode',
+    group: 'features',
+    label: 'Diaspora mode',
+    type: { kind: 'boolean' },
+    readOnlyHere: true,
+  },
+  {
+    key: 'features.custom_errands',
+    group: 'features',
+    label: 'Custom errands (Zipu m)',
+    type: { kind: 'boolean' },
+    readOnlyHere: true,
+  },
+  {
+    key: 'features.pharmacy_category',
+    group: 'features',
+    label: 'Pharmacy category',
+    type: { kind: 'boolean' },
+    readOnlyHere: true,
+  },
+  {
+    key: 'features.fuel_category',
+    group: 'features',
+    label: 'Fuel category',
+    type: { kind: 'boolean' },
+    readOnlyHere: true,
+  },
+  {
+    key: 'features.parcels_category',
+    group: 'features',
+    label: 'Parcels category',
+    type: { kind: 'boolean' },
+    readOnlyHere: true,
+  },
+  {
+    key: 'features.rain_multiplier_active',
+    group: 'features',
+    label: 'Rain multiplier active',
+    type: { kind: 'boolean' },
+    readOnlyHere: true,
+  },
+];
+
+const REGISTRY: readonly SettingMeta[] = REGISTRY_SOURCE.map((m, index) => ({
+  ...m,
+  order: index,
+}));
+
+const BY_KEY = new Map(REGISTRY.map((m) => [m.key, m]));
+
+/** Prefix → group, for keys the registry has never seen. */
+const PREFIX_GROUP: Record<string, SettingGroup> = {
+  pricing: 'pricing',
+  dispatch: 'dispatch',
+  orders: 'timings',
+  cancellation: 'cancellation',
+  referral: 'referrals',
+  recs: 'recommendations',
+  hours: 'hours',
+  support: 'support',
+  brand: 'support',
+  features: 'features',
+};
+
+/**
+ * Turn `pricing.base_delivery_fee_kobo` into "Base delivery fee" for a key we
+ * have no curated label for.
+ */
+export function humaniseKey(key: string): string {
+  const tail = key.includes('.') ? key.slice(key.indexOf('.') + 1) : key;
+  const words = tail
+    .replace(/_kobo$/, '')
+    .replace(/_pct$/, ' percent')
+    .replace(/_seconds$/, ' (seconds)')
+    .replace(/_minutes$/, ' (minutes)')
+    .replace(/_km$/, ' (km)')
+    .split(/[._]/)
+    .filter(Boolean);
+  if (words.length === 0) return key;
+  const first = words[0] ?? '';
+  return [first.charAt(0).toUpperCase() + first.slice(1), ...words.slice(1)].join(' ');
+}
+
+/** Metadata for any key, curated or not. Never throws. */
+export function metaFor(key: string): SettingMeta {
+  const known = BY_KEY.get(key);
+  if (known) return known;
+  const prefix = key.split('.')[0] ?? '';
+  return {
+    key,
+    group: PREFIX_GROUP[prefix] ?? 'other',
+    label: humaniseKey(key),
+    type: { kind: 'json' },
+    readOnlyHere: prefix === 'features',
+    order: Number.MAX_SAFE_INTEGER,
+  };
+}
+
+/** Sort comparator: docs/CONFIG.md order first, then the key alphabetically. */
+export function compareByRegistryOrder(a: { key: string }, b: { key: string }): number {
+  const ma = metaFor(a.key);
+  const mb = metaFor(b.key);
+  return ma.order - mb.order || ma.key.localeCompare(mb.key);
+}
+
+/** Every key the registry knows, in registry order. Used by tests and the export. */
+export function knownKeys(): string[] {
+  return REGISTRY.map((m) => m.key);
+}
