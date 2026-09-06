@@ -1,0 +1,96 @@
+'use client';
+
+/**
+ * Header controls for /settings: a key search that writes `?q=` (so a search
+ * can be linked and screenshotted) and an Export JSON button that downloads the
+ * public snapshot — the exact set of keys the customer, runner and vendor apps
+ * read — as a fixture file.
+ */
+
+import * as React from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { DownloadIcon, SearchIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { toast } from '@/components/ui/toast';
+
+export function SettingsSearch({ initialQuery }: { initialQuery: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [value, setValue] = React.useState(initialQuery);
+  const [, startTransition] = React.useTransition();
+
+  // Keep the box in step when the URL changes from elsewhere (Clear search).
+  React.useEffect(() => setValue(initialQuery), [initialQuery]);
+
+  const push = React.useCallback(
+    (next: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (next.trim()) params.set('q', next.trim());
+      else params.delete('q');
+      const query = params.toString();
+      startTransition(() => {
+        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      });
+    },
+    [pathname, router, searchParams],
+  );
+
+  React.useEffect(() => {
+    if (value === initialQuery) return;
+    const timer = setTimeout(() => push(value), 250);
+    return () => clearTimeout(timer);
+  }, [value, initialQuery, push]);
+
+  return (
+    <InputGroup className="w-full sm:w-64">
+      <InputGroupAddon>
+        <SearchIcon />
+      </InputGroupAddon>
+      <InputGroupInput
+        type="search"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder="Search keys and descriptions"
+        aria-label="Search settings"
+      />
+    </InputGroup>
+  );
+}
+
+export function ExportSnapshotButton({ snapshot }: { snapshot: Record<string, unknown> }) {
+  const count = Object.keys(snapshot).length;
+
+  const download = () => {
+    if (count === 0) {
+      toast.add({
+        title: 'Nothing to export',
+        description: 'No key is marked public, so the client snapshot is empty.',
+        type: 'warning',
+      });
+      return;
+    }
+    const body = JSON.stringify(snapshot, null, 2);
+    const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `errand-settings-public-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.add({
+      title: 'Snapshot exported',
+      description: `${count} public ${count === 1 ? 'key' : 'keys'} — the same set the apps read.`,
+      type: 'success',
+    });
+  };
+
+  return (
+    <Button variant="outline" onClick={download}>
+      <DownloadIcon />
+      Export JSON
+    </Button>
+  );
+}
