@@ -87,21 +87,23 @@ The signed-in admin is resolved once in the `(admin)` layout and published throu
 
 **Purpose**: at-a-glance health of the platform.
 
-**Layout**: 4 KPI cards top row, 2 wide charts middle, 2 tables bottom.
+**Layout**: 4 stat widgets top row, 2 charts middle (orders by hour 3/5 wide, revenue 2/5), 2 tables bottom. Everything reads the `admin_*` views (`security_invoker`), loaded server-side in one `Promise.all`; a failed query collapses into a single amber banner rather than a blank page.
 
-**KPI cards** (real-time via Supabase Realtime):
-- Revenue today (₦) + WoW %
-- Active orders + status split badge
-- Delivered today + on-time %
-- Avg delivery time (min) + trend arrow
+**Stat widgets** (`StatCard`) — the AdminLTE "small box" anatomy in shadcn neutral, without the coloured boxes: title, value and hint stacked on the left; the stat's icon in a muted tile vertically centred on the right; a full-width link bar along the bottom to the page the stat drills into.
+- Revenue today (₦) + delta vs yesterday with trend arrow → Payments
+- Active orders + delivered today → Live orders
+- Runners online + on delivery → Runners
+- Avg delivery time + vendors open → Orders
 
-**Charts** (Recharts):
-- Orders per hour today (bar chart, hovering shows breakdown by category)
-- Runners online over time (line, last 24h)
+**Charts** (Recharts via the shadcn `chart` component):
+- Orders by hour today (bar, Africa/Lagos)
+- Revenue · last 7 days (area, delivered orders by delivery date)
 
 **Tables**:
-- Recent orders (10, live-updating)
-- Top runners today (5, by trip count + rating)
+- Recent transactions (8, wallet movements across all users)
+- Recent activity (8, order lifecycle events)
+
+Realtime subscriptions for the dashboard are still to do — see "Realtime everywhere" below.
 
 **Empty states**: skeleton components during load; "no data yet" cards when platform is quiet.
 

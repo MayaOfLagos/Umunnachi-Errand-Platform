@@ -14,23 +14,24 @@ export interface StatCardProps {
   hint?: string;
   /** Optional trend arrow colouring the hint's leading icon (text stays muted) */
   trend?: 'up' | 'down';
-  /** Right-aligned icon, rendered at title weight in a muted well */
+  /** Icon for the stat, vertically centred on the right */
   icon: LucideIcon;
-  /** Bottom link to the page this stat drills into */
+  /** Bottom link bar to the page this stat drills into */
   href: Route;
   hrefLabel: string;
   className?: string;
 }
 
 /**
- * Dashboard stat widget.
+ * Dashboard stat widget. AdminLTE "small box" anatomy in shadcn neutral —
+ * the arrangement, not the coloured boxes:
  *
  *   ┌────────────────────────────────┐
- *   │ Title                    [ico] │  title top-left, icon right at title weight
- *   │ ₦184,600                       │  value
- *   │ ↗ +₦12,400 vs yesterday        │  hint (optional trend arrow)
+ *   │ Title                          │
+ *   │ ₦184,600               [icon]  │  text block left, icon centred right
+ *   │ ↗ +₦12,400 vs yesterday        │
  *   ├────────────────────────────────┤
- *   │ View payments →                │  link to the page
+ *   │         View payments →        │  full-width link bar
  *   └────────────────────────────────┘
  */
 export function StatCard({
@@ -44,31 +45,29 @@ export function StatCard({
   className,
 }: StatCardProps) {
   return (
-    <Card className={cn('gap-0 py-0', className)}>
-      <div className="flex flex-col gap-3 p-5">
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-medium text-foreground">{title}</p>
-          <span
-            aria-hidden
-            className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground"
-          >
-            <Icon className="size-4 stroke-[2.25]" />
-          </span>
-        </div>
-        <div>
-          <p className="text-2xl font-semibold tabular-nums tracking-tight">{value}</p>
+    <Card className={cn('gap-0 overflow-hidden py-0', className)}>
+      <div className="flex items-center justify-between gap-4 p-5">
+        <div className="min-w-0">
+          <p className="text-foreground text-sm font-medium">{title}</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">{value}</p>
           {hint && (
-            <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-              {trend === 'up' && <TrendingUp className="size-3.5 text-emerald-600" />}
-              {trend === 'down' && <TrendingDown className="size-3.5 text-red-600" />}
-              <span>{hint}</span>
+            <p className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
+              {trend === 'up' && <TrendingUp className="size-3.5 shrink-0 text-emerald-600" />}
+              {trend === 'down' && <TrendingDown className="size-3.5 shrink-0 text-red-600" />}
+              <span className="min-w-0 truncate">{hint}</span>
             </p>
           )}
         </div>
+        <span
+          aria-hidden
+          className="bg-muted text-foreground grid size-12 shrink-0 place-items-center rounded-xl"
+        >
+          <Icon className="size-6 stroke-[2.25]" />
+        </span>
       </div>
       <Link
         href={href}
-        className="flex items-center justify-between border-t px-5 py-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+        className="bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground flex items-center justify-center gap-1.5 border-t px-5 py-2 text-xs font-medium transition-colors"
       >
         {hrefLabel}
         <ArrowRight className="size-3.5" />
