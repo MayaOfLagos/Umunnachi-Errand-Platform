@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/table';
 import { EmptyState } from '@/components/admin/empty-state';
 import { useTableSearchParams } from '@/hooks/use-table-search-params';
-import { hasActiveFilters, type SortDir } from '@/lib/table-search-params';
+import { hasActiveFilters, pageCount, type SortDir } from '@/lib/table-search-params';
 import { cn } from '@/lib/utils';
 import { DataTableContext, type DataTableContextValue } from './context';
 import { DataTablePagination } from './data-table-pagination';
@@ -166,6 +166,9 @@ export function DataTable<TData extends RowData>({
   const visibleColumnCount = table.getVisibleLeafColumns().length;
   const busy = isPending || isLoading;
   const filtered = hasActiveFilters(params);
+  const lastPage = pageCount(total, size);
+  // `?page=` beyond the last page (stale link, filters narrowed the set): say so, offer the last page.
+  const outOfRange = total > 0 && page > lastPage;
 
   return (
     <DataTableContext.Provider value={contextValue}>
@@ -223,24 +226,42 @@ export function DataTable<TData extends RowData>({
               ) : rows.length === 0 ? (
                 <TableRow className="hover:bg-transparent">
                   <TableCell colSpan={visibleColumnCount} className="h-64 whitespace-normal p-4">
-                    {emptyState ?? (
+                    {outOfRange ? (
                       <EmptyState
                         bordered={false}
-                        icon={filtered ? <SearchXIcon /> : undefined}
-                        title={filtered ? 'No matches' : 'Nothing here yet'}
-                        description={
-                          filtered
-                            ? 'Nothing matches your search and filters.'
-                            : 'Rows appear here as soon as there is data.'
-                        }
+                        icon={<SearchXIcon />}
+                        title="Nothing on this page"
+                        description={`Only ${lastPage} ${lastPage === 1 ? 'page matches' : 'pages match'} — this link points past the end.`}
                         action={
-                          filtered ? (
-                            <Button variant="outline" size="sm" onClick={clearFilters}>
-                              Clear filters
-                            </Button>
-                          ) : undefined
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setParams({ page: lastPage })}
+                          >
+                            Go to page {lastPage}
+                          </Button>
                         }
                       />
+                    ) : (
+                      (emptyState ?? (
+                        <EmptyState
+                          bordered={false}
+                          icon={filtered ? <SearchXIcon /> : undefined}
+                          title={filtered ? 'No matches' : 'Nothing here yet'}
+                          description={
+                            filtered
+                              ? 'Nothing matches your search and filters.'
+                              : 'Rows appear here as soon as there is data.'
+                          }
+                          action={
+                            filtered ? (
+                              <Button variant="outline" size="sm" onClick={clearFilters}>
+                                Clear filters
+                              </Button>
+                            ) : undefined
+                          }
+                        />
+                      ))
                     )}
                   </TableCell>
                 </TableRow>

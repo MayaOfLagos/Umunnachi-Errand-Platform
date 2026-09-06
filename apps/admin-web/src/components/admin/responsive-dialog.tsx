@@ -141,6 +141,7 @@ export function ResponsiveDialogFooter({ className, ...props }: React.ComponentP
   return isDesktop ? (
     <DialogFooter className={className} {...props} />
   ) : (
-    <DrawerFooter className={cn('border-t', className)} {...props} />
+    // Reverse so the primary (last child, as in the Dialog footer) sits on top on a phone.
+    <DrawerFooter className={cn('flex-col-reverse border-t', className)} {...props} />
   );
 }
