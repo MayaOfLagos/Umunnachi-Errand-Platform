@@ -41,11 +41,13 @@
  *
  * Talks to Supabase with plain fetch (Node 20; supabase-js needs Node 22 for
  * WebSocket). Uses the service-role key from .env.local; signs in as the QA
- * admin (.qa/credentials.json) and the demo admin to exercise the admin RPCs.
+ * admin (.qa/credentials.json) and the demo admin (ops-lead@errand.demo, whose
+ * password is generated per run and printed once) to exercise the admin RPCs.
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { randomBytes } from 'node:crypto';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const RESET = process.argv.includes('--reset');
@@ -380,8 +382,13 @@ async function main() {
   const referralReward = Number(settings['referral.reward_referrer_kobo'] ?? 50000);
 
   // ---- 1. users ------------------------------------------------------------
-  const DEMO_ADMIN = { email: 'ops-lead@errand.demo', password: 'DemoAdmin!2026', name: 'Ops Lead (demo)' };
+  // The demo admin exists so a second admin can propose dual-approval settings
+  // and author announcements. Its password is generated per run (never stored
+  // in the repo) and printed once; it is tagged demo=true like every other demo
+  // user, so `--reset` removes it.
+  const DEMO_ADMIN = { email: 'ops-lead@errand.demo', password: randomBytes(18).toString('base64url'), name: 'Ops Lead (demo)' };
   const demoAdminId = await createUser({ email: DEMO_ADMIN.email, password: DEMO_ADMIN.password, email_confirm: true, user_metadata: { display_name: DEMO_ADMIN.name, demo: true, role: 'admin' } });
+  console.log(`• demo admin ${DEMO_ADMIN.email} — password (dev only, shown once, not stored): ${DEMO_ADMIN.password}`);
   for (const c of CUSTOMERS) c.id = await createUser({ phone: c.phone, phone_confirm: true, user_metadata: { display_name: c.name, demo: true, role: 'customer' } });
   for (const r of RUNNERS) r.id = await createUser({ phone: r.phone, phone_confirm: true, user_metadata: { display_name: r.name, demo: true, role: 'runner' } });
   for (const v of VENDORS) {
@@ -1034,8 +1041,7 @@ async function main() {
   console.log('\nTotals:', JSON.stringify(counts));
   console.log('Order mix:', JSON.stringify(mix));
   console.log(`Wallets with drift: ${drift} (expected 2)`);
-  console.log('\nDemo admin login: ops-lead@errand.demo / DemoAdmin!2026 (dev only)');
-  console.log('Open the admin — every page is populated. `--reset` to wipe and reseed.');
+  console.log('\nOpen the admin — every page is populated. `--reset` to wipe and reseed (the demo admin above is removed with the rest).');
 }
 
 main().catch((e) => {
