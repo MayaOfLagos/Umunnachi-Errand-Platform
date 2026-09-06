@@ -185,7 +185,7 @@ export const config = {
 | `scripts/create-admin.mjs` | `pnpm admin:create` — provision admin via Admin API + grant role |
 | `apps/*/src/middleware.ts` | Per-app auth middleware (with role gate) |
 | `apps/{customer,runner,vendor}-pwa/src/app/login/page.tsx` | Phone → OTP flow |
-| `apps/admin-web/src/app/login/page.tsx` | Email + password form (shadcn) |
+| `apps/admin-web/src/app/login/page.tsx` + `components/login-form.tsx` | Email + password on the shadcn `login-04` block (form + brand panel); social/sign-up/forgot-password removed |
 | `apps/*/src/app/logout/route.ts` | POST logout endpoint |
 | `apps/*/src/app/unauthorized/page.tsx` | Wrong-role screen (runner/vendor/admin apps) |
 
