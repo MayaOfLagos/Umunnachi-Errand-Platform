@@ -16,14 +16,16 @@
   },
   "dependencies": {
     "@errand/db-types": "workspace:*",
-    "@supabase/ssr": "^0.5.1",
+    "@supabase/ssr": "^0.12.6",
     "@supabase/supabase-js": "^2.45.4"
   },
   "peerDependencies": {
     "next": "^15.0.0"
   },
   "peerDependenciesMeta": {
-    "next": { "optional": true }
+    "next": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@errand/config": "workspace:*",
