@@ -26,6 +26,18 @@ The shadcn **sidebar-08** block's primitives (`variant="inset"` — page content
 
 The block's `NavMain` (collapsible) and `NavProjects` are not used and are removed from the repo.
 
+## Top bar (`AdminHeader`)
+
+Every page renders `AdminHeader` as the first child of `SidebarInset`: sidebar trigger + breadcrumbs on the left, an optional per-page `actions` slot, then a fixed right-hand cluster that every page gets without opting in.
+
+| Control | Behaviour | Component |
+|---|---|---|
+| Theme | Sun/Moon button → Light / Dark / System. Light by default; Dark and System opt-in. `next-themes`, class strategy (`html.dark`), choice persisted in the browser's localStorage — nothing in the DB | `ThemeToggle` |
+| Notifications | Bell with unread count. Reads `admin_recent_activity` filtered to ops-relevant events (placed, delivered, vendor/runner declined, cancellations, no-runner, disputed, refunded); refreshes every 60 s while the tab is visible. Unread = newer than a per-browser "seen at" watermark; closing the menu or **Mark all read** advances it. Each row links to the order | `NotificationsMenu` |
+| User | Initials avatar → name, email, `Admin` badge; Account settings, Notifications sent, Log out (`POST /logout`, same route as the sidebar footer) | `UserMenu` |
+
+The signed-in admin is resolved once in the `(admin)` layout and published through `AdminUserProvider`, so the header never re-fetches auth per page. Intermediate lifecycle events (preparing, offered, picked up, en route…) are intentionally kept out of the bell — they belong on Live orders.
+
 ```
 ┌───────────────────────────────────────┐
 │ [✓] Errand                            │

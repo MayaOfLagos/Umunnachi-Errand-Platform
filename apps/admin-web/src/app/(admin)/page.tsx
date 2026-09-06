@@ -1,18 +1,20 @@
 import Link from 'next/link';
 import type { Route } from 'next';
-import { Activity, Bike, ClipboardList, Receipt, Timer, TrendingUp, ArrowRight } from 'lucide-react';
+import {
+  Activity,
+  Bike,
+  ClipboardList,
+  Receipt,
+  Timer,
+  TrendingUp,
+  ArrowRight,
+} from 'lucide-react';
 import { AdminHeader } from '@/components/admin-header';
 import { StatCard } from '@/components/stat-card';
 import { OrdersByHourChart } from '@/components/charts/orders-by-hour-chart';
 import { RevenueTrendChart } from '@/components/charts/revenue-trend-chart';
 import { Badge } from '@/components/ui/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -24,6 +26,7 @@ import {
 import { createServerClient } from '@errand/api-client/server';
 import type { Database } from '@errand/db-types';
 import { formatMinutes, formatNaira, formatNumber, formatRelativeTime } from '@/lib/format';
+import { eventLabel, eventTone } from '@/lib/order-events';
 
 type Views = Database['public']['Views'];
 type Kpis = Views['admin_dashboard_kpis']['Row'];
@@ -55,34 +58,6 @@ async function loadDashboard() {
 }
 
 const CREDIT_TYPES = new Set(['fund', 'refund', 'referral_credit', 'tip']);
-
-const eventLabel: Record<string, string> = {
-  created: 'Order placed',
-  vendor_accepted: 'Vendor accepted',
-  vendor_declined: 'Vendor declined',
-  preparing_started: 'Preparing',
-  ready_for_pickup: 'Ready for pickup',
-  runner_offered: 'Runner offered',
-  runner_accepted: 'Runner accepted',
-  runner_declined: 'Runner declined',
-  picked_up: 'Picked up',
-  en_route: 'En route',
-  delivered: 'Delivered',
-  cancelled_by_customer: 'Cancelled by customer',
-  cancelled_by_vendor: 'Cancelled by vendor',
-  failed_no_runner: 'No runner found',
-  refunded: 'Refunded',
-  disputed: 'Disputed',
-  note_added: 'Note added',
-};
-
-function eventTone(type: string): 'default' | 'secondary' | 'destructive' | 'outline' {
-  if (type === 'delivered') return 'default';
-  if (type.startsWith('cancelled') || type === 'failed_no_runner' || type === 'disputed')
-    return 'destructive';
-  if (type === 'created') return 'outline';
-  return 'secondary';
-}
 
 export default async function DashboardPage() {
   const { kpis, hours, revenue, transactions, activity, errors } = await loadDashboard();
@@ -158,7 +133,9 @@ export default async function DashboardPage() {
             <CardHeader>
               <CardTitle>Orders by hour</CardTitle>
               <CardDescription>
-                {ordersToday === 0 ? 'No orders yet today' : `${ordersToday} orders today · Africa/Lagos`}
+                {ordersToday === 0
+                  ? 'No orders yet today'
+                  : `${ordersToday} orders today · Africa/Lagos`}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -196,7 +173,7 @@ export default async function DashboardPage() {
                 </div>
                 <Link
                   href={'/payments' as Route}
-                  className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                  className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs font-medium"
                 >
                   All <ArrowRight className="size-3.5" />
                 </Link>
@@ -222,7 +199,7 @@ export default async function DashboardPage() {
                         <TableRow key={t.id}>
                           <TableCell>
                             <div className="font-medium">{t.user_name ?? '—'}</div>
-                            <div className="text-xs text-muted-foreground">
+                            <div className="text-muted-foreground text-xs">
                               {t.order_ref ? `#${t.order_ref}` : (t.user_phone ?? '')}
                             </div>
                           </TableCell>
@@ -237,7 +214,7 @@ export default async function DashboardPage() {
                             {credit ? '+' : '−'}
                             {formatNaira(t.amount_kobo)}
                           </TableCell>
-                          <TableCell className="text-right text-xs text-muted-foreground">
+                          <TableCell className="text-muted-foreground text-right text-xs">
                             {formatRelativeTime(t.created_at)}
                           </TableCell>
                         </TableRow>
@@ -258,7 +235,7 @@ export default async function DashboardPage() {
                 </div>
                 <Link
                   href={'/orders' as Route}
-                  className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                  className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs font-medium"
                 >
                   All <ArrowRight className="size-3.5" />
                 </Link>
@@ -292,12 +269,12 @@ export default async function DashboardPage() {
                           >
                             #{e.order_ref}
                           </Link>
-                          <div className="text-xs text-muted-foreground">
+                          <div className="text-muted-foreground text-xs">
                             {formatNaira(e.order_total_kobo)}
                           </div>
                         </TableCell>
                         <TableCell className="text-sm">{e.actor_name ?? 'System'}</TableCell>
-                        <TableCell className="text-right text-xs text-muted-foreground">
+                        <TableCell className="text-muted-foreground text-right text-xs">
                           {formatRelativeTime(e.created_at)}
                         </TableCell>
                       </TableRow>
@@ -316,10 +293,10 @@ export default async function DashboardPage() {
 function EmptyState({ icon, message }: { icon: React.ReactNode; message: string }) {
   return (
     <div className="flex flex-col items-center gap-2 p-10 text-center">
-      <div className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground [&>svg]:size-5">
+      <div className="bg-muted text-muted-foreground grid size-10 place-items-center rounded-full [&>svg]:size-5">
         {icon}
       </div>
-      <p className="text-sm text-muted-foreground">{message}</p>
+      <p className="text-muted-foreground text-sm">{message}</p>
     </div>
   );
 }

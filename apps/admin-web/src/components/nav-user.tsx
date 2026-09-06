@@ -21,18 +21,11 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { ChevronsUpDownIcon, BadgeCheckIcon, BellIcon, LogOutIcon } from "lucide-react"
+import { initials } from "@/lib/format"
 
-// sidebar-08 NavUser. Edits from the block: real initials in the fallback,
-// dropped the Upgrade/Billing demo entries, Log out posts to /logout.
-
-function initials(name: string) {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("") || "AD"
-}
+// sidebar-08 NavUser. Edits from the block: real initials in the fallback
+// (shared helper in lib/format, same one the header UserMenu uses), dropped
+// the Upgrade/Billing demo entries, Log out posts to /logout.
 
 export function NavUser({
   user,

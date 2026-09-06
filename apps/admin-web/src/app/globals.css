@@ -136,8 +136,13 @@
     @apply border-border outline-ring/50;
   }
   html {
+    color-scheme: light;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+  /* next-themes toggles this class; native controls + scrollbars follow it. */
+  html.dark {
+    color-scheme: dark;
   }
   body {
     @apply bg-background text-foreground;

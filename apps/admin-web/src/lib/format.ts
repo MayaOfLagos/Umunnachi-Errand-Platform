@@ -29,6 +29,17 @@ export function formatRelativeTime(iso: string | null | undefined): string {
   return `${day}d ago`;
 }
 
+/** Up to two initials for an avatar fallback; "AD" when the name is empty. */
+export function initials(name: string | null | undefined): string {
+  const out = (name ?? '')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
+  return out || 'AD';
+}
+
 export function pct(numerator: number, denominator: number): string {
   if (!denominator) return '0%';
   return `${Math.round((numerator / denominator) * 100)}%`;
