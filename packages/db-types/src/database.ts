@@ -5194,6 +5194,37 @@ export type Database = {
       }
     }
     Functions: {
+      admin__audit: {
+        Args: {
+          _action: string
+          _after: Json
+          _before: Json
+          _entity_id: string
+          _entity_type: string
+        }
+        Returns: string
+      }
+      admin__refund_to_wallet: {
+        Args: {
+          _amount_kobo: number
+          _extra?: Json
+          _order_id: string
+          _reason: string
+        }
+        Returns: Json
+      }
+      admin__slugify: { Args: { _text: string }; Returns: string }
+      admin_add_order_note: {
+        Args: { _note: string; _order_id: string }
+        Returns: Json
+      }
+      admin_adjust_wallet: {
+        Args: { _amount_kobo: number; _reason: string; _user_id: string }
+        Returns: Json
+      }
+      admin_approve_payout: { Args: { _payout_id: string }; Returns: Json }
+      admin_approve_payouts: { Args: { _payout_ids: string[] }; Returns: Json }
+      admin_approve_setting: { Args: { _pending_id: string }; Returns: Json }
       admin_auth_users: {
         Args: never
         Returns: {
@@ -5204,6 +5235,138 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_bulk_set_menu_availability: {
+        Args: { _available: boolean; _items: Json }
+        Returns: number
+      }
+      admin_cancel_order: {
+        Args: { _order_id: string; _reason: string; _refund_pct?: number }
+        Returns: Json
+      }
+      admin_clear_referral_flags: {
+        Args: { _id: string; _note: string }
+        Returns: Json
+      }
+      admin_create_vendor: { Args: { _payload: Json }; Returns: Json }
+      admin_delete_announcement: { Args: { _id: string }; Returns: undefined }
+      admin_delete_category: { Args: { _id: string }; Returns: undefined }
+      admin_delete_menu_item: {
+        Args: { _id: string; _kind: string }
+        Returns: undefined
+      }
+      admin_feature_vendor: {
+        Args: { _featured: boolean; _vendor_id: string }
+        Returns: Json
+      }
+      admin_flag_referral: {
+        Args: { _flag: string; _id: string; _note: string }
+        Returns: Json
+      }
+      admin_force_runner_offline: { Args: { _user_id: string }; Returns: Json }
+      admin_grant_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: undefined
+      }
+      admin_issue_refund: {
+        Args: { _amount_kobo: number; _order_id: string; _reason: string }
+        Returns: Json
+      }
+      admin_mark_disputed: {
+        Args: { _order_id: string; _reason: string }
+        Returns: Json
+      }
+      admin_mark_payout: {
+        Args: {
+          _external_ref?: string
+          _note?: string
+          _payout_id: string
+          _status: Database["public"]["Enums"]["payout_status"]
+        }
+        Returns: Json
+      }
+      admin_reassign_runner: {
+        Args: { _order_id: string; _runner_id: string }
+        Returns: Json
+      }
+      admin_reconcile_wallet: { Args: { _wallet_id: string }; Returns: Json }
+      admin_redispatch_order: { Args: { _order_id: string }; Returns: Json }
+      admin_reject_setting: {
+        Args: { _note: string; _pending_id: string }
+        Returns: Json
+      }
+      admin_reorder_categories: { Args: { _ids: string[] }; Returns: undefined }
+      admin_resend_notification: { Args: { _id: string }; Returns: Json }
+      admin_resolve_dispute: {
+        Args: {
+          _order_id: string
+          _outcome: string
+          _refund_kobo?: number
+          _resolution: string
+        }
+        Returns: Json
+      }
+      admin_revoke_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: undefined
+      }
+      admin_set_announcement_active: {
+        Args: { _active: boolean; _id: string }
+        Returns: Json
+      }
+      admin_set_feature_flag: {
+        Args: { _enabled: boolean; _key: string }
+        Returns: Json
+      }
+      admin_set_menu_item_availability: {
+        Args: { _available: boolean; _id: string; _kind: string }
+        Returns: Json
+      }
+      admin_set_runner_suspended: {
+        Args: { _reason: string; _suspended: boolean; _user_id: string }
+        Returns: Json
+      }
+      admin_set_user_banned: {
+        Args: { _banned: boolean; _reason: string; _user_id: string }
+        Returns: Json
+      }
+      admin_set_vendor_commission: {
+        Args: { _pct: number; _vendor_id: string }
+        Returns: Json
+      }
+      admin_set_vendor_status: {
+        Args: {
+          _reason: string
+          _status: Database["public"]["Enums"]["vendor_status"]
+          _vendor_id: string
+        }
+        Returns: Json
+      }
+      admin_update_setting: {
+        Args: { _key: string; _note?: string; _value: Json }
+        Returns: Json
+      }
+      admin_update_vendor: {
+        Args: { _payload: Json; _vendor_id: string }
+        Returns: Json
+      }
+      admin_upsert_announcement: { Args: { _payload: Json }; Returns: Json }
+      admin_upsert_category: { Args: { _payload: Json }; Returns: Json }
+      admin_upsert_menu_item: { Args: { _payload: Json }; Returns: Json }
+      admin_verify_vendor: {
+        Args: { _vendor_id: string; _verified: boolean }
+        Returns: Json
+      }
+      admin_void_referral_reward: {
+        Args: { _id: string; _reason: string }
+        Returns: Json
+      }
+      admin_wallet_recon_run: { Args: never; Returns: Json }
       advance_order_to_runner_accepted: {
         Args: { _order_id: string; _runner_id: string }
         Returns: undefined
