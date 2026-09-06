@@ -29,7 +29,8 @@ export interface ToCsvOptions {
 }
 
 const NEEDS_QUOTES = /[",\r\n;\t]/;
-const BOM = 'FEFF';
+/** UTF-8 byte-order mark (U+FEFF), written as a code point so no editor can mangle it. */
+const BOM = String.fromCodePoint(0xfeff);
 
 /** One cell → RFC 4180 text: quote when needed, double inner quotes. */
 export function csvEscape(
