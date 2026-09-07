@@ -34,23 +34,6 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const PHONE_RE = /^\+[1-9]\d{7,14}$/;
 const TZ_RE = /^[A-Za-z][A-Za-z_+-]*\/[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z][A-Za-z0-9_+-]*)?$/;
 
-/** The editor shape a value type uses. */
-export function draftKindFor(type: SettingValueType): Draft['kind'] {
-  switch (type.kind) {
-    case 'boolean':
-      return 'boolean';
-    case 'numberList':
-      return 'list';
-    case 'map':
-    case 'villageMultipliers':
-      return 'map';
-    case 'json':
-      return 'json';
-    default:
-      return 'scalar';
-  }
-}
-
 // ---------------------------------------------------------------------------
 // value → draft
 // ---------------------------------------------------------------------------
@@ -306,7 +289,8 @@ export function valueFromDraft(type: SettingValueType, draft: Draft): ParseResul
       const out: Record<string, Json> = {};
       for (const { key, value } of draft.entries) {
         const name = key.trim();
-        if (name === '') continue;
+        // Dropping an unnamed row silently would lose the operator's edit.
+        if (name === '') return fail('Pick a village for every row, or remove the empty one.');
         if (name in out) return fail(`${name} is listed twice.`);
         const n = toNumber(value);
         if (n === null) return fail(`Enter a multiplier for ${name}, for example 1.5.`);

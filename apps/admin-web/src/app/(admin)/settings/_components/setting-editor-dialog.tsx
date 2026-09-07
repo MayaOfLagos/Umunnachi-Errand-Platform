@@ -267,9 +267,18 @@ function EditorBody({
             Cancel
           </Button>
         </ResponsiveDialogClose>
-        <Button type="submit" disabled={isPending || !parsed.ok || unchanged}>
+        {/* A second proposal on the same key is refused by the RPC (`pending_exists`),
+            so do not offer a button that is guaranteed to fail. */}
+        <Button
+          type="submit"
+          disabled={isPending || !parsed.ok || unchanged || (dual && hasOpenProposal)}
+        >
           {isPending && <Spinner />}
-          {dual ? 'Send for approval' : 'Save'}
+          {dual && hasOpenProposal
+            ? 'Resolve the open proposal first'
+            : dual
+              ? 'Send for approval'
+              : 'Save'}
         </Button>
       </ResponsiveDialogFooter>
     </form>

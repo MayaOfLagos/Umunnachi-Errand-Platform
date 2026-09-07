@@ -616,8 +616,3 @@ export function compareByRegistryOrder(a: { key: string }, b: { key: string }): 
   const mb = metaFor(b.key);
   return ma.order - mb.order || ma.key.localeCompare(mb.key);
 }
-
-/** Every key the registry knows, in registry order. Used by tests and the export. */
-export function knownKeys(): string[] {
-  return REGISTRY.map((m) => m.key);
-}

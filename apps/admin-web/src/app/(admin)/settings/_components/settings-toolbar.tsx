@@ -21,16 +21,26 @@ export function SettingsSearch({ initialQuery }: { initialQuery: string }) {
   const searchParams = useSearchParams();
   const [value, setValue] = React.useState(initialQuery);
   const [, startTransition] = React.useTransition();
+  /** The last text we put in the URL ourselves, so our own echo never overwrites typing. */
+  const lastPushed = React.useRef(initialQuery);
 
-  // Keep the box in step when the URL changes from elsewhere (Clear search).
-  React.useEffect(() => setValue(initialQuery), [initialQuery]);
+  // Adopt a query that came from somewhere else — a Clear search click, a
+  // pasted link — but ignore the URL settling on what we just pushed, which
+  // would otherwise clobber anything typed during the debounce.
+  React.useEffect(() => {
+    if (initialQuery === lastPushed.current) return;
+    lastPushed.current = initialQuery;
+    setValue(initialQuery);
+  }, [initialQuery]);
 
   const push = React.useCallback(
     (next: string) => {
+      const trimmed = next.trim();
       const params = new URLSearchParams(searchParams.toString());
-      if (next.trim()) params.set('q', next.trim());
+      if (trimmed) params.set('q', trimmed);
       else params.delete('q');
       const query = params.toString();
+      lastPushed.current = trimmed;
       startTransition(() => {
         // `typedRoutes` cannot know a runtime query string.
         router.replace((query ? `${pathname}?${query}` : pathname) as Route, { scroll: false });
@@ -40,10 +50,10 @@ export function SettingsSearch({ initialQuery }: { initialQuery: string }) {
   );
 
   React.useEffect(() => {
-    if (value === initialQuery) return;
+    if (value.trim() === lastPushed.current) return;
     const timer = setTimeout(() => push(value), 250);
     return () => clearTimeout(timer);
-  }, [value, initialQuery, push]);
+  }, [value, push]);
 
   return (
     <InputGroup className="w-full sm:w-64">

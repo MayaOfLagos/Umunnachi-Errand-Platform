@@ -17,8 +17,14 @@ import Link from 'next/link';
 import type { Route } from 'next';
 import { ExternalLinkIcon, PowerOffIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item';
-import { ItemGroup } from '@/components/ui/item';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from '@/components/ui/item';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/toast';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
