@@ -1,4 +1,4 @@
-import { BadgeCheckIcon, BanknoteIcon, CreditCardIcon, IdCardIcon } from 'lucide-react';
+import { BanknoteIcon, CreditCardIcon, IdCardIcon } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { RelativeTime } from '@/components/admin/relative-time';
@@ -31,9 +31,6 @@ export function DocumentsCard({ documents }: DocumentsCardProps) {
               {documents?.licensePhotoUrl ? 'On file' : 'Not uploaded yet'}
             </ItemDescription>
           </ItemContent>
-          {documents?.verifiedAt && (
-            <BadgeCheckIcon className="text-emerald-600 dark:text-emerald-400" aria-hidden />
-          )}
         </Item>
 
         <Item variant="outline">

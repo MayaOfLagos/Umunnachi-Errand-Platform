@@ -51,7 +51,8 @@ export interface CustomerWalletTxSummary {
   id: string;
   type: string | null;
   status: string | null;
-  amount_kobo: number | null;
+  /** Signed — negative for a debit (spend, payout…), positive for a credit. */
+  signed_kobo: number | null;
   created_at: string | null;
   note: string | null;
 }
@@ -89,7 +90,7 @@ export const loadCustomerDetail = adminAction(
         .limit(5),
       sb
         .from('admin_wallet_ledger')
-        .select('id, type, status, amount_kobo, created_at, note')
+        .select('id, type, status, signed_kobo, created_at, note')
         .eq('wallet_id', input.id)
         .order('created_at', { ascending: false })
         .limit(10),

@@ -144,7 +144,7 @@ export function CustomerSheet({ row, close, onCreditWallet, onBan }: CustomerShe
                   <li key={t.id} className="flex items-center justify-between gap-2 text-sm">
                     <span className="text-muted-foreground text-xs capitalize">{t.type}</span>
                     <RelativeTime value={t.created_at} className="text-muted-foreground text-xs" />
-                    <Money kobo={t.amount_kobo} tone="auto" className="ml-auto" />
+                    <Money kobo={t.signed_kobo} tone="auto" className="ml-auto" />
                   </li>
                 ))}
               </ul>
