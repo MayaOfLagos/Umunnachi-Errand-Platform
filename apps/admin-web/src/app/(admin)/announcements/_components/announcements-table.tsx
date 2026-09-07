@@ -57,7 +57,7 @@ const columns = col.columns([
     id: 'window',
     header: ({ column }) => <DataTableColumnHeader column={column} title="Window" />,
     cell: ({ row }) => (
-      <span className="text-muted-foreground text-xs whitespace-nowrap">
+      <span className="text-muted-foreground whitespace-nowrap text-xs">
         {formatDateTime(row.original.starts_at)} →{' '}
         {row.original.ends_at ? formatDateTime(row.original.ends_at) : 'No end date'}
       </span>
@@ -97,7 +97,14 @@ export interface AnnouncementsTableProps {
   dir: SortDir;
 }
 
-export function AnnouncementsTable({ rows, total, page, size, sort, dir }: AnnouncementsTableProps) {
+export function AnnouncementsTable({
+  rows,
+  total,
+  page,
+  size,
+  sort,
+  dir,
+}: AnnouncementsTableProps) {
   const [editing, setEditing] = React.useState<AnnouncementRow | null>(null);
   const [deleting, setDeleting] = React.useState<AnnouncementRow | null>(null);
 
@@ -128,8 +135,16 @@ export function AnnouncementsTable({ rows, total, page, size, sort, dir }: Annou
         )}
       >
         <DataTableToolbar searchPlaceholder="Search title…">
-          <DataTableFacetedFilter paramKey="audience" title="Audience" options={statusOptions('role')} />
-          <DataTableFacetedFilter paramKey="state" title="State" options={ANNOUNCEMENT_STATE_OPTIONS} />
+          <DataTableFacetedFilter
+            paramKey="audience"
+            title="Audience"
+            options={statusOptions('role')}
+          />
+          <DataTableFacetedFilter
+            paramKey="state"
+            title="State"
+            options={ANNOUNCEMENT_STATE_OPTIONS}
+          />
         </DataTableToolbar>
       </DataTable>
 

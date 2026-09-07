@@ -37,7 +37,11 @@ import { StatusBadge } from '@/components/admin/status-badge';
 import { APP_ROLE } from '@/lib/status';
 import { upsertAnnouncement } from '../_lib/actions';
 import type { AnnouncementRow } from '../_lib/queries';
-import { AUDIENCE_ROLES, announcementFormSchema, type AnnouncementFormValues } from '../_lib/schemas';
+import {
+  AUDIENCE_ROLES,
+  announcementFormSchema,
+  type AnnouncementFormValues,
+} from '../_lib/schemas';
 
 export interface AnnouncementDialogProps {
   /** `null`/absent = create a new announcement; a row = edit it. */
@@ -183,12 +187,14 @@ export function AnnouncementDialog({ announcement, open, onOpenChange }: Announc
                     {...register('body_md')}
                   />
                 ) : (
-                  <div className="border-primary bg-muted/30 flex flex-col gap-2 rounded-lg border-l-4 border-y border-r p-4">
+                  <div className="border-primary bg-muted/30 flex flex-col gap-2 rounded-lg border-y border-l-4 border-r p-4">
                     <div className="flex flex-wrap gap-1">
                       {audience.length > 0 ? (
                         audience.map((role) => <StatusBadge key={role} kind="role" value={role} />)
                       ) : (
-                        <span className="text-muted-foreground text-xs">No audience picked yet</span>
+                        <span className="text-muted-foreground text-xs">
+                          No audience picked yet
+                        </span>
                       )}
                     </div>
                     <p className="text-base font-semibold">{title || 'Announcement title'}</p>
@@ -205,7 +211,10 @@ export function AnnouncementDialog({ announcement, open, onOpenChange }: Announc
                 <FieldLegend variant="label">Audience</FieldLegend>
                 <div className="flex flex-wrap gap-4">
                   {AUDIENCE_ROLES.map((role) => (
-                    <FieldLabel key={role} className="w-fit flex-row items-center gap-2 font-normal">
+                    <FieldLabel
+                      key={role}
+                      className="w-fit flex-row items-center gap-2 font-normal"
+                    >
                       <Checkbox
                         checked={audience.includes(role)}
                         disabled={isSubmitting}
