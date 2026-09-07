@@ -14,13 +14,13 @@ export function ProviderNotConfiguredBanner() {
       <AlertTitle>Paystack is not configured</AlertTitle>
       <AlertDescription>
         <p>
-          No Paystack key is set on this server, so no transfer can be sent from here.
-          Approving a payout still reserves it and moves it to Processing, with &ldquo;provider
-          not configured&rdquo; recorded as the reason it stopped there.
+          No Paystack key is set on this server, so no transfer can be sent from here. Approving a
+          payout still reserves it and moves it to Processing, with &ldquo;provider not
+          configured&rdquo; recorded as the reason it stopped there.
         </p>
         <p>
-          Pay from the bank portal, then use <strong>Mark paid</strong> on the row and paste
-          the bank&rsquo;s reference so the payout and the ledger match.
+          Pay from the bank portal, then use <strong>Mark paid</strong> on the row and paste the
+          bank&rsquo;s reference so the payout and the ledger match.
         </p>
       </AlertDescription>
     </Alert>

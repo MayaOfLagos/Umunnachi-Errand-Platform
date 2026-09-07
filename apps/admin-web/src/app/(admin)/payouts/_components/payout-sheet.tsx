@@ -77,7 +77,9 @@ export function PayoutSheet({ row, close, onApprove, onMark }: PayoutSheetProps)
           {row.failure_reason && (
             <ErrorState
               variant="inline"
-              title={row.status === 'processing' ? 'Waiting — nothing was sent' : 'This payout failed'}
+              title={
+                row.status === 'processing' ? 'Waiting — nothing was sent' : 'This payout failed'
+              }
               message={row.failure_reason}
             />
           )}
@@ -122,7 +124,7 @@ export function PayoutSheet({ row, close, onApprove, onMark }: PayoutSheetProps)
           </DetailList>
 
           <section className="flex flex-col gap-2">
-            <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+            <h3 className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
               Money movements for this payout
             </h3>
             {loading ? (
@@ -162,7 +164,10 @@ export function PayoutSheet({ row, close, onApprove, onMark }: PayoutSheetProps)
 
         <SheetFooter className="flex-row flex-wrap gap-2">
           <Button variant="outline" asChild>
-            <Link href={`/wallet-recon?q=${encodeURIComponent(row.user_name ?? '')}` as Route} onClick={close}>
+            <Link
+              href={`/wallet-recon?q=${encodeURIComponent(row.user_name ?? '')}` as Route}
+              onClick={close}
+            >
               Payee wallet
             </Link>
           </Button>

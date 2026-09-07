@@ -30,7 +30,12 @@ import { approvePayout, approvePayouts, exportPayouts } from '../_lib/actions';
 import type { BulkPayoutOutcome, PayoutOutcome } from '../_lib/actions';
 import { NOT_CONFIGURED_REASON } from '../_lib/constants';
 import { PAYOUT_CSV_COLUMNS } from '../_lib/csv';
-import { PAYOUT_TABS, type PayoutRow, type PayoutTabCounts, type PayoutTabKey } from '../_lib/queries';
+import {
+  PAYOUT_TABS,
+  type PayoutRow,
+  type PayoutTabCounts,
+  type PayoutTabKey,
+} from '../_lib/queries';
 import { MarkPayoutDialog, type MarkStatus } from './mark-payout-dialog';
 import { PayoutSheet } from './payout-sheet';
 import { formatPeriod, kindLabel } from './payout-format';
@@ -141,7 +146,7 @@ export function PayoutsTable({
         header: 'Period',
         enableSorting: false,
         cell: ({ row }) => (
-          <span className="text-muted-foreground text-xs whitespace-nowrap">
+          <span className="text-muted-foreground whitespace-nowrap text-xs">
             {formatPeriod(row.original.period_start, row.original.period_end)}
           </span>
         ),
@@ -234,11 +239,7 @@ export function PayoutsTable({
   const isRetry = approving?.status === 'failed';
 
   return (
-    <Tabs
-      value={tab}
-      onValueChange={(value) => setParams({ tab: value })}
-      className="gap-4"
-    >
+    <Tabs value={tab} onValueChange={(value) => setParams({ tab: value })} className="gap-4">
       <div className="-mx-1 overflow-x-auto px-1 pb-1">
         <TabsList variant="line" className="w-max">
           {PAYOUT_TABS.map((t) => (
@@ -279,7 +280,9 @@ export function PayoutsTable({
           dir={dir}
           caption={`${PAYOUT_TABS.find((t) => t.key === tab)?.label ?? ''} payouts`}
           getRowId={(row) => row.id ?? ''}
-          emptyState={<EmptyState icon={BanknoteIcon} title={emptyTitle(tab)} description={emptyBody(tab)} />}
+          emptyState={
+            <EmptyState icon={BanknoteIcon} title={emptyTitle(tab)} description={emptyBody(tab)} />
+          }
           rowActionsLabel={(row) => `Actions for the payout to ${row.user_name ?? 'this payee'}`}
           rowActions={(row) => {
             const terminal = row.status === 'paid' || row.status === 'cancelled';
@@ -376,10 +379,9 @@ export function PayoutsTable({
             {isRetry && (
               <p className="text-muted-foreground">
                 This payout failed before, so the money it had reserved was released back to the
-                payee&rsquo;s wallet as a separate credit. Retrying does{' '}
-                <strong>not</strong> reserve it again — their balance is{' '}
-                <Money kobo={approving.wallet_balance_kobo} />. If that is not enough, ask them to
-                request a new payout instead.
+                payee&rsquo;s wallet as a separate credit. Retrying does <strong>not</strong>{' '}
+                reserve it again — their balance is <Money kobo={approving.wallet_balance_kobo} />.
+                If that is not enough, ask them to request a new payout instead.
               </p>
             )}
           </div>

@@ -94,7 +94,9 @@ export const markPayout = adminAction(
   'payout.mark',
   async (sb, input: z.infer<typeof markSchema>): Promise<PayoutStatus> => {
     if (input.status !== 'paid' && !input.note?.trim()) {
-      throw new ActionError('Say why this payout is being marked — the reason is stored on the row.');
+      throw new ActionError(
+        'Say why this payout is being marked — the reason is stored on the row.',
+      );
     }
     unwrap(
       await sb.rpc('admin_mark_payout', {

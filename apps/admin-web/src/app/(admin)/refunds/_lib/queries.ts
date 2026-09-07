@@ -69,7 +69,8 @@ export async function loadRefunds(params: TableSearchParams): Promise<LoadRefund
     const sb = await createServerClient();
     const { from, to } = toRange(params.page, params.size);
 
-    const sortColumn = params.sort && SORTABLE_COLUMNS.has(params.sort) ? params.sort : 'created_at';
+    const sortColumn =
+      params.sort && SORTABLE_COLUMNS.has(params.sort) ? params.sort : 'created_at';
     const { data, count, error } = await applyRefundFilters(
       sb.from('admin_refunds').select('*', { count: 'exact' }),
       params,

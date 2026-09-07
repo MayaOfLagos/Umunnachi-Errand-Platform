@@ -66,7 +66,9 @@ export function PaymentsTable({
           id: 'external_ref',
           header: 'Reference',
           enableSorting: false,
-          cell: ({ row }) => <MonoRef value={row.original.external_ref} label="Payment reference" />,
+          cell: ({ row }) => (
+            <MonoRef value={row.original.external_ref} label="Payment reference" />
+          ),
           enableHiding: false,
         }),
         col.accessor('provider', {
@@ -94,7 +96,8 @@ export function PaymentsTable({
               <StatusBadge kind="payment" value={row.original.status} />
               {(row.original.refunded_kobo ?? 0) > 0 && (
                 <span className="text-muted-foreground text-[10px]">
-                  refunded ₦{Math.round((row.original.refunded_kobo ?? 0) / 100).toLocaleString('en-NG')}
+                  refunded ₦
+                  {Math.round((row.original.refunded_kobo ?? 0) / 100).toLocaleString('en-NG')}
                 </span>
               )}
             </span>
@@ -189,7 +192,11 @@ export function PaymentsTable({
           />
         }
       >
-        <DataTableFacetedFilter paramKey="status" title="Status" options={statusOptions('payment')} />
+        <DataTableFacetedFilter
+          paramKey="status"
+          title="Status"
+          options={statusOptions('payment')}
+        />
         <DataTableFacetedFilter paramKey="provider" title="Provider" options={PROVIDER_OPTIONS} />
         {currencyOptions.length > 1 && (
           <DataTableFacetedFilter paramKey="currency" title="Currency" options={currencyOptions} />

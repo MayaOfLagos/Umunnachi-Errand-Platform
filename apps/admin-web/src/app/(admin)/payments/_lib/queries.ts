@@ -99,7 +99,8 @@ export async function loadPayments(params: TableSearchParams): Promise<LoadPayme
       params,
     );
 
-    const sortColumn = params.sort && SORTABLE_COLUMNS.has(params.sort) ? params.sort : 'created_at';
+    const sortColumn =
+      params.sort && SORTABLE_COLUMNS.has(params.sort) ? params.sort : 'created_at';
     const { data, count, error } = await filtered
       .order(sortColumn, { ascending: params.dir === 'asc', nullsFirst: false })
       .range(from, to);
@@ -107,7 +108,11 @@ export async function loadPayments(params: TableSearchParams): Promise<LoadPayme
     if (error) throw error;
     return { rows: (data ?? []) as PaymentRow[], total: count ?? 0, error: null };
   } catch (e) {
-    return { rows: [], total: 0, error: e instanceof Error ? e.message : "Couldn't load payments." };
+    return {
+      rows: [],
+      total: 0,
+      error: e instanceof Error ? e.message : "Couldn't load payments.",
+    };
   }
 }
 
@@ -160,7 +165,9 @@ export async function loadCurrencyOptions(): Promise<string[]> {
       .not('currency', 'is', null)
       .limit(1000);
     if (error) throw error;
-    return [...new Set((data ?? []).map((r) => r.currency).filter((c): c is Currency => !!c))].sort();
+    return [
+      ...new Set((data ?? []).map((r) => r.currency).filter((c): c is Currency => !!c)),
+    ].sort();
   } catch {
     return [];
   }

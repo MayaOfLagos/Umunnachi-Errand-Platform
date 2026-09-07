@@ -161,7 +161,9 @@ export function RefundsTable({ rows, total, page, size, sort, dir }: RefundsTabl
           )}
           {row.intent_id && (
             <DropdownMenuItem asChild>
-              <Link href={`/payments?q=${encodeURIComponent(row.intent_external_ref ?? '')}` as Route}>
+              <Link
+                href={`/payments?q=${encodeURIComponent(row.intent_external_ref ?? '')}` as Route}
+              >
                 View original payment
               </Link>
             </DropdownMenuItem>

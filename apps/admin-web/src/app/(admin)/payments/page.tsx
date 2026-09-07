@@ -6,7 +6,12 @@ import { StatStrip, StatTile } from '@/components/growth/stat-strip';
 import { formatNaira, formatNumber } from '@/lib/format';
 import { parseTableSearchParams, type RawSearchParams } from '@/lib/table-search-params';
 import { PaymentsTable } from './_components/payments-table';
-import { PAYMENT_SORTABLE, loadCurrencyOptions, loadPaymentSummary, loadPayments } from './_lib/queries';
+import {
+  PAYMENT_SORTABLE,
+  loadCurrencyOptions,
+  loadPaymentSummary,
+  loadPayments,
+} from './_lib/queries';
 
 export const metadata: Metadata = { title: 'Payments' };
 
@@ -36,9 +41,7 @@ export default async function PaymentsPage({
         title="Payments"
         description="Every payment intent the platform has raised — what the provider charged, what settled, and what came back as a refund."
         meta={
-          !error ? (
-            <span>{formatNumber(total)} payments match the current filters</span>
-          ) : undefined
+          !error ? <span>{formatNumber(total)} payments match the current filters</span> : undefined
         }
       />
 

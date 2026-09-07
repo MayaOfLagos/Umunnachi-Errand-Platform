@@ -128,7 +128,7 @@ export function PaymentSheet({ row, close }: PaymentSheetProps) {
 
           {row.order_id && (
             <section className="flex flex-col gap-2">
-              <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+              <h3 className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
                 Order
               </h3>
               <Link
@@ -145,7 +145,7 @@ export function PaymentSheet({ row, close }: PaymentSheetProps) {
           )}
 
           <section className="flex flex-col gap-2">
-            <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+            <h3 className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
               Provider events{' '}
               {row.events_count != null && (
                 <span className="text-muted-foreground/70">({row.events_count})</span>
@@ -185,7 +185,7 @@ export function PaymentSheet({ row, close }: PaymentSheetProps) {
           </section>
 
           <section className="flex flex-col gap-2">
-            <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+            <h3 className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
               Refunds against this payment
             </h3>
             {loading ? (
@@ -207,7 +207,9 @@ export function PaymentSheet({ row, close }: PaymentSheetProps) {
                 ))}
               </ul>
             ) : (
-              <p className="text-muted-foreground text-sm">Nothing refunded against this payment.</p>
+              <p className="text-muted-foreground text-sm">
+                Nothing refunded against this payment.
+              </p>
             )}
           </section>
         </div>
@@ -222,7 +224,10 @@ export function PaymentSheet({ row, close }: PaymentSheetProps) {
             </Button>
           )}
           <Button variant="outline" asChild>
-            <Link href={`/refunds?q=${encodeURIComponent(row.order_ref ?? '')}` as Route} onClick={close}>
+            <Link
+              href={`/refunds?q=${encodeURIComponent(row.order_ref ?? '')}` as Route}
+              onClick={close}
+            >
               Refunds for this order
             </Link>
           </Button>

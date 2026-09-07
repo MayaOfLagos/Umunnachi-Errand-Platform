@@ -141,8 +141,8 @@ export function IssueRefundDialog() {
               <InfoIcon />
               <AlertDescription>
                 The money is credited to the customer&rsquo;s <strong>wallet</strong>, not back to
-                their card. They can spend it on their next order straight away. Sending money
-                back to a card goes through the provider and happens when an order is cancelled.
+                their card. They can spend it on their next order straight away. Sending money back
+                to a card goes through the provider and happens when an order is cancelled.
               </AlertDescription>
             </Alert>
 
@@ -183,8 +183,8 @@ export function IssueRefundDialog() {
                             <StatusBadge kind="order" value={item.status} />
                           </span>
                           <span className="text-muted-foreground truncate text-xs">
-                            {item.customer_name ?? 'Customer'} ·{' '}
-                            {formatNaira(item.remaining_kobo)} refundable
+                            {item.customer_name ?? 'Customer'} · {formatNaira(item.remaining_kobo)}{' '}
+                            refundable
                           </span>
                         </span>
                       </ComboboxItem>

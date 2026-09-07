@@ -18,7 +18,13 @@ export interface MonoRefProps {
  * References are the only handle an operator has when reconciling against a bank statement,
  * so they are never abbreviated away — only visually truncated with the full value in `title`.
  */
-export function MonoRef({ value, label, truncate = true, fallback = '—', className }: MonoRefProps) {
+export function MonoRef({
+  value,
+  label,
+  truncate = true,
+  fallback = '—',
+  className,
+}: MonoRefProps) {
   if (!value) return <span className="text-muted-foreground text-xs">{fallback}</span>;
   return (
     <span className={cn('inline-flex max-w-full items-center gap-1', className)}>
