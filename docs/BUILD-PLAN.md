@@ -1,5 +1,7 @@
 # Build Plan — pages, APIs and endpoints
 
+> **Status 2026-09-07:** the admin console is built end to end — every sidebar page, 32 admin views, 42 audited RPCs, five migrations, the dispatch function deployed, a rich deterministic seed, production build green. Delivered by the eight-agent parallel build documented in `docs/agents/`. The admin rows in §2d below are historical; the next milestone is the vendor PWA (`docs/VENDOR-DESIGN.md`), then the order loop in §3.
+
 What to build, in what order, and why that order. Grounded in what is actually in the repo as of 2026-09-06, not in what the earlier specs hoped for. Read with [BACKEND-SPEC.md](./BACKEND-SPEC.md) (principles), [FLOWS.md](./FLOWS.md) (state machine), [ADMIN-SPEC.md](./ADMIN-SPEC.md) (admin pages) and [CONFIG.md](./CONFIG.md) (settings keys).
 
 Legend: ✅ built · 🟡 partial · ⬜ not started · **P0** pilot cannot launch without it · **P1** pilot needs it within the first weeks · **P2** after pilot.
