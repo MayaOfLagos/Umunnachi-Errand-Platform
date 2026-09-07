@@ -99,19 +99,29 @@ export async function loadPayoutTabCounts(): Promise<PayoutTabCounts> {
   }
 }
 
-/** Total kobo waiting for approval — the number on the bulk-approve confirm. */
-export async function loadPendingTotalKobo(): Promise<number> {
+/** How many pending payouts the total below is allowed to cover before it would understate. */
+const PENDING_TOTAL_CAP = 5000;
+
+/**
+ * Total kobo waiting for approval — the figure in the page header.
+ *
+ * Returns null rather than a truncated sum if there are somehow more pending payouts than the
+ * cap: a money total that is quietly short is worse than no total at all.
+ */
+export async function loadPendingTotalKobo(): Promise<number | null> {
   try {
     const sb = await createServerClient();
     const { data, error } = await sb
       .from('admin_payouts')
       .select('amount_kobo')
       .eq('status', 'pending')
-      .limit(1000);
+      .limit(PENDING_TOTAL_CAP + 1);
     if (error) throw error;
-    return (data ?? []).reduce((sum, r) => sum + (r.amount_kobo ?? 0), 0);
+    const rows = data ?? [];
+    if (rows.length > PENDING_TOTAL_CAP) return null;
+    return rows.reduce((sum, r) => sum + (r.amount_kobo ?? 0), 0);
   } catch {
-    return 0;
+    return null;
   }
 }
 

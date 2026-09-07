@@ -239,17 +239,42 @@ async function request<T>(
   }
 }
 
+/**
+ * Paystack's bank list, cached per currency.
+ *
+ * Without this, approving a batch of payouts refetches the whole list once per payout — the
+ * list is hundreds of entries and changes about as often as Nigerian banks are founded.
+ */
+const bankListCache = new Map<
+  string,
+  { fetchedAt: number; banks: Array<{ name?: string; code?: string }> }
+>();
+const BANK_CACHE_TTL_MS = 10 * 60 * 1000;
+
+async function bankList(
+  key: string,
+  currency: string,
+): Promise<Attempt<Array<{ name?: string; code?: string }>>> {
+  const cached = bankListCache.get(currency);
+  if (cached && Date.now() - cached.fetchedAt < BANK_CACHE_TTL_MS) {
+    return { ok: true, data: cached.banks };
+  }
+  const result = await request<Array<{ name?: string; code?: string }>>(
+    key,
+    `/bank?currency=${encodeURIComponent(currency)}`,
+    { method: 'GET' },
+  );
+  if (result.ok) bankListCache.set(currency, { fetchedAt: Date.now(), banks: result.data });
+  return result;
+}
+
 /** We store bank names; Paystack transfers need its own bank code. */
 async function resolveBankCode(
   key: string,
   bankName: string,
   currency: string,
 ): Promise<{ ok: true; code: string } | { ok: false; error: string }> {
-  const banks = await request<Array<{ name?: string; code?: string }>>(
-    key,
-    `/bank?currency=${encodeURIComponent(currency)}`,
-    { method: 'GET' },
-  );
+  const banks = await bankList(key, currency);
   if (!banks.ok) return { ok: false, error: banks.error };
 
   const wanted = normaliseBank(bankName);

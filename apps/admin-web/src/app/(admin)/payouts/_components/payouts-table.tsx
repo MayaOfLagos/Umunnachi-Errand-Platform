@@ -57,7 +57,8 @@ export interface PayoutsTableProps {
   dir: SortDir;
   tab: PayoutTabKey;
   counts: PayoutTabCounts;
-  pendingTotalKobo: number;
+  /** Null when there are too many pending payouts to total honestly. */
+  pendingTotalKobo: number | null;
   providerConfigured: boolean;
 }
 
@@ -85,10 +86,14 @@ export function PayoutsTable({
     [rows],
   );
 
-  // A tab or page change must not leave invisible rows selected and about to be approved.
+  // Anything that changes which rows are on screen must drop the selection: a row the
+  // operator can no longer see must never be part of the batch they are about to approve.
+  // Facets count too — filtering to "Vendor" after selecting three payouts would otherwise
+  // leave hidden rows selected.
+  const facetKey = JSON.stringify(params.facets);
   React.useEffect(() => {
     setSelected(new Set());
-  }, [tab, page, size, params.q]);
+  }, [tab, page, size, params.q, facetKey]);
 
   const toggleRow = React.useCallback((id: string) => {
     setSelected((prev) => {
@@ -119,6 +124,9 @@ export function PayoutsTable({
     [rows, selected],
   );
   const selectedTotalKobo = selectedRows.reduce((sum, r) => sum + (r.amount_kobo ?? 0), 0);
+  // Count what will actually be sent, not what is ticked: the two can only ever differ if a
+  // row went out of view, and a confirm that overstates the batch is worse than no confirm.
+  const selectedCount = selectedRows.length;
 
   const columns = React.useMemo(() => {
     const base = [
@@ -254,10 +262,10 @@ export function PayoutsTable({
       </div>
 
       <TabsContent value={tab} className="flex flex-col gap-3">
-        {selectable && selected.size > 0 && (
+        {selectable && selectedCount > 0 && (
           <div className="bg-muted/40 flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2">
             <span className="text-sm">
-              <strong className="tabular-nums">{selected.size}</strong> selected ·{' '}
+              <strong className="tabular-nums">{selectedCount}</strong> selected ·{' '}
               <strong className="tabular-nums">{formatNaira(selectedTotalKobo)}</strong>
             </span>
             <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
@@ -265,7 +273,7 @@ export function PayoutsTable({
             </Button>
             <Button size="sm" className="ml-auto" onClick={() => setBulkOpen(true)}>
               <CheckIcon />
-              Approve {selected.size} payout{selected.size === 1 ? '' : 's'}
+              Approve {selectedCount} payout{selectedCount === 1 ? '' : 's'}
             </Button>
           </div>
         )}
@@ -394,13 +402,13 @@ export function PayoutsTable({
           setBulkOpen(open);
           if (!open) setSelected(new Set());
         }}
-        title={`Approve ${selected.size} payout${selected.size === 1 ? '' : 's'} totalling ${formatNaira(selectedTotalKobo)}?`}
+        title={`Approve ${selectedCount} payout${selectedCount === 1 ? '' : 's'} totalling ${formatNaira(selectedTotalKobo)}?`}
         description={
           providerConfigured
             ? 'Each payout moves to Processing and a transfer is sent to Paystack, one at a time. Whatever Paystack replies is written to each row.'
             : `No Paystack key is set, so no transfers will be sent. Each payout moves to Processing with “${NOT_CONFIGURED_REASON}” recorded.`
         }
-        confirmLabel={`Approve ${selected.size}`}
+        confirmLabel={`Approve ${selectedCount}`}
         onConfirm={async () => {
           const result = await approvePayouts({
             ids: selectedRows.map((r) => r.id).filter((id): id is string => !!id),
@@ -412,9 +420,13 @@ export function PayoutsTable({
           const outcome = data as BulkPayoutOutcome;
           return {
             title: `${outcome.approved} payout${outcome.approved === 1 ? '' : 's'} approved`,
-            description: outcome.providerConfigured
-              ? `${outcome.paid} paid, ${outcome.processing} still processing, ${outcome.failed} failed.${outcome.skipped ? ` ${outcome.skipped} skipped.` : ''}`
-              : `No transfers were sent: ${NOT_CONFIGURED_REASON}. All ${outcome.processing} are waiting in Processing.`,
+            description: `${
+              outcome.providerConfigured
+                ? `${outcome.paid} paid, ${outcome.processing} still processing, ${outcome.failed} failed.`
+                : `No transfers were sent: ${NOT_CONFIGURED_REASON}. ${outcome.processing} are waiting in Processing.`
+            }${outcome.skipped ? ` ${outcome.skipped} skipped.` : ''}${
+              outcome.errored ? ` ${outcome.errored} could not be attempted — check them.` : ''
+            }`,
           };
         }}
       >
@@ -437,8 +449,8 @@ export function PayoutsTable({
 
       {tab === 'pending' && counts.pending > 0 && (
         <p className="text-muted-foreground text-xs">
-          {formatNumber(counts.pending)} payout{counts.pending === 1 ? '' : 's'} waiting, worth{' '}
-          {formatNaira(pendingTotalKobo)} in total.
+          {formatNumber(counts.pending)} payout{counts.pending === 1 ? '' : 's'} waiting
+          {pendingTotalKobo !== null ? `, worth ${formatNaira(pendingTotalKobo)} in total` : ''}.
         </p>
       )}
     </Tabs>

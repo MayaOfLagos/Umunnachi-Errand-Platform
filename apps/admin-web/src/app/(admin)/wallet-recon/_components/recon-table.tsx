@@ -57,7 +57,9 @@ export function ReconTable({
   everythingBalances,
 }: ReconTableProps) {
   const { params } = useTableSearchParams();
-  const [, startTransition] = React.useTransition();
+  // `isPending` disables the row action while a recheck runs: without it a double
+  // click writes two runs and two audit rows for the same wallet.
+  const [isRechecking, startTransition] = React.useTransition();
 
   const recheck = React.useCallback((row: ReconRow) => {
     startTransition(async () => {
@@ -185,9 +187,9 @@ export function ReconTable({
       }
       rowActionsLabel={(row) => `Actions for ${row.user_name ?? 'this wallet'}`}
       rowActions={(row) => (
-        <DropdownMenuItem onSelect={() => recheck(row)}>
+        <DropdownMenuItem disabled={isRechecking} onSelect={() => recheck(row)}>
           <RefreshCwIcon />
-          Recheck this wallet
+          {isRechecking ? 'Rechecking…' : 'Recheck this wallet'}
         </DropdownMenuItem>
       )}
       renderRowDetail={(row, close) => <WalletLedgerSheet row={row} close={close} />}

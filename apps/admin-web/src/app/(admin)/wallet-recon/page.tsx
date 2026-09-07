@@ -9,7 +9,13 @@ import { parseTableSearchParams, type RawSearchParams } from '@/lib/table-search
 import { ReconTable } from './_components/recon-table';
 import { roleLabel } from './_components/recon-format';
 import { RunReconButton } from './_components/run-recon-button';
-import { RECON_SORTABLE, loadReconSummary, loadRoleOptions, loadWalletRecon } from './_lib/queries';
+import {
+  RECON_SORTABLE,
+  loadReconSummary,
+  loadRoleOptions,
+  loadWalletRecon,
+  type ReconSummaryRow,
+} from './_lib/queries';
 
 export const metadata: Metadata = { title: 'Wallet reconciliation' };
 
@@ -67,11 +73,7 @@ export default async function WalletReconPage({
               'Never'
             )
           }
-          hint={
-            summary.last_run_at
-              ? `${formatNumber(summary.last_run_wallets_checked ?? 0)} checked by ${summary.last_run_by_name ?? 'an admin'}`
-              : 'Run one to record a baseline'
-          }
+          hint={lastRunHint(summary, walletsTotal)}
         />
       </StatStrip>
 
@@ -91,4 +93,18 @@ export default async function WalletReconPage({
       )}
     </PageShell>
   );
+}
+
+/**
+ * "Last run" covers both kinds of check, because `admin_wallet_recon_summary` reports the
+ * most recent run of either scope: a full sweep, or one wallet rechecked from its row. Saying
+ * "1 checked" after a single-wallet recheck would read as though the whole book is one wallet,
+ * so the two cases get different words.
+ */
+function lastRunHint(summary: ReconSummaryRow, walletsTotal: number): string {
+  if (!summary.last_run_at) return 'Run one to record a baseline';
+  const checked = summary.last_run_wallets_checked ?? 0;
+  const who = summary.last_run_by_name ?? 'an admin';
+  if (checked === 1 && walletsTotal > 1) return `One wallet rechecked by ${who}`;
+  return `${formatNumber(checked)} wallets checked by ${who}`;
 }

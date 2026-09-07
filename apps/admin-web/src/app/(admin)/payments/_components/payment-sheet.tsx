@@ -52,7 +52,13 @@ export function PaymentSheet({ row, close }: PaymentSheetProps) {
     };
   }, [row.id]);
 
-  const netKobo = (row.amount_minor ?? 0) - (row.refunded_kobo ?? 0);
+  // Refunds are always credited to the customer's naira wallet, so "net" only means anything
+  // when the charge was in naira too. Subtracting kobo from a GBP intent's pence would be a
+  // number with no meaning, rendered with a ₦ in front of it.
+  const isNaira = row.currency === 'NGN' || row.currency == null;
+  const refundedKobo = row.refunded_kobo ?? 0;
+  const netKobo = (row.amount_minor ?? 0) - refundedKobo;
+  const showNet = isNaira && refundedKobo > 0;
 
   return (
     <Sheet open onOpenChange={(open) => !open && close()}>
@@ -91,15 +97,15 @@ export function PaymentSheet({ row, close }: PaymentSheetProps) {
             <DetailItem
               label="Refunded"
               hint={
-                (row.refunded_kobo ?? 0) > 0 ? (
+                showNet ? (
                   <>
                     net <Money kobo={netKobo} />
                   </>
                 ) : undefined
               }
             >
-              {(row.refunded_kobo ?? 0) > 0 ? (
-                <Money kobo={row.refunded_kobo} />
+              {refundedKobo > 0 ? (
+                <Money kobo={refundedKobo} />
               ) : (
                 <span className="text-muted-foreground">None</span>
               )}

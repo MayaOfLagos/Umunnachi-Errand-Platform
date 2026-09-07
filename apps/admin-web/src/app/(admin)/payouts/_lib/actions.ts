@@ -24,6 +24,8 @@ export interface BulkPayoutOutcome {
   paid: number;
   processing: number;
   failed: number;
+  /** Approved, but the provider step itself broke. These need a human to look at them. */
+  errored: number;
 }
 
 const idSchema = z.object({ id: z.string().uuid() });
@@ -47,7 +49,16 @@ export const approvePayout = adminAction(
 
 const bulkSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(100) });
 
-/** Bulk approve from the Pending tab. One audit row per payout, written by the RPC. */
+/**
+ * Bulk approve from the Pending tab. One audit row per payout, written by the RPC.
+ *
+ * The RPC approves every payout in one transaction, so by the time the provider step starts
+ * they are all already `processing`. If one provider attempt then throws, the rest must still
+ * be attempted: abandoning the loop would leave those payouts sitting in `processing` with no
+ * reason recorded, which reads exactly like a transfer the provider accepted. So each payout
+ * is attempted independently, a broken one is marked failed (which also releases its reserved
+ * money), and the count comes back so the operator knows to look.
+ */
 export const approvePayouts = adminAction(
   'payout.approve_bulk',
   async (sb, input: z.infer<typeof bulkSchema>): Promise<BulkPayoutOutcome> => {
@@ -59,8 +70,20 @@ export const approvePayouts = adminAction(
 
     const approvedIds = result?.ids ?? [];
     const outcomes: PayoutOutcome[] = [];
+    let errored = 0;
+
     for (const id of approvedIds) {
-      outcomes.push(await sendViaProvider(sb, id));
+      try {
+        outcomes.push(await sendViaProvider(sb, id));
+      } catch {
+        errored += 1;
+        try {
+          await mark(sb, id, 'failed', null, 'The approval could not be completed. Try again.');
+        } catch {
+          // Even marking it failed did not work. The row stays in `processing`; the
+          // `errored` count is what tells the operator to go and look at it.
+        }
+      }
     }
 
     return {
@@ -70,6 +93,7 @@ export const approvePayouts = adminAction(
       paid: outcomes.filter((o) => o.status === 'paid').length,
       processing: outcomes.filter((o) => o.status === 'processing').length,
       failed: outcomes.filter((o) => o.status === 'failed').length,
+      errored,
     };
   },
   { schema: bulkSchema, revalidate: ['/payouts', '/wallet-recon'] },

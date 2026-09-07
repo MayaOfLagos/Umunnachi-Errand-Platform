@@ -48,7 +48,8 @@ export default async function PayoutsPage({
         meta={
           counts.pending > 0 ? (
             <span>
-              {counts.pending} waiting · {formatNaira(pendingTotalKobo)}
+              {counts.pending} waiting
+              {pendingTotalKobo !== null ? ` · ${formatNaira(pendingTotalKobo)}` : ''}
             </span>
           ) : undefined
         }
