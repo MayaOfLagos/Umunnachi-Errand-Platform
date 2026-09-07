@@ -2372,6 +2372,7 @@ export type Database = {
       runner_offers: {
         Row: {
           attempt_number: number
+          dispatch_event_id: string | null
           distance_meters: number | null
           expires_at: string
           id: string
@@ -2384,6 +2385,7 @@ export type Database = {
         }
         Insert: {
           attempt_number?: number
+          dispatch_event_id?: string | null
           distance_meters?: number | null
           expires_at: string
           id?: string
@@ -2396,6 +2398,7 @@ export type Database = {
         }
         Update: {
           attempt_number?: number
+          dispatch_event_id?: string | null
           distance_meters?: number | null
           expires_at?: string
           id?: string
@@ -2407,6 +2410,20 @@ export type Database = {
           status?: Database["public"]["Enums"]["offer_status"]
         }
         Relationships: [
+          {
+            foreignKeyName: "runner_offers_dispatch_event_id_fkey"
+            columns: ["dispatch_event_id"]
+            isOneToOne: false
+            referencedRelation: "admin_dispatch_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "runner_offers_dispatch_event_id_fkey"
+            columns: ["dispatch_event_id"]
+            isOneToOne: false
+            referencedRelation: "dispatch_events"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "runner_offers_order_id_fkey"
             columns: ["order_id"]
@@ -3573,6 +3590,7 @@ export type Database = {
       }
       admin_dispatch_offers: {
         Row: {
+          attempt_id: string | null
           attempt_number: number | null
           distance_meters: number | null
           expires_at: string | null
@@ -5138,13 +5156,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "wallets_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "wallets_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -5154,8 +5165,8 @@ export type Database = {
             foreignKeyName: "wallets_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "wallets_user_id_fkey"
@@ -5167,13 +5178,20 @@ export type Database = {
           {
             foreignKeyName: "wallets_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "wallets_user_id_fkey"
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "wallets_user_id_fkey"
-            columns: ["wallet_id"]
+            columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
