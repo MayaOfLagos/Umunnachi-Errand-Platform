@@ -18,12 +18,7 @@ export interface MarkDisputedDialogProps {
   onDone?: () => void;
 }
 
-export function MarkDisputedDialog({
-  open,
-  onOpenChange,
-  order,
-  onDone,
-}: MarkDisputedDialogProps) {
+export function MarkDisputedDialog({ open, onOpenChange, order, onDone }: MarkDisputedDialogProps) {
   const ref = order?.ref ? `#${order.ref}` : 'this order';
 
   return (

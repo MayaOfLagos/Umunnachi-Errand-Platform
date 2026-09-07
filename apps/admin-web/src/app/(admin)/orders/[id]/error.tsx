@@ -14,7 +14,11 @@ export default function OrderDetailError({
 }) {
   return (
     <PageShell
-      crumbs={[{ label: 'Operations' }, { label: 'Live orders', href: '/orders' }, { label: 'Order' }]}
+      crumbs={[
+        { label: 'Operations' },
+        { label: 'Live orders', href: '/orders' },
+        { label: 'Order' },
+      ]}
     >
       <PageHeader backHref="/orders" backLabel="Live orders" title="Order" />
       <ErrorState

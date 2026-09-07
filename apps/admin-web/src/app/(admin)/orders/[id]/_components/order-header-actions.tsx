@@ -56,10 +56,7 @@ export function OrderHeaderActions({ order, refundPolicy }: OrderHeaderActionsPr
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <OrderActionMenuItems
-            order={order}
-            onPick={(action) => setTarget({ order, action })}
-          />
+          <OrderActionMenuItems order={order} onPick={(action) => setTarget({ order, action })} />
         </DropdownMenuContent>
       </DropdownMenu>
 

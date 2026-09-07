@@ -7,10 +7,7 @@
 
 import type { Route } from 'next';
 import Link from 'next/link';
-import {
-  DataTableColumnHeader,
-  createAdminColumnHelper,
-} from '@/components/admin/data-table';
+import { DataTableColumnHeader, createAdminColumnHelper } from '@/components/admin/data-table';
 import { Money } from '@/components/admin/money';
 import { RelativeTime } from '@/components/admin/relative-time';
 import { StatusBadge } from '@/components/admin/status-badge';
@@ -54,7 +51,9 @@ export const orderColumns = col.columns([
         name={row.original.customer_name}
         phone={row.original.customer_phone}
         size="sm"
-        href={row.original.customer_id ? (`/customers?q=${row.original.customer_id}` as Route) : null}
+        href={
+          row.original.customer_id ? (`/customers?q=${row.original.customer_id}` as Route) : null
+        }
       />
     ),
     meta: { label: 'Customer' },

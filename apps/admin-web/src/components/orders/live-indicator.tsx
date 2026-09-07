@@ -32,8 +32,7 @@ export function LiveIndicator({ status, lastEventAt, className }: LiveIndicatorP
     return () => clearInterval(id);
   }, []);
 
-  const label =
-    status === 'live' ? 'Live' : status === 'connecting' ? 'Connecting…' : 'Not live';
+  const label = status === 'live' ? 'Live' : status === 'connecting' ? 'Connecting…' : 'Not live';
   const detail =
     status === 'offline'
       ? 'Refresh the page to reconnect'

@@ -114,11 +114,7 @@ export function ReassignRunnerDialog({
             <Field>
               <FieldLabel htmlFor={`${fieldId}-runner`}>Runner</FieldLabel>
               {loadError ? (
-                <ErrorState
-                  variant="inline"
-                  title="Couldn't load the fleet"
-                  message={loadError}
-                />
+                <ErrorState variant="inline" title="Couldn't load the fleet" message={loadError} />
               ) : (
                 <RunnerCombobox
                   id={`${fieldId}-runner`}

@@ -68,8 +68,8 @@ export function RedispatchDialog({ open, onOpenChange, order, onDone }: Redispat
           </div>
         )}
         <p className="text-muted-foreground text-xs">
-          Searching can take up to a minute. This page waits a few seconds and then tells you
-          it is still running; the dispatch monitor shows every attempt as it happens.
+          Searching can take up to a minute. This page waits a few seconds and then tells you it is
+          still running; the dispatch monitor shows every attempt as it happens.
         </p>
       </div>
     </ConfirmDialog>

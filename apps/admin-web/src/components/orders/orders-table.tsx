@@ -38,11 +38,7 @@ import {
 } from './order-actions-ui';
 import { ORDER_CSV_COLUMNS } from './order-csv';
 import { OrderSheet } from './order-sheet';
-import {
-  ALL_HIDDEN_COLUMNS,
-  LIVE_HIDDEN_COLUMNS,
-  orderColumns,
-} from './orders-columns';
+import { ALL_HIDDEN_COLUMNS, LIVE_HIDDEN_COLUMNS, orderColumns } from './orders-columns';
 import { useRealtimeRefresh } from './use-realtime-refresh';
 import { ORDER_ISSUE_LABEL, type OrderRow, type RefundPolicy } from './types';
 
@@ -98,10 +94,7 @@ export function OrdersTable({
     enabled: live,
   });
 
-  const currentQuery = React.useMemo(
-    () => serializeTableSearchParams(params).toString(),
-    [params],
-  );
+  const currentQuery = React.useMemo(() => serializeTableSearchParams(params).toString(), [params]);
 
   const fetchAllMatching = React.useCallback(async () => {
     const result = await exportAllOrders({ query: currentQuery, activeOnly: live });
@@ -193,7 +186,11 @@ export function OrdersTable({
             title="Status"
             options={live ? LIVE_STATUS_OPTIONS : statusOptions('order')}
           />
-          <DataTableFacetedFilter paramKey="type" title="Type" options={statusOptions('orderType')} />
+          <DataTableFacetedFilter
+            paramKey="type"
+            title="Type"
+            options={statusOptions('orderType')}
+          />
           <DataTableFacetedFilter
             paramKey="village"
             title="Village"

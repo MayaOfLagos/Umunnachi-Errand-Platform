@@ -16,13 +16,7 @@ import { Money } from '@/components/admin/money';
 import { StatusBadge } from '@/components/admin/status-badge';
 import { formatNaira } from '@/lib/format';
 import { cancelOrder } from './order-actions';
-import {
-  refundKoboFor,
-  refundPctFor,
-  wasPaid,
-  type OrderRow,
-  type RefundPolicy,
-} from './types';
+import { refundKoboFor, refundPctFor, wasPaid, type OrderRow, type RefundPolicy } from './types';
 
 export interface CancelOrderDialogProps {
   open: boolean;

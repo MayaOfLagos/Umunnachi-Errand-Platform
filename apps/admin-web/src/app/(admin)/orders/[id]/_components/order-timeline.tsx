@@ -74,7 +74,12 @@ function PayloadView({ payload }: { payload: unknown }) {
   const outcome = text(p.outcome);
 
   const lines: ReactNode[] = [];
-  if (note) lines.push(<p key="note" className="text-foreground text-pretty">{note}</p>);
+  if (note)
+    lines.push(
+      <p key="note" className="text-foreground text-pretty">
+        {note}
+      </p>,
+    );
   if (reason)
     lines.push(
       <p key="reason" className="text-pretty">
@@ -155,7 +160,9 @@ export function OrderTimeline({ events, error }: OrderTimelineProps) {
                     aria-hidden
                     className={cn('mt-1.5 size-2 shrink-0 rounded-full', dotClass(event.type))}
                   />
-                  {index < events.length - 1 && <span aria-hidden className="bg-border w-px flex-1" />}
+                  {index < events.length - 1 && (
+                    <span aria-hidden className="bg-border w-px flex-1" />
+                  )}
                 </div>
                 <div className={cn('min-w-0 flex-1', index < events.length - 1 && 'pb-4')}>
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">

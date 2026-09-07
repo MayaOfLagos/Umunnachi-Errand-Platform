@@ -93,7 +93,9 @@ export function AddNoteDialog({ open, onOpenChange, order, onDone }: AddNoteDial
                 disabled={isPending}
                 autoFocus
               />
-              <FieldDescription>Appears on the timeline with your name and the time.</FieldDescription>
+              <FieldDescription>
+                Appears on the timeline with your name and the time.
+              </FieldDescription>
             </Field>
 
             {error && (

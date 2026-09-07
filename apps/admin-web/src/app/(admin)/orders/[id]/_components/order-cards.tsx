@@ -25,6 +25,7 @@ import type {
   OrderItemRow,
   OrderRow,
 } from '@/components/orders/types';
+import { DispatchOutcomeBadge } from '@/components/orders/dispatch-outcome-badge';
 import { formatNumber } from '@/lib/format';
 import { humanize } from '@/lib/status';
 
@@ -334,20 +335,6 @@ export function OrderMoneyCard({ order }: { order: OrderRow }) {
 // Dispatch
 // ---------------------------------------------------------------------------
 
-const OUTCOME_TONE: Record<string, 'success' | 'warning' | 'destructive' | 'outline'> = {
-  accepted: 'success',
-  searching: 'warning',
-  no_candidates: 'destructive',
-  exhausted: 'destructive',
-  timeout: 'destructive',
-};
-
-export function DispatchOutcomeBadge({ outcome }: { outcome: string | null }) {
-  return (
-    <StatusBadge tone={OUTCOME_TONE[outcome ?? ''] ?? 'outline'}>{humanize(outcome)}</StatusBadge>
-  );
-}
-
 export function OrderDispatchCard({
   order,
   attempts,
@@ -374,8 +361,8 @@ export function OrderDispatchCard({
           <ErrorState variant="inline" title="Couldn't load dispatch" message={error} />
         ) : attempts.length === 0 ? (
           <p className="text-muted-foreground text-sm">
-            Dispatch has not run for this order yet. It starts once the vendor marks the order
-            ready for pickup.
+            Dispatch has not run for this order yet. It starts once the vendor marks the order ready
+            for pickup.
           </p>
         ) : (
           <>
