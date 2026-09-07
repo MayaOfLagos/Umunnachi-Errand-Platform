@@ -6,6 +6,9 @@ import { z } from 'zod';
 
 const orderId = z.string().uuid('Pick an order first.');
 
+/** Just an order id — used by the reads the Sheet and the dialogs make. */
+export const orderIdSchema = z.object({ id: orderId });
+
 export const cancelOrderSchema = z.object({
   order_id: orderId,
   reason: z.string().trim().min(3, 'Say why in a few words — it goes in the audit log.').max(500),

@@ -32,7 +32,7 @@ export interface OrderActionTarget {
   action: OrderAction;
 }
 
-interface ActionSpec {
+export interface ActionSpec {
   action: OrderAction;
   label: (order: OrderRow) => string;
   icon: React.ComponentType<{ className?: string }>;

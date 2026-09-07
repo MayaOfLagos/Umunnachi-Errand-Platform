@@ -13,12 +13,18 @@ import { ActionError, adminAction, unwrap, type PostgrestLike } from '@/lib/acti
 import { EdgeFunctionError, invokeEdgeFunction } from '@/lib/edge';
 import { parseTableSearchParams } from '@/lib/table-search-params';
 import { loadOrders, ORDER_FACET_KEYS, ORDER_SORTABLE } from './queries';
-import { normalisePolicy, type OrderRow, type OrderTimelineRow } from './types';
+import {
+  normalisePolicy,
+  type OrderItemRow,
+  type OrderRow,
+  type OrderTimelineRow,
+} from './types';
 import {
   addOrderNoteSchema,
   cancelOrderSchema,
   exportAllOrdersSchema,
   markDisputedSchema,
+  orderIdSchema,
   reassignRunnerSchema,
   redispatchOrderSchema,
   resolveDisputeSchema,
@@ -318,6 +324,43 @@ export const exportAllOrders = adminAction(
     return rows;
   },
   { schema: exportAllOrdersSchema },
+);
+
+export interface OrderSheetDetail {
+  items: OrderItemRow[];
+  /** Newest first, at most five — the row Sheet is a peek, not the timeline. */
+  events: OrderTimelineRow[];
+}
+
+/**
+ * Items and the last few events for one order, loaded when its row Sheet opens rather than
+ * for all twenty rows behind it.
+ */
+export const loadOrderSheetDetail = adminAction(
+  'order.sheet_detail',
+  async (sb, input: { id: string }): Promise<OrderSheetDetail> => {
+    const [itemsRes, eventsRes] = await Promise.all([
+      sb
+        .from('order_items')
+        .select('*')
+        .eq('order_id', input.id)
+        .order('created_at', { ascending: true })
+        .limit(20),
+      sb
+        .from('admin_order_timeline')
+        .select('*')
+        .eq('order_id', input.id)
+        .order('created_at', { ascending: false })
+        .limit(5),
+    ]);
+    if (itemsRes.error) throw itemsRes.error;
+    if (eventsRes.error) throw eventsRes.error;
+    return {
+      items: (itemsRes.data ?? []) as OrderItemRow[],
+      events: (eventsRes.data ?? []) as OrderTimelineRow[],
+    };
+  },
+  { schema: orderIdSchema },
 );
 
 /** `admin_settings.cancellation.refund_pct` — the percentage per pre-cancel stage. */
