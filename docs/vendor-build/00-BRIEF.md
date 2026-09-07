@@ -1,0 +1,18 @@
+# Vendor build — the brief
+
+**Mission.** Build the vendor app (`apps/vendor-pwa`) from a scaffold to a complete, beautiful, mobile-first product on the "Ahịa" design system ([docs/VENDOR-DESIGN.md](../VENDOR-DESIGN.md)), with everything a vendor needs to run a stall or kitchen on Errand, and give the admin full control over each vendor's account, onboarding, features and billing.
+
+**Who.** Seven named agents in waves of two or three, each in its own worktree and branch, coordinated by the supervisor (`main`). Process, ownership and outage handling are inherited from the admin build ([docs/agents/01-GUIDELINES.md](../agents/01-GUIDELINES.md)) with the deltas in [01-GUIDELINES.md](./01-GUIDELINES.md). Findings, bugs and patterns go in [08-FINDINGS.md](./08-FINDINGS.md), which every agent reads before starting each page.
+
+**Scope, from the product owner, tightened:**
+
+1. **Design.** The Ahịa preset exactly as specified: one canvas, floating surfaces, the stall control in the header, the market-day hero, vendor-chosen accent and theme and logo. Modern, clean, eye-catching; responsive to every phone size; inputs never trigger auto-zoom; user zoom stays allowed. Engine: Tailwind v4 + shadcn primitives under our tokens; toasts via React Hot Toast styled to the preset (shared later with the customer and marketing apps); confirmations only in our own dialogs — never a browser dialog.
+2. **Shell.** Logo (light/dark, size-adaptive) left; stall attendance control centre, audited (who, when, source); notifications dropdown and user menu right (Profile, Security, Settings, theme toggle, Log out with a destructive dialog; logout audited). Sidebar collapses to a mini rail with tooltips; `Ctrl/⌘+B` toggles it. Phone: menu toggle left, logo centre, notifications right; navigation in a drawer.
+3. **Pages.** Today (dashboard with cards, charts, tables), Orders queue and detail, Menu, Inventory, Wallet, Payouts (Paystack bank verification autofills the account name), Billing (subscription), Ratings, Store settings, Preferences, Security, Profile, and the Onboarding / Know-Your-Vendor wizard that must be completed before the rest unlocks.
+4. **Billing and gating.** Two ways a vendor pays the platform: a platform-wide percentage, or a subscription plan. Admin decides the default in settings, creates plans, and can override any vendor: assign or replace a plan, set a custom fee, or exempt. When a subscription lapses (past due beyond grace, suspended, cancelled, expired, or none where one is required) the gated features lock instantly — preferences, branding, and whatever else admin lists — with a clear reason and the way back.
+5. **Admin side.** Full vendor account management on the existing admin: per-vendor feature switches, billing override, subscription assignment, KYC review, the vendor's audit log; plus pages for subscription plans, the KYC queue, and the onboarding requirements admin can edit.
+6. **Quality.** Typecheck, lint and `next build` green; every action audited to the vendor log where it concerns the vendor; every screen verified by screenshot at phone and desktop, light and dark; seed data that shows every state.
+
+**Non-goals for this run.** Runner and customer apps. Igbo copy beyond market-day names. Native push. Multi-staff accounts (one owner per vendor for now; the audit log carries the actor so staff can come later).
+
+**Definition of done, per page.** Reads real data · loading, empty, error and locked states designed · every action confirmed where destructive, validated where a form, audited, toasted · phone + desktop + dark screenshots reviewed · no console errors · typecheck and lint green on the branch.
