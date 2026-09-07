@@ -1,120 +1,65 @@
-import { AdminHeader } from '@/components/admin-header';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { createServerClient } from '@errand/api-client/server';
+import type { Metadata } from 'next';
+import { ErrorState } from '@/components/admin/error-state';
+import { PageHeader } from '@/components/admin/page-header';
+import { PageShell } from '@/components/admin/page-shell';
+import { formatNumber } from '@/lib/format';
+import { parseTableSearchParams, type RawSearchParams } from '@/lib/table-search-params';
+import { RunnerFleetTable } from './_components/runner-fleet-table';
+import { RunnerMapTab } from './_components/runner-map-tab';
+import { RunnersTabs } from './_components/runners-tabs';
+import { loadOnlineRunnersWithCoords, loadRunnerFleet, loadVillageOptions } from './_lib/queries';
 
-interface RunnerRow {
-  user_id: string;
-  vehicle_type: string;
-  plate_number: string | null;
-  rating_avg: number;
-  ratings_count: number;
-  trips_count: number;
-  verified_at: string | null;
-  profiles?: { display_name: string | null; phone: string | null };
-}
+export const metadata: Metadata = { title: 'Runners' };
 
-async function loadRunners(): Promise<{ runners: RunnerRow[]; missingSchema: boolean }> {
-  try {
-    const sb = await createServerClient();
-    const { data } = await sb
-      .from('runners' as never)
-      .select(
-        'user_id, vehicle_type, plate_number, rating_avg, ratings_count, trips_count, verified_at, profiles:profiles(display_name, phone)',
-      )
-      .order('trips_count', { ascending: false })
-      .limit(100);
-    return { runners: (data as unknown as RunnerRow[]) ?? [], missingSchema: false };
-  } catch {
-    return { runners: [], missingSchema: true };
-  }
-}
+const SORTABLE = ['name', 'rating_avg', 'trips_count', 'last_seen_at', 'joined_at', 'earnings_today_kobo'] as const;
+const FACET_KEYS = ['status', 'village', 'min_rating', 'has_active_order', 'suspended'] as const;
 
-export default async function RunnersPage() {
-  const { runners, missingSchema } = await loadRunners();
+export default async function RunnersPage({
+  searchParams,
+}: {
+  searchParams: Promise<RawSearchParams>;
+}) {
+  const params = parseTableSearchParams(await searchParams, {
+    defaultSort: 'last_seen_at',
+    defaultDir: 'desc',
+    sortable: SORTABLE,
+    facetKeys: FACET_KEYS,
+  });
+
+  const [{ rows, total, error }, villageOptions, onlineRunners] = await Promise.all([
+    loadRunnerFleet(params),
+    loadVillageOptions(),
+    loadOnlineRunnersWithCoords(),
+  ]);
+
+  const mapsConfigured = Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
 
   return (
-    <>
-      <AdminHeader crumbs={[{ label: 'Fulfillment' }, { label: 'Runners' }]} />
+    <PageShell crumbs={[{ label: 'Fulfillment' }, { label: 'Runners' }]}>
+      <PageHeader
+        title="Runners"
+        description="The delivery fleet — who's online, who's on a delivery, and who needs attention."
+        meta={!error ? <span>{formatNumber(total)} runners match the current filters</span> : undefined}
+      />
 
-      <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
-        {missingSchema && (
-          <Card className="border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/20">
-            <CardHeader>
-              <CardTitle className="text-amber-900 dark:text-amber-100">
-                Runners table not deployed
-              </CardTitle>
-            </CardHeader>
-          </Card>
-        )}
-
-        <Card>
-          <CardHeader>
-            <CardTitle>All runners</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            {runners.length === 0 ? (
-              <p className="p-8 text-center text-sm text-muted-foreground">
-                No runners onboarded yet.
-              </p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Vehicle</TableHead>
-                    <TableHead>Plate</TableHead>
-                    <TableHead className="text-right">Trips</TableHead>
-                    <TableHead className="text-right">Rating</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {runners.map((r) => (
-                    <TableRow key={r.user_id}>
-                      <TableCell>
-                        <div className="font-medium">
-                          {r.profiles?.display_name ?? '—'}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {r.profiles?.phone ?? ''}
-                        </div>
-                      </TableCell>
-                      <TableCell className="capitalize text-muted-foreground">
-                        {r.vehicle_type}
-                      </TableCell>
-                      <TableCell className="font-mono text-xs">
-                        {r.plate_number ?? '—'}
-                      </TableCell>
-                      <TableCell className="text-right font-mono">
-                        {r.trips_count}
-                      </TableCell>
-                      <TableCell className="text-right font-mono">
-                        {r.rating_avg?.toFixed(1) ?? '—'} ({r.ratings_count})
-                      </TableCell>
-                      <TableCell>
-                        {r.verified_at ? (
-                          <Badge variant="default">Verified</Badge>
-                        ) : (
-                          <Badge variant="outline">Pending</Badge>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </>
+      <RunnersTabs
+        fleet={
+          error ? (
+            <ErrorState title="Couldn't load runners" message={error} />
+          ) : (
+            <RunnerFleetTable
+              rows={rows}
+              total={total}
+              page={params.page}
+              size={params.size}
+              sort={params.sort}
+              dir={params.dir}
+              villageOptions={villageOptions}
+            />
+          )
+        }
+        map={<RunnerMapTab runners={onlineRunners} mapsConfigured={mapsConfigured} />}
+      />
+    </PageShell>
   );
 }
