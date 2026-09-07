@@ -553,42 +553,47 @@ async function main() {
         dispatch.offers.push({ runner_id: r.id, status: st, attempt_number: attemptNo, radius_km: radius, distance_meters: between(300, radius * 1000), offered_at: iso(offeredAt), responded_at: responded ? iso(responded) : null, expires_at: iso(expires) });
         return (responded ?? expires) - placedAt;
       };
-      const attemptRow = (attemptNo, radius, candidates, out, winner, mEnd) =>
-        dispatch.attempts.push({ attempt_number: attemptNo, radius_km: radius, candidates_count: candidates, outcome: out, winner_runner_id: winner ?? null, duration_ms: Math.round((mEnd - readyMin) * MIN), created_at: iso(T(mEnd)) });
+      // One row per attempt, stamped at the attempt's START (like dispatch-order);
+      // offers are linked to it by dispatch_event_id after insert (see step 4).
+      const attemptRow = (attemptNo, radius, candidates, out, winner, mStart, mEnd) =>
+        dispatch.attempts.push({ attempt_number: attemptNo, radius_km: radius, candidates_count: candidates, outcome: out, winner_runner_id: winner ?? null, duration_ms: Math.round((mEnd - mStart) * MIN), created_at: iso(T(mStart)) });
       if (outcome === 'accepted' || outcome === 'offered') {
         const twoAttempts = outcome === 'accepted' && chance(0.2);
         if (twoAttempts) {
           const decliners = others.slice(0, 2);
+          const a1 = m;
           for (const d of decliners) m = offer(d, pick(['declined', 'expired']), 1, 3, m) / MIN + 0.05;
-          attemptRow(1, 3, decliners.length, 'all_declined', null, m);
+          attemptRow(1, 3, decliners.length, 'all_declined', null, a1, m);
           attempt = 2;
         }
         const radius = attempt === 1 ? 3 : 5;
+        const aStart = m;
         const pre = others.slice(twoAttempts ? 2 : 0, (twoAttempts ? 2 : 0) + between(0, 2));
         for (const d of pre) m = offer(d, pick(['declined', 'expired', 'declined']), attempt, radius, m) / MIN + 0.05;
         if (outcome === 'accepted') {
           m = offer(runner, 'accepted', attempt, radius, m) / MIN;
-          attemptRow(attempt, radius, pre.length + 1, 'accepted', runner.id, m);
+          attemptRow(attempt, radius, pre.length + 1, 'accepted', runner.id, aStart, m);
           return m;
         }
         // offered: one declined, then pending offers still open
         for (const r of offeredPending) offer(r, 'pending', attempt, radius, m);
-        attemptRow(attempt, radius, pre.length + offeredPending.length, 'searching', null, m);
+        attemptRow(attempt, radius, pre.length + offeredPending.length, 'searching', null, aStart, m);
         return m;
       }
       if (outcome === 'stuck') {
-        attemptRow(1, 3, 0, 'no_candidates', null, m + 0.1);
+        attemptRow(1, 3, 0, 'no_candidates', null, m, m + 0.1);
         return m + 0.1;
       }
       // failed: three widening attempts, nobody around, then the terminal row
       const withOffers = chance(0.5);
       if (withOffers) {
+        const f1 = m;
         for (const d of others.slice(0, 2)) m = offer(d, 'expired', 1, 3, m) / MIN + 0.05;
-        attemptRow(1, 3, 2, 'all_expired', null, m);
-      } else attemptRow(1, 3, 0, 'no_candidates', null, (m += 0.2));
-      attemptRow(2, 5, 0, 'no_candidates', null, (m += 0.3));
-      attemptRow(3, 8, 0, 'no_candidates', null, (m += 0.3));
-      attemptRow(3, 8, 0, 'exhausted', null, (m += 0.05));
+        attemptRow(1, 3, 2, 'all_expired', null, f1, m);
+      } else { attemptRow(1, 3, 0, 'no_candidates', null, m, m + 0.2); m += 0.2; }
+      attemptRow(2, 5, 0, 'no_candidates', null, m, m + 0.3); m += 0.3;
+      attemptRow(3, 8, 0, 'no_candidates', null, m, m + 0.3); m += 0.3;
+      attemptRow(3, 8, 0, 'exhausted', null, m, m + 0.05); m += 0.05;
       return m;
     }
 
@@ -798,8 +803,14 @@ async function main() {
   }
   await insert('order_items', items);
   await insert('order_events', events);
-  await insert('dispatch_events', dispatchRows);
-  await insert('runner_offers', offerRows);
+  // attempts first (returning ids), then offers linked to their attempt by dispatch_event_id
+  const dispatchInserted = await insert('dispatch_events', dispatchRows, { returning: true, select: 'id,order_id,attempt_number,outcome' });
+  const attemptIdFor = new Map();
+  for (const d of dispatchInserted) {
+    const key = `${d.order_id}:${d.attempt_number}`;
+    if (d.outcome !== 'exhausted' && !attemptIdFor.has(key)) attemptIdFor.set(key, d.id);
+  }
+  await insert('runner_offers', offerRows.map((f) => ({ ...f, dispatch_event_id: attemptIdFor.get(`${f.order_id}:${f.attempt_number}`) ?? null })));
   await insert('custom_errand_details', errandRows);
   await insert('diaspora_orders', diasporaRows);
   await insert('ratings', ratings);

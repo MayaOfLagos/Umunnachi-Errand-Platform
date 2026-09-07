@@ -99,14 +99,25 @@ Deno.serve(async (req) => {
         Array.from(triedRunners),
       );
 
-      await sb.from('dispatch_events').insert({
-        order_id: body.order_id,
-        attempt_number: attempt + 1,
-        radius_km: radiusKm,
-        candidates_count: candidates.length,
-        outcome: candidates.length === 0 ? 'no_candidates' : 'searching',
-        duration_ms: Date.now() - started,
-      });
+      // One dispatch_events row per attempt: inserted as 'searching' (or
+      // 'no_candidates'), then UPDATED to accepted / all_declined / all_expired.
+      // Every offer made during the attempt carries dispatch_event_id, so the
+      // admin views attribute offers correctly across re-dispatch runs.
+      const attemptStarted = Date.now();
+      const { data: attemptRow } = await sb
+        .from('dispatch_events')
+        .insert({
+          order_id: body.order_id,
+          attempt_number: attempt + 1,
+          radius_km: radiusKm,
+          candidates_count: candidates.length,
+          outcome: candidates.length === 0 ? 'no_candidates' : 'searching',
+          duration_ms: 0,
+        })
+        .select('id')
+        .single();
+      const attemptId: string | null = (attemptRow as { id: string } | null)?.id ?? null;
+      let declined = 0;
 
       for (const candidate of candidates.slice(0, settings.candidates_per_attempt)) {
         triedRunners.add(candidate.user_id);
@@ -117,7 +128,9 @@ Deno.serve(async (req) => {
           attempt + 1,
           radiusKm,
           settings.offer_ttl_seconds,
+          attemptId,
         );
+        if (result === 'declined') declined++;
 
         if (result === 'accepted') {
           // Winner. Advance order state, broadcast, exit.
@@ -136,15 +149,16 @@ Deno.serve(async (req) => {
               .eq('id', body.order_id);
           });
 
-          await sb.from('dispatch_events').insert({
-            order_id: body.order_id,
-            attempt_number: attempt + 1,
-            radius_km: radiusKm,
-            candidates_count: candidates.length,
-            winner_runner_id: candidate.user_id,
-            outcome: 'accepted',
-            duration_ms: Date.now() - started,
-          });
+          if (attemptId) {
+            await sb
+              .from('dispatch_events')
+              .update({
+                winner_runner_id: candidate.user_id,
+                outcome: 'accepted',
+                duration_ms: Date.now() - attemptStarted,
+              })
+              .eq('id', attemptId);
+          }
 
           return json({
             ok: true,
@@ -155,6 +169,16 @@ Deno.serve(async (req) => {
           });
         }
         // else declined/expired — loop to next candidate
+      }
+
+      if (attemptId && candidates.length > 0) {
+        await sb
+          .from('dispatch_events')
+          .update({
+            outcome: declined > 0 ? 'all_declined' : 'all_expired',
+            duration_ms: Date.now() - attemptStarted,
+          })
+          .eq('id', attemptId);
       }
     }
 
@@ -264,6 +288,7 @@ async function offerToRunner(
   attemptNumber: number,
   radiusKm: number,
   ttlSeconds: number,
+  attemptId: string | null,
 ): Promise<'accepted' | 'declined' | 'expired'> {
   const expiresAt = new Date(Date.now() + ttlSeconds * 1000).toISOString();
 
@@ -276,6 +301,7 @@ async function offerToRunner(
       attempt_number: attemptNumber,
       radius_km: radiusKm,
       distance_meters: candidate.distance_meters,
+      dispatch_event_id: attemptId,
     })
     .select('id')
     .single();
