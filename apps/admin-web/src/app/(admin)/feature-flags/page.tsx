@@ -30,6 +30,7 @@ export default async function FeatureFlagsPage() {
               {on} of {rows.length} on
             </span>
             <span>Source of truth: admin_settings features.*</span>
+            <span>Rollout % is the feature_flags layer — no app reads it yet</span>
           </>
         }
         actions={

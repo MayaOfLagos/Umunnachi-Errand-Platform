@@ -480,7 +480,12 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     label: 'Night pricing ends',
     type: { kind: 'time' },
   },
-  { key: 'hours.timezone', group: 'hours', label: 'Reference timezone', type: { kind: 'timezone' } },
+  {
+    key: 'hours.timezone',
+    group: 'hours',
+    label: 'Reference timezone',
+    type: { kind: 'timezone' },
+  },
 
   // --- Support & brand -----------------------------------------------------
   { key: 'support.phone', group: 'support', label: 'Support phone', type: { kind: 'phone' } },
@@ -610,9 +615,4 @@ export function compareByRegistryOrder(a: { key: string }, b: { key: string }): 
   const ma = metaFor(a.key);
   const mb = metaFor(b.key);
   return ma.order - mb.order || ma.key.localeCompare(mb.key);
-}
-
-/** Every key the registry knows, in registry order. Used by tests and the export. */
-export function knownKeys(): string[] {
-  return REGISTRY.map((m) => m.key);
 }

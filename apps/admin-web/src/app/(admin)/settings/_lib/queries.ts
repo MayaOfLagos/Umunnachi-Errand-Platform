@@ -170,24 +170,3 @@ export async function loadFeatureFlags(): Promise<Result<FeatureFlagRow>> {
     return { rows: [], error: message(e) };
   }
 }
-
-/** History for one key — the flag page's "who changed it last" trail. */
-export async function loadHistoryForKeys(
-  keys: string[],
-  limit = 50,
-): Promise<Result<HistoryRow>> {
-  if (keys.length === 0) return { rows: [], error: null };
-  try {
-    const sb = await createServerClient();
-    const { data, error } = await sb
-      .from('admin_settings_history_view')
-      .select('*')
-      .in('key', keys)
-      .order('changed_at', { ascending: false })
-      .limit(limit);
-    if (error) return { rows: [], error: error.message };
-    return { rows: data ?? [], error: null };
-  } catch (e) {
-    return { rows: [], error: message(e) };
-  }
-}
