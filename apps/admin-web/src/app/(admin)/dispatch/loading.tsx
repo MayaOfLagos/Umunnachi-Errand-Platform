@@ -3,7 +3,7 @@ import { PageShell } from '@/components/admin/page-shell';
 
 export default function Loading() {
   return (
-    <PageShell crumbs={[{ label: 'Operations' }, { label: 'Dispatch monitor' }]}>
+    <PageShell crumbs={[{ label: 'Fulfillment' }, { label: 'Dispatch monitor' }]}>
       <div className="flex flex-col gap-3">
         <Skeleton className="h-7 w-56" />
         <Skeleton className="h-4 w-96 max-w-full" />

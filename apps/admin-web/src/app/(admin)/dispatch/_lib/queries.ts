@@ -39,18 +39,21 @@ export async function loadAttempts(params: TableSearchParams): Promise<AttemptsR
   }
 }
 
-/** Offers belonging to one attempt — joined on `(order_id, attempt_number)`, as the view is. */
+/**
+ * Offers belonging to one attempt, keyed by `admin_dispatch_offers.attempt_id` — the
+ * `dispatch_events` row that actually produced the offer (migration 0004). Matching on
+ * `(order_id, attempt_number)` instead would show a re-dispatched order's earlier run's
+ * offers under the new run's attempt 1.
+ */
 export async function loadOffersForAttempt(
-  orderId: string,
-  attemptNumber: number,
+  attemptId: string,
 ): Promise<{ offers: DispatchOfferRow[]; error: string | null }> {
   try {
     const sb = await createServerClient();
     const { data, error } = await sb
       .from('admin_dispatch_offers')
       .select('*')
-      .eq('order_id', orderId)
-      .eq('attempt_number', attemptNumber)
+      .eq('attempt_id', attemptId)
       .order('offered_at', { ascending: true });
     if (error) throw error;
     return { offers: (data ?? []) as DispatchOfferRow[], error: null };

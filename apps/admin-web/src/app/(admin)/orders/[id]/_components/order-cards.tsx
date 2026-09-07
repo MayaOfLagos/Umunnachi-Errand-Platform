@@ -368,19 +368,22 @@ export function OrderDispatchCard({
           <>
             <ul className="flex flex-col gap-2">
               {attempts.slice(0, 4).map((attempt) => (
-                <li
-                  key={attempt.id}
-                  className="flex flex-wrap items-center justify-between gap-2 text-sm"
-                >
+                // Two deliberate lines: the outcome and when, then the attempt's own facts.
+                // This column is a third of the page and the one-line version wrapped badly.
+                <li key={attempt.id} className="flex flex-col gap-0.5">
+                  <span className="flex items-center justify-between gap-2">
+                    <DispatchOutcomeBadge outcome={attempt.outcome} />
+                    <RelativeTime
+                      value={attempt.created_at}
+                      className="text-muted-foreground text-xs"
+                    />
+                  </span>
                   <span className="text-muted-foreground text-xs">
                     Attempt {attempt.attempt_number} · {attempt.radius_km ?? '—'} km ·{' '}
-                    {formatNumber(attempt.candidates_count)} nearby
+                    {formatNumber(attempt.candidates_count)} nearby ·{' '}
+                    {formatNumber(attempt.offers_count)} offer
+                    {attempt.offers_count === 1 ? '' : 's'}
                   </span>
-                  <DispatchOutcomeBadge outcome={attempt.outcome} />
-                  <RelativeTime
-                    value={attempt.created_at}
-                    className="text-muted-foreground w-full text-xs sm:w-auto"
-                  />
                 </li>
               ))}
             </ul>
