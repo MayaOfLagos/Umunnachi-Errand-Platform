@@ -107,7 +107,10 @@ function ComboboxContent({
         align={align}
         alignOffset={alignOffset}
         anchor={anchor}
-        className="isolate z-50"
+        // pointer-events-auto: a modal Radix Dialog/Sheet sets pointer-events:none
+        // on <body>; this Base UI popup is portaled outside the dialog content, so
+        // without it the options render but cannot be clicked (R-Ngozi-1).
+        className="isolate z-50 pointer-events-auto"
       >
         <ComboboxPrimitive.Popup
           data-slot="combobox-content"
