@@ -314,9 +314,7 @@ function DraftEditor({ id, draft, setDraft, meta, villages, disabled, invalid }:
       <div className="flex flex-col gap-2">
         {draft.items.map((item, index) => (
           <div key={index} className="flex items-center gap-2">
-            <span className="text-muted-foreground w-16 shrink-0 text-xs">
-              Attempt {index + 1}
-            </span>
+            <span className="text-muted-foreground w-16 shrink-0 text-xs">Attempt {index + 1}</span>
             <InputGroup className="flex-1">
               <InputGroupInput
                 id={index === 0 ? id : undefined}

@@ -480,7 +480,12 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     label: 'Night pricing ends',
     type: { kind: 'time' },
   },
-  { key: 'hours.timezone', group: 'hours', label: 'Reference timezone', type: { kind: 'timezone' } },
+  {
+    key: 'hours.timezone',
+    group: 'hours',
+    label: 'Reference timezone',
+    type: { kind: 'timezone' },
+  },
 
   // --- Support & brand -----------------------------------------------------
   { key: 'support.phone', group: 'support', label: 'Support phone', type: { kind: 'phone' } },

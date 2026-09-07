@@ -84,8 +84,8 @@ export default async function SettingsPage({
           </AlertTitle>
           <AlertDescription>
             <span>
-              Their values are not shown here and cannot be edited from the admin. Secrets belong
-              in <code className="font-mono">.env</code> or the Supabase vault, never in{' '}
+              Their values are not shown here and cannot be edited from the admin. Secrets belong in{' '}
+              <code className="font-mono">.env</code> or the Supabase vault, never in{' '}
               <code className="font-mono">admin_settings</code>. Ask the supervisor to delete{' '}
               {settings.secretShapedKeys.map((k) => (
                 <code key={k} className="mr-1 font-mono">

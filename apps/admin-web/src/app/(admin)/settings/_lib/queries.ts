@@ -172,10 +172,7 @@ export async function loadFeatureFlags(): Promise<Result<FeatureFlagRow>> {
 }
 
 /** History for one key — the flag page's "who changed it last" trail. */
-export async function loadHistoryForKeys(
-  keys: string[],
-  limit = 50,
-): Promise<Result<HistoryRow>> {
+export async function loadHistoryForKeys(keys: string[], limit = 50): Promise<Result<HistoryRow>> {
   if (keys.length === 0) return { rows: [], error: null };
   try {
     const sb = await createServerClient();
