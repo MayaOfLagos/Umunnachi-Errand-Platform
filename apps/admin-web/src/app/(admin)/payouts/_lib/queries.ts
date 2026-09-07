@@ -1,30 +1,19 @@
 import 'server-only';
 
 import { createServerClient } from '@errand/api-client/server';
-import type { Database } from '@errand/db-types';
 import { facet, facetOne, toRange, type TableSearchParams } from '@/lib/table-search-params';
-
-export type PayoutRow = Database['public']['Views']['admin_payouts']['Row'];
-type PayoutStatus = Database['public']['Enums']['payout_status'];
+import {
+  PAYOUT_TABS,
+  tabForKey,
+  type PayoutRow,
+  type PayoutStatus,
+  type PayoutTabCounts,
+} from './constants';
 
 export interface LoadPayoutsResult {
   rows: PayoutRow[];
   total: number;
   error: string | null;
-}
-
-/** The four tabs. "Completed" is the UI word for the database's `paid`. */
-export const PAYOUT_TABS = [
-  { key: 'pending', label: 'Pending', statuses: ['pending'] as PayoutStatus[] },
-  { key: 'processing', label: 'Processing', statuses: ['processing'] as PayoutStatus[] },
-  { key: 'completed', label: 'Completed', statuses: ['paid'] as PayoutStatus[] },
-  { key: 'failed', label: 'Failed', statuses: ['failed', 'cancelled'] as PayoutStatus[] },
-] as const;
-
-export type PayoutTabKey = (typeof PAYOUT_TABS)[number]['key'];
-
-export function tabForKey(key: string | null): (typeof PAYOUT_TABS)[number] {
-  return PAYOUT_TABS.find((t) => t.key === key) ?? PAYOUT_TABS[0];
 }
 
 export const PAYOUT_SORTABLE = ['requested_at', 'amount_kobo', 'processed_at', 'paid_at'] as const;
@@ -88,8 +77,6 @@ export async function loadPayouts(params: TableSearchParams): Promise<LoadPayout
     return { rows: [], total: 0, error: e instanceof Error ? e.message : "Couldn't load payouts." };
   }
 }
-
-export type PayoutTabCounts = Record<PayoutTabKey, number>;
 
 /** Counts for the tab strip — always the whole book, never the current tab's filter. */
 export async function loadPayoutTabCounts(): Promise<PayoutTabCounts> {

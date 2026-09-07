@@ -18,8 +18,14 @@ export interface LoadPaymentsResult {
 export interface PaymentSummary {
   /** Rows matching the current filter. */
   count: number;
-  /** Kobo we actually took: captured, settled or (partially) refunded intents. */
+  /**
+   * Kobo we actually took on **NGN** intents: captured, settled or (partially) refunded.
+   * Diaspora orders are charged in GBP/USD and their minor units are pence and cents — adding
+   * them to a naira figure would be a plain lie, so they are counted separately instead.
+   */
   grossKobo: number;
+  /** Intents in the filter that are not in naira, and so are excluded from `grossKobo`. */
+  otherCurrencyCount: number;
   settled: number;
   failed: number;
   refundedKobo: number;
@@ -125,6 +131,7 @@ export async function loadPaymentSummary(params: TableSearchParams): Promise<Pay
   const empty: PaymentSummary = {
     count: 0,
     grossKobo: 0,
+    otherCurrencyCount: 0,
     settled: 0,
     failed: 0,
     refundedKobo: 0,
@@ -133,7 +140,9 @@ export async function loadPaymentSummary(params: TableSearchParams): Promise<Pay
   try {
     const sb = await createServerClient();
     const { data, count, error } = await applyPaymentFilters(
-      sb.from('admin_payments').select('amount_minor, status, refunded_kobo', { count: 'exact' }),
+      sb
+        .from('admin_payments')
+        .select('amount_minor, status, refunded_kobo, currency', { count: 'exact' }),
       params,
     ).range(0, SUMMARY_CAP - 1);
     if (error) throw error;
@@ -142,7 +151,11 @@ export async function loadPaymentSummary(params: TableSearchParams): Promise<Pay
     const summary: PaymentSummary = { ...empty };
     for (const row of rows) {
       const status = row.status;
-      if (status && HELD_STATUSES.includes(status)) summary.grossKobo += row.amount_minor ?? 0;
+      const isNaira = row.currency === 'NGN' || row.currency == null;
+      if (!isNaira) summary.otherCurrencyCount += 1;
+      if (isNaira && status && HELD_STATUSES.includes(status)) {
+        summary.grossKobo += row.amount_minor ?? 0;
+      }
       if (status === 'settled') summary.settled += 1;
       if (status === 'failed') summary.failed += 1;
       summary.refundedKobo += row.refunded_kobo ?? 0;

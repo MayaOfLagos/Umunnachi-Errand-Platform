@@ -95,7 +95,10 @@ export function WalletLedgerSheet({ row, close }: WalletLedgerSheetProps) {
 
   return (
     <Sheet open onOpenChange={(open) => !open && close()}>
-      <SheetContent className="w-full sm:max-w-2xl">
+      {/* The default sheet width is `data-[side=right]:sm:max-w-sm`, and that data-qualified
+          class beats a plain `sm:max-w-*`. Match its shape so the ledger's Running and
+          Stamped columns — the two the whole sheet exists to compare — fit side by side. */}
+      <SheetContent className="w-full data-[side=right]:sm:max-w-3xl">
         <SheetHeader>
           <SheetTitle className="flex flex-wrap items-center gap-2">
             <UserChip name={row.user_name} phone={row.user_phone} />
@@ -119,7 +122,13 @@ export function WalletLedgerSheet({ row, close }: WalletLedgerSheetProps) {
               <Money kobo={row.computed_kobo} />
             </DetailItem>
             <DetailItem label="Drift">
-              <Money kobo={drift} tone="auto" sign />
+              {/* Never coloured by sign: money the ledger cannot explain is a problem
+                  whichever way it points, and green would read as good news. */}
+              <Money
+                kobo={drift}
+                sign
+                className={drift !== 0 ? 'text-destructive font-medium' : undefined}
+              />
             </DetailItem>
             <DetailItem label="Transactions">{formatNumber(row.tx_count)}</DetailItem>
             <DetailItem label="Last transaction">

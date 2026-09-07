@@ -22,7 +22,7 @@ import { MonoRef } from '@/components/money/mono-ref';
 import { ProviderBadge } from '@/components/money/provider-badge';
 import { humanize } from '@/lib/status';
 import { loadPayoutLedger, type PayoutLedgerEntry } from '../_lib/actions';
-import type { PayoutRow } from '../_lib/queries';
+import type { PayoutRow } from '../_lib/constants';
 import { formatPeriod, kindLabel } from './payout-format';
 
 export interface PayoutSheetProps {

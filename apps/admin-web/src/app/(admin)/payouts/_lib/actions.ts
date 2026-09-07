@@ -1,14 +1,11 @@
 'use server';
 
 import { z } from 'zod';
-import type { Database } from '@errand/db-types';
 import { ActionError, adminAction, unwrap, type AdminClient } from '@/lib/actions';
 import { initiateTransfer } from '@/lib/providers/paystack';
 import type { TableSearchParams } from '@/lib/table-search-params';
-import { NOT_CONFIGURED_REASON } from './constants';
-import { loadPayoutsForExport, type PayoutRow } from './queries';
-
-type PayoutStatus = Database['public']['Enums']['payout_status'];
+import { NOT_CONFIGURED_REASON, type PayoutRow, type PayoutStatus } from './constants';
+import { loadPayoutsForExport } from './queries';
 
 export interface PayoutOutcome {
   payoutId: string;

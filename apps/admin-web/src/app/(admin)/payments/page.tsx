@@ -55,7 +55,9 @@ export default async function PaymentsPage({
             hint={
               summary.truncated
                 ? 'At least — more rows match than could be summed'
-                : 'Captured, settled and refunded intents'
+                : summary.otherCurrencyCount > 0
+                  ? `Naira only — ${formatNumber(summary.otherCurrencyCount)} charged in another currency`
+                  : 'Captured, settled and refunded intents'
             }
           />
           <StatTile label="Settled" value={formatNumber(summary.settled)} />

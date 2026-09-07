@@ -7,12 +7,12 @@ import { isPaystackConfigured } from '@/lib/providers/paystack';
 import { formatNaira } from '@/lib/format';
 import { facetOne, parseTableSearchParams, type RawSearchParams } from '@/lib/table-search-params';
 import { PayoutsTable } from './_components/payouts-table';
+import { tabForKey } from './_lib/constants';
 import {
   PAYOUT_SORTABLE,
   loadPayoutTabCounts,
   loadPayouts,
   loadPendingTotalKobo,
-  tabForKey,
 } from './_lib/queries';
 
 export const metadata: Metadata = { title: 'Payouts' };

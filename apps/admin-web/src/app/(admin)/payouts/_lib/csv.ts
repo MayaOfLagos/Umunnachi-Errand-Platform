@@ -1,5 +1,5 @@
 import type { CsvColumn } from '@/lib/csv';
-import type { PayoutRow } from './queries';
+import type { PayoutRow } from './constants';
 
 /**
  * Kobo → naira, and the destination account stays masked: an export lands in inboxes and

@@ -31,7 +31,7 @@ import {
   ResponsiveDialogTitle,
 } from '@/components/admin/responsive-dialog';
 import { markPayout } from '../_lib/actions';
-import type { PayoutRow } from '../_lib/queries';
+import type { PayoutRow } from '../_lib/constants';
 
 export type MarkStatus = 'paid' | 'failed' | 'cancelled';
 

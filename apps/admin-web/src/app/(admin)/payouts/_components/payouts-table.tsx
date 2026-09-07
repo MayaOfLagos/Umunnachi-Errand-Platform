@@ -28,14 +28,14 @@ import { formatNaira, formatNumber } from '@/lib/format';
 import type { SortDir } from '@/lib/table-search-params';
 import { approvePayout, approvePayouts, exportPayouts } from '../_lib/actions';
 import type { BulkPayoutOutcome, PayoutOutcome } from '../_lib/actions';
-import { NOT_CONFIGURED_REASON } from '../_lib/constants';
-import { PAYOUT_CSV_COLUMNS } from '../_lib/csv';
 import {
+  NOT_CONFIGURED_REASON,
   PAYOUT_TABS,
   type PayoutRow,
   type PayoutTabCounts,
   type PayoutTabKey,
-} from '../_lib/queries';
+} from '../_lib/constants';
+import { PAYOUT_CSV_COLUMNS } from '../_lib/csv';
 import { MarkPayoutDialog, type MarkStatus } from './mark-payout-dialog';
 import { PayoutSheet } from './payout-sheet';
 import { formatPeriod, kindLabel } from './payout-format';
