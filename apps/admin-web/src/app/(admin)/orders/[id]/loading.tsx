@@ -4,7 +4,7 @@ import { PageShell } from '@/components/admin/page-shell';
 export default function Loading() {
   return (
     <PageShell
-      crumbs={[{ label: 'Operations' }, { label: 'Live orders', href: '/orders' }, { label: '…' }]}
+      crumbs={[{ label: 'Overview' }, { label: 'Live orders', href: '/orders' }, { label: '…' }]}
     >
       <div className="flex flex-col gap-3">
         <Skeleton className="h-4 w-24" />

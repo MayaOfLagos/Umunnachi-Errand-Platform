@@ -15,7 +15,7 @@ export default function OrderDetailError({
   return (
     <PageShell
       crumbs={[
-        { label: 'Operations' },
+        { label: 'Overview' },
         { label: 'Live orders', href: '/orders' },
         { label: 'Order' },
       ]}

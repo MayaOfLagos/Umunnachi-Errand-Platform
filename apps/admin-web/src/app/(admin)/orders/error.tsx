@@ -13,7 +13,7 @@ export default function LiveOrdersError({
   reset: () => void;
 }) {
   return (
-    <PageShell crumbs={[{ label: 'Operations' }, { label: 'Live orders' }]}>
+    <PageShell crumbs={[{ label: 'Overview' }, { label: 'Live orders' }]}>
       <PageHeader title="Live orders" />
       <ErrorState
         title="Live orders could not be loaded"

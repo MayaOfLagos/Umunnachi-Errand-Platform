@@ -39,7 +39,7 @@ export default async function LiveOrdersPage({
   ]);
 
   return (
-    <PageShell crumbs={[{ label: 'Operations' }, { label: 'Live orders' }]}>
+    <PageShell crumbs={[{ label: 'Overview' }, { label: 'Live orders' }]}>
       <PageHeader
         title="Live orders"
         description="Every order still in flight — placed, being prepared, waiting on a runner or on its way."

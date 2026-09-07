@@ -38,7 +38,7 @@ export default async function OrderDetailPage({ params }: PageProps) {
   return (
     <PageShell
       crumbs={[
-        { label: 'Operations' },
+        { label: 'Overview' },
         { label: 'Live orders', href: '/orders' },
         { label: order.ref ? `#${order.ref}` : 'Order' },
       ]}
