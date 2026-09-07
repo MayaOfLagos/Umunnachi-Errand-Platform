@@ -39,7 +39,7 @@ export function marketDayFor(date: Date = new Date()): MarketDay {
   const [ey, em, ed] = MARKET_EPOCH.split('-').map(Number) as [number, number, number];
   const diff = utcDayNumber(y, m, d) - utcDayNumber(ey, em, ed);
   const idx = ((diff % 4) + 4) % 4;
-  return MARKET_DAYS[idx];
+  return MARKET_DAYS[idx] ?? MARKET_DAYS[0];
 }
 
 export function isMarketDay(v: unknown): v is MarketDay {

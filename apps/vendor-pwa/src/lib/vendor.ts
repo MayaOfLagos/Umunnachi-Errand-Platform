@@ -18,6 +18,7 @@ import {
   type FeatureKey,
   type LockReason,
 } from '@/lib/entitlements';
+import { normalizePhone } from '@/lib/format';
 import { parsePreferences, type VendorPreferences } from '@/lib/preferences';
 import { fromView, isMissingRelation, vendorRpc, type VendorAttendanceEvent } from '@/lib/rpc';
 
@@ -120,7 +121,7 @@ export const getVendorContext = cache(async (): Promise<VendorContext | null> =>
         profile?.display_name ??
         (user.user_metadata?.display_name as string | undefined) ??
         'Vendor',
-      phone: profile?.phone ?? user.phone ?? null,
+      phone: normalizePhone(profile?.phone ?? user.phone ?? null),
       email: user.email ?? null,
     },
     vendor,

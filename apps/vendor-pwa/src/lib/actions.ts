@@ -25,10 +25,12 @@
 import 'server-only';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { createServerClient } from '@errand/api-client/server';
 import type { ActionErrorCode, ActionFailure, ActionResult, PostgrestLike } from '@/lib/actions-types';
 import { hasFeature, lockCopy, lockReason, type FeatureKey } from '@/lib/entitlements';
 import { isMissingRelation, vendorRpc } from '@/lib/rpc';
+import { cleanPgMessage, translateRaise } from '@/lib/raise-translation';
 import { FeatureLockedError, getVendorContext, type VendorClient, type VendorSummary } from '@/lib/vendor';
 
 export type { ActionErrorCode, ActionFailure, ActionResult, ActionSuccess } from '@/lib/actions-types';
@@ -171,9 +173,6 @@ export function describeError(e: unknown): { code: ActionErrorCode; message: str
 
   if (isPostgrestLike(e)) {
     const code = e.code ?? '';
-    if (/feature_locked/i.test(e.message)) {
-      return { code: 'feature_locked', message: cleanPgMessage(e.message) };
-    }
     switch (code) {
       case '42501':
         return { code: 'forbidden', message: "You don't have permission to do that." };
@@ -209,8 +208,8 @@ export function describeError(e: unknown): { code: ActionErrorCode; message: str
       case 'P0002':
       case 'P0003':
       case 'P0004':
-        // `raise exception '…'` inside a vendor_* RPC — written for the vendor.
-        return { code: 'rejected', message: cleanPgMessage(e.message) };
+        // `raise exception '<snake_code>'` inside a vendor_* RPC (Obi's convention).
+        return translateRaise(e);
       default:
         if (isMissingRelation(e)) {
           return {
@@ -226,9 +225,6 @@ export function describeError(e: unknown): { code: ActionErrorCode; message: str
   return { code: 'unknown', message: 'Something went wrong.' };
 }
 
-function cleanPgMessage(message: string): string {
-  return message.replace(/^(ERROR:\s*)?(P0001:\s*)?/i, '').replace(/^feature_locked:?\s*/i, '').trim();
-}
 
 function formatIssues(issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>): string {
   if (!issues.length) return 'Check the form and try again.';
@@ -251,7 +247,10 @@ async function writeAudit<TInput, TOutput>(
 ): Promise<void> {
   const meta = audit === true ? {} : (audit.meta?.(input, output) ?? {});
   try {
-    await vendorRpc(sb, 'vendor_log_event', { _action: name, _meta: meta });
+    await vendorRpc(sb, 'vendor_log_event', {
+      _action: name,
+      _meta: { ...meta, ...(await requestMeta()) },
+    });
   } catch (e) {
     if (isMissingRelation(e as PostgrestLike)) {
       console.warn(`[vendorAction] ${name}: vendor_log_event not deployed — audit skipped.`);
@@ -262,5 +261,19 @@ async function writeAudit<TInput, TOutput>(
       'The change was saved but could not be recorded in your activity log. Tell support.',
       'unknown',
     );
+  }
+}
+
+/** Browser IP + UA for audit rows (`vendor__audit` lifts them out of `_meta` into columns). */
+export async function requestMeta(): Promise<{ ip: string | null; user_agent: string | null }> {
+  try {
+    const h = await headers();
+    const forwarded = h.get('x-forwarded-for');
+    return {
+      user_agent: h.get('user-agent'),
+      ip: forwarded ? (forwarded.split(',')[0]?.trim() ?? null) : (h.get('x-real-ip') ?? null),
+    };
+  } catch {
+    return { ip: null, user_agent: null };
   }
 }

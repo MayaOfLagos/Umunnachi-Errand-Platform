@@ -94,7 +94,8 @@ export function pct(numerator: number, denominator: number): string {
 }
 
 /** "+234 801 234 5678" for display; input stays E.164. */
-export function formatPhone(e164: string | null | undefined): string {
+export function formatPhone(raw: string | null | undefined): string {
+  const e164 = normalizePhone(raw);
   if (!e164) return '—';
   const m = /^\+234(\d{3})(\d{3})(\d{4})$/.exec(e164);
   return m ? `+234 ${m[1]} ${m[2]} ${m[3]}` : e164;
@@ -103,4 +104,11 @@ export function formatPhone(e164: string | null | undefined): string {
 /** "3 orders" / "1 order" — plural helper for sentences. */
 export function count(n: number, singular: string, plural = `${singular}s`): string {
   return `${n.toLocaleString('en-NG')} ${n === 1 ? singular : plural}`;
+}
+
+/** `auth.users.phone` / `profiles.phone` are stored without the `+`; always compare normalised. */
+export function normalizePhone(raw: string | null | undefined): string | null {
+  const digits = (raw ?? '').replace(/[^\d+]/g, '');
+  if (!digits) return null;
+  return digits.startsWith('+') ? digits : `+${digits}`;
 }

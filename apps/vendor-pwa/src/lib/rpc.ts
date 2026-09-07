@@ -7,7 +7,7 @@
  *   const state = await vendorRpc(sb, 'vendor_set_open', { _vendor_id, _open: true, _note: null });
  *   const rows = await fromView<VendorNotification>(sb, 'vendor_notifications').select('*');
  */
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { createBrowserClient } from '@errand/api-client/browser';
 import type { PostgrestLike } from '@/lib/actions-types';
 
 /** Contract shapes — args and results per RPC. Extend as the contract grows. */
@@ -44,9 +44,8 @@ type LooseRpc = (
   args?: Record<string, unknown>,
 ) => PromiseLike<{ data: unknown; error: PostgrestLike | null }>;
 
-/** Any Supabase client; the generic arity differs between ssr and supabase-js. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type AnyClient = SupabaseClient<any, any, any>;
+/** Any of our Supabase clients (server or browser share the ssr client shape). */
+export type AnyClient = ReturnType<typeof createBrowserClient>;
 
 /** Call a contract RPC. Throws the PostgREST error so `vendorAction` can translate it. */
 export async function vendorRpc<N extends VendorRpcName>(
@@ -107,9 +106,8 @@ export type VendorViewName =
  * `sb.from()` for a contract view/table the generated types do not know yet.
  * The row type is what you assert; keep it equal to the contract.
  */
-export function fromView<Row extends Record<string, unknown>>(sb: AnyClient, name: VendorViewName) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (sb as any).from(name) as ReturnType<SupabaseClient<never>['from']> & {
+export function fromView<Row extends object>(sb: AnyClient, name: VendorViewName) {
+  return (sb as unknown as { from: (n: string) => unknown }).from(name) as {
     select: (cols?: string) => PostgrestQuery<Row>;
   };
 }
