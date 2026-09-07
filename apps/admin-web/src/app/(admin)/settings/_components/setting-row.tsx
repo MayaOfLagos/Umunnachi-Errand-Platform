@@ -33,8 +33,11 @@ export function SettingRowItem({ row, onEdit }: SettingRowItemProps) {
 
   return (
     <Item
+      // The anchor /feature-flags links to (`/settings?tab=features#features.x`);
+      // scroll-mt clears the sticky header.
+      id={row.key}
       variant="outline"
-      className="flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:gap-4"
+      className="scroll-mt-20 flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:gap-4"
     >
       <ItemContent className="min-w-0 sm:flex-[2]">
         <ItemTitle className="flex flex-wrap items-center gap-1.5">

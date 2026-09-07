@@ -30,11 +30,7 @@ export interface PendingApprovalsCardProps {
   currentUserId: string | null;
 }
 
-export function PendingApprovalsCard({
-  open,
-  resolved,
-  currentUserId,
-}: PendingApprovalsCardProps) {
+export function PendingApprovalsCard({ open, resolved, currentUserId }: PendingApprovalsCardProps) {
   const [approving, setApproving] = React.useState<PendingRow | null>(null);
   const [rejecting, setRejecting] = React.useState<PendingRow | null>(null);
 

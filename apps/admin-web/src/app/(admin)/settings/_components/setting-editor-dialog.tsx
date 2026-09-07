@@ -267,9 +267,18 @@ function EditorBody({
             Cancel
           </Button>
         </ResponsiveDialogClose>
-        <Button type="submit" disabled={isPending || !parsed.ok || unchanged}>
+        {/* A second proposal on the same key is refused by the RPC (`pending_exists`),
+            so do not offer a button that is guaranteed to fail. */}
+        <Button
+          type="submit"
+          disabled={isPending || !parsed.ok || unchanged || (dual && hasOpenProposal)}
+        >
           {isPending && <Spinner />}
-          {dual ? 'Send for approval' : 'Save'}
+          {dual && hasOpenProposal
+            ? 'Resolve the open proposal first'
+            : dual
+              ? 'Send for approval'
+              : 'Save'}
         </Button>
       </ResponsiveDialogFooter>
     </form>
@@ -314,9 +323,7 @@ function DraftEditor({ id, draft, setDraft, meta, villages, disabled, invalid }:
       <div className="flex flex-col gap-2">
         {draft.items.map((item, index) => (
           <div key={index} className="flex items-center gap-2">
-            <span className="text-muted-foreground w-16 shrink-0 text-xs">
-              Attempt {index + 1}
-            </span>
+            <span className="text-muted-foreground w-16 shrink-0 text-xs">Attempt {index + 1}</span>
             <InputGroup className="flex-1">
               <InputGroupInput
                 id={index === 0 ? id : undefined}

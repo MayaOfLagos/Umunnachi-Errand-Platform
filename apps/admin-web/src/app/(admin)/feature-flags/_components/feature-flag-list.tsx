@@ -17,8 +17,14 @@ import Link from 'next/link';
 import type { Route } from 'next';
 import { ExternalLinkIcon, PowerOffIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item';
-import { ItemGroup } from '@/components/ui/item';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from '@/components/ui/item';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/toast';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
@@ -63,33 +69,48 @@ export function FeatureFlagList({ rows }: FeatureFlagListProps) {
   const [pendingKey, setPendingKey] = React.useState<string | null>(null);
   const [, startTransition] = React.useTransition();
 
-  const apply = React.useCallback((row: FeatureFlagRow, next: boolean) => {
-    const label = metaFor(row.key).label;
-    setPendingKey(row.key);
-    startTransition(async () => {
-      const result = await setFeatureFlag({ key: row.key, enabled: next });
-      setPendingKey(null);
-      if (!result.ok) {
-        toast.add({ title: 'Flag not changed', description: result.error, type: 'error' });
-        return;
-      }
-      if (result.data.status === 'pending') {
+  /**
+   * The switch flips the moment it is clicked instead of waiting a second for
+   * the RPC and the revalidate. React drops the optimistic value when the
+   * transition ends, so a failed write snaps the switch back on its own.
+   */
+  const [optimisticRows, flipOptimistically] = React.useOptimistic(
+    rows,
+    (state: FeatureFlagRow[], patch: { key: string; enabled: boolean }) =>
+      state.map((r) => (r.key === patch.key ? { ...r, enabled: patch.enabled } : r)),
+  );
+
+  const apply = React.useCallback(
+    (row: FeatureFlagRow, next: boolean) => {
+      const label = metaFor(row.key).label;
+      setPendingKey(row.key);
+      startTransition(async () => {
+        flipOptimistically({ key: row.key, enabled: next });
+        const result = await setFeatureFlag({ key: row.key, enabled: next });
+        setPendingKey(null);
+        if (!result.ok) {
+          toast.add({ title: 'Flag not changed', description: result.error, type: 'error' });
+          return;
+        }
+        if (result.data.status === 'pending') {
+          toast.add({
+            title: 'Sent for second-admin approval',
+            description: `${label} needs another admin before it changes.`,
+            type: 'info',
+          });
+          return;
+        }
         toast.add({
-          title: 'Sent for second-admin approval',
-          description: `${label} needs another admin before it changes.`,
-          type: 'info',
+          title: next ? `${label} is on` : `${label} is off`,
+          description: next
+            ? 'Customers see it on their next app load.'
+            : 'It disappears from the apps on their next load.',
+          type: 'success',
         });
-        return;
-      }
-      toast.add({
-        title: next ? `${label} is on` : `${label} is off`,
-        description: next
-          ? 'Customers see it on their next app load.'
-          : 'It disappears from the apps on their next load.',
-        type: 'success',
       });
-    });
-  }, []);
+    },
+    [flipOptimistically],
+  );
 
   const request = (row: FeatureFlagRow, next: boolean) => {
     if (isRisky(row.key, next)) setConfirming({ row, next });
@@ -99,7 +120,7 @@ export function FeatureFlagList({ rows }: FeatureFlagListProps) {
   return (
     <>
       <ItemGroup className="gap-2">
-        {rows.map((row) => {
+        {optimisticRows.map((row) => {
           const meta = metaFor(row.key);
           const enabled = row.enabled === true;
           const pending = Boolean(row.pending_id);
@@ -180,8 +201,9 @@ export function FeatureFlagList({ rows }: FeatureFlagListProps) {
         confirmLabel="Turn it off"
         onConfirm={async () => {
           if (!confirming) return;
-          const result = await setFeatureFlag({ key: confirming.row.key, enabled: false });
-          return result;
+          // ConfirmDialog runs this inside a transition, so the optimistic flip holds.
+          flipOptimistically({ key: confirming.row.key, enabled: false });
+          return setFeatureFlag({ key: confirming.row.key, enabled: false });
         }}
         successToast={(data) => {
           const status = (data as { status?: string } | undefined)?.status;

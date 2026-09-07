@@ -86,11 +86,13 @@ export function formatSettingValue(value: unknown, type: SettingValueType): stri
         ? value.map((v) => `${v}${type.unit ? ` ${type.unit}` : ''}`).join(', ')
         : JSON.stringify(value);
     case 'map': {
-      const count = typeof value === 'object' && !Array.isArray(value) ? Object.keys(value).length : 0;
+      const count =
+        typeof value === 'object' && !Array.isArray(value) ? Object.keys(value).length : 0;
       return `${count} ${count === 1 ? 'value' : 'values'}`;
     }
     case 'villageMultipliers': {
-      const count = typeof value === 'object' && !Array.isArray(value) ? Object.keys(value).length : 0;
+      const count =
+        typeof value === 'object' && !Array.isArray(value) ? Object.keys(value).length : 0;
       return count === 0 ? 'no surge' : `${count} ${count === 1 ? 'village' : 'villages'}`;
     }
     default: {
@@ -177,7 +179,9 @@ export function SettingValue({ value, type, muted, className }: SettingValueProp
     case 'numberList':
       return Array.isArray(value) ? (
         <span className={cn('flex flex-wrap items-center gap-1', className)}>
-          {value.length === 0 && <span className="text-muted-foreground text-sm italic">empty</span>}
+          {value.length === 0 && (
+            <span className="text-muted-foreground text-sm italic">empty</span>
+          )}
           {value.map((v, i) => (
             <Chip key={`${String(v)}-${i}`} muted={muted}>
               {String(v)}

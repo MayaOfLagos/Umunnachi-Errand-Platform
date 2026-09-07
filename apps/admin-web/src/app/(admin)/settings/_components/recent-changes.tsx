@@ -58,7 +58,7 @@ export function RecentChanges({ rows }: { rows: HistoryRow[] }) {
 function HistoryEntry({ row }: { row: HistoryRow }) {
   const meta = metaFor(row.key ?? '');
   return (
-    <li className="border-b py-2 last:border-b-0 last:pb-0 first:pt-0">
+    <li className="border-b py-2 first:pt-0 last:border-b-0 last:pb-0">
       <Collapsible>
         <CollapsibleTrigger className="group/history hover:bg-muted/50 -mx-2 flex w-[calc(100%+1rem)] items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors">
           <ChevronRightIcon
