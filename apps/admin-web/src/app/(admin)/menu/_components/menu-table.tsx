@@ -100,6 +100,23 @@ export function MenuTable({
     });
   };
 
+  const toggleAvailability = async (row: MenuItemRow) => {
+    const result = await setMenuItemAvailability({
+      kind: row.kind as MenuItemKind,
+      id: row.id ?? '',
+      available: !row.is_available,
+    });
+    if (!result.ok) {
+      toast.add({ title: "Couldn't update", description: result.error, type: 'error' });
+      return;
+    }
+    toast.add({
+      title: row.is_available ? 'Item marked unavailable' : 'Item available',
+      description: row.name ?? undefined,
+      type: 'success',
+    });
+  };
+
   const bulkSetAvailability = (available: boolean) => {
     const items = rows
       .filter((r) => selected.has(rowKey(r)))
@@ -293,30 +310,7 @@ export function MenuTable({
               <PencilLineIcon />
               Edit
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() => {
-                void (async () => {
-                  const result = await setMenuItemAvailability({
-                    kind: row.kind as MenuItemKind,
-                    id: row.id ?? '',
-                    available: !row.is_available,
-                  });
-                  if (!result.ok) {
-                    toast.add({
-                      title: "Couldn't update",
-                      description: result.error,
-                      type: 'error',
-                    });
-                    return;
-                  }
-                  toast.add({
-                    title: row.is_available ? 'Item marked unavailable' : 'Item available',
-                    description: row.name ?? undefined,
-                    type: 'success',
-                  });
-                })();
-              }}
-            >
+            <DropdownMenuItem onSelect={() => void toggleAvailability(row)}>
               <CircleOffIcon />
               {row.is_available ? 'Mark unavailable' : 'Mark available'}
             </DropdownMenuItem>

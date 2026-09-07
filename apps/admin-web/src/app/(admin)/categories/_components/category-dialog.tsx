@@ -3,23 +3,7 @@
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  BookOpenIcon,
-  CoffeeIcon,
-  FuelIcon,
-  GiftIcon,
-  PackageCheckIcon,
-  PackageIcon,
-  PencilLineIcon,
-  PillIcon,
-  PlusIcon,
-  ShirtIcon,
-  ShoppingBasketIcon,
-  ShoppingCartIcon,
-  UtensilsIcon,
-  WrenchIcon,
-  type LucideIcon,
-} from 'lucide-react';
+import { PencilLineIcon, PlusIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -52,22 +36,8 @@ import {
 } from '@/components/commerce/types';
 import { cn } from '@/lib/utils';
 import { upsertCategory } from '../_lib/actions';
+import { categoryIcon } from '../_lib/icons';
 import { categoryFormSchema, slugify, type CategoryFormValues } from '../_lib/schemas';
-
-const ICON_COMPONENTS: Record<string, LucideIcon> = {
-  utensils: UtensilsIcon,
-  'shopping-basket': ShoppingBasketIcon,
-  pill: PillIcon,
-  package: PackageIcon,
-  fuel: FuelIcon,
-  'package-check': PackageCheckIcon,
-  'shopping-cart': ShoppingCartIcon,
-  coffee: CoffeeIcon,
-  shirt: ShirtIcon,
-  wrench: WrenchIcon,
-  gift: GiftIcon,
-  'book-open': BookOpenIcon,
-};
 
 const NONE = '__none__';
 
@@ -193,7 +163,7 @@ export function CategoryDialog({ category, open, onOpenChange }: CategoryDialogP
                 <FieldLabel>Icon</FieldLabel>
                 <div className="flex flex-wrap gap-2">
                   {CATEGORY_ICONS.map((name) => {
-                    const Icon = ICON_COMPONENTS[name] ?? PackageIcon;
+                    const Icon = categoryIcon(name);
                     const active = watch('icon') === name;
                     return (
                       <button

@@ -358,15 +358,17 @@ export function VendorFormDialog({ vendor, lookups, open, onOpenChange }: Vendor
                     {...register('phone')}
                   />
                 </Field>
-                <Field>
+                <Field data-invalid={errors.min_order_naira ? true : undefined}>
                   <FieldLabel htmlFor="vendor-min-order">Minimum order (₦, optional)</FieldLabel>
                   <Input
                     id="vendor-min-order"
                     inputMode="numeric"
                     placeholder="1000"
                     disabled={isSubmitting}
+                    aria-invalid={errors.min_order_naira ? true : undefined}
                     {...register('min_order_naira')}
                   />
+                  <FieldError errors={[errors.min_order_naira]} />
                 </Field>
               </div>
 

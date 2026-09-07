@@ -16,7 +16,6 @@ import {
   UtensilsIcon,
 } from 'lucide-react';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { toast } from '@/components/ui/toast';
 import {
   DataTable,
   DataTableColumnHeader,
@@ -34,8 +33,8 @@ import {
 } from '@/components/commerce/types';
 import { statusOptions } from '@/lib/status';
 import type { SortDir } from '@/lib/table-search-params';
-import { featureVendor, verifyVendor } from '../_lib/actions';
 import type { MarketOption, VendorFormLookups, VillageOption } from '../_lib/queries';
+import { useVendorToggles } from '../_lib/use-vendor-toggles';
 import { VendorCommissionDialog } from './vendor-commission-dialog';
 import { VendorStatusConfirm } from './vendor-status-confirm';
 
@@ -147,37 +146,7 @@ export function VendorsTable({
   const router = useRouter();
   const [commissionTarget, setCommissionTarget] = React.useState<VendorRow | null>(null);
   const [statusTarget, setStatusTarget] = React.useState<VendorRow | null>(null);
-  const [pendingToggle, startToggleTransition] = React.useTransition();
-
-  const toggleVerified = (vendor: VendorRow) => {
-    startToggleTransition(async () => {
-      const result = await verifyVendor({ id: vendor.id ?? '', verified: !vendor.is_verified });
-      if (!result.ok) {
-        toast.add({ title: "Couldn't update", description: result.error, type: 'error' });
-        return;
-      }
-      toast.add({
-        title: vendor.is_verified ? 'Vendor unverified' : 'Vendor verified',
-        description: vendor.name ?? undefined,
-        type: 'success',
-      });
-    });
-  };
-
-  const toggleFeatured = (vendor: VendorRow) => {
-    startToggleTransition(async () => {
-      const result = await featureVendor({ id: vendor.id ?? '', featured: !vendor.is_featured });
-      if (!result.ok) {
-        toast.add({ title: "Couldn't update", description: result.error, type: 'error' });
-        return;
-      }
-      toast.add({
-        title: vendor.is_featured ? 'Vendor unfeatured' : 'Vendor featured',
-        description: vendor.name ?? undefined,
-        type: 'success',
-      });
-    });
-  };
+  const { pending: pendingToggle, toggleVerified, toggleFeatured } = useVendorToggles();
 
   return (
     <>

@@ -173,6 +173,9 @@ export function MenuItemDialog({
               {!fixedVendor && (
                 <Field data-invalid={errors.vendor_id ? true : undefined}>
                   <FieldLabel htmlFor="item-vendor">Vendor</FieldLabel>
+                  {/* Locked on edit: the RPC allows reassigning an item's vendor, but that's
+                      an unusual data-fix operation, not a routine edit — moving it here would
+                      make "wrong vendor picked by accident" too easy. Delete and re-add instead. */}
                   <Select
                     value={selectedVendorId || undefined}
                     onValueChange={onVendorPick}
@@ -334,7 +337,7 @@ export function MenuItemDialog({
                         onValueChange={(v) =>
                           setValue('unit', v as MenuItemFormValues['unit'], { shouldDirty: true })
                         }
-                        disabled={isSubmitting || isEdit}
+                        disabled={isSubmitting}
                       >
                         <SelectTrigger id="item-unit" className="w-full">
                           <SelectValue />

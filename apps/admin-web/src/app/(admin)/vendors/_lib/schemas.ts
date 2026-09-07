@@ -21,6 +21,18 @@ const lngSchema = z
     message: 'Must be between -180 and 180',
   });
 
+/** Optional, but when present must be a positive number — a blank/garbage value must
+ * never silently reach the RPC as `NaN` (which `JSON.stringify` turns into `null`,
+ * quietly clearing the vendor's minimum order). */
+const optionalPositiveNumber = z
+  .string()
+  .trim()
+  .optional()
+  .or(z.literal(''))
+  .refine((v) => !v || (!Number.isNaN(Number(v)) && Number(v) > 0), {
+    message: 'Must be a positive number',
+  });
+
 /**
  * One form for create and edit. `id` present = edit (owner/status are not sent to
  * `admin_update_vendor`, but the field stays visible, disabled, for context).
@@ -40,7 +52,7 @@ export const vendorFormSchema = z.object({
   tagline: z.string().trim().max(140, 'Keep it under 140 characters').optional().or(z.literal('')),
   opens_at: optionalText,
   closes_at: optionalText,
-  min_order_naira: optionalText,
+  min_order_naira: optionalPositiveNumber,
 });
 
 export type VendorFormValues = z.infer<typeof vendorFormSchema>;

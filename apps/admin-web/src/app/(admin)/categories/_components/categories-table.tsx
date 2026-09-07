@@ -2,23 +2,11 @@
 
 import * as React from 'react';
 import {
-  BookOpenIcon,
   ChevronDownIcon,
   ChevronUpIcon,
-  CoffeeIcon,
-  FuelIcon,
-  GiftIcon,
-  PackageCheckIcon,
-  PackageIcon,
   PencilLineIcon,
-  PillIcon,
-  ShirtIcon,
-  ShoppingBasketIcon,
-  ShoppingCartIcon,
   Trash2Icon,
-  UtensilsIcon,
-  WrenchIcon,
-  type LucideIcon,
+  PackageIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -37,25 +25,11 @@ import { StatusBadge } from '@/components/admin/status-badge';
 import { VENDOR_CATEGORY_LABELS, type CategoryRow } from '@/components/commerce/types';
 import { formatNumber } from '@/lib/format';
 import { deleteCategory, reorderCategories, setCategoryEnabled } from '../_lib/actions';
+import { categoryIcon } from '../_lib/icons';
 import { CategoryDialog } from './category-dialog';
 
-const ICON_COMPONENTS: Record<string, LucideIcon> = {
-  utensils: UtensilsIcon,
-  'shopping-basket': ShoppingBasketIcon,
-  pill: PillIcon,
-  package: PackageIcon,
-  fuel: FuelIcon,
-  'package-check': PackageCheckIcon,
-  'shopping-cart': ShoppingCartIcon,
-  coffee: CoffeeIcon,
-  shirt: ShirtIcon,
-  wrench: WrenchIcon,
-  gift: GiftIcon,
-  'book-open': BookOpenIcon,
-};
-
 function CategoryIcon({ name }: { name: string | null }) {
-  const Icon = (name && ICON_COMPONENTS[name]) || PackageIcon;
+  const Icon = categoryIcon(name);
   return (
     <div className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-md">
       <Icon className="size-4" />
