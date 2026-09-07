@@ -13,7 +13,7 @@ import { ActionError, adminAction, unwrap, type PostgrestLike } from '@/lib/acti
 import { EdgeFunctionError, invokeEdgeFunction } from '@/lib/edge';
 import { parseTableSearchParams } from '@/lib/table-search-params';
 import { loadOrders, ORDER_FACET_KEYS, ORDER_SORTABLE } from './queries';
-import { normalisePolicy, type OrderItemRow, type OrderRow, type OrderTimelineRow } from './types';
+import type { OrderItemRow, OrderRow, OrderTimelineRow } from './types';
 import {
   addOrderNoteSchema,
   cancelOrderSchema,
@@ -351,18 +351,4 @@ export const loadOrderSheetDetail = adminAction(
     };
   },
   { schema: orderIdSchema },
-);
-
-/** `admin_settings.cancellation.refund_pct` — the percentage per pre-cancel stage. */
-export const loadRefundPolicy = adminAction(
-  'order.refund_policy',
-  async (sb): Promise<Record<string, number>> => {
-    const { data, error } = await sb
-      .from('admin_settings')
-      .select('value')
-      .eq('key', 'cancellation.refund_pct')
-      .maybeSingle();
-    if (error) throw error;
-    return normalisePolicy(data?.value);
-  },
 );

@@ -83,6 +83,9 @@ export function useRealtimeRefresh({
       if (id) {
         setChanged((prev) => new Set(prev).add(id));
         const timer = setTimeout(() => {
+          // Drop this timer's own handle so a page left open for hours does not accumulate
+          // one dead entry per change it ever saw.
+          clearTimers.current = clearTimers.current.filter((t) => t !== timer);
           setChanged((prev) => {
             if (!prev.has(id)) return prev;
             const next = new Set(prev);

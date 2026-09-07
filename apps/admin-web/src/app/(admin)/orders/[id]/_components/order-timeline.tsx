@@ -55,7 +55,7 @@ function text(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 
-function kobo(value: unknown): number | null {
+function num(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
@@ -70,8 +70,8 @@ function PayloadView({ payload }: { payload: unknown }) {
   const note = text(p.note);
   const reason = text(p.reason);
   const resolution = text(p.resolution);
-  const refund = kobo(p.refund_kobo) ?? kobo(p.amount_kobo);
-  const pct = kobo(p.pct) ?? kobo(p.refund_pct);
+  const refund = num(p.refund_kobo) ?? num(p.amount_kobo);
+  const pct = num(p.pct) ?? num(p.refund_pct);
   const outcome = text(p.outcome);
 
   const lines: ReactNode[] = [];
@@ -124,8 +124,8 @@ function PayloadView({ payload }: { payload: unknown }) {
     );
 
   // The lifecycle events the seed and the apps write: small, well-known shapes.
-  const items = kobo(p.items);
-  const total = kobo(p.total_kobo);
+  const items = num(p.items);
+  const total = num(p.total_kobo);
   if (items != null || total != null)
     lines.push(
       <p key="basket" className="text-muted-foreground flex items-center gap-1">
@@ -138,8 +138,8 @@ function PayloadView({ payload }: { payload: unknown }) {
         {total != null && <Money kobo={total} />}
       </p>,
     );
-  const attempt = kobo(p.attempt);
-  const pending = kobo(p.pending);
+  const attempt = num(p.attempt);
+  const pending = num(p.pending);
   if (attempt != null || pending != null)
     lines.push(
       <p key="attempt" className="text-muted-foreground">

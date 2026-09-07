@@ -98,11 +98,13 @@ export function ResolveDisputeDialog({
         toast.add({ title: 'Dispute not resolved', description: result.error, type: 'error' });
         return;
       }
+      // Report what the database actually refunded — it caps the amount at whatever is left.
+      const moved = Math.max(0, (result.data?.refunded_kobo ?? 0) - (order.refunded_kobo ?? 0));
       toast.add({
         title: 'Dispute resolved',
         description:
-          refundKobo > 0
-            ? `${ref} closed as ${outcome} and ${formatNaira(refundKobo)} went back to the customer's wallet.`
+          moved > 0
+            ? `${ref} closed as ${outcome} and ${formatNaira(moved)} went back to the customer's wallet.`
             : `${ref} closed as ${outcome} with no refund.`,
         type: 'success',
       });

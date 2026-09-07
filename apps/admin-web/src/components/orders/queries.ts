@@ -10,6 +10,8 @@ import { ORDER_STATUS, ORDER_TYPE, type OrderStatus, type OrderType } from '@/li
 import { facet, facetOne, toRange, type TableSearchParams } from '@/lib/table-search-params';
 import { normalisePolicy, type OrderRow, type RefundPolicy } from './types';
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const isOrderStatus = (v: string): v is OrderStatus => Object.hasOwn(ORDER_STATUS, v);
 const isOrderType = (v: string): v is OrderType => Object.hasOwn(ORDER_TYPE, v);
 
@@ -189,14 +191,17 @@ export async function loadRefundPolicy(): Promise<RefundPolicy> {
   }
 }
 
-/** One order for a detail page or a header. `null` when it does not exist. */
+/**
+ * One order for a detail page or a header. `null` means "no such order" and nothing else —
+ * a read that fails throws, so the route's `error.tsx` says what went wrong instead of the
+ * page claiming a 404 for what is really a permission or connection problem.
+ */
 export async function loadOrder(id: string): Promise<OrderRow | null> {
-  try {
-    const sb = await createServerClient();
-    const { data, error } = await sb.from('admin_orders').select('*').eq('id', id).maybeSingle();
-    if (error) throw error;
-    return (data as OrderRow | null) ?? null;
-  } catch {
-    return null;
-  }
+  // A path segment that is not a uuid is a bad link, not a database problem: Postgres would
+  // raise 22P02 for it, which would surface as an error page instead of a 404.
+  if (!UUID_RE.test(id)) return null;
+  const sb = await createServerClient();
+  const { data, error } = await sb.from('admin_orders').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return (data as OrderRow | null) ?? null;
 }

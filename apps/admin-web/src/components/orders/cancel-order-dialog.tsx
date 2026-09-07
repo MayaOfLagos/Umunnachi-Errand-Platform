@@ -78,12 +78,18 @@ export function CancelOrderDialog({
           : undefined
       }
       onSuccess={onDone}
-      successToast={{
-        title: 'Order cancelled',
-        description:
-          refundKobo > 0
-            ? `${ref} is cancelled and ${formatNaira(refundKobo)} went back to the customer's wallet.`
-            : `${ref} is cancelled. No refund was due at this stage.`,
+      // The refund shown above is this page's reading of the policy; the toast reports what
+      // the database actually moved, in case the order changed stage in between.
+      successToast={(data) => {
+        const row = data as OrderRow | undefined;
+        const moved = Math.max(0, (row?.refunded_kobo ?? 0) - (order?.refunded_kobo ?? 0));
+        return {
+          title: 'Order cancelled',
+          description:
+            moved > 0
+              ? `${ref} is cancelled and ${formatNaira(moved)} went back to the customer's wallet.`
+              : `${ref} is cancelled. No refund was due at this stage.`,
+        };
       }}
     >
       <div className="bg-muted/40 flex flex-col gap-3 rounded-lg border p-3 text-sm">
