@@ -93,7 +93,9 @@ export function RunnerHeaderActions({ runner }: RunnerHeaderActionsProps) {
         open={suspending !== null}
         onOpenChange={(open) => !open && setSuspending(null)}
         variant={suspending ? 'destructive' : 'default'}
-        title={suspending ? `Suspend ${name ?? 'this runner'}?` : `Reinstate ${name ?? 'this runner'}?`}
+        title={
+          suspending ? `Suspend ${name ?? 'this runner'}?` : `Reinstate ${name ?? 'this runner'}?`
+        }
         description={
           suspending
             ? 'They are taken offline immediately, any pending offer is expired, and they cannot go online again until reinstated.'
@@ -102,7 +104,9 @@ export function RunnerHeaderActions({ runner }: RunnerHeaderActionsProps) {
         confirmLabel={suspending ? 'Suspend runner' : 'Reinstate runner'}
         requireReason={{
           label: suspending ? 'Reason for suspension' : 'Reason for reinstating',
-          placeholder: suspending ? 'e.g. Three customer complaints this week' : 'e.g. Issue resolved',
+          placeholder: suspending
+            ? 'e.g. Three customer complaints this week'
+            : 'e.g. Issue resolved',
         }}
         typedConfirmation={suspending ? 'SUSPEND' : undefined}
         onConfirm={(reason) =>
@@ -125,7 +129,10 @@ export function RunnerHeaderActions({ runner }: RunnerHeaderActionsProps) {
         description="Lets them use the runner app and receive delivery offers. Safe to repeat — granting a role someone already has does nothing."
         confirmLabel="Grant runner role"
         onConfirm={() => grantRunnerRole({ user_id: userId })}
-        successToast={{ title: 'Runner role granted', description: `${name} can now use the runner app.` }}
+        successToast={{
+          title: 'Runner role granted',
+          description: `${name} can now use the runner app.`,
+        }}
       />
 
       <ConfirmDialog
@@ -136,7 +143,10 @@ export function RunnerHeaderActions({ runner }: RunnerHeaderActionsProps) {
         description="They immediately stop receiving delivery offers and can no longer use the runner app. Their trip history and profile stay on record."
         confirmLabel="Revoke runner role"
         onConfirm={() => revokeRunnerRole({ user_id: userId })}
-        successToast={{ title: 'Runner role revoked', description: `${name} no longer has runner access.` }}
+        successToast={{
+          title: 'Runner role revoked',
+          description: `${name} no longer has runner access.`,
+        }}
       />
     </>
   );

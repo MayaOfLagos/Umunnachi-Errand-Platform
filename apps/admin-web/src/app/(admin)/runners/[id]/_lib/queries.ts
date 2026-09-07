@@ -109,7 +109,9 @@ export async function loadRunnerRatings(id: string): Promise<RunnerRatingRow[]> 
     const sb = await createServerClient();
     const { data, error } = await sb
       .from('ratings')
-      .select('id, stars, comment, tags, created_at, rater:profiles!ratings_rater_id_fkey(display_name)')
+      .select(
+        'id, stars, comment, tags, created_at, rater:profiles!ratings_rater_id_fkey(display_name)',
+      )
       .eq('rated_user_id', id)
       .order('created_at', { ascending: false })
       .limit(20);

@@ -13,7 +13,13 @@ export default function RunnerProfileError({
   reset: () => void;
 }) {
   return (
-    <PageShell crumbs={[{ label: 'Fulfillment' }, { label: 'Runners', href: '/runners' }, { label: 'Runner' }]}>
+    <PageShell
+      crumbs={[
+        { label: 'Fulfillment' },
+        { label: 'Runners', href: '/runners' },
+        { label: 'Runner' },
+      ]}
+    >
       <PageHeader title="Runner" backHref="/runners" backLabel="Runners" />
       <ErrorState
         title="This runner's profile could not be loaded"

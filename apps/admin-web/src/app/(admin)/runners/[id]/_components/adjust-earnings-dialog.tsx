@@ -92,8 +92,8 @@ export function AdjustEarningsDialog({
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>Adjust earnings</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              Manually credits or debits {runnerName ?? "this runner's"} wallet. This is separate from
-              trip earnings and shows up as an adjustment in their ledger.
+              Manually credits or debits {runnerName ?? "this runner's"} wallet. This is separate
+              from trip earnings and shows up as an adjustment in their ledger.
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
 
@@ -134,7 +134,8 @@ export function AdjustEarningsDialog({
                 />
               </InputGroup>
               <FieldDescription>
-                Saved as {formatNaira(Math.abs(amountKobo) || 0)} {direction === 'debit' ? 'debit' : 'credit'}.
+                Saved as {formatNaira(Math.abs(amountKobo) || 0)}{' '}
+                {direction === 'debit' ? 'debit' : 'credit'}.
               </FieldDescription>
             </Field>
 
@@ -150,7 +151,9 @@ export function AdjustEarningsDialog({
                 disabled={isPending}
                 aria-invalid={reason.length > 0 && !reasonValid ? true : undefined}
               />
-              <FieldDescription>Shown in the audit log and the runner's wallet history.</FieldDescription>
+              <FieldDescription>
+                Shown in the audit log and the runner&apos;s wallet history.
+              </FieldDescription>
             </Field>
 
             {direction === 'debit' && (

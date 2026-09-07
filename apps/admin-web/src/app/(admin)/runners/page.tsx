@@ -11,7 +11,14 @@ import { loadOnlineRunnersWithCoords, loadRunnerFleet, loadVillageOptions } from
 
 export const metadata: Metadata = { title: 'Runners' };
 
-const SORTABLE = ['name', 'rating_avg', 'trips_count', 'last_seen_at', 'joined_at', 'earnings_today_kobo'] as const;
+const SORTABLE = [
+  'name',
+  'rating_avg',
+  'trips_count',
+  'last_seen_at',
+  'joined_at',
+  'earnings_today_kobo',
+] as const;
 const FACET_KEYS = ['status', 'village', 'min_rating', 'has_active_order', 'suspended'] as const;
 
 export default async function RunnersPage({
@@ -39,7 +46,9 @@ export default async function RunnersPage({
       <PageHeader
         title="Runners"
         description="The delivery fleet — who's online, who's on a delivery, and who needs attention."
-        meta={!error ? <span>{formatNumber(total)} runners match the current filters</span> : undefined}
+        meta={
+          !error ? <span>{formatNumber(total)} runners match the current filters</span> : undefined
+        }
       />
 
       <RunnersTabs

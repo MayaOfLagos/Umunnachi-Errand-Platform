@@ -39,7 +39,12 @@ export interface GrantRoleDialogProps {
  * idempotent, so re-granting a role someone already has is a harmless no-op the
  * RPC absorbs quietly.
  */
-export function GrantRoleDialog({ open, onOpenChange, userOptions, fixedUser }: GrantRoleDialogProps) {
+export function GrantRoleDialog({
+  open,
+  onOpenChange,
+  userOptions,
+  fixedUser,
+}: GrantRoleDialogProps) {
   const fieldId = React.useId();
   const [user, setUser] = React.useState<UserOption | null>(fixedUser ?? null);
   const [role, setRole] = React.useState<(typeof APP_ROLE_VALUES)[number]>('customer');

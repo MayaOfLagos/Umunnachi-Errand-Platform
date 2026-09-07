@@ -47,7 +47,13 @@ export default async function RunnerProfilePage({
 
   if (error || !runner) {
     return (
-      <PageShell crumbs={[{ label: 'Fulfillment' }, { label: 'Runners', href: '/runners' }, { label: 'Runner' }]}>
+      <PageShell
+        crumbs={[
+          { label: 'Fulfillment' },
+          { label: 'Runners', href: '/runners' },
+          { label: 'Runner' },
+        ]}
+      >
         <PageHeader title="Runner" backHref="/runners" backLabel="Runners" />
         <ErrorState title="Couldn't load this runner" message={error ?? undefined} />
       </PageShell>
@@ -69,7 +75,13 @@ export default async function RunnerProfilePage({
   ]);
 
   return (
-    <PageShell crumbs={[{ label: 'Fulfillment' }, { label: 'Runners', href: '/runners' }, { label: runner.name ?? 'Runner' }]}>
+    <PageShell
+      crumbs={[
+        { label: 'Fulfillment' },
+        { label: 'Runners', href: '/runners' },
+        { label: runner.name ?? 'Runner' },
+      ]}
+    >
       <PageHeader
         backHref="/runners"
         backLabel="Runners"

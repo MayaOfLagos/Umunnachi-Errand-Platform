@@ -43,13 +43,17 @@ const columns = col.columns([
     id: 'vendor_name',
     header: 'From',
     enableSorting: false,
-    cell: ({ getValue }) => <span className="text-muted-foreground text-xs">{getValue() ?? '—'}</span>,
+    cell: ({ getValue }) => (
+      <span className="text-muted-foreground text-xs">{getValue() ?? '—'}</span>
+    ),
   }),
   col.accessor('village_name', {
     id: 'village_name',
     header: 'Village',
     enableSorting: false,
-    cell: ({ getValue }) => <span className="text-muted-foreground text-xs">{getValue() ?? '—'}</span>,
+    cell: ({ getValue }) => (
+      <span className="text-muted-foreground text-xs">{getValue() ?? '—'}</span>
+    ),
   }),
   col.accessor('placed_at', {
     header: ({ column }) => <DataTableColumnHeader column={column} title="Placed" />,

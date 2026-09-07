@@ -26,7 +26,7 @@ export function DocumentsCard({ documents }: DocumentsCardProps) {
             <IdCardIcon />
           </ItemMedia>
           <ItemContent>
-            <ItemTitle>Driver's licence</ItemTitle>
+            <ItemTitle>Driver&apos;s licence</ItemTitle>
             <ItemDescription>
               {documents?.licensePhotoUrl ? 'On file' : 'Not uploaded yet'}
             </ItemDescription>

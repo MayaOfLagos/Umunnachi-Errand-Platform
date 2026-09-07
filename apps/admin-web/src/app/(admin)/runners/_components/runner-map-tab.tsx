@@ -36,7 +36,7 @@ export function RunnerMapTab({ runners, mapsConfigured }: RunnerMapTabProps) {
           No runner is online with a recorded position right now.
         </p>
       ) : (
-        <div className="bg-card divide-border overflow-hidden rounded-xl border divide-y">
+        <div className="bg-card divide-border divide-y overflow-hidden rounded-xl border">
           {runners.map((r) => (
             <div key={r.user_id} className="flex flex-wrap items-center justify-between gap-3 p-3">
               <div className="flex items-center gap-3">

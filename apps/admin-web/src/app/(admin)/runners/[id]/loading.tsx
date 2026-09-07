@@ -6,8 +6,14 @@ import { PageShell } from '@/components/admin/page-shell';
 
 export default function Loading() {
   return (
-    <PageShell crumbs={[{ label: 'Fulfillment' }, { label: 'Runners', href: '/runners' }, { label: '…' }]}>
-      <PageHeader backHref="/runners" backLabel="Runners" title={<Skeleton className="h-6 w-40" />} />
+    <PageShell
+      crumbs={[{ label: 'Fulfillment' }, { label: 'Runners', href: '/runners' }, { label: '…' }]}
+    >
+      <PageHeader
+        backHref="/runners"
+        backLabel="Runners"
+        title={<Skeleton className="h-6 w-40" />}
+      />
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
         <div className="flex flex-col gap-4 lg:col-span-2 lg:gap-6">
           <Card>

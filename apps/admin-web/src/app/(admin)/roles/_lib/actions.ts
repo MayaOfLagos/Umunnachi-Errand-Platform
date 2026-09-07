@@ -1,7 +1,12 @@
 'use server';
 
 import { adminAction, unwrap } from '@/lib/actions';
-import { grantRoleSchema, revokeRoleSchema, type GrantRoleInput, type RevokeRoleInput } from './schemas';
+import {
+  grantRoleSchema,
+  revokeRoleSchema,
+  type GrantRoleInput,
+  type RevokeRoleInput,
+} from './schemas';
 
 /**
  * `admin_grant_role` is idempotent (granting a role the person already has is a

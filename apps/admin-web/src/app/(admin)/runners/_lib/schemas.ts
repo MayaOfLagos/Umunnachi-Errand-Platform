@@ -12,7 +12,10 @@ export type SetSuspendedInput = z.infer<typeof setSuspendedSchema>;
 
 export const adjustWalletSchema = z.object({
   user_id: z.string().uuid(),
-  amount_kobo: z.number().int().refine((n) => n !== 0, 'Enter an amount.'),
+  amount_kobo: z
+    .number()
+    .int()
+    .refine((n) => n !== 0, 'Enter an amount.'),
   reason: z.string().trim().min(3, 'Say why, in a few words.').max(500),
 });
 export type AdjustWalletInput = z.infer<typeof adjustWalletSchema>;

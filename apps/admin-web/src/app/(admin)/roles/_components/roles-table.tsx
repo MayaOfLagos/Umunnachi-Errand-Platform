@@ -195,7 +195,9 @@ export function RolesTable({
         description={revoking ? REVOKE_CONSEQUENCE[revoking.role] : undefined}
         confirmLabel="Revoke role"
         onConfirm={() =>
-          revoking ? revokeRole({ user_id: revoking.row.user_id ?? '', role: revoking.role }) : undefined
+          revoking
+            ? revokeRole({ user_id: revoking.row.user_id ?? '', role: revoking.role })
+            : undefined
         }
         successToast={{
           title: 'Role revoked',

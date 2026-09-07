@@ -19,7 +19,9 @@ const REVALIDATE = (input: { user_id: string }) => ['/runners', `/runners/${inpu
 export const forceRunnerOffline = adminAction(
   'runner.force_offline',
   async (sb, input: ForceOfflineInput) =>
-    unwrap(await sb.rpc('admin_force_runner_offline', { _user_id: input.user_id })) as RunnerFleetRow,
+    unwrap(
+      await sb.rpc('admin_force_runner_offline', { _user_id: input.user_id }),
+    ) as RunnerFleetRow,
   { schema: forceOfflineSchema, revalidate: REVALIDATE },
 );
 

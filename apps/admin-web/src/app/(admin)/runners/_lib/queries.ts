@@ -48,7 +48,8 @@ export async function loadRunnerFleet(params: TableSearchParams): Promise<LoadRu
     if (facetOne(params, 'has_active_order')) query = query.not('active_order_id', 'is', null);
     if (facetOne(params, 'suspended')) query = query.eq('is_suspended', true);
 
-    const sortColumn = params.sort && SORTABLE_COLUMNS.has(params.sort) ? params.sort : 'last_seen_at';
+    const sortColumn =
+      params.sort && SORTABLE_COLUMNS.has(params.sort) ? params.sort : 'last_seen_at';
     query = query
       .order(sortColumn, { ascending: params.dir === 'asc', nullsFirst: false })
       .range(from, to);

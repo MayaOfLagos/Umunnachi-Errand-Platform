@@ -34,7 +34,9 @@ export function RatingsCard({ ratings }: RatingsCardProps) {
                       {r.stars}
                       <StarIcon className="size-3.5 fill-current" />
                     </span>
-                    <span className="text-muted-foreground text-xs">{r.raterName ?? 'A customer'}</span>
+                    <span className="text-muted-foreground text-xs">
+                      {r.raterName ?? 'A customer'}
+                    </span>
                   </div>
                   <RelativeTime value={r.createdAt} className="text-muted-foreground text-xs" />
                 </div>
