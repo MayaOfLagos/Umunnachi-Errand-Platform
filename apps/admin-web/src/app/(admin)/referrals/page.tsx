@@ -1,0 +1,83 @@
+import type { Metadata } from 'next';
+import { ErrorState } from '@/components/admin/error-state';
+import { PageHeader } from '@/components/admin/page-header';
+import { PageShell } from '@/components/admin/page-shell';
+import { StatStrip, StatTile } from '@/components/growth/stat-strip';
+import { formatNaira, formatNumber } from '@/lib/format';
+import { parseTableSearchParams, type RawSearchParams } from '@/lib/table-search-params';
+import { ReferralsTable } from './_components/referrals-table';
+import { loadReferralSummary, loadReferrals } from './_lib/queries';
+
+export const metadata: Metadata = { title: 'Referrals' };
+
+const SORTABLE = ['created_at', 'status', 'reward_status', 'code', 'reward_kobo'] as const;
+const FACET_KEYS = ['status', 'flagged', 'reward_status', 'from', 'to'] as const;
+
+export default async function ReferralsPage({
+  searchParams,
+}: {
+  searchParams: Promise<RawSearchParams>;
+}) {
+  const params = parseTableSearchParams(await searchParams, {
+    defaultSort: 'created_at',
+    defaultDir: 'desc',
+    sortable: SORTABLE,
+    facetKeys: FACET_KEYS,
+  });
+
+  const [{ rows, total, error }, summary] = await Promise.all([
+    loadReferrals(params),
+    loadReferralSummary(),
+  ]);
+
+  return (
+    <PageShell crumbs={[{ label: 'Growth' }, { label: 'Referrals' }]}>
+      <PageHeader
+        title="Referrals"
+        description="Who is inviting who — reward payouts and the fraud signals to watch."
+        meta={!error ? <span>{formatNumber(total)} match the current filters</span> : undefined}
+      />
+
+      {!error && (
+        <StatStrip>
+          <StatTile
+            label="Referrals (30d)"
+            value={formatNumber(summary.referrals30d)}
+            hint="New referrals started"
+          />
+          <StatTile
+            label="Converted"
+            value={formatNumber(summary.converted)}
+            tone="success"
+            hint="All time · invitee ordered"
+          />
+          <StatTile
+            label="Rewards paid"
+            value={formatNaira(summary.rewardsPaidKobo)}
+            tone="success"
+            hint="All time"
+          />
+          <StatTile
+            label="Flagged"
+            value={formatNumber(summary.flagged)}
+            tone={summary.flagged > 0 ? 'destructive' : 'default'}
+            hint="Needs review"
+          />
+        </StatStrip>
+      )}
+
+      {error ? (
+        <ErrorState title="Couldn't load referrals" message={error} />
+      ) : (
+        <ReferralsTable
+          rows={rows}
+          total={total}
+          page={params.page}
+          size={params.size}
+          sort={params.sort}
+          dir={params.dir}
+        />
+      )}
+    </PageShell>
+  );
+}
