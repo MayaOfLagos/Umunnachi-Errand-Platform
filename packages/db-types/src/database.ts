@@ -3267,6 +3267,87 @@ export type Database = {
           },
         ]
       }
+      vendor_bank_accounts: {
+        Row: {
+          account_last4: string | null
+          account_name: string | null
+          account_number: string
+          bank_code: string | null
+          bank_name: string | null
+          created_at: string
+          id: string
+          is_default: boolean
+          provider_raw: Json | null
+          vendor_id: string
+          verified: boolean
+          verified_at: string | null
+        }
+        Insert: {
+          account_last4?: string | null
+          account_name?: string | null
+          account_number: string
+          bank_code?: string | null
+          bank_name?: string | null
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          provider_raw?: Json | null
+          vendor_id: string
+          verified?: boolean
+          verified_at?: string | null
+        }
+        Update: {
+          account_last4?: string | null
+          account_name?: string | null
+          account_number?: string
+          bank_code?: string | null
+          bank_name?: string | null
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          provider_raw?: Json | null
+          vendor_id?: string
+          verified?: boolean
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_bank_accounts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_bank_accounts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_bank_accounts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_revenue_last_7_days"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_bank_accounts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_store"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_bank_accounts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendors: {
         Row: {
           bank_account_name: string | null
@@ -6664,6 +6745,25 @@ export type Database = {
         Returns: boolean
       }
       market_day: { Args: { _date?: string }; Returns: string }
+      order__caller_is_party: { Args: { _order_id: string }; Returns: boolean }
+      order_party: {
+        Args: { _order_id: string; _user_id: string }
+        Returns: {
+          display_name: string
+          phone: string
+          plate_number: string
+          user_id: string
+          vehicle_type: Database["public"]["Enums"]["vehicle_type"]
+        }[]
+      }
+      order_payment_summary: {
+        Args: { _order_id: string }
+        Returns: {
+          paid_with: string
+          payment_status: Database["public"]["Enums"]["payment_intent_status"]
+          refunded_kobo: number
+        }[]
+      }
       orders_auto_decline_stale: { Args: never; Returns: number }
       vendor__audit: {
         Args: {
