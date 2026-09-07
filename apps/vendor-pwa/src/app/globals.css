@@ -1,14 +1,372 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/*
+ * Vendor PWA — Tailwind v4 + shadcn (radix-nova) under the Ahịa preset.
+ * Spec: docs/VENDOR-DESIGN.md. This file is the ONLY place a colour, radius or
+ * shadow value is written; everything else uses the tokens through utilities.
+ *
+ * Layout of this file:
+ *   1. Raw tokens on :root (light) / .dark / [data-accent]  — the contract names
+ *   2. @theme bridge: raw tokens → Tailwind utilities (+ the shadcn aliases the
+ *      primitives expect, so `bg-popover`, `text-muted-foreground`… mean Ahịa)
+ *   3. Base layer: font, sizes, focus, reduced motion, safe areas
+ *   4. Small named utilities the kit relies on (text-hero, text-eyebrow, …)
+ */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css'; /* data-open/data-vertical/… variants + keyframes only */
 
-@import '@errand/ui/styles.css';
+@custom-variant dark (&:is(.dark *));
 
+/* ---- 1. Tokens — light ------------------------------------------------- */
+:root {
+  /* The vendor's accent hue. Only the hue moves; lightness/chroma are fixed so
+     every accent keeps the same contrast. Overridden by [data-accent] below or
+     by an inline `--accent-h` on <html> from saved preferences. */
+  --accent-h: 280;
+
+  --canvas: oklch(0.968 0.006 80);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.955 0.006 80);
+  --hairline: oklch(0.91 0.008 80);
+
+  --text: oklch(0.2 0.01 60);
+  --text-muted: oklch(0.48 0.012 60);
+  --text-faint: oklch(0.64 0.01 60);
+
+  --accent: oklch(0.42 0.13 var(--accent-h));
+  --accent-soft: oklch(0.93 0.03 var(--accent-h));
+  --on-accent: oklch(0.99 0 0);
+
+  --good: oklch(0.52 0.13 155);
+  --warn: oklch(0.66 0.15 65);
+  --danger: oklch(0.52 0.19 28);
+  --good-soft: oklch(0.52 0.13 155 / 12%);
+  --warn-soft: oklch(0.66 0.15 65 / 14%);
+  --danger-soft: oklch(0.52 0.19 28 / 11%);
+  /* Text-on-soft variants: the same hues, darkened so 12px badge text passes AA
+     (the raw --warn on white is ~2.6:1). Fills and icons keep the raw tokens. */
+  --good-ink: oklch(0.42 0.12 155);
+  --warn-ink: oklch(0.5 0.13 65);
+  --danger-ink: oklch(0.46 0.17 28);
+
+  --glow-accent: 0 6px 16px -6px color-mix(in oklch, var(--accent) 55%, transparent);
+
+  /* shadcn's own radius scale keys off this: rounded-lg = 10px = control. */
+  --radius: 10px;
+}
+
+/* ---- 1. Tokens — dark -------------------------------------------------- */
+.dark {
+  --canvas: oklch(0.19 0.008 70);
+  --surface: oklch(0.24 0.008 70);
+  --surface-2: oklch(0.28 0.008 70);
+  --hairline: oklch(0.33 0.008 70);
+
+  --text: oklch(0.95 0.006 80);
+  --text-muted: oklch(0.72 0.01 80);
+  --text-faint: oklch(0.56 0.01 80);
+
+  --accent: oklch(0.74 0.11 var(--accent-h));
+  --accent-soft: oklch(0.3 0.05 var(--accent-h));
+  --on-accent: oklch(0.16 0.02 var(--accent-h));
+
+  --good: oklch(0.72 0.13 155);
+  --warn: oklch(0.78 0.15 65);
+  --danger: oklch(0.7 0.19 28);
+  --good-soft: oklch(0.72 0.13 155 / 16%);
+  --warn-soft: oklch(0.78 0.15 65 / 16%);
+  --danger-soft: oklch(0.7 0.19 28 / 16%);
+  --good-ink: var(--good);
+  --warn-ink: var(--warn);
+  --danger-ink: var(--danger);
+
+  --shadow-card:
+    0 1px 2px rgb(0 0 0 / 0.25),
+    0 8px 24px -12px rgb(0 0 0 / 0.45);
+  --shadow-pop:
+    0 2px 4px rgb(0 0 0 / 0.3),
+    0 16px 40px -16px rgb(0 0 0 / 0.6);
+}
+
+/* ---- 1. Vendor accent hues --------------------------------------------- */
+[data-accent='indigo'] {
+  --accent-h: 280;
+} /* Akwete cloth (default) */
+[data-accent='palm'] {
+  --accent-h: 40;
+} /* palm oil */
+[data-accent='ugu'] {
+  --accent-h: 150;
+} /* the vegetable */
+[data-accent='ocha'] {
+  --accent-h: 200;
+} /* "clean" — a cool teal */
+[data-accent='uhie'] {
+  --accent-h: 20;
+} /* camwood red */
+
+/* ---- 2. Theme bridge --------------------------------------------------- */
+/* Static block: radii and the light shadows. These are emitted as :root vars
+   (so `.dark` above can override the shadows) and as utilities:
+   rounded-card / rounded-control / rounded-pill, shadow-card / shadow-pop. */
+@theme static {
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --radius-pill: 999px;
+  --shadow-card:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 8px 24px -12px rgb(0 0 0 / 0.1);
+  --shadow-pop:
+    0 2px 4px rgb(0 0 0 / 0.06),
+    0 16px 40px -16px rgb(0 0 0 / 0.18);
+}
+
+@theme inline {
+  /* One family. `--font-jakarta` is set on <html> by next/font. */
+  --font-sans:
+    var(--font-jakarta), 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', sans-serif;
+
+  /* shadcn radius scale (rounded-xs … rounded-xl). xl is pinned to the card radius. */
+  --radius-xs: calc(var(--radius) * 0.5);
+  --radius-sm: calc(var(--radius) * 0.75);
+  --radius-md: calc(var(--radius) * 0.875);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius-card);
+
+  --shadow-glow-accent: var(--glow-accent);
+
+  /* Ahịa names */
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-hairline: var(--hairline);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-faint: var(--text-faint);
+  --color-faint: var(--text-faint);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-good-soft: var(--good-soft);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-good-ink: var(--good-ink);
+  --color-warn-ink: var(--warn-ink);
+  --color-danger-ink: var(--danger-ink);
+
+  /* shadcn aliases — the primitives read these; they resolve to Ahịa tokens. */
+  --color-background: var(--canvas);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--on-accent);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--text-muted);
+  --color-accent-foreground: var(--on-accent);
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: var(--on-accent);
+  --color-border: var(--hairline);
+  --color-input: var(--hairline);
+  --color-ring: var(--accent);
+  --color-chart-1: var(--accent);
+  --color-chart-2: var(--good);
+  --color-chart-3: var(--warn);
+  --color-chart-4: var(--danger);
+  --color-chart-5: var(--text-faint);
+  --color-sidebar: var(--canvas);
+  --color-sidebar-foreground: var(--text);
+  --color-sidebar-primary: var(--accent);
+  --color-sidebar-primary-foreground: var(--on-accent);
+  --color-sidebar-accent: var(--accent-soft);
+  --color-sidebar-accent-foreground: var(--text);
+  --color-sidebar-border: transparent;
+  --color-sidebar-ring: var(--accent);
+}
+
+/* ---- 3. Base ----------------------------------------------------------- */
 @layer base {
-  html {
-    -webkit-tap-highlight-color: transparent;
+  * {
+    @apply border-border outline-ring/50;
   }
+
+  html {
+    color-scheme: light;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    /* Body copy: 15px on phones, 14px from tablet up (spec §2 Type). */
+    --text-body: 15px;
+  }
+  @media (min-width: 768px) {
+    html {
+      --text-body: 14px;
+    }
+  }
+  /* next-themes toggles this class; native controls + scrollbars follow it. */
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
-    font-family: 'Poppins', 'Inter', system-ui, sans-serif;
+    @apply bg-canvas text-text;
+    font-size: var(--text-body);
+    line-height: 1.5;
+    min-height: 100svh;
+  }
+
+  /* Money and counts read as columns. */
+  [data-tnum],
+  .tabular-nums {
+    font-feature-settings: 'tnum';
+  }
+
+  /* iOS zooms into any control under 16px. Belt and braces under the utilities. */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: max(16px, 1em);
+    }
+  }
+
+  /* Focus is always visible: 2px accent ring offset 2px on the canvas. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* One kill switch for every transition and animation. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ---- 4. Named utilities ------------------------------------------------ */
+@utility text-body {
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+/* Hero: the market-day line. 32px on phones, 40px on desktop. */
+@utility text-hero {
+  font-size: clamp(2rem, 1.5rem + 2vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+@utility text-page-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+@utility text-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Sidebar group headings — the only uppercase in the product. */
+@utility text-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+@utility text-meta {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-faint);
+  line-height: 1.4;
+}
+
+/* Safe-area padding for the phone header, drawers and sticky bars. */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@utility px-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* The one orchestrated moment: the market-day hero settles in on first paint. */
+@keyframes ahia-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@utility animate-rise {
+  animation: ahia-rise 300ms ease-out both;
+}
+
+/* Stacked table rows on narrow phones (DataTable sets data-stack + data-label). */
+@media (max-width: 479px) {
+  [data-stack='true'] thead {
+    display: none;
+  }
+  [data-stack='true'] table,
+  [data-stack='true'] tbody,
+  [data-stack='true'] tr,
+  [data-stack='true'] td {
+    display: block;
+    width: 100%;
+  }
+  [data-stack='true'] tr {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  [data-stack='true'] tbody tr:last-child {
+    border-bottom: 0;
+  }
+  [data-stack='true'] td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 0;
+    white-space: normal;
+    text-align: right;
+  }
+  [data-stack='true'] td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: var(--text-faint);
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+  }
+  [data-stack='true'] td[data-label=''] {
+    justify-content: flex-end;
+  }
+  [data-stack='true'] td[data-label='']::before {
+    content: none;
   }
 }
