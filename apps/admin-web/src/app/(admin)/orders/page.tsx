@@ -1,156 +1,95 @@
-import { AdminHeader } from '@/components/admin-header';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import type { Metadata } from 'next';
+import type { Route } from 'next';
+import Link from 'next/link';
+import { ErrorState } from '@/components/admin/error-state';
+import { PageHeader } from '@/components/admin/page-header';
+import { PageShell } from '@/components/admin/page-shell';
+import { StatusBadge } from '@/components/admin/status-badge';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { createServerClient } from '@errand/api-client/server';
-import { formatNaira, formatRelativeTime } from '@/lib/format';
+  loadLiveCounts,
+  loadOrders,
+  loadRefundPolicy,
+  loadVillageOptions,
+  ORDER_FACET_KEYS,
+  ORDER_SORTABLE,
+} from '@/components/orders/queries';
+import { OrdersTable } from '@/components/orders/orders-table';
+import { formatNumber } from '@/lib/format';
+import { parseTableSearchParams, type RawSearchParams } from '@/lib/table-search-params';
 
-interface OrderRow {
-  id: string;
-  ref: string;
-  type: string;
-  status: string;
-  total_kobo: number;
-  placed_at: string;
-  customer_id: string;
-  vendor_id: string | null;
-  runner_id: string | null;
-}
+export const metadata: Metadata = { title: 'Live orders' };
 
-const ACTIVE_STATUSES = new Set([
-  'created', 'vendor_pending', 'vendor_accepted', 'preparing',
-  'ready_for_pickup', 'runner_offered', 'runner_accepted', 'picked_up', 'en_route',
-]);
+export default async function LiveOrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<RawSearchParams>;
+}) {
+  const params = parseTableSearchParams(await searchParams, {
+    defaultSort: 'placed_at',
+    defaultDir: 'desc',
+    sortable: ORDER_SORTABLE,
+    facetKeys: ORDER_FACET_KEYS,
+  });
 
-async function loadOrders(): Promise<{ orders: OrderRow[]; missingSchema: boolean }> {
-  try {
-    const sb = await createServerClient();
-    const { data } = await sb
-      .from('orders' as never)
-      .select('id, ref, type, status, total_kobo, placed_at, customer_id, vendor_id, runner_id')
-      .order('placed_at', { ascending: false })
-      .limit(50);
-    return { orders: (data as unknown as OrderRow[]) ?? [], missingSchema: false };
-  } catch {
-    return { orders: [], missingSchema: true };
-  }
-}
-
-const statusVariant = (
-  s: string,
-): 'default' | 'secondary' | 'destructive' | 'outline' => {
-  if (ACTIVE_STATUSES.has(s)) return 'default';
-  if (s === 'delivered') return 'secondary';
-  return 'outline';
-};
-
-export default async function OrdersPage() {
-  const { orders, missingSchema } = await loadOrders();
-  const active = orders.filter((o) => ACTIVE_STATUSES.has(o.status));
+  const [{ rows, total, error }, counts, villageOptions, refundPolicy] = await Promise.all([
+    loadOrders(params, { activeOnly: true }),
+    loadLiveCounts(),
+    loadVillageOptions(),
+    loadRefundPolicy(),
+  ]);
 
   return (
-    <>
-      <AdminHeader crumbs={[{ label: 'Overview' }, { label: 'Live orders' }]} />
-
-      <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
-        {missingSchema && (
-          <Card className="border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/20">
-            <CardHeader>
-              <CardTitle className="text-amber-900 dark:text-amber-100">
-                Orders table not deployed
-              </CardTitle>
-            </CardHeader>
-          </Card>
+    <PageShell crumbs={[{ label: 'Operations' }, { label: 'Live orders' }]}>
+      <PageHeader
+        title="Live orders"
+        description="Every order still in flight — placed, being prepared, waiting on a runner or on its way."
+        meta={
+          error ? undefined : (
+            <>
+              <span>{formatNumber(counts.active)} in flight</span>
+              <span>{formatNumber(counts.awaitingRunner)} waiting on a runner</span>
+              {counts.disputed > 0 && <span>{formatNumber(counts.disputed)} disputed</span>}
+            </>
+          )
+        }
+        actions={
+          <Link
+            href={'/orders-all' as Route}
+            className="text-muted-foreground hover:text-foreground text-sm hover:underline"
+          >
+            All orders
+          </Link>
+        }
+      >
+        {!error && counts.needsAttention > 0 && (
+          <Link
+            href={'/orders?issue=any' as Route}
+            className="hover:bg-muted/40 inline-flex w-fit items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors"
+          >
+            <StatusBadge tone="warning">{formatNumber(counts.needsAttention)}</StatusBadge>
+            {counts.needsAttention === 1 ? 'order needs' : 'orders need'} someone to look at them
+          </Link>
         )}
+      </PageHeader>
 
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm text-muted-foreground">Active</CardTitle>
-              <p className="text-2xl font-semibold tabular-nums">{active.length}</p>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm text-muted-foreground">Delivered</CardTitle>
-              <p className="text-2xl font-semibold tabular-nums">
-                {orders.filter((o) => o.status === 'delivered').length}
-              </p>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm text-muted-foreground">Cancelled</CardTitle>
-              <p className="text-2xl font-semibold tabular-nums">
-                {orders.filter((o) => o.status.startsWith('cancelled')).length}
-              </p>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm text-muted-foreground">Diaspora</CardTitle>
-              <p className="text-2xl font-semibold tabular-nums">
-                {orders.filter((o) => o.type === 'diaspora').length}
-              </p>
-            </CardHeader>
-          </Card>
-        </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent orders</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            {orders.length === 0 ? (
-              <p className="p-8 text-center text-sm text-muted-foreground">
-                No orders yet.
-              </p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Ref</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
-                    <TableHead>Placed</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {orders.map((o) => (
-                    <TableRow key={o.id}>
-                      <TableCell className="font-mono text-xs">{o.ref}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="capitalize">
-                          {o.type.replace('_', ' ')}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={statusVariant(o.status)} className="capitalize">
-                          {o.status.replace(/_/g, ' ')}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right font-mono">
-                        {formatNaira(o.total_kobo)}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground text-xs">
-                        {formatRelativeTime(o.placed_at)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </>
+      {error ? (
+        <ErrorState
+          title="Live orders could not be loaded"
+          message={`${error} — nothing has been changed. Refresh to try again.`}
+        />
+      ) : (
+        <OrdersTable
+          mode="live"
+          rows={rows}
+          total={total}
+          page={params.page}
+          size={params.size}
+          sort={params.sort}
+          dir={params.dir}
+          villageOptions={villageOptions}
+          refundPolicy={refundPolicy}
+        />
+      )}
+    </PageShell>
   );
 }
