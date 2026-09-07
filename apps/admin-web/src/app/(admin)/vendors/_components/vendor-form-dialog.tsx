@@ -206,7 +206,8 @@ export function VendorFormDialog({ vendor, lookups, open, onOpenChange }: Vendor
                     inputValue={ownerQuery}
                     onInputValueChange={setOwnerQuery}
                     filter={null}
-                    itemToStringValue={(o: OwnerOption) => o.name}
+                    itemToStringValue={(o: OwnerOption) => `${o.name} ${o.phone ?? ''}`}
+                    itemToStringLabel={(o: OwnerOption) => o.name}
                     isItemEqualToValue={(a: OwnerOption, b: OwnerOption) => a.id === b.id}
                   >
                     <ComboboxInput

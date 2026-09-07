@@ -24,8 +24,8 @@ export function VendorOverviewTab({
   const orders30dSum = revenue.reduce((s, d) => s + d.orders, 0);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <div className="flex flex-col gap-4 lg:col-span-2">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-3">
+      <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
         <Card>
           <CardHeader>
             <CardTitle>Shop details</CardTitle>
@@ -87,7 +87,7 @@ export function VendorOverviewTab({
         </Card>
       </div>
 
-      <div className="flex flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Performance</CardTitle>
