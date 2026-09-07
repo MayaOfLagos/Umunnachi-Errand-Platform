@@ -149,6 +149,10 @@ export const orderColumns = col.columns([
   }),
 ]);
 
-/** Columns hidden until someone turns them on, per list. */
-export const LIVE_HIDDEN_COLUMNS = { village_name: false } as const;
+/**
+ * Columns hidden until someone turns them on in "View". Ten columns do not fit a laptop
+ * beside the sidebar, so each list starts with the ones its own job needs: the live list
+ * keeps the issue flag, the historical list keeps the order type.
+ */
+export const LIVE_HIDDEN_COLUMNS = { village_name: false, type: false } as const;
 export const ALL_HIDDEN_COLUMNS = { village_name: false, issue: false } as const;

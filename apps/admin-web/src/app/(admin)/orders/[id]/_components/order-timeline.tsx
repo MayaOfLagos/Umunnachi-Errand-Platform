@@ -9,6 +9,7 @@ import { RelativeTime } from '@/components/admin/relative-time';
 import { StatusBadge } from '@/components/admin/status-badge';
 import type { OrderTimelineRow } from '@/components/orders/types';
 import { eventLabel } from '@/lib/order-events';
+import { statusMeta } from '@/lib/status';
 import { cn } from '@/lib/utils';
 
 export interface OrderTimelineProps {
@@ -119,6 +120,45 @@ function PayloadView({ payload }: { payload: unknown }) {
     lines.push(
       <p key="redispatch" className="text-muted-foreground">
         Sent back through dispatch by an admin.
+      </p>,
+    );
+
+  // The lifecycle events the seed and the apps write: small, well-known shapes.
+  const items = kobo(p.items);
+  const total = kobo(p.total_kobo);
+  if (items != null || total != null)
+    lines.push(
+      <p key="basket" className="text-muted-foreground flex items-center gap-1">
+        {items != null && (
+          <span>
+            {items} item{items === 1 ? '' : 's'}
+          </span>
+        )}
+        {items != null && total != null && <span>·</span>}
+        {total != null && <Money kobo={total} />}
+      </p>,
+    );
+  const attempt = kobo(p.attempt);
+  const pending = kobo(p.pending);
+  if (attempt != null || pending != null)
+    lines.push(
+      <p key="attempt" className="text-muted-foreground">
+        {attempt != null ? `Dispatch attempt ${attempt}` : 'Dispatch'}
+        {pending != null ? ` · ${pending} offer${pending === 1 ? '' : 's'} out` : ''}
+      </p>,
+    );
+  const pickupCode = text(p.pickup_code);
+  if (pickupCode)
+    lines.push(
+      <p key="pickup" className="text-muted-foreground">
+        Pickup code <span className="text-foreground font-mono">{pickupCode}</span>
+      </p>,
+    );
+  const previous = text(p.previous_status);
+  if (previous)
+    lines.push(
+      <p key="previous" className="text-muted-foreground">
+        Was {statusMeta('order', previous).label.toLowerCase()} before this.
       </p>,
     );
 
