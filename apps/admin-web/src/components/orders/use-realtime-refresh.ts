@@ -24,7 +24,10 @@ export interface UseRealtimeRefreshOptions {
   idColumn?: string;
   /** Wait this long for the burst to settle before refreshing (default 700 ms). */
   debounceMs?: number;
-  /** How long a changed row stays highlighted (default 6 s). */
+  /**
+   * How long a changed row stays highlighted. Long enough that someone glancing at the
+   * board a few seconds after the change still sees which row moved (default 12 s).
+   */
   highlightMs?: number;
   enabled?: boolean;
 }
@@ -47,7 +50,7 @@ export function useRealtimeRefresh({
   channel,
   idColumn = 'id',
   debounceMs = 700,
-  highlightMs = 6000,
+  highlightMs = 12000,
   enabled = true,
 }: UseRealtimeRefreshOptions): RealtimeRefreshState {
   const router = useRouter();

@@ -25,7 +25,7 @@ import {
   ResponsiveDialogTitle,
 } from '@/components/admin/responsive-dialog';
 import { loadRunnerOptions, reassignRunner, type RunnerOption } from './order-actions';
-import { RunnerPicker } from './runner-picker';
+import { RunnerCombobox } from './runner-combobox';
 import type { OrderRow } from './types';
 
 export interface ReassignRunnerDialogProps {
@@ -116,13 +116,13 @@ export function ReassignRunnerDialog({
               {loadError ? (
                 <ErrorState variant="inline" title="Couldn't load the fleet" message={loadError} />
               ) : (
-                <RunnerPicker
+                <RunnerCombobox
                   id={`${fieldId}-runner`}
                   items={runners}
                   value={picked}
                   onChange={setPicked}
-                  disabled={isPending}
-                  loading={loading}
+                  disabled={isPending || loading}
+                  placeholder={loading ? 'Loading runners…' : 'Search a runner by name or phone…'}
                 />
               )}
               <FieldDescription>

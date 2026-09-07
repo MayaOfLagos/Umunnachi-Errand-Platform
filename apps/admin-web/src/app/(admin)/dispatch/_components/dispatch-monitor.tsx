@@ -163,7 +163,7 @@ function AttemptList({
               className={cn(
                 'focus-visible:ring-ring/50 focus-visible:ring-3 flex w-full flex-col gap-1.5 p-3 text-left outline-none transition-colors',
                 isSelected ? 'bg-muted' : 'hover:bg-muted/50',
-                flashed && !isSelected && 'bg-primary/5',
+                flashed && !isSelected && 'bg-amber-500/10 dark:bg-amber-400/10',
               )}
             >
               <span className="flex flex-wrap items-center gap-2">

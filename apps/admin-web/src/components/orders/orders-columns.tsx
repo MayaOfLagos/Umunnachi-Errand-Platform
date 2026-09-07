@@ -17,6 +17,21 @@ import type { OrderRow } from './types';
 
 const col = createAdminColumnHelper<OrderRow>();
 
+/**
+ * Hide a column below a breakpoint. A phone gets ref, customer and status; everything else
+ * appears as the screen allows, and the row's Sheet carries the whole order either way.
+ */
+const AT_WIDTH = {
+  // Written out in full: Tailwind only generates classes it can find literally in the source.
+  sm: 'hidden sm:table-cell',
+  md: 'hidden md:table-cell',
+  lg: 'hidden lg:table-cell',
+} as const;
+
+function atWidth(bp: keyof typeof AT_WIDTH) {
+  return { className: AT_WIDTH[bp], headerClassName: AT_WIDTH[bp] };
+}
+
 /** Past this point an order without a runner is a problem, not a stage. */
 const RUNNER_EXPECTED = new Set([
   'ready_for_pickup',
@@ -56,7 +71,8 @@ export const orderColumns = col.columns([
         }
       />
     ),
-    meta: { label: 'Customer' },
+    // Capped on a phone so ref + customer + status fit without a sideways swipe.
+    meta: { label: 'Customer', className: 'max-w-[8.5rem] sm:max-w-none' },
   }),
   col.accessor('vendor_name', {
     id: 'vendor_name',
@@ -74,7 +90,7 @@ export const orderColumns = col.columns([
       ) : (
         <span className="text-muted-foreground text-xs">No vendor</span>
       ),
-    meta: { label: 'Vendor' },
+    meta: { label: 'Vendor', ...atWidth('lg') },
   }),
   col.accessor('runner_name', {
     id: 'runner_name',
@@ -98,7 +114,7 @@ export const orderColumns = col.columns([
         <span className="text-muted-foreground text-xs">—</span>
       );
     },
-    meta: { label: 'Runner' },
+    meta: { label: 'Runner', ...atWidth('md') },
   }),
   col.accessor('status', {
     header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
@@ -133,19 +149,19 @@ export const orderColumns = col.columns([
         )}
       </span>
     ),
-    meta: { align: 'right', sortDescFirst: true, label: 'Total' },
+    meta: { align: 'right', sortDescFirst: true, label: 'Total', ...atWidth('sm') },
   }),
   col.accessor('placed_at', {
     header: ({ column }) => <DataTableColumnHeader column={column} title="Placed" />,
     cell: ({ getValue }) => <RelativeTime value={getValue()} className="text-xs" />,
-    meta: { sortDescFirst: true, label: 'Placed' },
+    meta: { sortDescFirst: true, label: 'Placed', ...atWidth('md') },
   }),
   col.accessor('issue', {
     id: 'issue',
     header: 'Issue',
     enableSorting: false,
     cell: ({ getValue }) => <OrderIssueBadge issue={getValue()} />,
-    meta: { label: 'Issue' },
+    meta: { label: 'Issue', ...atWidth('sm') },
   }),
 ]);
 

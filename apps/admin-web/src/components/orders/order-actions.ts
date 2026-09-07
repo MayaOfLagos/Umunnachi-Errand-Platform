@@ -189,8 +189,8 @@ export const redispatchOrder = adminAction(
       return {
         order,
         state: 'no_runner',
-        message: `Dispatch tried ${response?.attempts ?? 'every'} radius${
-          response?.attempts === 1 ? '' : 'es'
+        message: `Dispatch widened the search ${
+          response?.attempts != null ? `${response.attempts} times` : 'as far as it goes'
         } and nobody accepted. The order is marked "No runner found".`,
         runnerId: null,
       };

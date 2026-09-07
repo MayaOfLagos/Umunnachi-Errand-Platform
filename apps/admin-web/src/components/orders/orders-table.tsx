@@ -115,10 +115,13 @@ export function OrdersTable({
         caption={live ? 'Live orders' : 'All orders'}
         getRowId={(row) => row.id ?? ''}
         defaultColumnVisibility={live ? { ...LIVE_HIDDEN_COLUMNS } : { ...ALL_HIDDEN_COLUMNS }}
+        // A row that just moved gets an amber wash for a few seconds. Amber rather than a
+        // theme token so it reads as "this changed" in both light and dark without being
+        // mistaken for a status colour.
         rowClassName={(row) =>
           row.id && realtime.changed.has(row.id)
-            ? 'bg-primary/5 transition-colors duration-700'
-            : undefined
+            ? 'bg-amber-500/10 dark:bg-amber-400/10 transition-colors duration-700'
+            : 'transition-colors duration-700'
         }
         emptyState={
           live ? (
