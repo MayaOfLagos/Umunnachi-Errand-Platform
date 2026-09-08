@@ -123,3 +123,7 @@ Plans (3); subscriptions across vendors (5 active incl. 2 pro, 1 trialing, 1 pas
 ## Decision — subscription plans are never deleted (supervisor, 2026-09-08)
 
 There is deliberately no `admin_delete_plan`. A plan is referenced by `vendor_subscriptions`, `subscription_payments` and `vendor_billing_overrides`, so deleting one would orphan or rewrite billing history. Retiring a plan is `admin_set_plan_active(_id, false)`: it disappears from the vendor's choices while every past charge still resolves to the plan it was billed under, and vendors already on it stay until they change or it lapses. The admin `/plans` page therefore offers Create, Edit and Activate/Deactivate only, and says so on the page. Raised by Adaeze; endorsed by main.
+
+## Deferred — linking a menu dish to an inventory item (supervisor, 2026-09-08)
+
+Zara's task brief asked for a menu item to carry a link to an inventory item so a dish could show a low-stock mark. No such field exists on `menu_items` or in `vendor_upsert_menu_item`, and she correctly declined to fake it client-side. The brief was the supervisor's own addition, not a product-owner requirement, and the honest version of the feature is a recipe model (a dish consumes quantities of several stock items), not a single foreign key — a dish of suya draws on chicken, spice and packaging at once. Deferred rather than half-built: menu and inventory each track their own availability today, and `vendor_adjust_stock` already flips an inventory item unavailable at zero. Revisit as "recipes" if vendors ask for it.
