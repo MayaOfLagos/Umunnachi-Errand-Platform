@@ -46,7 +46,22 @@ Deno.serve(handle(async (req) => {
     const { data: owner } = await sb.auth.admin.getUserById((vendor as { owner_id: string }).owner_id);
     email = owner?.user?.email ?? null;
   }
-  email ??= `vendor-${vendorId.slice(0, 8)}@errand.ng`;
+  // A vendor signs in by phone; any email we hold is optional and unverified, and
+  // may sit on a placeholder domain (our own demo data uses one). Paystack rejects
+  // addresses it considers undeliverable and the whole checkout fails, so fall back
+  // to an address on a domain we own whenever the one we hold is not plausibly real.
+  // Reserved/never-resolvable TLDs per RFC 2606 and RFC 6761, plus our demo domain.
+  const UNUSABLE_TLDS = ['test', 'example', 'invalid', 'localhost', 'local', 'demo', 'internal'];
+  const usableEmail = (value: string | null): boolean => {
+    if (!value) return false;
+    const at = value.lastIndexOf('@');
+    if (at < 1 || at === value.length - 1) return false;
+    const domain = value.slice(at + 1).toLowerCase();
+    if (!domain.includes('.') || domain.endsWith('.')) return false;
+    const tld = domain.slice(domain.lastIndexOf('.') + 1);
+    return !UNUSABLE_TLDS.includes(tld);
+  };
+  if (!usableEmail(email)) email = `vendor-${vendorId.slice(0, 8)}@errand.ng`;
 
   const reference = `sub_${vendorId.slice(0, 8)}_${p.code}_${Date.now()}`.replace(/[^A-Za-z0-9._=-]/g, '-');
   const init = await paystack<{ authorization_url: string; access_code: string; reference: string }>('/transaction/initialize', {
