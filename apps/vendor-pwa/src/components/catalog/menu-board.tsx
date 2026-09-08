@@ -102,62 +102,67 @@ function MenuItemRow({
 }) {
   const url = mediaUrl(item.image_path, item.image_url);
   return (
-    <div className="flex items-center gap-3">
-      <div className="rounded-control bg-surface-2 ring-hairline relative size-14 shrink-0 overflow-hidden ring-1 ring-inset">
-        {url ? (
-          <Image src={url} alt="" fill sizes="56px" className="object-cover" />
-        ) : (
-          <div className="text-text-faint grid size-full place-items-center">
-            <UtensilsCrossedIcon className="size-5" aria-hidden />
-          </div>
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <p className="truncate font-semibold">{item.name}</p>
-          {item.is_popular && (
-            <Badge variant="secondary" className="text-[10.5px]">
-              Popular
-            </Badge>
-          )}
-          {item.is_new && (
-            <Badge variant="secondary" className="text-[10.5px]">
-              New
-            </Badge>
-          )}
-          {item.is_spicy && (
-            <Badge variant="secondary" className="text-[10.5px]">
-              Spicy
-            </Badge>
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="rounded-control bg-surface-2 ring-hairline relative size-14 shrink-0 overflow-hidden ring-1 ring-inset">
+          {url ? (
+            <Image src={url} alt="" fill sizes="56px" className="object-cover" />
+          ) : (
+            <div className="text-text-faint grid size-full place-items-center">
+              <UtensilsCrossedIcon className="size-5" aria-hidden />
+            </div>
           )}
         </div>
-        {item.description && (
-          <p className="text-text-muted truncate text-[13px]">{item.description}</p>
-        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="truncate font-semibold">{item.name}</p>
+            {item.is_popular && (
+              <Badge variant="secondary" className="text-[10.5px]">
+                Popular
+              </Badge>
+            )}
+            {item.is_new && (
+              <Badge variant="secondary" className="text-[10.5px]">
+                New
+              </Badge>
+            )}
+            {item.is_spicy && (
+              <Badge variant="secondary" className="text-[10.5px]">
+                Spicy
+              </Badge>
+            )}
+          </div>
+          {item.description && (
+            <p className="text-text-muted truncate text-[13px]">{item.description}</p>
+          )}
+        </div>
+        <Money kobo={item.price_kobo} className="shrink-0 font-semibold" />
       </div>
-      <Money kobo={item.price_kobo} className="shrink-0 font-semibold" />
-      <AvailabilitySwitch
-        checked={item.is_available ?? false}
-        label={`${item.name} available`}
-        onToggle={(available) => setMenuAvailability({ id: item.id!, available })}
-      />
-      <Button variant="ghost" size="icon" aria-label={`Edit ${item.name}`} onClick={onEdit}>
-        <PencilIcon aria-hidden />
-      </Button>
-      <ConfirmDialog
-        trigger={
-          <Button variant="ghost" size="icon" aria-label={`Delete ${item.name}`}>
-            <Trash2Icon aria-hidden />
-          </Button>
-        }
-        variant="destructive"
-        title={`Delete ${item.name}?`}
-        description="Customers stop seeing it immediately. Past orders keep their history."
-        confirmLabel="Delete item"
-        onConfirm={() => deleteMenuItem({ id: item.id! })}
-        onSuccess={onDeleted}
-        successToast={{ title: 'Item deleted', description: `${item.name} is off the menu.` }}
-      />
+
+      <div className="flex flex-wrap items-center justify-end gap-1.5">
+        <AvailabilitySwitch
+          checked={item.is_available ?? false}
+          label={`${item.name} available`}
+          onToggle={(available) => setMenuAvailability({ id: item.id!, available })}
+        />
+        <Button variant="ghost" size="icon" aria-label={`Edit ${item.name}`} onClick={onEdit}>
+          <PencilIcon aria-hidden />
+        </Button>
+        <ConfirmDialog
+          trigger={
+            <Button variant="ghost" size="icon" aria-label={`Delete ${item.name}`}>
+              <Trash2Icon aria-hidden />
+            </Button>
+          }
+          variant="destructive"
+          title={`Delete ${item.name}?`}
+          description="Customers stop seeing it immediately. Past orders keep their history."
+          confirmLabel="Delete item"
+          onConfirm={() => deleteMenuItem({ id: item.id! })}
+          onSuccess={onDeleted}
+          successToast={{ title: 'Item deleted', description: `${item.name} is off the menu.` }}
+        />
+      </div>
     </div>
   );
 }

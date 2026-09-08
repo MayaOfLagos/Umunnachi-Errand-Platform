@@ -106,6 +106,7 @@ export function InventoryItemDialog({
     },
     [isControlled, onOpenChange],
   );
+  const [photoUploading, setPhotoUploading] = React.useState(false);
 
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: defaultsFor(item) });
   React.useEffect(() => {
@@ -190,6 +191,7 @@ export function InventoryItemDialog({
                 folder="inventory"
                 path={form.watch('image_path')}
                 onChange={(path) => form.setValue('image_path', path, { shouldDirty: true })}
+                onUploadingChange={setPhotoUploading}
                 label="photo"
               />
               <FieldDescription>Helps you tell items apart at a glance.</FieldDescription>
@@ -206,7 +208,11 @@ export function InventoryItemDialog({
           <ResponsiveDialogClose asChild>
             <Button variant="outline">Cancel</Button>
           </ResponsiveDialogClose>
-          <Button type="submit" form="inventory-item-form" disabled={form.formState.isSubmitting}>
+          <Button
+            type="submit"
+            form="inventory-item-form"
+            disabled={form.formState.isSubmitting || photoUploading}
+          >
             {isEdit ? 'Save changes' : 'Add item'}
           </Button>
         </ResponsiveDialogFooter>

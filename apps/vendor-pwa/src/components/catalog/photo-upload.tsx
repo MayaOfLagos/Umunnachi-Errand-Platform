@@ -21,6 +21,8 @@ export interface PhotoUploadProps {
   folder: 'menu' | 'inventory';
   path: string | null;
   onChange: (path: string | null) => void;
+  /** Lets the parent form disable Save while a file is mid-upload. */
+  onUploadingChange?: (uploading: boolean) => void;
   label?: string;
   className?: string;
 }
@@ -36,12 +38,18 @@ export function PhotoUpload({
   folder,
   path,
   onChange,
+  onUploadingChange,
   label = 'Photo',
   className,
 }: PhotoUploadProps) {
   const [uploading, setUploading] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const url = mediaUrl(path);
+
+  const setUploadingState = (next: boolean) => {
+    setUploading(next);
+    onUploadingChange?.(next);
+  };
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
@@ -55,7 +63,7 @@ export function PhotoUpload({
       toast.error('That photo is too large', { description: 'Photos must be 5 MB or smaller.' });
       return;
     }
-    setUploading(true);
+    setUploadingState(true);
     try {
       const sb = createBrowserClient();
       const ext =
@@ -76,7 +84,7 @@ export function PhotoUpload({
         description: e instanceof Error ? e.message : 'Check your connection and try again.',
       });
     } finally {
-      setUploading(false);
+      setUploadingState(false);
       if (inputRef.current) inputRef.current.value = '';
     }
   };
