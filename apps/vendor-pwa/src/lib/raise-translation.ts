@@ -1,0 +1,76 @@
+/**
+ * Vendor RPCs raise `P0001` with a snake_case code as the message and, for some,
+ * `details` (current status, suspension reason, lock reason) and `hint` (feature key)
+ * — see Obi's FINDINGS entry. Translate to sentences the vendor can act on; unknown
+ * codes are humanised rather than leaked raw. Client-safe (no server imports).
+ */
+import type { ActionErrorCode, PostgrestLike } from '@/lib/actions-types';
+import { FEATURE_KEYS, lockCopy, type FeatureKey, type LockReason } from '@/lib/entitlements';
+import { humanize } from '@/lib/status';
+
+const RAISE_MESSAGES: Record<string, string | ((e: PostgrestLike) => string)> = {
+  wrong_state: (e) =>
+    e.details
+      ? `That can't be done while it is ${humanize(e.details).toLowerCase()}.`
+      : "That can't be done from its current state.",
+  reason_required: 'Add a reason first.',
+  note_required: 'Add a note first.',
+  vendor_suspended: (e) =>
+    e.details
+      ? `Your stall is suspended (${e.details}). Talk to Errand support.`
+      : 'Your stall is suspended. Talk to Errand support.',
+  vendor_pending_review: 'Your stall is still under review. Errand will approve it soon.',
+  action_not_allowed: "That action isn't allowed.",
+  order_not_found: 'That order no longer exists.',
+  market_not_found: 'Pick a market from the list.',
+  village_not_found: 'Pick a village from the list.',
+  location_incomplete: 'Set the stall location on the map first.',
+  invalid_location: "That location isn't valid.",
+  invalid_phone: 'Enter a valid phone number.',
+  invalid_min_order: "That minimum order isn't valid.",
+  invalid_name: "That name isn't allowed.",
+  invalid_tagline: "That tagline isn't allowed.",
+  invalid_category: 'Pick a category from the list.',
+  invalid_accent: 'Pick one of the five accents.',
+  invalid_theme: 'Pick light, dark or system.',
+  invalid_logo_path: "That logo can't be used.",
+  invalid_display_name: "That display name isn't allowed.",
+  invalid_preference_key: "That preference isn't recognised.",
+};
+
+function isLockReason(v: unknown): v is LockReason {
+  return v === 'onboarding' || v === 'plan' || v === 'lapsed' || v === 'admin';
+}
+
+function isFeatureKey(v: unknown): v is FeatureKey {
+  return typeof v === 'string' && (FEATURE_KEYS as readonly string[]).includes(v);
+}
+
+export function cleanPgMessage(message: string): string {
+  return message.replace(/^(ERROR:\s*)?(P000\d:\s*)?/i, '').trim();
+}
+
+export function translateRaise(e: PostgrestLike): { code: ActionErrorCode; message: string } {
+  const key = cleanPgMessage(e.message).toLowerCase();
+  if (key === 'feature_locked') {
+    const message =
+      isLockReason(e.details) && isFeatureKey(e.hint)
+        ? lockCopy(e.details, e.hint).title
+        : 'This feature is locked for your stall.';
+    return { code: 'feature_locked', message };
+  }
+  if (key === 'no_vendor') {
+    return {
+      code: 'no_vendor',
+      message: 'This account has no stall yet. Finish onboarding first.',
+    };
+  }
+  if (key === 'forbidden') {
+    return { code: 'forbidden', message: "You don't have permission to do that." };
+  }
+  const known = RAISE_MESSAGES[key];
+  if (known) return { code: 'rejected', message: typeof known === 'function' ? known(e) : known };
+  // A sentence written for the vendor passes through; a bare code is humanised.
+  const text = cleanPgMessage(e.message);
+  return { code: 'rejected', message: /^[a-z0-9_]+$/.test(text) ? `${humanize(text)}.` : text };
+}
