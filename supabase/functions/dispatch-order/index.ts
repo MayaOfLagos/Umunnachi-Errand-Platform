@@ -10,7 +10,9 @@
  * INVOCATION
  *   POST /functions/v1/dispatch-order
  *   Body: { order_id: string }
- *   Auth: service-role JWT OR call from a DB trigger with local pg_net
+ *   Auth: service-role JWT (admin server actions, cron), an admin's JWT, or the
+ *         JWT of the owner of the order's vendor — so the vendor app can fire
+ *         dispatch right after `ready_for_pickup` without holding any secret.
  *
  * FLOW
  *   for each radius in dispatch.radius_expansion_km:
@@ -24,6 +26,8 @@
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { resolveCaller } from '../_shared/auth.ts';
+import { CORS_HEADERS } from '../_shared/http.ts';
 
 interface DispatchRequest {
   order_id: string;
@@ -57,12 +61,19 @@ const POLL_INTERVAL_MS = 500;
 // ---------------------------------------------------------------------------
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
   if (req.method !== 'POST') {
     return json({ error: 'method_not_allowed' }, 405);
   }
 
   const started = Date.now();
   try {
+    // Who is asking? The gateway only checks that the token is a Supabase JWT
+    // (the anon key passes), so the function decides: service role, an admin,
+    // or the owner of the order's vendor.
+    const caller = await resolveCaller(req);
+    if (!caller) return json({ error: 'unauthenticated' }, 401);
+
     const body = (await req.json()) as DispatchRequest;
     if (!body?.order_id) return json({ error: 'missing_order_id' }, 400);
 
@@ -75,10 +86,17 @@ Deno.serve(async (req) => {
     // Load order + validate state
     const { data: order, error: orderErr } = await sb
       .from('orders')
-      .select('id, status, pickup_location, ref')
+      .select('id, status, pickup_location, ref, vendor_id')
       .eq('id', body.order_id)
       .single();
     if (orderErr || !order) return json({ error: 'order_not_found' }, 404);
+
+    if (caller.kind === 'user' && !caller.isAdmin) {
+      if (!order.vendor_id || !caller.vendorId || order.vendor_id !== caller.vendorId) {
+        return json({ error: 'forbidden' }, 403);
+      }
+    }
+
     if (order.status !== 'ready_for_pickup') {
       return json({ error: 'wrong_state', state: order.status }, 409);
     }
@@ -339,6 +357,6 @@ function sleep(ms: number): Promise<void> {
 function json(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
   });
 }
