@@ -110,7 +110,11 @@ export function BillingOverrideDialog({
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="billing-mode">Mode</FieldLabel>
-                <Select value={mode} onValueChange={(v) => setMode(v as Mode)} disabled={isSubmitting}>
+                <Select
+                  value={mode}
+                  onValueChange={(v) => setMode(v as Mode)}
+                  disabled={isSubmitting}
+                >
                   <SelectTrigger id="billing-mode" className="w-full">
                     <SelectValue />
                   </SelectTrigger>

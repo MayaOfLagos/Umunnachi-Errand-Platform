@@ -52,7 +52,8 @@ export const clearVendorFeature = adminAction(
 // Billing tab
 // ---------------------------------------------------------------------------
 
-type BillingOverrideArgs = Database['public']['Functions']['admin_set_vendor_billing_override']['Args'];
+type BillingOverrideArgs =
+  Database['public']['Functions']['admin_set_vendor_billing_override']['Args'];
 
 const billingOverrideSchema = z.object({
   vendorId: z.string().uuid(),
@@ -94,7 +95,9 @@ export const clearVendorBillingOverride = adminAction(
 const setSubscriptionSchema = z.object({
   vendorId: z.string().uuid(),
   planId: z.string().uuid(),
-  status: z.enum(['trialing', 'active', 'past_due', 'suspended', 'cancelled', 'expired']).optional(),
+  status: z
+    .enum(['trialing', 'active', 'past_due', 'suspended', 'cancelled', 'expired'])
+    .optional(),
   periodEnd: z.string().optional(),
   note: z.string().trim().max(280).optional(),
 });
@@ -116,7 +119,12 @@ export const setVendorSubscription = adminAction(
 
 const extendSubscriptionSchema = z.object({
   vendorId: z.string().uuid(),
-  days: z.number().int().min(-365).max(3650).refine((n) => n !== 0, 'Cannot be zero'),
+  days: z
+    .number()
+    .int()
+    .min(-365)
+    .max(3650)
+    .refine((n) => n !== 0, 'Cannot be zero'),
   note: z.string().trim().max(280).optional(),
 });
 

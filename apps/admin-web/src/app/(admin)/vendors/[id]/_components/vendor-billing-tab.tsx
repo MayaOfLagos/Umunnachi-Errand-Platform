@@ -282,7 +282,8 @@ export function VendorBillingTab({
           })
         }
         successToast={{
-          title: statusTarget === 'suspended' ? 'Subscription suspended' : 'Subscription reactivated',
+          title:
+            statusTarget === 'suspended' ? 'Subscription suspended' : 'Subscription reactivated',
         }}
       />
     </div>

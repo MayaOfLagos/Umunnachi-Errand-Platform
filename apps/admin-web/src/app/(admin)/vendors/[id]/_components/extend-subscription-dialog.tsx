@@ -61,7 +61,11 @@ export function ExtendSubscriptionDialog({
       });
       if (!result.ok) {
         setError(result.error);
-        toast.add({ title: "Couldn't extend subscription", description: result.error, type: 'error' });
+        toast.add({
+          title: "Couldn't extend subscription",
+          description: result.error,
+          type: 'error',
+        });
         return;
       }
       toast.add({

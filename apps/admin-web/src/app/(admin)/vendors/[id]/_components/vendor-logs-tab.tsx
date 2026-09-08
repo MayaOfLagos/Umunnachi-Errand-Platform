@@ -44,7 +44,8 @@ export function VendorLogsTab({ rows }: { rows: VendorAuditLogRow[] }) {
   const [detail, setDetail] = React.useState<VendorAuditLogRow | null>(null);
 
   const actions = React.useMemo(
-    () => Array.from(new Set(rows.map((r) => r.action).filter((a): a is string => Boolean(a)))).sort(),
+    () =>
+      Array.from(new Set(rows.map((r) => r.action).filter((a): a is string => Boolean(a)))).sort(),
     [rows],
   );
   const actors = React.useMemo(() => {
