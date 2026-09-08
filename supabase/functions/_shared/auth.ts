@@ -37,11 +37,28 @@ export function bearerToken(req: Request): string | null {
   return match ? match[1].trim() : null;
 }
 
+/** Payload of a JWT, unverified — only meaningful behind the gateway's verify_jwt. */
+export function jwtClaims(token: string): Record<string, unknown> | null {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(parts[1].length / 4) * 4, '=');
+    return JSON.parse(atob(b64)) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
 export async function resolveCaller(req: Request): Promise<Caller | null> {
   const token = bearerToken(req);
   if (!token) return null;
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (serviceKey && token === serviceKey) return { kind: 'service' };
+  // The gateway has verified the signature (verify_jwt on), so the role claim
+  // can be trusted: service_role → service; anon → nobody; else a user token.
+  const claims = jwtClaims(token);
+  if (claims?.role === 'service_role') return { kind: 'service' };
+  if (claims?.role === 'anon' || (claims && !claims.sub)) return null;
 
   const admin = adminClient();
   const { data, error } = await admin.auth.getUser(token);
