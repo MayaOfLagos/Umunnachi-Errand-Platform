@@ -29,6 +29,19 @@
  *   - referrals incl. a fraud-looking chain (7 invitees in 24 h with adjacent
  *     phones, one cancelled first order) and a circular pair
  *   - ~120 notification_log rows over the notification matrix
+ *   - VENDOR APP (vendor build): deterministic owner phones +23480100000NN and a
+ *     QA email identity per owner (<slug>@vendor.errand.demo); the demo vendor is
+ *     Chef Obinna's Grill (+2348010000011) and its credentials are written to
+ *     .qa/vendor-credentials.json (git-ignored; `others` lists every owner);
+ *     vendor_bank_accounts (8 verified, the demo vendor also has an unverified
+ *     legacy one); KYC: 9 approved (one through admin_review_kyc), 1 submitted,
+ *     1 changes_requested (through the RPC), 1 not_started; billing: 5 active
+ *     (2 Pro, 3 Starter), 1 Pro trialing, 1 past_due inside grace, 1 past_due
+ *     beyond grace, 1 expired, 1 cancelled, 1 exempt override, 1 custom 6 %
+ *     override, feature overrides (featured_listing on / payouts off with notes),
+ *     subscription_payments matching every period; 14 days of attendance
+ *     events; vendor_audit_log (stall open/close, logins, menu edits, payouts,
+ *     KYC, subscriptions); in-app notifications per owner with read_at on ~60 %
  *   - 3 announcements, 2 pending dual-approval settings proposed by the demo
  *     admin, audit rows from real admin RPC calls (as the QA admin) plus ~10
  *     with ip_address / user_agent
@@ -44,7 +57,7 @@
  * admin (.qa/credentials.json) and the demo admin (ops-lead@errand.demo, whose
  * password is generated per run and printed once) to exercise the admin RPCs.
  */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
@@ -276,6 +289,30 @@ const VENDORS = [
 ];
 // index 10 (Ozzuh HealthPlus) gets suspended via RPC at the end so the audit trail is real.
 const VENDOR_TO_SUSPEND = 10;
+// The vendor the QA harness signs in as (Chef Obinna's Grill, +2348010000011).
+const DEMO_VENDOR = 2;
+const QA_EMAIL_DOMAIN = 'vendor.errand.demo';
+// Deterministic owner phones: the demo vendor is 11, the rest follow in index order.
+const ownerPhoneFor = (i) => `+23480100000${i === DEMO_VENDOR ? 11 : i < DEMO_VENDOR ? 12 + i : 11 + i}`;
+// Know-Your-Vendor state per vendor index (default approved). Chidera (9) is
+// seeded `submitted` and approved through admin_review_kyc; Uche Suya (4) gets
+// changes_requested through the RPC; Ikenna (11) waits in the queue.
+const VENDOR_KYC = { 4: 'changes_requested', 8: 'not_started', 9: 'approved_by_rpc', 11: 'submitted' };
+// Billing state per vendor index (missing = platform commission, no subscription).
+const VENDOR_BILLING = {
+  0: { plan: 'pro', status: 'active', paid: 3 },
+  2: { plan: 'pro', status: 'active', paid: 2 },
+  1: { plan: 'starter', status: 'active', paid: 4, feature: ['featured_listing', true, 'Market-day promotion: featured through September'] },
+  5: { plan: 'starter', status: 'active', paid: 2, cancelAtPeriodEnd: true },
+  4: { plan: 'starter', status: 'active', paid: 1 },
+  7: { plan: 'pro', status: 'trialing', source: 'admin', note: '14-day trial granted by ops' },
+  3: { plan: 'starter', status: 'past_due', endedDaysAgo: 1, paid: 2 },
+  9: { plan: 'starter', status: 'past_due', endedDaysAgo: 6, paid: 3, feature: ['payouts', false, 'Payouts held: bank account name mismatch — vendor asked to re-verify'] },
+  10: { plan: 'pro', status: 'expired', endedDaysAgo: 40, paid: 2 },
+  11: { plan: 'starter', status: 'cancelled', paid: 2 },
+  6: { override: { mode: 'exempt', note: 'Founding vendor — commission waived for the pilot' } },
+  8: { override: { mode: 'custom_pct', custom_fee_pct: 6, note: 'Negotiated farm-produce rate' } },
+};
 
 const DROPOFF_LABELS = ['Home', 'Office', "Mama's compound", 'Shop', 'School gate', 'Church'];
 const STREETS = ['Market Road', 'Umunnachi Road', 'Eke Lane', 'St. Mary Street', 'Ozzuh Close', 'Afor Igwe Road', 'Nkwo Junction', 'Oyeagu Street'];
@@ -391,9 +428,14 @@ async function main() {
   console.log(`• demo admin ${DEMO_ADMIN.email} — password (dev only, shown once, not stored): ${DEMO_ADMIN.password}`);
   for (const c of CUSTOMERS) c.id = await createUser({ phone: c.phone, phone_confirm: true, user_metadata: { display_name: c.name, demo: true, role: 'customer' } });
   for (const r of RUNNERS) r.id = await createUser({ phone: r.phone, phone_confirm: true, user_metadata: { display_name: r.name, demo: true, role: 'runner' } });
+  VENDORS.forEach((v, i) => {
+    v.ownerPhone = ownerPhoneFor(i);
+    usedPhones.add(v.ownerPhone);
+    v.ownerEmail = `${v.slug}@${QA_EMAIL_DOMAIN}`;
+    v.ownerPassword = randomBytes(9).toString('base64url'); // QA identity; only the demo vendor's is written anywhere (.qa/)
+  });
   for (const v of VENDORS) {
-    v.ownerPhone = phone();
-    v.ownerId = await createUser({ phone: v.ownerPhone, phone_confirm: true, user_metadata: { display_name: v.owner, demo: true, role: 'vendor_owner' } });
+    v.ownerId = await createUser({ phone: v.ownerPhone, phone_confirm: true, email: v.ownerEmail, email_confirm: true, password: v.ownerPassword, user_metadata: { display_name: v.owner, demo: true, role: 'vendor_owner' } });
   }
   await insert('user_roles', [
     { user_id: demoAdminId, role: 'admin' },
@@ -437,19 +479,25 @@ async function main() {
   console.log(`✓ ${RUNNERS.length} runners (4 online, 3 on delivery, 2 offline, 1 to be suspended), ${locations.length} location pings`);
 
   // ---- 3. vendors + catalogue ---------------------------------------------------
-  const vendorRows = await insert('vendors', VENDORS.map((v) => {
+  const vendorRows = await insert('vendors', VENDORS.map((v, i) => {
     const market = marketByName[v.market];
     const village = MARKET_VILLAGE[v.market];
     v.xy = jitter(VILLAGE_XY[village], 350);
     v.village = village;
+    v.kyc = VENDOR_KYC[i] ?? 'approved';
+    v.verified = v.kyc === 'approved'; // approved_by_rpc / submitted / changes_requested / not_started start unverified
+    v.createdAt = NOW - between(20, 70) * DAY;
+    v.opensHour = v.category === 'food' ? 8 : 7;
+    v.closesHour = v.category === 'pharmacy' ? 22 : 20;
+    const prefs = i === DEMO_VENDOR ? { accent: 'palm', theme: 'system', shop_display_name: "Obinna's Grill" } : i === 0 ? { accent: 'uhie', theme: 'light' } : i === 5 ? { theme: 'dark', compact_tables: true } : {};
     return {
       owner_id: v.ownerId, name: v.name, slug: v.slug, tagline: v.tagline, category: v.category,
       market_id: market.id, village_id: villageId[village], location: wkt(v.xy), phone: v.ownerPhone,
-      status: v.status, commission_pct: v.commission ?? null, is_verified: v.verified, verified_at: v.verified ? iso(NOW - between(5, 40) * DAY) : null,
+      status: v.status, commission_pct: v.commission ?? null, is_verified: v.verified, verified_at: v.verified ? iso(v.createdAt + between(1, 4) * DAY) : null,
       is_featured: v.featured, min_order_kobo: v.category === 'groceries' ? 200000 : 100000,
-      bank_name: pick(BANKS), bank_account_number: String(between(1000000000, 2147483647)), bank_account_name: v.owner,
-      opens_at: v.category === 'food' ? '08:00' : '07:00', closes_at: v.category === 'pharmacy' ? '22:00' : '20:00',
-      created_at: iso(NOW - between(20, 70) * DAY),
+      preferences: prefs, display_name: prefs.shop_display_name ?? null,
+      opens_at: `${String(v.opensHour).padStart(2, '0')}:00`, closes_at: `${v.closesHour}:00`,
+      created_at: iso(v.createdAt),
     };
   }), { returning: true, select: 'id,name' });
   vendorRows.forEach((row, i) => (VENDORS[i].id = row.id));
@@ -467,6 +515,19 @@ async function main() {
   for (const m of menuRows) (catalogue[m.vendor_id] ??= []).push({ ...m, source_type: 'menu_item' });
   for (const it of invRows) (catalogue[it.vendor_id] ??= []).push({ ...it, source_type: 'inventory_item' });
   console.log(`✓ ${VENDORS.length} vendors, ${menuRows.length} menu items, ${invRows.length} inventory items`);
+
+  // ---- 3b. vendor bank accounts (8 verified through "bank-resolve"; the demo vendor also keeps an unverified legacy one) ----
+  const BANK_CODES = { 'Access Bank': '044', GTBank: '058', 'Zenith Bank': '057', 'First Bank': '011', UBA: '033', OPay: '999992', Moniepoint: '50515', Kuda: '50211' };
+  const bankRows = [];
+  VENDORS.forEach((v, i) => {
+    if (![0, 1, 2, 3, 5, 6, 7, 9].includes(i)) return;
+    const bank = pick(BANKS);
+    bankRows.push({ vendor_id: v.id, bank_code: BANK_CODES[bank], bank_name: bank, account_number: String(between(1000000000, 2147483647)), account_name: v.owner.toUpperCase(), verified: true, verified_at: iso(v.createdAt + between(1, 5) * DAY), is_default: true, provider_raw: { provider: 'paystack', resolved_at: iso(v.createdAt + between(1, 5) * DAY) }, created_at: iso(v.createdAt + between(1, 5) * DAY), _vendor: v });
+  });
+  bankRows.push({ vendor_id: VENDORS[DEMO_VENDOR].id, bank_code: null, bank_name: 'First Bank', account_number: String(between(1000000000, 2147483647)), account_name: VENDORS[DEMO_VENDOR].owner, verified: false, verified_at: null, is_default: false, provider_raw: { source: 'legacy_vendors_columns' }, created_at: iso(VENDORS[DEMO_VENDOR].createdAt), _vendor: VENDORS[DEMO_VENDOR] });
+  const insertedBanks = await insert('vendor_bank_accounts', bankRows.map(({ _vendor, ...r }) => r), { returning: true, select: 'id,vendor_id,verified,bank_name,account_number,account_name' });
+  insertedBanks.forEach((row, i) => { bankRows[i].id = row.id; if (row.verified) bankRows[i]._vendor.bankAccount = row; });
+  console.log(`✓ ${insertedBanks.length} vendor bank accounts (${insertedBanks.filter((b) => b.verified).length} verified)`);
 
   // ---- 4. orders ----------------------------------------------------------------
   const orders = []; // each: row fields + _children
@@ -753,8 +814,9 @@ async function main() {
   const toDispute = [makeOrder({ placedAt: at(3, 19, 5), status: 'delivered' }), makeOrder({ placedAt: at(1, 12, 40), status: 'delivered' })];
   // one delivered order that gets a partial refund via RPC
   const toRefund = makeOrder({ placedAt: at(2, 18, 15), status: 'delivered', paidWith: 'paystack' });
-  // one order from 70 minutes ago, cancelled by the QA admin via RPC at the end
-  const toAdminCancel = makeOrder({ placedAt: NOW - 70 * MIN, status: 'vendor_pending' });
+  // one order stuck in preparing for 70 minutes, cancelled by the QA admin via RPC at the end
+  // (vendor_pending would be auto-declined by the every-minute cron before the RPC runs)
+  const toAdminCancel = makeOrder({ placedAt: NOW - 70 * MIN, status: 'preparing' });
 
   // today, earlier: delivered orders in the last hours (time-aware: whenever the seed runs)
   const windowStart = Math.max(todayStart + 6 * HOUR, NOW - 6 * HOUR);
@@ -765,14 +827,16 @@ async function main() {
   // today, live: every active state relative to now. placed_at is chosen so the
   // trail up to the current state fits before now (vendor accept ≤ 6 min, ready ≤ 23 min, pickup ≤ 10 min after).
   const live = [
-    makeOrder({ placedAt: NOW - 9 * MIN, status: 'vendor_pending' }),                                          // vendor slow (accept timeout 5 min)
-    makeOrder({ placedAt: NOW - 2 * MIN, status: 'vendor_pending' }),
-    makeOrder({ placedAt: NOW - 12 * MIN, status: 'preparing' }),
+    // both awaiting orders belong to the demo vendor and sit inside the 5-minute accept window
+    // (the auto-decline cron runs every minute, so anything older would be gone before a screenshot)
+    makeOrder({ placedAt: NOW - 1 * MIN, status: 'vendor_pending', vendor: VENDORS[DEMO_VENDOR] }),
+    makeOrder({ placedAt: NOW - 2 * MIN, status: 'vendor_pending', vendor: VENDORS[DEMO_VENDOR] }),
+    makeOrder({ placedAt: NOW - 12 * MIN, status: 'preparing', vendor: VENDORS[DEMO_VENDOR] }),
     makeOrder({ placedAt: NOW - 40 * MIN, status: 'ready_for_pickup' }),                                       // stuck: ready 15 min ago, no runner
     makeOrder({ placedAt: NOW - 28 * MIN, status: 'runner_offered', offeredPending: [RUNNERS[3], RUNNERS[4]] }), // 2 pending offers expiring in seconds
     makeOrder({ placedAt: NOW - 26 * MIN, status: 'runner_accepted', runner: RUNNERS[0] }),
     makeOrder({ placedAt: NOW - 36 * MIN, status: 'picked_up', runner: RUNNERS[1] }),
-    makeOrder({ placedAt: NOW - 44 * MIN, status: 'en_route', runner: RUNNERS[2] }),
+    makeOrder({ placedAt: NOW - 44 * MIN, status: 'en_route', runner: RUNNERS[2], vendor: VENDORS[DEMO_VENDOR] }),
   ];
   // the stuck order must look stuck: ready 15 minutes ago
   live[3].ready_at = iso(NOW - 15 * MIN); live[3].updated_at = iso(NOW - 15 * MIN);
@@ -893,7 +957,7 @@ async function main() {
   txs.push(...fundsToAdd);
 
   // payouts: weekly for runners + vendor owners (paid), plus last week's pending / processing / failed
-  const payees = [...RUNNERS.map((r) => ({ id: r.id, name: r.name })), ...VENDORS.map((v) => ({ id: v.ownerId, name: v.owner }))];
+  const payees = [...RUNNERS.map((r) => ({ id: r.id, name: r.name })), ...VENDORS.map((v) => ({ id: v.ownerId, name: v.owner, bank: v.bankAccount ?? null, vendor: v }))];
   const payoutRows = [];
   // balance at time t = ledger rows so far minus payouts already requested (their debits are pushed after insert)
   const balanceAt = (wallet, t) =>
@@ -912,8 +976,9 @@ async function main() {
       if (b < 300000) continue;
       const amount = Math.floor((b * 0.9) / 10000) * 10000;
       const status = slots.shift();
-      const acct = String(between(1000000000, 2147483647));
-      const row = { user_id: p.id, amount_kobo: amount, currency: 'NGN', provider: 'paystack', destination_bank: pick(BANKS), destination_account_number: acct, destination_account_name: p.name,
+      if (p.vendor && !p.bank) continue; // vendors pay out only to a verified account
+      const acct = p.bank?.account_number ?? String(between(1000000000, 2147483647));
+      const row = { user_id: p.id, amount_kobo: amount, currency: 'NGN', provider: 'paystack', destination_bank: p.bank?.bank_name ?? pick(BANKS), destination_account_number: acct, destination_account_name: p.bank?.account_name ?? p.name, bank_account_id: p.bank?.id ?? null, _vendor: p.vendor ?? null,
         external_ref: status === 'paid' || status === 'processing' ? `TRF_${between(100000, 999999)}${w}` : null, status,
         failure_reason: status === 'failed' ? 'Account number could not be resolved' : null,
         requested_at: iso(requestedAt), processed_at: status === 'pending' ? null : iso(requestedAt + 2 * HOUR), paid_at: status === 'paid' ? iso(requestedAt + 3 * HOUR) : null,
@@ -1018,16 +1083,182 @@ async function main() {
   if (qa) {
     for (const o of toDispute) await rpc(qa, 'admin_mark_disputed', { _order_id: o._id, _reason: pick(['Customer says the order never arrived', 'Wrong items delivered, customer sent photos']) });
     await rpc(qa, 'admin_issue_refund', { _order_id: toRefund._id, _amount_kobo: 50000, _reason: 'Missing drink — partial refund' });
-    await rpc(qa, 'admin_cancel_order', { _order_id: toAdminCancel._id, _reason: 'Vendor did not respond for over an hour' });
+    await rpc(qa, 'admin_cancel_order', { _order_id: toAdminCancel._id, _reason: 'Stuck in preparing for over an hour — customer refunded' });
     for (const o of [live[0], live[3], orders.find((x) => x.status === 'failed_no_runner') ?? live[4]]) await rpc(qa, 'admin_add_order_note', { _order_id: o._id, _note: pick(['Called the vendor, they are on it', 'Customer phoned support — asked for an update', 'Watching this one; no runners near Nkwelle']) });
     await rpc(qa, 'admin_set_vendor_status', { _vendor_id: VENDORS[VENDOR_TO_SUSPEND].id, _status: 'suspended', _reason: 'Expired PCN licence on file' });
-    await rpc(qa, 'admin_verify_vendor', { _vendor_id: VENDORS[4].id, _verified: true });
     await rpc(qa, 'admin_set_runner_suspended', { _user_id: RUNNERS[9].id, _suspended: true, _reason: 'Three no-shows after accepting offers' });
     await rpc(qa, 'admin_flag_referral', { _id: referrals[referrals.length - 2]._id, _flag: 'circular_referral', _note: 'Referred each other within three hours' });
     await rpc(qa, 'admin_set_user_banned', { _user_id: CUSTOMERS[33].id, _banned: true, _reason: 'Chargeback fraud — confirmed by Paystack' });
     await rpc(qa, 'admin_wallet_recon_run', {});
-    console.log('✓ QA-admin RPC actions: 2 disputes, 1 partial refund, 1 admin cancel, 3 notes, vendor suspended + verified, runner suspended, referral flagged, user banned, reconciliation run');
+    console.log('✓ QA-admin RPC actions: 2 disputes, 1 partial refund, 1 admin cancel, 3 notes, vendor suspended, runner suspended, referral flagged, user banned, reconciliation run');
   }
+
+  // ---- 9. vendor app: KYC, billing, attendance, vendor audit log, notifications, QA credentials ----
+  const plans = Object.fromEntries((await get('subscription_plans?select=id,code,price_kobo,interval,trial_days')).map((p) => [p.code, p]));
+  const requirements = await get('kyc_requirements?select=key,type,required,options&order=sort_order');
+  const marketOption = (v) => ((requirements.find((r) => r.key === 'market')?.options ?? []).find((o) => o.label === v.market)?.value ?? null);
+  const UAS_V = ['Mozilla/5.0 (Linux; Android 13; SM-A145F) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1', 'Mozilla/5.0 (Linux; Android 12; TECNO KI5q) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36', 'Mozilla/5.0 (Linux; Android 14; Infinix X6716) AppleWebKit/537.36 Chrome/127.0 Mobile Safari/537.36'];
+  const IPS_V = ['102.89.44.12', '105.112.63.201', '197.210.78.5', '41.58.201.77', '102.88.9.140', '129.205.113.8'];
+  const vendorAudit = [];
+  const vAudit = (v, action, t, meta = {}, o = {}) => vendorAudit.push({ vendor_id: v.id, actor_id: o.actor === undefined ? v.ownerId : o.actor, action, entity_type: o.entity_type ?? 'vendor', entity_id: o.entity_id === undefined ? v.id : o.entity_id, meta, ip: o.actor === null ? null : pick(IPS_V), user_agent: o.actor === null ? null : pick(UAS_V), created_at: iso(t) });
+  const vendorNotifs = [];
+  const vNotify = (v, kind, title, body, t, extra = {}, read = null) => vendorNotifs.push({ user_id: v.ownerId, channel: 'in_app', template_key: kind, payload: { kind, title, body, ...extra }, status: 'sent', related_order_id: extra.order_id ?? null, created_at: iso(t), sent_at: iso(t), read_at: (read ?? chance(0.6)) && t < NOW - 10 * MIN ? iso(Math.min(NOW - MIN, t + between(2, 600) * MIN)) : null });
+
+  // 9a. KYC rows + answers (placeholder file paths inside the vendor-kyc bucket)
+  const kycRows = [], kycAnswers = [];
+  for (const v of VENDORS) {
+    const t0 = v.createdAt + between(6, 40) * HOUR;
+    if (v.kyc === 'not_started') { kycRows.push({ vendor_id: v.id, status: 'not_started', created_at: iso(t0) }); continue; }
+    const values = { business_name: v.name, owner_id_document: 'file', shop_photo: 'file', cac_number: chance(0.5) ? `RC${between(100000, 999999)}` : null, address: `${between(2, 40)} ${pick(STREETS)}, ${v.village}`, market: marketOption(v), bank_details_ack: true, terms_accepted: true };
+    for (const r of requirements) {
+      const val = values[r.key];
+      if (val === null || val === undefined) continue;
+      const tA = t0 + between(0, 90) * MIN;
+      if (r.type === 'file') {
+        const file = r.key === 'shop_photo' ? 'front.jpg' : 'nin.jpg';
+        kycAnswers.push({ vendor_id: v.id, requirement_key: r.key, value: { name: file, size: between(120000, 900000), mime: 'image/jpeg' }, file_path: `${v.id}/${r.key}/${file}`, updated_at: iso(tA) });
+      } else kycAnswers.push({ vendor_id: v.id, requirement_key: r.key, value: val, file_path: null, updated_at: iso(tA) });
+      vAudit(v, 'kyc.answer_saved', tA, { key: r.key, has_file: r.type === 'file' }, { entity_type: 'kyc_requirement', entity_id: null });
+    }
+    const submittedAt = v.kyc === 'submitted' ? NOW - between(3, 30) * HOUR : t0 + 2 * HOUR;
+    vAudit(v, 'kyc.submitted', submittedAt, { answered: 7, required: 7 });
+    if (v.kyc === 'approved') {
+      const reviewedAt = submittedAt + between(2, 30) * HOUR;
+      kycRows.push({ vendor_id: v.id, status: 'approved', submitted_at: iso(submittedAt), reviewed_by: demoAdminId, reviewed_at: iso(reviewedAt), review_note: null, created_at: iso(t0) });
+      vAudit(v, 'kyc.approved', reviewedAt, { previous_status: 'submitted', note: null }, { actor: demoAdminId });
+      vNotify(v, 'kyc_approved', 'Your stall is verified', `Everything on Errand is now unlocked for ${v.name}.`, reviewedAt, {}, true);
+    } else {
+      kycRows.push({ vendor_id: v.id, status: 'submitted', submitted_at: iso(submittedAt), created_at: iso(t0) }); // approved_by_rpc / changes_requested are reviewed below through admin_review_kyc
+    }
+  }
+  await insert('vendor_kyc', kycRows);
+  await insert('vendor_kyc_answers', kycAnswers);
+  const reviewer = qa ?? ops;
+  await rpc(reviewer, 'admin_review_kyc', { _vendor_id: VENDORS[9].id, _decision: 'approved' });
+  await rpc(reviewer, 'admin_review_kyc', { _vendor_id: VENDORS[4].id, _decision: 'changes_requested', _note: 'The shop photo is blurry — please retake it in daylight, showing the signboard.' });
+  console.log(`✓ KYC: ${kycRows.length} vendor_kyc rows, ${kycAnswers.length} answers; 1 approved + 1 changes_requested through admin_review_kyc`);
+
+  // 9b. billing: subscriptions, payments, overrides, feature overrides
+  const subRows = [], subPayments = [], overrides = [], featureOverrides = [];
+  const MONTH = 30 * DAY;
+  VENDORS.forEach((v, i) => {
+    const b = VENDOR_BILLING[i];
+    if (!b) return;
+    if (b.override) {
+      overrides.push({ vendor_id: v.id, mode: b.override.mode, custom_fee_pct: b.override.custom_fee_pct ?? null, plan_id: null, note: b.override.note, set_by: demoAdminId, set_at: iso(v.createdAt + 3 * DAY) });
+      vAudit(v, 'billing.override_set', v.createdAt + 3 * DAY, { mode: b.override.mode, custom_fee_pct: b.override.custom_fee_pct ?? null, note: b.override.note }, { actor: demoAdminId });
+    }
+    if (b.feature) {
+      const [feature, enabled, note] = b.feature;
+      featureOverrides.push({ vendor_id: v.id, feature, enabled, note, set_by: demoAdminId, set_at: iso(NOW - between(2, 12) * DAY) });
+      vAudit(v, 'feature.override_set', NOW - between(2, 12) * DAY, { feature, enabled, note }, { actor: demoAdminId });
+    }
+    if (!b.plan) return;
+    const plan = plans[b.plan];
+    let periodStart, periodEnd, paidCount = b.paid ?? 0;
+    if (b.status === 'trialing') { periodStart = todayStart - 5 * DAY + 9 * HOUR; periodEnd = periodStart + plan.trial_days * DAY; }
+    else if (b.status === 'past_due' || b.status === 'expired') { periodEnd = todayStart - b.endedDaysAgo * DAY + between(6, 20) * HOUR; periodStart = periodEnd - MONTH; }
+    else if (b.status === 'cancelled') { periodStart = todayStart - 20 * DAY + 10 * HOUR; periodEnd = periodStart + MONTH; }
+    else { periodStart = todayStart - between(2, 26) * DAY + between(7, 21) * HOUR; periodEnd = periodStart + MONTH; }
+    const firstStart = periodStart - Math.max(paidCount - 1, 0) * MONTH;
+    v.billing = { plan: b.plan, status: b.status, periodEnd };
+    subRows.push({ vendor_id: v.id, plan_id: plan.id, status: b.status, current_period_start: iso(periodStart), current_period_end: iso(periodEnd), cancel_at_period_end: !!b.cancelAtPeriodEnd, source: b.source ?? 'self', note: b.note ?? null, created_at: iso(Math.min(firstStart, periodStart)), updated_at: iso(b.status === 'cancelled' ? NOW - 10 * DAY : periodStart), _vendor: v });
+    for (let k = paidCount - 1; k >= 0; k--) {
+      const ps = periodStart - k * MONTH, pe = periodEnd - k * MONTH;
+      const ref = `sub_${v.id.slice(0, 8)}_${plan.code}_${ps}`;
+      subPayments.push({ vendor_id: v.id, plan_id: plan.id, amount_kobo: plan.price_kobo, currency: 'NGN', provider: 'paystack', provider_ref: ref, status: 'paid', period_start: iso(ps), period_end: iso(pe), paid_at: iso(ps), raw: { provider: 'paystack', channel: pick(['card', 'bank_transfer', 'ussd']), via: k === 0 ? 'billing-verify' : 'paystack-webhook' }, created_at: iso(ps), _vendor: v });
+      vAudit(v, 'subscription.checkout_started', ps - 4 * MIN, { plan_code: plan.code, amount_kobo: plan.price_kobo, reference: ref }, { entity_type: 'subscription_plan', entity_id: plan.id });
+      vAudit(v, 'subscription.paid', ps, { reference: ref, plan_code: plan.code, amount_kobo: plan.price_kobo, period_start: iso(ps), period_end: iso(pe) }, { actor: null, entity_type: 'subscription', entity_id: null });
+      vNotify(v, 'subscription_paid', `${plan.code === 'pro' ? 'Pro' : 'Starter'} plan active`, `Payment received. Your plan runs until ${new Date(pe).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' })}.`, ps + 2 * SEC, {}, k > 0 ? true : null);
+    }
+    if (b.status === 'trialing') { vAudit(v, 'subscription.set_by_admin', periodStart, { plan_code: plan.code, status: 'trialing', period_end: iso(periodEnd), note: b.note }, { actor: demoAdminId, entity_type: 'subscription', entity_id: null }); vNotify(v, 'subscription_assigned', 'Your plan is now Pro', `Errand support put you on the Pro plan until ${new Date(periodEnd).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'Africa/Lagos' })}. Enjoy the trial.`, periodStart + MIN, {}, true); vNotify(v, 'subscription_trial_ending', 'Your Pro trial ends in 9 days', 'Add a card in Billing to keep analytics, branding and priority dispatch.', NOW - 2 * HOUR, {}, false); }
+    if (b.status === 'past_due') { vAudit(v, 'subscription.past_due', periodEnd + HOUR, { grace_days: 3 }, { actor: null, entity_type: 'subscription', entity_id: null }); vNotify(v, 'subscription_past_due', 'Payment due', 'Your plan period ended. Renew within 3 days to keep your features.', periodEnd + HOUR, {}, b.endedDaysAgo > 3 ? true : false); }
+    if (b.status === 'expired') { vAudit(v, 'subscription.expired', periodEnd + 3 * DAY + HOUR, { grace_days: 3 }, { actor: null, entity_type: 'subscription', entity_id: null }); vNotify(v, 'subscription_expired', 'Subscription expired', 'Your plan expired. Renew in Billing to unlock your features.', periodEnd + 3 * DAY + HOUR, {}, true); }
+    if (b.status === 'cancelled') { vAudit(v, 'subscription.cancelled', NOW - 10 * DAY, { plan_id: plan.id, immediate: true }, { entity_type: 'subscription', entity_id: null }); vNotify(v, 'subscription_cancelled', 'Subscription cancelled', 'Gated features are locked from now. Choose a plan in Billing to unlock them again.', NOW - 10 * DAY, {}, true); }
+    if (b.cancelAtPeriodEnd) { vAudit(v, 'subscription.cancel_scheduled', NOW - 3 * DAY, { plan_id: plan.id, ends_at: iso(periodEnd) }, { entity_type: 'subscription', entity_id: null }); vNotify(v, 'subscription_cancel_scheduled', 'Subscription ends soon', 'Your plan stays active until the period ends. Renew any time to keep your features.', NOW - 3 * DAY, {}, true); }
+  });
+  const insertedSubs = await insert('vendor_subscriptions', subRows.map(({ _vendor, ...r }) => r), { returning: true, select: 'id,vendor_id' });
+  const subIdByVendor = Object.fromEntries(insertedSubs.map((s) => [s.vendor_id, s.id]));
+  await insert('subscription_payments', subPayments.map(({ _vendor, ...r }) => ({ ...r, subscription_id: subIdByVendor[r.vendor_id] ?? null })));
+  await insert('vendor_billing_overrides', overrides);
+  await insert('vendor_feature_overrides', featureOverrides);
+  console.log(`✓ billing: ${insertedSubs.length} subscriptions, ${subPayments.length} payments, ${overrides.length} billing overrides, ${featureOverrides.length} feature overrides`);
+
+  // 9c. attendance for the last 14 days (+ the matching stall.opened / stall.closed audit rows and logins)
+  const attendance = [];
+  for (const v of VENDORS) {
+    if (v.status === 'pending_review') continue;
+    const suspendedAt = v === VENDORS[VENDOR_TO_SUSPEND] ? NOW - 3 * DAY : null;
+    for (let d = 13; d >= 0; d--) {
+      if (suspendedAt && at(d, v.opensHour) > suspendedAt) continue;
+      const isToday = d === 0;
+      if (!isToday && chance(0.12)) continue; // a day off
+      // today's open never lands in the future (an early-morning seed opens the stall "a few minutes ago")
+      const openT = isToday ? Math.min(at(d, v.opensHour, between(0, 40)), NOW - between(5, 30) * MIN) : at(d, v.opensHour, between(0, 40));
+      if (openT > NOW) continue;
+      vAudit(v, 'auth.login', openT - between(2, 6) * MIN, { method: 'otp' });
+      attendance.push({ vendor_id: v.id, actor_id: v.ownerId, action: 'open', note: null, source: 'vendor', created_at: iso(openT), _v: v });
+      vAudit(v, 'stall.opened', openT, { source: 'vendor', note: null });
+      let closeT = null, note = null;
+      if (!isToday) { closeT = at(d, v.closesHour, between(0, 40)); note = chance(0.2) ? pick(['Sold out', 'Going to the market', 'Rain', 'Closing early today']) : null; }
+      else if (v.status === 'closed') { closeT = NOW - between(30, 120) * MIN; note = 'Out of gas — back tomorrow'; }
+      if (closeT && closeT > openT && closeT <= NOW) {
+        attendance.push({ vendor_id: v.id, actor_id: v.ownerId, action: 'close', note, source: 'vendor', created_at: iso(closeT), _v: v });
+        vAudit(v, 'stall.closed', closeT, { source: 'vendor', note });
+        if (chance(0.7)) vAudit(v, 'auth.logout', closeT + between(1, 30) * MIN, {});
+      }
+    }
+    if (suspendedAt) {
+      attendance.push({ vendor_id: v.id, actor_id: demoAdminId, action: 'close', note: 'Suspended: expired PCN licence on file', source: 'admin', created_at: iso(suspendedAt), _v: v });
+      vAudit(v, 'stall.closed', suspendedAt, { source: 'admin', note: 'Suspended: expired PCN licence on file' }, { actor: demoAdminId });
+      vNotify(v, 'stall_closed_by_admin', 'Your stall was closed by Errand support', 'Reason: expired PCN licence on file. Upload the renewed licence in Onboarding to reopen.', suspendedAt, {}, true);
+    }
+  }
+  await insert('vendor_attendance_events', attendance.map(({ _v, ...r }) => r));
+  console.log(`✓ ${attendance.length} attendance events over 14 days`);
+
+  // 9d. more vendor audit: menu edits, payouts, bank accounts, preferences; owner notifications for orders and payouts
+  for (const v of VENDORS) {
+    const items = (catalogue[v.id] ?? []).slice(0, 2);
+    for (const it of items) {
+      const t = NOW - between(1, 12) * DAY - between(0, 10) * HOUR;
+      vAudit(v, it.source_type === 'menu_item' ? 'menu.item_updated' : 'inventory.item_updated', t, { name: it.name, changed: ['price_kobo'] }, { entity_type: it.source_type, entity_id: it.id });
+    }
+    if (v.slug === 'uche-suya-spot' && menuRows.find((m) => m.vendor_id === v.id)) { const m = menuRows.filter((m) => m.vendor_id === v.id)[4]; if (m) vAudit(v, 'menu.item_unavailable', NOW - 2 * DAY, { name: m.name, available: false }, { entity_type: 'menu_item', entity_id: m.id }); }
+    for (const it of (invRows.filter((r) => r.vendor_id === v.id)).slice(0, 1)) vAudit(v, 'inventory.stock_adjusted', NOW - between(1, 5) * DAY, { name: it.name, type: 'restock', delta: between(5, 20), reason: 'Market run' }, { entity_type: 'inventory_item', entity_id: it.id });
+  }
+  for (const b of bankRows.filter((x) => x.verified)) vAudit(b._vendor, 'bank_account.verified', new Date(b.created_at).getTime(), { bank_name: b.bank_name, account_last4: b.account_number.slice(-4), account_name: b.account_name, is_default: true }, { entity_type: 'bank_account', entity_id: b.id });
+  vAudit(VENDORS[DEMO_VENDOR], 'preferences.updated', NOW - 4 * DAY, { before: {}, after: { accent: 'palm', theme: 'system', shop_display_name: "Obinna's Grill" }, changed: ['accent', 'theme', 'shop_display_name'] });
+  vAudit(VENDORS[DEMO_VENDOR], 'store.updated', NOW - 6 * DAY, { changed: ['tagline', 'closes_at'] });
+  insertedPayouts.forEach((row, i) => {
+    const p = payoutRows[i];
+    if (!p._vendor) return;
+    vAudit(p._vendor, 'payout.requested', p._requestedAt, { amount_kobo: p._amount, bank_name: p.destination_bank, account_last4: p.destination_account_number.slice(-4) }, { entity_type: 'payout', entity_id: row.id });
+    if (p.status === 'paid') vNotify(p._vendor, 'payout_paid', 'Payout sent', `₦${(p._amount / 100).toLocaleString('en-NG')} was sent to ${p.destination_bank} ••••${p.destination_account_number.slice(-4)}.`, new Date(p.paid_at).getTime(), {}, true);
+    if (p.status === 'failed') vNotify(p._vendor, 'payout_failed', 'Payout failed', `${p.failure_reason}. The money is back in your wallet — check the account in Payouts.`, new Date(p.processed_at).getTime() + MIN, {}, false);
+  });
+  for (const o of orders) {
+    if (!o._vendor) continue;
+    const t0 = new Date(o.placed_at).getTime();
+    if (t0 >= NOW - 6 * HOUR) vNotify(o._vendor, 'order_placed', `New order ${o._ref}`, `${o._customer.name} ordered ${o._lines.length} item${o._lines.length > 1 ? 's' : ''} · ₦${(o.subtotal_kobo / 100).toLocaleString('en-NG')}`, t0 + 2 * SEC, { order_id: o._id, order_ref: o._ref }, o.status === 'vendor_pending' ? false : null);
+    else if (chance(0.06)) vNotify(o._vendor, 'order_placed', `New order ${o._ref}`, `${o._customer.name} ordered ${o._lines.length} item${o._lines.length > 1 ? 's' : ''} · ₦${(o.subtotal_kobo / 100).toLocaleString('en-NG')}`, t0 + 2 * SEC, { order_id: o._id, order_ref: o._ref }, true);
+    if (o.status === 'cancelled_by_customer' && chance(0.3)) vNotify(o._vendor, 'order_cancelled', `Order ${o._ref} cancelled`, `${o._customer.name} cancelled: ${o.cancel_reason}.`, new Date(o.cancelled_at).getTime() + 2 * SEC, { order_id: o._id, order_ref: o._ref }, true);
+  }
+  vendorAudit.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  await insert('vendor_audit_log', vendorAudit);
+  await insert('notification_log', vendorNotifs);
+  console.log(`✓ ${vendorAudit.length} vendor audit rows, ${vendorNotifs.length} vendor in-app notifications (${vendorNotifs.filter((n) => n.read_at).length} read)`);
+
+  // 9e. QA credentials for the vendor harness (git-ignored .qa/). Announced in the build log whenever this changes.
+  const demo = VENDORS[DEMO_VENDOR];
+  const billingLabel = (v) => (v.billing ? `${v.billing.plan} ${v.billing.status}` : VENDOR_BILLING[VENDORS.indexOf(v)]?.override?.mode ?? 'platform_pct');
+  mkdirSync(resolve(root, '.qa'), { recursive: true });
+  writeFileSync(resolve(root, '.qa/vendor-credentials.json'), JSON.stringify({
+    vendor_id: demo.id, vendor_name: demo.name, owner_id: demo.ownerId, phone: demo.ownerPhone, email: demo.ownerEmail, password: demo.ownerPassword,
+    note: 'QA identity of the demo vendor owner (Pro plan, KYC approved, stall open). Phone OTP is disabled on the project; sign in with email+password through GoTrue and inject the session cookies. Rewritten by every `pnpm db:seed:demo` run.',
+    others: VENDORS.filter((v) => v !== demo).map((v) => ({ vendor_id: v.id, vendor_name: v.name, phone: v.ownerPhone, email: v.ownerEmail, password: v.ownerPassword, state: `${v.status} · kyc ${v.kyc.replace('_by_rpc', '')} · ${billingLabel(v)}` })),
+  }, null, 2) + '\n');
+  console.log(`✓ wrote .qa/vendor-credentials.json (demo vendor ${demo.name}, ${demo.ownerPhone}, ${demo.ownerEmail}; ${VENDORS.length - 1} others)`);
 
   // ~10 audit rows with ip/user_agent so those columns render
   const UAS = ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/128.0 Safari/537.36', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/17.5', 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/128.0 Mobile Safari/537.36'];
@@ -1042,8 +1273,33 @@ async function main() {
     { actor_id: pick(actors), action: 'menu_item_availability_set', entity_type: 'menu_item', entity_id: menuRows[3]?.id ?? null, before: { is_available: true }, after: { is_available: false }, ip_address: pick(IPS), user_agent: pick(UAS), created_at: iso(NOW - 2 * DAY) },
   ]);
 
+  // ---- 9f. re-time the two "awaiting vendor" orders against the clock as it stands NOW,
+  // not as it stood when the script started. A full run makes thousands of sequential
+  // REST calls (order children, payouts, wallet ledger, KYC, billing, attendance, vendor
+  // audit, notifications…) and can easily take several minutes — long enough that
+  // NOW-1min / NOW-2min from the top of the script is already past the 5-minute vendor
+  // accept window by the time these rows would be screenshotted, so the every-minute
+  // auto-decline cron eats them before anyone sees them (seen in practice: both orders
+  // were `cancelled_by_vendor` / "Vendor did not accept in time" within a minute of a run
+  // that took ~5 minutes end to end). Re-stamping as the last write, against a freshly
+  // captured timestamp, keeps the buffer honest regardless of how long the rest took.
+  const freshNow = Date.now();
+  const freshTimes = [freshNow - 1 * MIN, freshNow - 2 * MIN];
+  for (const [i, o] of [live[0], live[1]].entries()) {
+    const t = iso(freshTimes[i]);
+    // undo the cron if it already fired on this order during the run (harmless no-op otherwise)
+    await rest(`wallet_transactions?related_order_id=eq.${o._id}&type=eq.refund`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await rest(`order_events?order_id=eq.${o._id}&type=in.(vendor_declined,cancelled_by_vendor,refunded)`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await rest(`notification_log?related_order_id=eq.${o._id}&template_key=in.(order_declined,order_auto_declined)`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await patch('orders', `id=eq.${o._id}`, { status: 'vendor_pending', placed_at: t, created_at: t, updated_at: t, cancelled_at: null, cancel_reason: null });
+    await patch('order_events', `order_id=eq.${o._id}&type=eq.created`, { created_at: t });
+    await patch('notification_log', `related_order_id=eq.${o._id}&template_key=eq.order_placed`, { created_at: t, sent_at: t });
+  }
+  console.log(`✓ re-timed the 2 awaiting-vendor orders to ${new Date(freshTimes[0]).toISOString()} / ${new Date(freshTimes[1]).toISOString()} (last write, right before exit)`);
+
   // ---- summary --------------------------------------------------------------------------
-  const tables = ['orders', 'order_events', 'dispatch_events', 'runner_offers', 'vendors', 'menu_items', 'inventory_items', 'runners', 'payment_intents', 'payouts', 'wallet_transactions', 'referrals', 'notification_log', 'audit_log', 'announcements', 'admin_settings_pending', 'ratings', 'tips'];
+  const tables = ['orders', 'order_events', 'dispatch_events', 'runner_offers', 'vendors', 'menu_items', 'inventory_items', 'runners', 'payment_intents', 'payouts', 'wallet_transactions', 'referrals', 'notification_log', 'audit_log', 'announcements', 'admin_settings_pending', 'ratings', 'tips',
+    'vendor_audit_log', 'vendor_attendance_events', 'vendor_kyc', 'vendor_kyc_answers', 'vendor_subscriptions', 'subscription_payments', 'vendor_billing_overrides', 'vendor_feature_overrides', 'vendor_bank_accounts'];
   const counts = {};
   for (const t of tables) counts[t] = await count(t);
   const byStatus = await get('orders?select=status');
@@ -1052,6 +1308,14 @@ async function main() {
   console.log('\nTotals:', JSON.stringify(counts));
   console.log('Order mix:', JSON.stringify(mix));
   console.log(`Wallets with drift: ${drift} (expected 2)`);
+  const kycMix = (await get('vendor_kyc?select=status')).reduce((m, k) => ((m[k.status] = (m[k.status] ?? 0) + 1), m), {});
+  const billingMix = {};
+  for (const v of VENDORS) {
+    const [b] = await rest('rpc/vendor_billing_resolve', { method: 'POST', body: JSON.stringify({ _vendor_id: v.id }) });
+    const k = `${b.mode}/${b.status}`; billingMix[k] = (billingMix[k] ?? 0) + 1;
+  }
+  console.log('KYC mix:', JSON.stringify(kycMix));
+  console.log('Billing mix (mode/effective status):', JSON.stringify(billingMix));
   console.log('\nOpen the admin — every page is populated. `--reset` to wipe and reseed (the demo admin above is removed with the rest).');
 }
 
