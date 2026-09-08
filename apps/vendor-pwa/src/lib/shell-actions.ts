@@ -6,9 +6,9 @@
  */
 import { z } from 'zod';
 import { createServerClient } from '@errand/api-client/server';
-import { requestMeta, vendorAction, type ActionResult } from '@/lib/actions';
+import { requestMeta, unwrap, vendorAction, type ActionResult } from '@/lib/actions';
 import { THEMES } from '@/lib/preferences';
-import { isMissingRelation, vendorRpc } from '@/lib/rpc';
+import { isMissingRelation, parseSetOpenResult, type Json, type SetOpenResult } from '@/lib/rpc';
 
 const stallSchema = z.object({
   open: z.boolean(),
@@ -18,12 +18,16 @@ const stallSchema = z.object({
 /** Open or close the stall — `vendor_set_open` writes attendance + audit itself. */
 export const setStallOpen = vendorAction(
   'stall.set_open',
-  async (sb, input: z.infer<typeof stallSchema>, ctx) =>
-    vendorRpc(sb, 'vendor_set_open', {
-      _vendor_id: ctx.vendorId,
-      _open: input.open,
-      _note: input.note,
-    }),
+  async (sb, input: z.infer<typeof stallSchema>, ctx): Promise<SetOpenResult> =>
+    parseSetOpenResult(
+      unwrap(
+        await sb.rpc('vendor_set_open', {
+          _vendor_id: ctx.vendorId,
+          _open: input.open,
+          ...(input.note ? { _note: input.note } : {}),
+        }),
+      ),
+    ),
   { schema: stallSchema, revalidate: ['/'] },
 );
 
@@ -33,12 +37,7 @@ const themeSchema = z.object({ theme: z.enum(THEMES) });
 export const setThemePreference = vendorAction(
   'preferences.theme',
   async (sb, input: z.infer<typeof themeSchema>) => {
-    try {
-      await vendorRpc(sb, 'vendor_update_preferences', { _prefs: { theme: input.theme } });
-    } catch (e) {
-      // The migration is not on main yet: next-themes still remembers it per browser.
-      if (!isMissingRelation(e as { message: string; code?: string })) throw e;
-    }
+    unwrap(await sb.rpc('vendor_update_preferences', { _prefs: { theme: input.theme } }));
     return null;
   },
   { schema: themeSchema },
@@ -46,10 +45,11 @@ export const setThemePreference = vendorAction(
 
 const readSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(200) });
 
+/** Returns how many rows were marked. */
 export const markNotificationsRead = vendorAction(
   'notifications.read',
   async (sb, input: z.infer<typeof readSchema>) =>
-    vendorRpc(sb, 'vendor_mark_notifications_read', { _ids: input.ids }),
+    unwrap(await sb.rpc('vendor_mark_notifications_read', { _ids: input.ids })),
   { schema: readSchema },
 );
 
@@ -59,15 +59,12 @@ export const markNotificationsRead = vendorAction(
  */
 export async function logout(): Promise<ActionResult<null>> {
   const sb = await createServerClient();
-  try {
-    await vendorRpc(sb, 'vendor_log_event', {
-      _action: 'auth.logout',
-      _meta: { ...(await requestMeta()) },
-    });
-  } catch (e) {
-    if (!isMissingRelation(e as { message: string; code?: string })) {
-      console.warn('[logout] could not audit auth.logout:', (e as Error).message);
-    }
+  const { error: auditError } = await sb.rpc('vendor_log_event', {
+    _action: 'auth.logout',
+    _meta: (await requestMeta()) as unknown as Json,
+  });
+  if (auditError && !isMissingRelation(auditError)) {
+    console.warn('[logout] could not audit auth.logout:', auditError.message);
   }
   const { error } = await sb.auth.signOut();
   if (error) return { ok: false, error: error.message, code: 'unknown' };

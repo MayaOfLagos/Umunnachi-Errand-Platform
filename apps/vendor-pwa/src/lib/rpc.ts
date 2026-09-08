@@ -1,134 +1,102 @@
 /**
- * Typed shim for the `vendor_*` RPCs and views from the contract that are not yet
- * in the generated `Database` types. When Obi's migration lands and `pnpm db:types`
- * runs, callers can switch to `sb.rpc(...)` / `sb.from(...)` directly; until then
- * this is the one place the cast lives.
+ * Row/JSON shapes for the vendor contract, plus a typed shim for the few RPCs whose
+ * migration is still on Obi's branch (not yet in `packages/db-types`).
  *
- *   const state = await vendorRpc(sb, 'vendor_set_open', { _vendor_id, _open: true, _note: null });
- *   const rows = await fromView<VendorNotification>(sb, 'vendor_notifications').select('*');
+ * Rule: if `Database` knows the function or view, call `sb.rpc()` / `sb.from()` directly
+ * (typed). Only contract items listed in `PendingRpcMap` go through `vendorRpc()`; when
+ * `pnpm db:types` catches up, move the call to `sb.rpc()` and delete the entry here.
  */
 import type { createBrowserClient } from '@errand/api-client/browser';
+import type { Database } from '@errand/db-types';
 import type { PostgrestLike } from '@/lib/actions-types';
 
-/** Contract shapes — args and results per RPC. Extend as the contract grows. */
-export interface VendorRpcMap {
-  vendor_set_open: {
-    args: { _vendor_id: string; _open: boolean; _note: string | null };
-    returns: { status: 'open' | 'closed'; opened_at?: string | null; event_id?: string } & Record<
-      string,
-      unknown
-    >;
-  };
-  vendor_log_event: {
-    args: { _action: string; _meta: Record<string, unknown> };
-    returns: null;
-  };
-  vendor_mark_notifications_read: {
-    args: { _ids: string[] };
-    returns: null;
-  };
-  vendor_update_preferences: {
-    args: { _prefs: Record<string, unknown> };
-    returns: Record<string, unknown>;
-  };
-  vendor_entitlements: {
-    args: { _vendor_id?: string | null };
-    returns: Record<string, unknown>;
+/** Any of our Supabase clients (server and browser share the ssr client shape). */
+export type AnyClient = ReturnType<typeof createBrowserClient>;
+
+export type Json = Database['public']['Tables']['vendors']['Row']['preferences'];
+
+export type VendorStoreRow = Database['public']['Views']['vendor_store']['Row'];
+export type VendorDashboardRow = Database['public']['Views']['vendor_dashboard_today']['Row'];
+export type VendorNotificationRow = Database['public']['Views']['vendor_notifications']['Row'];
+export type VendorAttendanceRow = Database['public']['Tables']['vendor_attendance_events']['Row'];
+
+/** `vendor_dashboard_today.last_attendance` (jsonb) and `vendor_set_open().event`. */
+export interface LastAttendance {
+  id: string;
+  action: 'open' | 'close';
+  note: string | null;
+  source: 'vendor' | 'admin' | 'system';
+  actor_id: string | null;
+  actor_name: string | null;
+  created_at: string;
+}
+
+export function parseLastAttendance(raw: unknown): LastAttendance | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.id !== 'string' || typeof r.created_at !== 'string') return null;
+  return {
+    id: r.id,
+    action: r.action === 'close' ? 'close' : 'open',
+    note: typeof r.note === 'string' ? r.note : null,
+    source: r.source === 'admin' || r.source === 'system' ? r.source : 'vendor',
+    actor_id: typeof r.actor_id === 'string' ? r.actor_id : null,
+    actor_name: typeof r.actor_name === 'string' ? r.actor_name : null,
+    created_at: r.created_at,
   };
 }
 
-export type VendorRpcName = keyof VendorRpcMap;
+/** `vendor_set_open` → jsonb. */
+export interface SetOpenResult {
+  vendor_id: string;
+  status: 'open' | 'closed';
+  is_open: boolean;
+  changed: boolean;
+  event: LastAttendance | null;
+}
+
+export function parseSetOpenResult(raw: unknown): SetOpenResult {
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  return {
+    vendor_id: String(r.vendor_id ?? ''),
+    status: r.status === 'open' ? 'open' : 'closed',
+    is_open: r.is_open === true,
+    changed: r.changed !== false,
+    event: parseLastAttendance(r.event),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Contract RPCs not generated yet (Obi's batch 2)
+// ---------------------------------------------------------------------------
+
+export interface PendingRpcMap {
+  vendor_entitlements: {
+    args: { _vendor_id?: string | null };
+    returns: Json;
+  };
+}
+
+export type PendingRpcName = keyof PendingRpcMap;
 
 type LooseRpc = (
   fn: string,
   args?: Record<string, unknown>,
 ) => PromiseLike<{ data: unknown; error: PostgrestLike | null }>;
 
-/** Any of our Supabase clients (server or browser share the ssr client shape). */
-export type AnyClient = ReturnType<typeof createBrowserClient>;
-
-/** Call a contract RPC. Throws the PostgREST error so `vendorAction` can translate it. */
-export async function vendorRpc<N extends VendorRpcName>(
+/** Call a contract RPC that `Database` does not know yet. Throws the PostgREST error. */
+export async function vendorRpc<N extends PendingRpcName>(
   sb: AnyClient,
   name: N,
-  args: VendorRpcMap[N]['args'],
-): Promise<VendorRpcMap[N]['returns']> {
+  args: PendingRpcMap[N]['args'],
+): Promise<PendingRpcMap[N]['returns']> {
   const rpc = sb.rpc.bind(sb) as unknown as LooseRpc;
   const { data, error } = await rpc(name, args as Record<string, unknown>);
   if (error) throw error;
-  return data as VendorRpcMap[N]['returns'];
+  return data as PendingRpcMap[N]['returns'];
 }
 
-/** Contract view row shapes. */
-export interface VendorNotification {
-  id: string;
-  title: string;
-  body: string | null;
-  kind: string;
-  order_id: string | null;
-  read_at: string | null;
-  created_at: string;
-}
-
-export interface VendorDashboardToday {
-  vendor_id: string;
-  orders_today: number;
-  revenue_today_kobo: number;
-  pending_count: number;
-  preparing_count: number;
-  ready_count: number;
-  avg_accept_seconds_7d: number | null;
-  rating_avg: number | null;
-  rating_count: number;
-  low_stock_count: number;
-  wallet_balance_kobo: number;
-  is_open: boolean;
-  market_day: string;
-}
-
-export interface VendorAttendanceEvent {
-  id: string;
-  vendor_id: string;
-  actor_id: string | null;
-  action: 'open' | 'close';
-  note: string | null;
-  source: 'vendor' | 'admin' | 'system';
-  created_at: string;
-}
-
-export type VendorViewName =
-  | 'vendor_notifications'
-  | 'vendor_dashboard_today'
-  | 'vendor_attendance_events'
-  | 'vendor_audit_log';
-
-/**
- * `sb.from()` for a contract view/table the generated types do not know yet.
- * The row type is what you assert; keep it equal to the contract.
- */
-export function fromView<Row extends object>(sb: AnyClient, name: VendorViewName) {
-  return (sb as unknown as { from: (n: string) => unknown }).from(name) as {
-    select: (cols?: string) => PostgrestQuery<Row>;
-  };
-}
-
-/** The subset of the PostgREST builder our shell uses, typed on the contract row. */
-export interface PostgrestQuery<Row> extends PromiseLike<{
-  data: Row[] | null;
-  error: PostgrestLike | null;
-  count: number | null;
-}> {
-  eq(column: string, value: unknown): PostgrestQuery<Row>;
-  is(column: string, value: null | boolean): PostgrestQuery<Row>;
-  in(column: string, values: readonly unknown[]): PostgrestQuery<Row>;
-  order(column: string, opts?: { ascending?: boolean; nullsFirst?: boolean }): PostgrestQuery<Row>;
-  limit(n: number): PostgrestQuery<Row>;
-  range(from: number, to: number): PostgrestQuery<Row>;
-  maybeSingle(): PromiseLike<{ data: Row | null; error: PostgrestLike | null }>;
-  single(): PromiseLike<{ data: Row | null; error: PostgrestLike | null }>;
-}
-
-/** PostgREST "relation does not exist" / "function does not exist" — the migration is not on main yet. */
+/** PostgREST "relation/function does not exist" — the migration is not on main yet. */
 export function isMissingRelation(error: PostgrestLike | null | undefined): boolean {
   if (!error) return false;
   const code = error.code ?? '';

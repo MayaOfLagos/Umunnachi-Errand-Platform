@@ -2,12 +2,14 @@
  * The signed-in vendor, resolved once per request (React `cache`) and shared by
  * the root layout (preferences on <html>), the (vendor) layout (shell context)
  * and `vendorAction` (ownership + entitlements). Server only.
+ *
+ * Reads: `vendor_store` (the owner's stall, one row) and `profiles`; the shell's
+ * counts come from `vendor_dashboard_today` via `getShellStats()`.
  */
 import 'server-only';
 
 import { cache } from 'react';
 import { createServerClient, getUser } from '@errand/api-client/server';
-import type { Database } from '@errand/db-types';
 import {
   hasFeature,
   lockCopy,
@@ -20,11 +22,16 @@ import {
 } from '@/lib/entitlements';
 import { normalizePhone } from '@/lib/format';
 import { parsePreferences, type VendorPreferences } from '@/lib/preferences';
-import { fromView, isMissingRelation, vendorRpc, type VendorAttendanceEvent } from '@/lib/rpc';
+import {
+  isMissingRelation,
+  parseLastAttendance,
+  vendorRpc,
+  type LastAttendance,
+  type VendorStoreRow,
+} from '@/lib/rpc';
 
 export type VendorClient = Awaited<ReturnType<typeof createServerClient>>;
-type VendorRow = Database['public']['Tables']['vendors']['Row'];
-export type VendorStatus = Database['public']['Enums']['vendor_status'];
+export type VendorStatus = NonNullable<VendorStoreRow['status']>;
 
 export interface VendorUser {
   id: string;
@@ -37,7 +44,7 @@ export interface VendorSummary {
   id: string;
   /** Registered stall name. */
   name: string;
-  /** What the shell shows: `preferences.shop_display_name` or the name. */
+  /** What the shell shows: `vendors.display_name` (mirrors preferences) or the name. */
   displayName: string;
   slug: string;
   status: VendorStatus;
@@ -46,7 +53,8 @@ export interface VendorSummary {
   category: string;
   tagline: string | null;
   phone: string | null;
-  /** Resolved URL for the vendor's logo (preferences.logo_path → storage, else `logo_url`). */
+  marketName: string | null;
+  /** Resolved URL for the vendor's logo (`logo_path` → storage, else `logo_url`). */
   logoUrl: string | null;
 }
 
@@ -60,22 +68,30 @@ export interface VendorContext {
 
 const MEDIA_BUCKET = 'vendor-media';
 
-function summarise(row: VendorRow, prefs: VendorPreferences, sb: VendorClient): VendorSummary {
-  const logoUrl = prefs.logo_path
-    ? sb.storage.from(MEDIA_BUCKET).getPublicUrl(prefs.logo_path).data.publicUrl
-    : row.logo_url;
+export function resolveLogoUrl(
+  sb: VendorClient,
+  logoPath: string | null | undefined,
+  logoUrl: string | null | undefined,
+): string | null {
+  if (logoPath) return sb.storage.from(MEDIA_BUCKET).getPublicUrl(logoPath).data.publicUrl;
+  return logoUrl ?? null;
+}
+
+function summarise(row: VendorStoreRow, prefs: VendorPreferences, sb: VendorClient): VendorSummary {
+  const name = row.name ?? 'Your stall';
   return {
-    id: row.id,
-    name: row.name,
-    displayName: prefs.shop_display_name ?? row.name,
-    slug: row.slug,
-    status: row.status,
-    isOpen: row.status === 'open',
-    isVerified: row.is_verified,
-    category: row.category,
+    id: row.id ?? '',
+    name,
+    displayName: row.display_name ?? prefs.shop_display_name ?? name,
+    slug: row.slug ?? '',
+    status: row.status ?? 'closed',
+    isOpen: row.is_open ?? row.status === 'open',
+    isVerified: row.is_verified ?? false,
+    category: row.category ?? 'food',
     tagline: row.tagline,
-    phone: row.phone,
-    logoUrl,
+    phone: normalizePhone(row.phone),
+    marketName: row.market_name,
+    logoUrl: resolveLogoUrl(sb, row.logo_path ?? prefs.logo_path, row.logo_url),
   };
 }
 
@@ -102,16 +118,13 @@ export const getVendorContext = cache(async (): Promise<VendorContext | null> =>
   if (!user) return null;
   const sb = await createServerClient();
 
-  const [{ data: profile }, { data: row }] = await Promise.all([
+  const [{ data: profile }, { data: store }] = await Promise.all([
     sb.from('profiles').select('display_name, phone').eq('id', user.id).maybeSingle(),
-    sb.from('vendors').select('*').eq('owner_id', user.id).maybeSingle(),
+    sb.from('vendor_store').select('*').eq('owner_id', user.id).limit(1).maybeSingle(),
   ]);
 
-  // `preferences` / `display_name` arrive with Obi's migration; read them loosely until typed.
-  const loose = (row ?? null) as (VendorRow & { preferences?: unknown }) | null;
-  const prefs = parsePreferences(loose?.preferences);
-
-  const vendor = loose ? summarise(loose, prefs, sb) : null;
+  const prefs = parsePreferences(store?.preferences);
+  const vendor = store?.id ? summarise(store, prefs, sb) : null;
   const entitlements = vendor ? await getEntitlementsFor(vendor.id) : null;
 
   return {
@@ -136,41 +149,32 @@ export async function getVendorPreferences(): Promise<VendorPreferences> {
   return ctx?.prefs ?? parsePreferences(null);
 }
 
-/** Orders waiting for the vendor's answer — the sidebar count. */
-export const getPendingOrderCount = cache(async (vendorId: string): Promise<number> => {
-  const sb = await createServerClient();
-  const { count, error } = await sb
-    .from('orders')
-    .select('id', { count: 'exact', head: true })
-    .eq('vendor_id', vendorId)
-    .eq('status', 'vendor_pending');
-  if (error) return 0;
-  return count ?? 0;
-});
+export interface ShellStats {
+  pendingOrders: number;
+  unreadNotifications: number;
+  lastAttendance: LastAttendance | null;
+  marketDay: string | null;
+}
 
-/** Last open/close for the stall-control tooltip. Null until the table exists. */
-export const getLastAttendance = cache(
-  async (vendorId: string): Promise<(VendorAttendanceEvent & { actor_name: string | null }) | null> => {
-    const sb = await createServerClient();
-    const { data, error } = await fromView<VendorAttendanceEvent>(sb, 'vendor_attendance_events')
-      .select('*')
-      .eq('vendor_id', vendorId)
-      .order('created_at', { ascending: false })
-      .limit(1);
-    if (error || !data?.[0]) return null;
-    const ev = data[0];
-    let actor_name: string | null = null;
-    if (ev.actor_id) {
-      const { data: p } = await sb
-        .from('profiles')
-        .select('display_name')
-        .eq('id', ev.actor_id)
-        .maybeSingle();
-      actor_name = p?.display_name ?? null;
-    }
-    return { ...ev, actor_name };
-  },
-);
+/** The chrome's numbers, from `vendor_dashboard_today`. Zeros when the view is unavailable. */
+export const getShellStats = cache(async (vendorId: string): Promise<ShellStats> => {
+  const sb = await createServerClient();
+  const { data, error } = await sb
+    .from('vendor_dashboard_today')
+    .select('pending_count, unread_notifications, last_attendance, market_day')
+    .eq('vendor_id', vendorId)
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) {
+    return { pendingOrders: 0, unreadNotifications: 0, lastAttendance: null, marketDay: null };
+  }
+  return {
+    pendingOrders: data.pending_count ?? 0,
+    unreadNotifications: data.unread_notifications ?? 0,
+    lastAttendance: parseLastAttendance(data.last_attendance),
+    marketDay: data.market_day,
+  };
+});
 
 // ---------------------------------------------------------------------------
 // Gating on the server

@@ -16,7 +16,7 @@
  * In order: validate `input` with `opts.schema` (zod) → cookie-bound client → require a
  * signed-in user who owns a vendor (`ctx.vendorId`) → when `opts.feature` is set, check
  * `vendor_entitlements` → run `fn` → when `opts.audit` is set, write `vendor_audit_log`
- * through `vendor_log_event` (RPCs audit themselves; leave `audit` out for those) →
+ * through `vendor_log_event` (whitelisted actions only; RPCs audit themselves) →
  * `revalidatePath` → `{ ok: true, data }`. Any throw becomes `{ ok: false, error, code }`
  * in plain English.
  *
@@ -29,7 +29,7 @@ import { headers } from 'next/headers';
 import { createServerClient } from '@errand/api-client/server';
 import type { ActionErrorCode, ActionFailure, ActionResult, PostgrestLike } from '@/lib/actions-types';
 import { hasFeature, lockCopy, lockReason, type FeatureKey } from '@/lib/entitlements';
-import { isMissingRelation, vendorRpc } from '@/lib/rpc';
+import { isMissingRelation, type Json } from '@/lib/rpc';
 import { cleanPgMessage, translateRaise } from '@/lib/raise-translation';
 import { FeatureLockedError, getVendorContext, type VendorClient, type VendorSummary } from '@/lib/vendor';
 
@@ -246,19 +246,14 @@ async function writeAudit<TInput, TOutput>(
   audit: true | VendorActionAudit<TInput, TOutput>,
 ): Promise<void> {
   const meta = audit === true ? {} : (audit.meta?.(input, output) ?? {});
-  try {
-    await vendorRpc(sb, 'vendor_log_event', {
-      _action: name,
-      _meta: { ...meta, ...(await requestMeta()) },
-    });
-  } catch (e) {
-    if (isMissingRelation(e as PostgrestLike)) {
-      console.warn(`[vendorAction] ${name}: vendor_log_event not deployed — audit skipped.`);
-      return;
-    }
+  const { error } = await sb.rpc('vendor_log_event', {
+    _action: name,
+    _meta: { ...meta, ...(await requestMeta()) } as unknown as Json,
+  });
+  if (error) {
     // The write itself succeeded; surface the audit gap loudly rather than fail the vendor.
     throw new ActionError(
-      'The change was saved but could not be recorded in your activity log. Tell support.',
+      `The change was saved but could not be recorded in your activity log (${cleanPgMessage(error.message)}). Tell support.`,
       'unknown',
     );
   }
