@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { createServerClient } from '@errand/api-client/server';
 import { Button } from '@/components/ui/button';
-import { BarsChart, TrendChart } from '@/components/ahia/chart';
 import { Money } from '@/components/ahia/display';
 import { RelativeTime } from '@/components/ahia/display-client';
 import { Gate } from '@/components/ahia/gate';
@@ -30,9 +29,10 @@ import {
   CardTitle,
   Rows,
 } from '@/components/ahia/surface';
-import { compactNaira, count, formatNaira, formatNumber } from '@/lib/format';
+import { count, formatNaira, formatNumber } from '@/lib/format';
 import { humanize } from '@/lib/status';
 import { getVendorContext } from '@/lib/vendor';
+import { OrdersByHourChart, RevenueTrendChart } from './_components/today-charts';
 
 export const metadata: Metadata = { title: 'Today' };
 
@@ -108,7 +108,9 @@ export default async function TodayPage() {
   const waiting = today?.pending_count ?? 0;
   const preparing = today?.preparing_count ?? 0;
   const ready = today?.ready_count ?? 0;
-  const activeNow = today?.active_count ?? waiting + preparing + ready;
+  // Deliberately just these three (not `active_count`, which also folds in orders already
+  // handed to a runner) — the card is titled "Waiting · preparing · ready".
+  const activeNow = waiting + preparing + ready;
   const attention =
     waiting > 0
       ? `${count(waiting, 'order')} waiting for you${today?.oldest_pending_at ? ' — the oldest is getting cold' : ''}.`
@@ -258,22 +260,7 @@ export default async function TodayPage() {
                 <CardMeta>Delivered orders</CardMeta>
               </div>
             </CardHeader>
-            {revenueData.some((d) => d.value > 0) ? (
-              <TrendChart
-                data={revenueData}
-                name="Sales"
-                format={compactNaira}
-                tooltipFormat={formatNaira}
-              />
-            ) : (
-              <EmptyState
-                variant="inline"
-                size="sm"
-                icon={WalletIcon}
-                title="No sales yet this week"
-                description="Delivered orders build this chart day by day."
-              />
-            )}
+            <RevenueTrendChart data={revenueData} />
           </Card>
           <Card as="section" className="min-w-0">
             <CardHeader>
@@ -282,17 +269,7 @@ export default async function TodayPage() {
                 <CardMeta>Today</CardMeta>
               </div>
             </CardHeader>
-            {hasHourlyData ? (
-              <BarsChart data={hourlyData} name="Orders" tickInterval={1} />
-            ) : (
-              <EmptyState
-                variant="inline"
-                size="sm"
-                icon={ClipboardListIcon}
-                title="No orders yet today"
-                description="They land here the moment a customer places one."
-              />
-            )}
+            <OrdersByHourChart data={hourlyData} hasData={hasHourlyData} />
           </Card>
         </div>
       </Gate>
