@@ -132,8 +132,10 @@ function messageFrom(payload: unknown): string {
   if (typeof payload === 'string' && payload.trim()) return `: ${payload.trim().slice(0, 200)}`;
   if (typeof payload === 'object' && payload !== null) {
     const p = payload as { error?: unknown; message?: unknown };
+    // A function returns both a machine code (`error`) and a sentence (`message`).
+    // The sentence is what a person needs — it carries the provider's own reason.
     const msg =
-      typeof p.error === 'string' ? p.error : typeof p.message === 'string' ? p.message : '';
+      typeof p.message === 'string' ? p.message : typeof p.error === 'string' ? p.error : '';
     if (msg) return `: ${msg.slice(0, 200)}`;
   }
   return '';

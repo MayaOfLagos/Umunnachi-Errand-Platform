@@ -4,7 +4,6 @@ import { KeyValue, KeyValueList, PageHeader } from '@/components/ahia/display';
 import { ErrorState } from '@/components/ahia/states';
 import { StatusBadge } from '@/components/ahia/status-badge';
 import { Card, CardActions, CardHeader, CardMeta, CardTitle } from '@/components/ahia/surface';
-import { LapseBanner } from '@/components/money/lapse-banner';
 import { invokeEdgeFunction } from '@/lib/edge';
 import { formatDateTime } from '@/lib/format';
 import { getVendorContext } from '@/lib/vendor';
@@ -74,7 +73,6 @@ export default async function BillingPage() {
 
   return (
     <div className="flex flex-col gap-6 pt-2 md:pt-4">
-      <LapseBanner entitlements={ctx?.entitlements} />
       <PageHeader
         title="Billing"
         description="How your stall is charged, and every plan available."

@@ -9,7 +9,6 @@ import { PageHeader } from '@/components/ahia/display';
 import { LockedState } from '@/components/ahia/gate';
 import { StatCard } from '@/components/ahia/stat-card';
 import { ErrorState } from '@/components/ahia/states';
-import { LapseBanner } from '@/components/money/lapse-banner';
 import { formatNaira } from '@/lib/format';
 import { parseTableSearchParams, toRange } from '@/lib/table-search-params';
 import { featureLock, getVendorContext } from '@/lib/vendor';
@@ -80,7 +79,6 @@ export default async function WalletPage({
 
   return (
     <div className="flex flex-col gap-6 pt-2 md:pt-4">
-      <LapseBanner entitlements={ctx?.entitlements} />
       <PageHeader
         title="Wallet"
         description="Your balance, earnings and every transaction, in one place."

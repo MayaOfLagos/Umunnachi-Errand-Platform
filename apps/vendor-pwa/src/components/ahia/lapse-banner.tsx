@@ -5,9 +5,9 @@
  * analytics, priority dispatch, featured listing — see 08-FINDINGS), so this is
  * informational with a way back, not a gate.
  *
- * There is no shared shell slot for this yet (`app/(vendor)/layout.tsx` is Amara's;
- * see docs/vendor-build/06-REQUESTS.md R-2) — until then it is rendered at the top
- * of each page Femi owns.
+ * Rendered once by the shell (`app/(vendor)/layout.tsx`) so it follows the vendor
+ * across every page, not only the money ones. Built by Femi; lifted into the kit
+ * by main when his slice merged (R-2).
  */
 import Link from 'next/link';
 import type { Route } from 'next';

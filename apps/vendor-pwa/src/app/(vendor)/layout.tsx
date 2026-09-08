@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { AppShell } from '@/components/ahia/app-shell';
+import { LapseBanner } from '@/components/ahia/lapse-banner';
 import { VendorProvider, type VendorShellInput } from '@/components/ahia/vendor-provider';
 import { getShellStats, getVendorContext } from '@/lib/vendor';
 
@@ -40,7 +41,10 @@ export default async function VendorLayout({ children }: { children: ReactNode }
 
   return (
     <VendorProvider value={value}>
-      <AppShell defaultOpen={defaultOpen}>{children}</AppShell>
+      <AppShell defaultOpen={defaultOpen}>
+        <LapseBanner entitlements={ctx.entitlements} className="mb-4" />
+        {children}
+      </AppShell>
     </VendorProvider>
   );
 }

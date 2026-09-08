@@ -36,6 +36,27 @@ const RAISE_MESSAGES: Record<string, string | ((e: PostgrestLike) => string)> = 
   invalid_logo_path: "That logo can't be used.",
   invalid_display_name: "That display name isn't allowed.",
   invalid_preference_key: "That preference isn't recognised.",
+  // Payouts (vendor_request_payout / vendor_cancel_payout / bank accounts)
+  payout_too_small: (e) =>
+    e.details ? `Payouts start at ${e.details}.` : 'That is below the smallest payout allowed.',
+  insufficient_funds: (e) =>
+    e.details
+      ? `You have ${e.details} available right now.`
+      : 'There is not enough in your wallet.',
+  payout_already_open:
+    'You already have a payout on the way. Wait for it to finish or cancel it first.',
+  payout_not_cancellable: 'That payout has already been sent, so it cannot be cancelled.',
+  bank_account_not_found: 'Pick one of your saved accounts.',
+  bank_account_unverified:
+    'Verify that account first — enter the number again and we will check the name.',
+  bank_account_in_use: 'That account has a payout on the way, so it cannot be removed yet.',
+  last_bank_account: 'Add another account before removing this one.',
+  // Subscriptions
+  plan_not_found: 'That plan is no longer offered.',
+  plan_inactive: 'That plan is no longer offered. Pick another one.',
+  already_on_plan: 'You are already on that plan.',
+  no_active_subscription: 'You do not have a subscription to cancel.',
+  subscription_managed_by_admin: 'Errand support manages your billing. Talk to them to change it.',
   // Know-Your-Vendor (vendor_save_kyc_answer / vendor_submit_kyc)
   requirement_not_found: "Errand no longer asks for that. Reload the page to see what's left.",
   kyc_approved_locked:

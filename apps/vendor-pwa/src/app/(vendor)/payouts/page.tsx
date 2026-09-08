@@ -5,7 +5,6 @@ import { PageHeader } from '@/components/ahia/display';
 import { LockedState } from '@/components/ahia/gate';
 import { StatCard } from '@/components/ahia/stat-card';
 import { ErrorState } from '@/components/ahia/states';
-import { LapseBanner } from '@/components/money/lapse-banner';
 import { formatNaira } from '@/lib/format';
 import { featureLock, getVendorContext } from '@/lib/vendor';
 import { BankAccountsCard } from './_components/bank-accounts-card';
@@ -62,7 +61,6 @@ export default async function PayoutsPage() {
 
   return (
     <div className="flex flex-col gap-6 pt-2 md:pt-4">
-      <LapseBanner entitlements={ctx?.entitlements} />
       <PageHeader
         title="Payouts"
         description="Move money from your wallet to your bank account."
