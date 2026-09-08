@@ -23,13 +23,7 @@ export type LockReason = 'onboarding' | 'plan' | 'lapsed' | 'admin';
 export type BillingMode = 'platform_pct' | 'subscription' | 'custom_pct' | 'exempt';
 
 export type SubscriptionStatus =
-  | 'trialing'
-  | 'active'
-  | 'past_due'
-  | 'suspended'
-  | 'cancelled'
-  | 'expired'
-  | 'none';
+  'trialing' | 'active' | 'past_due' | 'suspended' | 'cancelled' | 'expired' | 'none';
 
 /** Shape of `vendor_entitlements()` (jsonb). */
 export interface Entitlements {
@@ -159,7 +153,8 @@ export function lockCopy(
     case 'admin':
       return {
         title: `${label} is switched off for your stall`,
-        description: 'Errand support turned this off. Ask them why, or what to change to get it back.',
+        description:
+          'Errand support turned this off. Ask them why, or what to change to get it back.',
         actionLabel: 'Ask support',
         href: 'mailto:support@errand.ng',
       };

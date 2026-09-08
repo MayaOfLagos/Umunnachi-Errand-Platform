@@ -134,13 +134,7 @@ export const VENDOR_STATUS = defineStatuses<VendorStatus>({
 
 /** Local until `Enums['sub_status']` is generated. */
 export type SubscriptionStatus =
-  | 'trialing'
-  | 'active'
-  | 'past_due'
-  | 'suspended'
-  | 'cancelled'
-  | 'expired'
-  | 'none';
+  'trialing' | 'active' | 'past_due' | 'suspended' | 'cancelled' | 'expired' | 'none';
 
 export const SUBSCRIPTION_STATUS = defineStatuses<SubscriptionStatus>({
   trialing: { label: 'Trial', tone: 'accent' },
@@ -154,12 +148,7 @@ export const SUBSCRIPTION_STATUS = defineStatuses<SubscriptionStatus>({
 
 /** Local until `Enums['kyc_status']` is generated. */
 export type KycStatus =
-  | 'not_started'
-  | 'in_progress'
-  | 'submitted'
-  | 'changes_requested'
-  | 'approved'
-  | 'rejected';
+  'not_started' | 'in_progress' | 'submitted' | 'changes_requested' | 'approved' | 'rejected';
 
 export const KYC_STATUS = defineStatuses<KycStatus>({
   not_started: { label: 'Not started', tone: 'neutral' },

@@ -60,7 +60,13 @@ const NAV: NavGroup[] = [
     label: null,
     items: [
       { title: 'Today', href: '/', icon: SunIcon },
-      { title: 'Orders', href: '/orders', icon: ClipboardListIcon, feature: 'orders', count: 'pendingOrders' },
+      {
+        title: 'Orders',
+        href: '/orders',
+        icon: ClipboardListIcon,
+        feature: 'orders',
+        count: 'pendingOrders',
+      },
       { title: 'Menu', href: '/menu', icon: UtensilsCrossedIcon, feature: 'menu' },
       { title: 'Inventory', href: '/inventory', icon: BoxesIcon, feature: 'inventory' },
       { title: 'Wallet', href: '/wallet', icon: WalletIcon, feature: 'wallet' },
@@ -127,7 +133,7 @@ export function VendorSidebar() {
             {count > 0 && (
               <span
                 className={cn(
-                  'ml-auto rounded-pill px-1.5 py-0.5 text-[11.5px] leading-none font-bold tabular-nums group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-top-1 group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:ml-0',
+                  'rounded-pill ml-auto px-1.5 py-0.5 text-[11.5px] font-bold tabular-nums leading-none group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-right-1 group-data-[collapsible=icon]:-top-1 group-data-[collapsible=icon]:ml-0',
                   active ? 'bg-on-accent/20 text-on-accent' : 'bg-accent text-on-accent',
                 )}
                 aria-label={`${count} waiting`}
@@ -136,10 +142,19 @@ export function VendorSidebar() {
               </span>
             )}
             {locked && !active && (
-              <LockIcon className="ml-auto size-3.5! text-text-faint group-data-[collapsible=icon]:hidden" aria-label="Locked" />
+              <LockIcon
+                className="size-3.5! text-text-faint ml-auto group-data-[collapsible=icon]:hidden"
+                aria-label="Locked"
+              />
             )}
             {active && (
-              <CheckIcon className={cn('size-4! opacity-90 group-data-[collapsible=icon]:hidden', count > 0 ? 'ml-1' : 'ml-auto')} aria-hidden />
+              <CheckIcon
+                className={cn(
+                  'size-4! opacity-90 group-data-[collapsible=icon]:hidden',
+                  count > 0 ? 'ml-1' : 'ml-auto',
+                )}
+                aria-hidden
+              />
             )}
           </Link>
         </SidebarMenuButton>
@@ -153,14 +168,14 @@ export function VendorSidebar() {
         className={cn(
           'h-14 justify-center px-4 md:h-16',
           collapsed && !isMobile && 'items-center px-0',
-          isMobile && 'flex-row items-center justify-between pt-safe',
+          isMobile && 'pt-safe flex-row items-center justify-between',
         )}
       >
         <Link
           href={'/' as Route}
           aria-label={`${vendor.displayName} — Today`}
           onClick={() => isMobile && setOpenMobile(false)}
-          className="inline-flex min-w-0 items-center rounded-control"
+          className="rounded-control inline-flex min-w-0 items-center"
         >
           <Logo logoUrl={vendor.logoUrl} name={vendor.displayName} mark={collapsed && !isMobile} />
         </Link>
@@ -169,7 +184,7 @@ export function VendorSidebar() {
             type="button"
             aria-label="Close menu"
             onClick={() => setOpenMobile(false)}
-            className="grid size-10 place-items-center rounded-control text-text-muted hover:bg-accent-soft hover:text-text"
+            className="rounded-control text-text-muted hover:bg-accent-soft hover:text-text grid size-10 place-items-center"
           >
             <XIcon className="size-5" />
           </button>
@@ -180,7 +195,9 @@ export function VendorSidebar() {
         {groups.map((group, i) => (
           <SidebarGroup key={group.label ?? i} className="p-0">
             {group.label && (
-              <SidebarGroupLabel className="text-eyebrow mt-3 h-7 px-3.5">{group.label}</SidebarGroupLabel>
+              <SidebarGroupLabel className="text-eyebrow mt-3 h-7 px-3.5">
+                {group.label}
+              </SidebarGroupLabel>
             )}
             <SidebarGroupContent>
               <SidebarMenu className="gap-1">{group.items.map(renderItem)}</SidebarMenu>
@@ -190,7 +207,7 @@ export function VendorSidebar() {
       </SidebarContent>
 
       {isMobile && (
-        <SidebarFooter className="px-3 pb-safe">
+        <SidebarFooter className="pb-safe px-3">
           <UserMenu variant="footer" />
         </SidebarFooter>
       )}

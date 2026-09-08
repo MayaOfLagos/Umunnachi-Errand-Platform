@@ -79,12 +79,8 @@
   --warn-ink: var(--warn);
   --danger-ink: var(--danger);
 
-  --shadow-card:
-    0 1px 2px rgb(0 0 0 / 0.25),
-    0 8px 24px -12px rgb(0 0 0 / 0.45);
-  --shadow-pop:
-    0 2px 4px rgb(0 0 0 / 0.3),
-    0 16px 40px -16px rgb(0 0 0 / 0.6);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 24px -12px rgb(0 0 0 / 0.45);
+  --shadow-pop: 0 2px 4px rgb(0 0 0 / 0.3), 0 16px 40px -16px rgb(0 0 0 / 0.6);
 }
 
 /* ---- 1. Vendor accent hues --------------------------------------------- */
@@ -112,19 +108,15 @@
   --radius-card: 16px;
   --radius-control: 10px;
   --radius-pill: 999px;
-  --shadow-card:
-    0 1px 2px rgb(0 0 0 / 0.04),
-    0 8px 24px -12px rgb(0 0 0 / 0.1);
-  --shadow-pop:
-    0 2px 4px rgb(0 0 0 / 0.06),
-    0 16px 40px -16px rgb(0 0 0 / 0.18);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.1);
+  --shadow-pop: 0 2px 4px rgb(0 0 0 / 0.06), 0 16px 40px -16px rgb(0 0 0 / 0.18);
 }
 
 @theme inline {
   /* One family. `--font-jakarta` is set on <html> by next/font. */
   --font-sans:
-    var(--font-jakarta), 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system,
-    'Segoe UI', sans-serif;
+    var(--font-jakarta), 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
 
   /* shadcn radius scale (rounded-xs … rounded-xl). xl is pinned to the card radius. */
   --radius-xs: calc(var(--radius) * 0.5);

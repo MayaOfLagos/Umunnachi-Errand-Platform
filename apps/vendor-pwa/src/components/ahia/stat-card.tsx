@@ -36,30 +36,50 @@ const TONE: Record<NonNullable<StatCardProps['tone']>, string> = {
  *
  *   <StatCard title="Revenue today" value={formatNaira(184600)} hint="+₦12,400 vs yesterday" trend="up" icon={WalletIcon} sparkline={[3,5,4,8,7,9]} href="/wallet" hrefLabel="Open wallet" />
  */
-export function StatCard({ title, value, hint, trend, icon: Icon, sparkline, href, hrefLabel = 'View', tone = 'accent', className }: StatCardProps) {
+export function StatCard({
+  title,
+  value,
+  hint,
+  trend,
+  icon: Icon,
+  sparkline,
+  href,
+  hrefLabel = 'View',
+  tone = 'accent',
+  className,
+}: StatCardProps) {
   return (
     <Surface data-slot="stat-card" className={cn('flex flex-col gap-2.5', className)}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-meta">{title}</p>
         {Icon && (
-          <span aria-hidden className={cn('grid size-9 shrink-0 place-items-center rounded-control', TONE[tone])}>
+          <span
+            aria-hidden
+            className={cn('rounded-control grid size-9 shrink-0 place-items-center', TONE[tone])}
+          >
             <Icon className="size-[18px]" />
           </span>
         )}
       </div>
-      <p className="text-[26px] leading-none font-bold tracking-[-0.02em] tabular-nums lg:text-[28px]">{value}</p>
+      <p className="text-[26px] font-bold tabular-nums leading-none tracking-[-0.02em] lg:text-[28px]">
+        {value}
+      </p>
       {sparkline && sparkline.length > 1 && <Sparkline data={sparkline} />}
       {hint && (
         <p className="text-meta flex items-center gap-1">
-          {trend === 'up' && <TrendingUpIcon className="size-3.5 shrink-0 text-good" aria-label="Up" />}
-          {trend === 'down' && <TrendingDownIcon className="size-3.5 shrink-0 text-danger" aria-label="Down" />}
+          {trend === 'up' && (
+            <TrendingUpIcon className="text-good size-3.5 shrink-0" aria-label="Up" />
+          )}
+          {trend === 'down' && (
+            <TrendingDownIcon className="text-danger size-3.5 shrink-0" aria-label="Down" />
+          )}
           <span className="min-w-0 truncate">{hint}</span>
         </p>
       )}
       {href && (
         <Link
           href={href}
-          className="mt-auto inline-flex items-center gap-1 self-start pt-1 text-[13px] font-semibold text-accent transition-colors hover:underline"
+          className="text-accent mt-auto inline-flex items-center gap-1 self-start pt-1 text-[13px] font-semibold transition-colors hover:underline"
         >
           {hrefLabel}
           <ArrowRightIcon className="size-3.5" />
@@ -77,10 +97,25 @@ export function Sparkline({ data, className }: { data: number[]; className?: str
   const min = Math.min(...data);
   const range = max - min || 1;
   const step = w / (data.length - 1);
-  const points = data.map((v, i) => `${(i * step).toFixed(1)},${(h - 2 - ((v - min) / range) * (h - 4)).toFixed(1)}`);
+  const points = data.map(
+    (v, i) => `${(i * step).toFixed(1)},${(h - 2 - ((v - min) / range) * (h - 4)).toFixed(1)}`,
+  );
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className={cn('h-7 w-full max-w-[160px]', className)} preserveAspectRatio="none" aria-hidden>
-      <polyline points={points.join(' ')} fill="none" className="stroke-accent" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      className={cn('h-7 w-full max-w-[160px]', className)}
+      preserveAspectRatio="none"
+      aria-hidden
+    >
+      <polyline
+        points={points.join(' ')}
+        fill="none"
+        className="stroke-accent"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
     </svg>
   );
 }

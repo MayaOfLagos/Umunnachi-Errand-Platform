@@ -100,7 +100,7 @@ export function StallControl({ size = 'default', className }: StallControlProps)
             onClick={isOpen ? () => setConfirmClose(true) : openStall}
             data-state={isOpen ? 'open' : 'closed'}
             className={cn(
-              'group/stall inline-flex h-11 items-center gap-2.5 rounded-pill pr-3.5 pl-4 text-[15px] font-semibold shadow-card transition-[background-color,color,transform,box-shadow] duration-150 select-none',
+              'group/stall rounded-pill shadow-card inline-flex h-11 select-none items-center gap-2.5 pl-4 pr-3.5 text-[15px] font-semibold transition-[background-color,color,transform,box-shadow] duration-150',
               'active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60',
               isOpen ? 'bg-good-soft text-good-ink' : 'bg-surface text-text-muted hover:text-text',
               size === 'full' && 'h-13 w-full justify-center text-[16px]',
@@ -116,7 +116,7 @@ export function StallControl({ size = 'default', className }: StallControlProps)
               )}
             >
               {isOpen && (
-                <span className="absolute inset-0 animate-ping rounded-full bg-good opacity-40 motion-reduce:hidden" />
+                <span className="bg-good absolute inset-0 animate-ping rounded-full opacity-40 motion-reduce:hidden" />
               )}
             </span>
             {isOpen ? 'Stall open' : 'Stall closed'}

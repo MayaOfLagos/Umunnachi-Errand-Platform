@@ -79,14 +79,16 @@ export function StatusBadge(props: StatusBadgeProps) {
       data-tone={tone}
       title={title}
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-pill font-semibold whitespace-nowrap',
+        'rounded-pill inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold',
         size === 'sm' ? 'h-5 px-2 text-[11px]' : 'h-6 px-2.5 text-[12px]',
         TONE_CLASS[tone],
         className,
       )}
       {...domProps}
     >
-      {dot && <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', DOT_CLASS[tone])} />}
+      {dot && (
+        <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', DOT_CLASS[tone])} />
+      )}
       {label}
     </span>
   );

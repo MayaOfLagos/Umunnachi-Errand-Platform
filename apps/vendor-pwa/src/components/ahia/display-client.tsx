@@ -24,7 +24,12 @@ export interface RelativeTimeProps {
 }
 
 /** "6m ago" with the full Lagos time in a tooltip and a machine-readable `<time>`. */
-export function RelativeTime({ value, refreshMs = 60_000, fallback = '—', className }: RelativeTimeProps) {
+export function RelativeTime({
+  value,
+  refreshMs = 60_000,
+  fallback = '—',
+  className,
+}: RelativeTimeProps) {
   const [, tick] = React.useReducer((n: number) => n + 1, 0);
   const instant = value instanceof Date ? value.getTime() : (value ?? null);
   React.useEffect(() => {
@@ -35,13 +40,18 @@ export function RelativeTime({ value, refreshMs = 60_000, fallback = '—', clas
 
   if (!value) return <span className={cn('text-text-faint', className)}>{fallback}</span>;
   const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return <span className={cn('text-text-faint', className)}>{fallback}</span>;
+  if (Number.isNaN(date.getTime()))
+    return <span className={cn('text-text-faint', className)}>{fallback}</span>;
   const iso = date.toISOString();
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <time dateTime={iso} suppressHydrationWarning className={cn('whitespace-nowrap', className)}>
+        <time
+          dateTime={iso}
+          suppressHydrationWarning
+          className={cn('whitespace-nowrap', className)}
+        >
           {formatRelativeTime(iso)}
         </time>
       </TooltipTrigger>
@@ -66,12 +76,23 @@ export interface CopyButtonProps {
   className?: string;
 }
 
-export function CopyButton({ value, label = 'Copy', toastLabel, size = 'icon-xs', variant = 'ghost', children, className }: CopyButtonProps) {
+export function CopyButton({
+  value,
+  label = 'Copy',
+  toastLabel,
+  size = 'icon-xs',
+  variant = 'ghost',
+  children,
+  className,
+}: CopyButtonProps) {
   const [copied, setCopied] = React.useState(false);
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  React.useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
+  React.useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
 
   const copy = async (event: React.MouseEvent) => {
     event.stopPropagation();
@@ -126,26 +147,49 @@ export interface UserChipProps {
   className?: string;
 }
 
-export function UserChip({ name, phone, secondary, avatarUrl, href, size = 'default', className }: UserChipProps) {
+export function UserChip({
+  name,
+  phone,
+  secondary,
+  avatarUrl,
+  href,
+  size = 'default',
+  className,
+}: UserChipProps) {
   const label = name?.trim() || 'Unknown';
   const sub = secondary ?? (phone ? formatPhone(phone) : null);
   const content = (
-    <span data-slot="user-chip" className={cn('inline-flex max-w-full min-w-0 items-center gap-2.5', className)}>
+    <span
+      data-slot="user-chip"
+      className={cn('inline-flex min-w-0 max-w-full items-center gap-2.5', className)}
+    >
       <Avatar className={size === 'sm' ? 'size-7' : 'size-9'}>
         {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
-        <AvatarFallback className="bg-accent-soft text-[11px] font-semibold text-accent">{initials(name)}</AvatarFallback>
+        <AvatarFallback className="bg-accent-soft text-accent text-[11px] font-semibold">
+          {initials(name)}
+        </AvatarFallback>
       </Avatar>
       <span className="min-w-0">
-        <span className={cn('block truncate font-medium', size === 'sm' ? 'text-[13px]' : 'text-[14px]', href && 'group-hover/user-chip:underline')}>
+        <span
+          className={cn(
+            'block truncate font-medium',
+            size === 'sm' ? 'text-[13px]' : 'text-[14px]',
+            href && 'group-hover/user-chip:underline',
+          )}
+        >
           {label}
         </span>
-        {sub && <span className="block truncate text-[12.5px] text-text-muted">{sub}</span>}
+        {sub && <span className="text-text-muted block truncate text-[12.5px]">{sub}</span>}
       </span>
     </span>
   );
   if (href) {
     return (
-      <Link href={href} className="group/user-chip inline-flex max-w-full min-w-0 rounded-control" onClick={(e) => e.stopPropagation()}>
+      <Link
+        href={href}
+        className="group/user-chip rounded-control inline-flex min-w-0 max-w-full"
+        onClick={(e) => e.stopPropagation()}
+      >
         {content}
       </Link>
     );

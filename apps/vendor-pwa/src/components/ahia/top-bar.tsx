@@ -20,7 +20,7 @@ function SidebarToggle({ className }: { className?: string }) {
       aria-label={isMobile ? 'Open menu' : open ? 'Collapse sidebar' : 'Expand sidebar'}
       aria-keyshortcuts="Control+B"
       className={cn(
-        'grid size-10 place-items-center rounded-control text-text-muted transition-colors hover:bg-accent-soft hover:text-text',
+        'rounded-control text-text-muted hover:bg-accent-soft hover:text-text grid size-10 place-items-center transition-colors',
         className,
       )}
     >
@@ -49,7 +49,7 @@ export function TopBar() {
   return (
     <header
       data-slot="top-bar"
-      className="sticky top-0 z-20 bg-canvas/85 pt-safe backdrop-blur-md supports-[backdrop-filter]:bg-canvas/75"
+      className="bg-canvas/85 pt-safe supports-[backdrop-filter]:bg-canvas/75 sticky top-0 z-20 backdrop-blur-md"
     >
       <div className="mx-auto grid h-14 w-full max-w-[1280px] grid-cols-[1fr_auto_1fr] items-center px-3 md:h-16 md:px-4 lg:px-6">
         <div className="flex items-center">

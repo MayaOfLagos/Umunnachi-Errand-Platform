@@ -21,7 +21,12 @@ export interface MarketDayHeroProps {
  * status beneath, and on phones the stall control as a full-width pill under it.
  * Settles in once on first paint (`animate-rise`); nothing else on the page animates.
  */
-export function MarketDayHero({ marketDay, attention, withControl = true, className }: MarketDayHeroProps) {
+export function MarketDayHero({
+  marketDay,
+  attention,
+  withControl = true,
+  className,
+}: MarketDayHeroProps) {
   const { vendor } = useVendorShell();
   const day = isMarketDay(marketDay) ? marketDay : marketDayFor();
   const isOpen = vendor.isOpen;
@@ -41,9 +46,11 @@ export function MarketDayHero({ marketDay, attention, withControl = true, classN
       <p className="text-meta">Market day · {vendor.displayName}</p>
       <h1 className="text-hero mt-1 text-balance" suppressHydrationWarning>
         {day} · your stall is{' '}
-        <span className={isOpen ? 'text-good-ink' : 'text-text-muted'}>{isOpen ? 'open' : 'closed'}</span>
+        <span className={isOpen ? 'text-good-ink' : 'text-text-muted'}>
+          {isOpen ? 'open' : 'closed'}
+        </span>
       </h1>
-      <p className="mt-2 max-w-prose text-body text-text-muted">{status}</p>
+      <p className="text-body text-text-muted mt-2 max-w-prose">{status}</p>
       {withControl && <StallControl size="full" className="mt-4 md:hidden" />}
     </section>
   );

@@ -104,7 +104,9 @@ export const getEntitlementsFor = cache(async (vendorId: string): Promise<Entitl
   } catch (e) {
     if (isMissingRelation(e as { message: string; code?: string })) {
       if (process.env.NODE_ENV !== 'production') {
-        console.warn('[entitlements] vendor_entitlements RPC not deployed — treating every feature as on.');
+        console.warn(
+          '[entitlements] vendor_entitlements RPC not deployed — treating every feature as on.',
+        );
       }
       return permissiveEntitlements(vendorId);
     }

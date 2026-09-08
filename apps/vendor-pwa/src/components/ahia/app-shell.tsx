@@ -25,11 +25,11 @@ export function AppShell({ defaultOpen = true, children }: AppShellProps) {
   return (
     <SidebarProvider defaultOpen={defaultOpen} style={SIDEBAR_VARS} className="bg-canvas">
       <VendorSidebar />
-      <SidebarInset className="min-w-0 bg-canvas">
+      <SidebarInset className="bg-canvas min-w-0">
         <TopBar />
         <div
           data-slot="page"
-          className="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-2 pb-12 md:px-6 md:pt-4 lg:px-8"
+          className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-12 pt-2 md:px-6 md:pt-4 lg:px-8"
         >
           {children}
         </div>

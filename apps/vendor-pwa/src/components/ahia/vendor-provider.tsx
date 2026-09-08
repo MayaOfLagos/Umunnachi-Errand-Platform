@@ -37,7 +37,7 @@ export interface VendorShellInput {
   user: ShellUser;
   vendor: ShellVendor;
   entitlements: Entitlements | null;
-  counts: { pendingOrders: number };
+  counts: { pendingOrders: number; unreadNotifications: number };
   lastAttendance: ShellAttendance | null;
   /** The `/kit` demo: shell actions act locally instead of calling the server. */
   mock?: boolean;
@@ -83,7 +83,9 @@ export function VendorProvider({
 export function useVendorShell(): VendorShellValue {
   const ctx = React.useContext(VendorShellContext);
   if (!ctx) {
-    throw new Error('useVendorShell() must be rendered inside <VendorProvider> — see app/(vendor)/layout.tsx');
+    throw new Error(
+      'useVendorShell() must be rendered inside <VendorProvider> — see app/(vendor)/layout.tsx',
+    );
   }
   return ctx;
 }

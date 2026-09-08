@@ -27,13 +27,28 @@ import 'server-only';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { createServerClient } from '@errand/api-client/server';
-import type { ActionErrorCode, ActionFailure, ActionResult, PostgrestLike } from '@/lib/actions-types';
+import type {
+  ActionErrorCode,
+  ActionFailure,
+  ActionResult,
+  PostgrestLike,
+} from '@/lib/actions-types';
 import { hasFeature, lockCopy, lockReason, type FeatureKey } from '@/lib/entitlements';
 import { isMissingRelation, type Json } from '@/lib/rpc';
 import { cleanPgMessage, translateRaise } from '@/lib/raise-translation';
-import { FeatureLockedError, getVendorContext, type VendorClient, type VendorSummary } from '@/lib/vendor';
+import {
+  FeatureLockedError,
+  getVendorContext,
+  type VendorClient,
+  type VendorSummary,
+} from '@/lib/vendor';
 
-export type { ActionErrorCode, ActionFailure, ActionResult, ActionSuccess } from '@/lib/actions-types';
+export type {
+  ActionErrorCode,
+  ActionFailure,
+  ActionResult,
+  ActionSuccess,
+} from '@/lib/actions-types';
 export type { VendorClient } from '@/lib/vendor';
 
 export type VendorActionFn<TInput, TOutput> = (input: TInput) => Promise<ActionResult<TOutput>>;
@@ -65,9 +80,14 @@ export class ActionError extends Error {
 
 /** Minimal zod-compatible surface so `opts.schema` accepts any `z.ZodType<TInput>`. */
 export interface InputSchema<TInput> {
-  safeParse(input: unknown):
+  safeParse(
+    input: unknown,
+  ):
     | { success: true; data: TInput }
-    | { success: false; error: { issues: ReadonlyArray<{ path: PropertyKey[]; message: string }> } };
+    | {
+        success: false;
+        error: { issues: ReadonlyArray<{ path: PropertyKey[]; message: string }> };
+      };
 }
 
 export interface VendorActionAudit<TInput, TOutput> {
@@ -189,7 +209,9 @@ export function describeError(e: unknown): { code: ActionErrorCode; message: str
       case '22001':
         return {
           code: 'invalid_input',
-          message: e.details ? `That value isn't allowed: ${e.details}` : "That value isn't allowed.",
+          message: e.details
+            ? `That value isn't allowed: ${e.details}`
+            : "That value isn't allowed.",
         };
       case 'PGRST116':
         return { code: 'not_found', message: 'That record no longer exists.' };
@@ -199,7 +221,8 @@ export function describeError(e: unknown): { code: ActionErrorCode; message: str
       case '42P01':
         return {
           code: 'rpc_missing',
-          message: "This isn't available yet — the database update behind it has not been deployed.",
+          message:
+            "This isn't available yet — the database update behind it has not been deployed.",
         };
       case 'PGRST301':
       case '401':
@@ -214,7 +237,8 @@ export function describeError(e: unknown): { code: ActionErrorCode; message: str
         if (isMissingRelation(e)) {
           return {
             code: 'rpc_missing',
-            message: "This isn't available yet — the database update behind it has not been deployed.",
+            message:
+              "This isn't available yet — the database update behind it has not been deployed.",
           };
         }
         return { code: 'unknown', message: cleanPgMessage(e.message) || 'Something went wrong.' };
@@ -224,7 +248,6 @@ export function describeError(e: unknown): { code: ActionErrorCode; message: str
   if (e instanceof Error) return { code: 'unknown', message: e.message || 'Something went wrong.' };
   return { code: 'unknown', message: 'Something went wrong.' };
 }
-
 
 function formatIssues(issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>): string {
   if (!issues.length) return 'Check the form and try again.';

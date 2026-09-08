@@ -28,7 +28,7 @@ export function Surface({ padded = true, as: Tag = 'div', className, ...props }:
     <Tag
       data-slot="surface"
       className={cn(
-        'group/card relative rounded-card bg-surface text-text shadow-card',
+        'group/card rounded-card bg-surface text-text shadow-card relative',
         padded && 'p-5 lg:p-6',
         className,
       )}
@@ -75,7 +75,7 @@ export function CardFooter({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="card-footer"
       className={cn(
-        '-mx-5 -mb-5 mt-5 rounded-b-card bg-surface-2 px-5 py-3 text-[13px] lg:-mx-6 lg:-mb-6 lg:px-6',
+        'rounded-b-card bg-surface-2 -mx-5 -mb-5 mt-5 px-5 py-3 text-[13px] lg:-mx-6 lg:-mb-6 lg:px-6',
         className,
       )}
       {...props}
@@ -86,7 +86,11 @@ export function CardFooter({ className, ...props }: ComponentProps<'div'>) {
 /** surface-2 inside a surface: totals, key/value blocks, quiet notes. No shadow. */
 export function Well({ className, ...props }: ComponentProps<'div'>) {
   return (
-    <div data-slot="well" className={cn('rounded-control bg-surface-2 p-4', className)} {...props} />
+    <div
+      data-slot="well"
+      className={cn('rounded-control bg-surface-2 p-4', className)}
+      {...props}
+    />
   );
 }
 
@@ -96,7 +100,7 @@ export function Rows({ className, children }: { className?: string; children: Re
     <div
       data-slot="rows"
       className={cn(
-        'divide-y divide-hairline [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0',
+        'divide-hairline divide-y [&>*:first-child]:pt-0 [&>*:last-child]:pb-0 [&>*]:py-3',
         className,
       )}
     >

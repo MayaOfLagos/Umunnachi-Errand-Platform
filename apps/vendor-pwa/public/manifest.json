@@ -1,12 +1,12 @@
 {
-  "name": "Errand — Vendor",
-  "short_name": "Vendor",
-  "description": "Manage your market stall or kitchen on Errand",
+  "name": "Errand Vendor",
+  "short_name": "Errand Vendor",
+  "description": "Run your stall or kitchen on Errand",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FAFAFA",
-  "theme_color": "#FF7A00",
+  "background_color": "#F6F5F2",
+  "theme_color": "#F6F5F2",
   "icons": [
     {
       "src": "/icons/icon-192.png",

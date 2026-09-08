@@ -60,7 +60,10 @@ export function translateRaise(e: PostgrestLike): { code: ActionErrorCode; messa
     return { code: 'feature_locked', message };
   }
   if (key === 'no_vendor') {
-    return { code: 'no_vendor', message: 'This account has no stall yet. Finish onboarding first.' };
+    return {
+      code: 'no_vendor',
+      message: 'This account has no stall yet. Finish onboarding first.',
+    };
   }
   if (key === 'forbidden') {
     return { code: 'forbidden', message: "You don't have permission to do that." };

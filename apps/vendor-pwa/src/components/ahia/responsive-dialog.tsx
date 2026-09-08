@@ -99,7 +99,7 @@ export function ResponsiveDialogContent({
     );
   }
   return (
-    <DrawerContent className={cn('max-h-[88dvh] pb-safe', className)}>{children}</DrawerContent>
+    <DrawerContent className={cn('pb-safe max-h-[88dvh]', className)}>{children}</DrawerContent>
   );
 }
 

@@ -24,7 +24,11 @@ export class EdgeFunctionError extends Error {
   readonly status: number | undefined;
   readonly body: unknown;
 
-  constructor(message: string, code: EdgeErrorCode, extra: { status?: number; body?: unknown } = {}) {
+  constructor(
+    message: string,
+    code: EdgeErrorCode,
+    extra: { status?: number; body?: unknown } = {},
+  ) {
     super(message);
     this.name = 'EdgeFunctionError';
     this.code = code;

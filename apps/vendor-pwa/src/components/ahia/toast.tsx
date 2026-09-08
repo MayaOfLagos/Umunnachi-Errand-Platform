@@ -67,7 +67,7 @@ function AhiaToast({
       data-slot="toast"
       data-kind={kind}
       className={cn(
-        'pointer-events-auto flex w-[min(92vw,380px)] items-start gap-3 rounded-control bg-surface p-3.5 pr-2.5 text-text shadow-pop',
+        'rounded-control bg-surface text-text shadow-pop pointer-events-auto flex w-[min(92vw,380px)] items-start gap-3 p-3.5 pr-2.5',
         t.visible
           ? 'animate-in fade-in-0 zoom-in-95 duration-200'
           : 'animate-out fade-out-0 zoom-out-95 duration-150',
@@ -75,9 +75,9 @@ function AhiaToast({
     >
       <Icon className={cn('mt-0.5 size-[18px] shrink-0', tone)} aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="text-[14px] leading-5 font-semibold">{title}</p>
+        <p className="text-[14px] font-semibold leading-5">{title}</p>
         {description && (
-          <p className="mt-0.5 text-[13px] leading-[1.45] text-text-muted">{description}</p>
+          <p className="text-text-muted mt-0.5 text-[13px] leading-[1.45]">{description}</p>
         )}
         {action && (
           <button
@@ -86,7 +86,7 @@ function AhiaToast({
               action.onClick();
               hot.dismiss(t.id);
             }}
-            className="mt-1.5 text-[13px] font-semibold text-accent hover:underline"
+            className="text-accent mt-1.5 text-[13px] font-semibold hover:underline"
           >
             {action.label}
           </button>
@@ -97,7 +97,7 @@ function AhiaToast({
           type="button"
           aria-label="Dismiss"
           onClick={() => hot.dismiss(t.id)}
-          className="grid size-7 shrink-0 place-items-center rounded-control text-text-faint transition-colors hover:bg-surface-2 hover:text-text"
+          className="rounded-control text-text-faint hover:bg-surface-2 hover:text-text grid size-7 shrink-0 place-items-center transition-colors"
         >
           <XIcon className="size-4" />
         </button>

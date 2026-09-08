@@ -44,7 +44,13 @@ export interface LockedStateProps {
 }
 
 /** The locked surface on its own — for pages that decide server-side (`featureLock`). */
-export function LockedState({ feature, reason, compact, icon: Icon = LockIcon, className }: LockedStateProps) {
+export function LockedState({
+  feature,
+  reason,
+  compact,
+  icon: Icon = LockIcon,
+  className,
+}: LockedStateProps) {
   const copy = lockCopy(reason, feature);
   const external = copy.href.startsWith('mailto:');
 
@@ -63,14 +69,17 @@ export function LockedState({ feature, reason, compact, icon: Icon = LockIcon, c
       <div
         data-slot="locked-state"
         data-reason={reason}
-        className={cn('flex flex-wrap items-center gap-3 rounded-control bg-surface-2 p-4', className)}
+        className={cn(
+          'rounded-control bg-surface-2 flex flex-wrap items-center gap-3 p-4',
+          className,
+        )}
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-control bg-accent-soft text-accent">
+        <span className="rounded-control bg-accent-soft text-accent grid size-9 shrink-0 place-items-center">
           <Icon className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[14px] font-semibold">{copy.title}</p>
-          <p className="text-[13px] text-text-muted">{copy.description}</p>
+          <p className="text-text-muted text-[13px]">{copy.description}</p>
         </div>
         {action}
       </div>
@@ -83,12 +92,12 @@ export function LockedState({ feature, reason, compact, icon: Icon = LockIcon, c
       data-reason={reason}
       className={cn('flex flex-col items-center gap-4 py-10 text-center', className)}
     >
-      <span className="grid size-12 place-items-center rounded-card bg-accent-soft text-accent">
+      <span className="rounded-card bg-accent-soft text-accent grid size-12 place-items-center">
         <Icon className="size-5" />
       </span>
       <div className="max-w-sm">
         <p className="text-[17px] font-semibold">{copy.title}</p>
-        <p className="mt-1 text-body text-text-muted">{copy.description}</p>
+        <p className="text-body text-text-muted mt-1">{copy.description}</p>
       </div>
       {action}
     </Surface>

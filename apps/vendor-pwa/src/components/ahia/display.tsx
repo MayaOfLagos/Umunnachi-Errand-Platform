@@ -27,7 +27,14 @@ export interface MoneyProps {
 }
 
 /** `<Money kobo={row.total_kobo} />` → ₦4,350 · `<Money kobo={-250000} tone="auto" />` → −₦2,500. */
-export function Money({ kobo, sign, tone = 'neutral', exact = false, fallback = '—', className }: MoneyProps) {
+export function Money({
+  kobo,
+  sign,
+  tone = 'neutral',
+  exact = false,
+  fallback = '—',
+  className,
+}: MoneyProps) {
   if (kobo == null) return <span className={cn('text-text-faint', className)}>{fallback}</span>;
   const resolved = tone === 'auto' ? (kobo > 0 ? 'credit' : kobo < 0 ? 'debit' : 'neutral') : tone;
   const showSign = sign ?? resolved !== 'neutral';
@@ -36,7 +43,11 @@ export function Money({ kobo, sign, tone = 'neutral', exact = false, fallback = 
   return (
     <span
       data-tone={resolved}
-      className={cn('whitespace-nowrap tabular-nums', resolved === 'credit' && 'text-good-ink', className)}
+      className={cn(
+        'whitespace-nowrap tabular-nums',
+        resolved === 'credit' && 'text-good-ink',
+        className,
+      )}
     >
       {prefix}
       {fmt(Math.abs(kobo))}
@@ -64,7 +75,17 @@ export interface PageHeaderProps {
   className?: string;
 }
 
-export function PageHeader({ title, description, actions, backHref, backLabel = 'Back', badge, meta, children, className }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+  backHref,
+  backLabel = 'Back',
+  badge,
+  meta,
+  children,
+  className,
+}: PageHeaderProps) {
   return (
     <div data-slot="page-header" className={cn('mb-5 flex flex-col gap-4 md:mb-6', className)}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
@@ -72,7 +93,7 @@ export function PageHeader({ title, description, actions, backHref, backLabel = 
           {backHref && (
             <Link
               href={backHref}
-              className="mb-2 inline-flex items-center gap-1 rounded-control text-[13px] font-medium text-text-muted transition-colors hover:text-text"
+              className="rounded-control text-text-muted hover:text-text mb-2 inline-flex items-center gap-1 text-[13px] font-medium transition-colors"
             >
               <ArrowLeftIcon className="size-3.5" />
               {backLabel}
@@ -82,14 +103,18 @@ export function PageHeader({ title, description, actions, backHref, backLabel = 
             <h1 className="text-page-title text-balance">{title}</h1>
             {badge}
           </div>
-          {description && <p className="mt-1 text-body text-pretty text-text-muted">{description}</p>}
+          {description && (
+            <p className="text-body text-text-muted mt-1 text-pretty">{description}</p>
+          )}
           {meta && (
             <div className="text-meta mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 [&>span+span]:before:mr-2 [&>span+span]:before:content-['·']">
               {meta}
             </div>
           )}
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">{actions}</div>}
+        {actions && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">{actions}</div>
+        )}
       </div>
       {children}
     </div>
@@ -100,7 +125,15 @@ export function PageHeader({ title, description, actions, backHref, backLabel = 
 // Key / value facts
 // ---------------------------------------------------------------------------
 
-export function KeyValueList({ columns = 1, className, children }: { columns?: 1 | 2 | 3; className?: string; children: ReactNode }) {
+export function KeyValueList({
+  columns = 1,
+  className,
+  children,
+}: {
+  columns?: 1 | 2 | 3;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <dl
       data-slot="key-value-list"
@@ -116,14 +149,26 @@ export function KeyValueList({ columns = 1, className, children }: { columns?: 1
   );
 }
 
-export function KeyValue({ label, hint, span, className, children }: { label: ReactNode; hint?: ReactNode; span?: boolean; className?: string; children: ReactNode }) {
+export function KeyValue({
+  label,
+  hint,
+  span,
+  className,
+  children,
+}: {
+  label: ReactNode;
+  hint?: ReactNode;
+  span?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <div className={cn('min-w-0', span && 'sm:col-span-full', className)}>
       <dt className="text-meta">
         {label}
         {hint && <span className="ml-1 font-normal">({hint})</span>}
       </dt>
-      <dd className="mt-0.5 text-body break-words">{children}</dd>
+      <dd className="text-body mt-0.5 break-words">{children}</dd>
     </div>
   );
 }

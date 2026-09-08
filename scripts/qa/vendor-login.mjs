@@ -52,13 +52,17 @@ const env = { ...loadEnv(resolve(root, '.env.local')), ...process.env };
 const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (!supabaseUrl || !anonKey) {
-  console.error('✗ NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY missing (.env.local at the repo root).');
+  console.error(
+    '✗ NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY missing (.env.local at the repo root).',
+  );
   process.exit(1);
 }
 
 const credsPath = resolve(root, args.creds);
 if (!existsSync(credsPath)) {
-  console.error(`✗ No credentials at ${credsPath}. Ask main for .qa/vendor-credentials.json (Obi wrote it).`);
+  console.error(
+    `✗ No credentials at ${credsPath}. Ask main for .qa/vendor-credentials.json (Obi wrote it).`,
+  );
   process.exit(1);
 }
 const creds = JSON.parse(readFileSync(credsPath, 'utf8'));
@@ -68,14 +72,19 @@ if (!creds.email || !creds.password) {
 }
 
 // --- 1. password grant -------------------------------------------------------
-const tokenRes = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/auth/v1/token?grant_type=password`, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json', apikey: anonKey },
-  body: JSON.stringify({ email: creds.email, password: creds.password }),
-});
+const tokenRes = await fetch(
+  `${supabaseUrl.replace(/\/+$/, '')}/auth/v1/token?grant_type=password`,
+  {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: anonKey },
+    body: JSON.stringify({ email: creds.email, password: creds.password }),
+  },
+);
 const session = await tokenRes.json();
 if (!tokenRes.ok || !session.access_token) {
-  console.error(`✗ sign-in failed (${tokenRes.status}): ${session.error_description ?? session.msg ?? session.error ?? 'unknown'}`);
+  console.error(
+    `✗ sign-in failed (${tokenRes.status}): ${session.error_description ?? session.msg ?? session.error ?? 'unknown'}`,
+  );
   process.exit(1);
 }
 
@@ -111,13 +120,18 @@ const state = {
 const outPath = resolve(root, args.out);
 mkdirSync(dirname(outPath), { recursive: true });
 writeFileSync(outPath, JSON.stringify(state, null, 2));
-console.log(`✓ signed in as ${creds.email} (${creds.vendor_name ?? 'vendor'}) → ${args.out} (${cookies.length} cookie${cookies.length === 1 ? '' : 's'})`);
+console.log(
+  `✓ signed in as ${creds.email} (${creds.vendor_name ?? 'vendor'}) → ${args.out} (${cookies.length} cookie${cookies.length === 1 ? '' : 's'})`,
+);
 
 // --- 3. verify against a running dev server ----------------------------------
 if (args.verify) {
   const { chromium } = await import('playwright');
   const browser = await chromium.launch();
-  const context = await browser.newContext({ storageState: outPath, viewport: { width: 1440, height: 900 } });
+  const context = await browser.newContext({
+    storageState: outPath,
+    viewport: { width: 1440, height: 900 },
+  });
   const page = await context.newPage();
   try {
     await page.goto(`${args.base}/`, { waitUntil: 'networkidle', timeout: 90_000 });
@@ -129,7 +143,9 @@ if (args.verify) {
   } catch (err) {
     const shot = resolve(root, '.qa/vendor-login-failure.png');
     await page.screenshot({ path: shot, fullPage: true }).catch(() => {});
-    console.error(`✗ verification failed: ${err.message}\n  screenshot: ${shot}\n  (use --no-verify to skip; is the dev server up on ${args.base}?)`);
+    console.error(
+      `✗ verification failed: ${err.message}\n  screenshot: ${shot}\n  (use --no-verify to skip; is the dev server up on ${args.base}?)`,
+    );
     process.exitCode = 1;
   } finally {
     await browser.close();

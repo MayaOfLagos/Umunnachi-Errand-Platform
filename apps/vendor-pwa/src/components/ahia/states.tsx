@@ -45,19 +45,24 @@ export function EmptyState({
   const body = (
     <div
       data-slot="empty-state"
-      className={cn('flex flex-col items-center gap-3 text-center', size === 'sm' ? 'py-6' : 'py-10')}
+      className={cn(
+        'flex flex-col items-center gap-3 text-center',
+        size === 'sm' ? 'py-6' : 'py-10',
+      )}
     >
       <span
         className={cn(
-          'grid place-items-center rounded-card bg-surface-2 text-text-muted [&>svg]:size-5',
+          'rounded-card bg-surface-2 text-text-muted grid place-items-center [&>svg]:size-5',
           size === 'sm' ? 'size-10' : 'size-12',
         )}
       >
         {renderIcon(icon, InboxIcon)}
       </span>
       <div className="max-w-sm">
-        <p className={cn('font-semibold', size === 'sm' ? 'text-[15px]' : 'text-[17px]')}>{title}</p>
-        {description && <p className="mt-1 text-body text-text-muted">{description}</p>}
+        <p className={cn('font-semibold', size === 'sm' ? 'text-[15px]' : 'text-[17px]')}>
+          {title}
+        </p>
+        {description && <p className="text-body text-text-muted mt-1">{description}</p>}
       </div>
       {action && <div className="mt-1">{action}</div>}
     </div>
@@ -93,7 +98,10 @@ export function ErrorState({
       <div
         role="alert"
         data-slot="error-state"
-        className={cn('flex items-start gap-3 rounded-control bg-danger-soft p-3.5 text-danger-ink', className)}
+        className={cn(
+          'rounded-control bg-danger-soft text-danger-ink flex items-start gap-3 p-3.5',
+          className,
+        )}
       >
         <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
         <div className="min-w-0 flex-1 text-[13.5px]">
@@ -105,13 +113,17 @@ export function ErrorState({
     );
   }
   return (
-    <Surface role="alert" data-slot="error-state" className={cn('flex flex-col items-center gap-3 py-10 text-center', className)}>
-      <span className="grid size-12 place-items-center rounded-card bg-danger-soft text-danger">
+    <Surface
+      role="alert"
+      data-slot="error-state"
+      className={cn('flex flex-col items-center gap-3 py-10 text-center', className)}
+    >
+      <span className="rounded-card bg-danger-soft text-danger grid size-12 place-items-center">
         <TriangleAlertIcon className="size-5" />
       </span>
       <div className="max-w-sm">
         <p className="text-[17px] font-semibold">{title}</p>
-        {message && <p className="mt-1 text-body text-text-muted">{message}</p>}
+        {message && <p className="text-body text-text-muted mt-1">{message}</p>}
       </div>
       {action && <div className="mt-1">{action}</div>}
     </Surface>
@@ -137,7 +149,7 @@ export function StatCardSkeleton({ className }: { className?: string }) {
     <Surface className={cn('flex flex-col gap-3', className)} aria-busy>
       <div className="flex justify-between">
         <Skeleton className="h-3 w-20" />
-        <Skeleton className="size-9 rounded-control" />
+        <Skeleton className="rounded-control size-9" />
       </div>
       <Skeleton className="h-7 w-24" />
       <Skeleton className="h-3 w-32" />
@@ -159,10 +171,10 @@ export function CardSkeleton({ lines = 4, className }: { lines?: number; classNa
 
 export function ListSkeleton({ rows = 5, className }: { rows?: number; className?: string }) {
   return (
-    <Surface padded={false} className={cn('divide-y divide-hairline', className)} aria-busy>
+    <Surface padded={false} className={cn('divide-hairline divide-y', className)} aria-busy>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center gap-3 px-5 py-3.5">
-          <Skeleton className="size-9 rounded-pill" />
+          <Skeleton className="rounded-pill size-9" />
           <div className="flex-1 space-y-1.5">
             <Skeleton className="h-3.5 w-1/2" />
             <Skeleton className="h-3 w-1/3" />

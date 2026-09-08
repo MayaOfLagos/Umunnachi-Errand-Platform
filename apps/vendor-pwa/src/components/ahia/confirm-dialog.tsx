@@ -64,7 +64,9 @@ export interface ConfirmDialogProps<T = unknown> {
    * the outcome, closes on success and stays open with the message on failure.
    * Returning nothing counts as success.
    */
-  onConfirm: (reason: string | undefined) => Promise<ActionResult<T> | void> | ActionResult<T> | void;
+  onConfirm: (
+    reason: string | undefined,
+  ) => Promise<ActionResult<T> | void> | ActionResult<T> | void;
   onSuccess?: (data: T) => void;
   /** Success toast: a title, `{ title, description }`, a function of the data, or `false`. */
   successToast?: ConfirmToast;
@@ -72,7 +74,9 @@ export interface ConfirmDialogProps<T = unknown> {
   errorToast?: boolean;
 }
 
-function reasonOptions(v: boolean | ReasonFieldOptions | undefined): Required<ReasonFieldOptions> | null {
+function reasonOptions(
+  v: boolean | ReasonFieldOptions | undefined,
+): Required<ReasonFieldOptions> | null {
   if (!v) return null;
   const o = typeof v === 'object' ? v : {};
   return {
@@ -142,7 +146,8 @@ export function ConfirmDialog<T = unknown>({
   }, [isOpen]);
 
   const reasonField = reasonOptions(requireReason);
-  const reasonOk = !reasonField || reasonField.optional || reason.trim().length >= reasonField.minLength;
+  const reasonOk =
+    !reasonField || reasonField.optional || reason.trim().length >= reasonField.minLength;
   const typedOk = !typedConfirmation || typed.trim() === typedConfirmation;
   const canConfirm = reasonOk && typedOk && !isPending;
 
@@ -185,7 +190,9 @@ export function ConfirmDialog<T = unknown>({
             <AlertDialogMedia
               className={cn(
                 'rounded-control',
-                variant === 'destructive' ? 'bg-danger-soft text-danger' : 'bg-accent-soft text-accent',
+                variant === 'destructive'
+                  ? 'bg-danger-soft text-danger'
+                  : 'bg-accent-soft text-accent',
               )}
             >
               {icon ?? <TriangleAlertIcon />}
@@ -212,7 +219,9 @@ export function ConfirmDialog<T = unknown>({
                   required={!reasonField.optional}
                   aria-invalid={reason.length > 0 && !reasonOk ? true : undefined}
                 />
-                {reasonField.description && <FieldDescription>{reasonField.description}</FieldDescription>}
+                {reasonField.description && (
+                  <FieldDescription>{reasonField.description}</FieldDescription>
+                )}
               </Field>
             )}
             {typedConfirmation && (
@@ -236,7 +245,7 @@ export function ConfirmDialog<T = unknown>({
         )}
 
         {error && (
-          <p role="alert" className="text-sm text-danger-ink">
+          <p role="alert" className="text-danger-ink text-sm">
             {error}
           </p>
         )}

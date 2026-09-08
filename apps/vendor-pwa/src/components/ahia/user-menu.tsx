@@ -33,7 +33,11 @@ import type { ThemePreference } from '@/lib/preferences';
 import { logout, setThemePreference } from '@/lib/shell-actions';
 import { cn } from '@/lib/utils';
 
-const THEME_OPTIONS: Array<{ value: ThemePreference; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+const THEME_OPTIONS: Array<{
+  value: ThemePreference;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
   { value: 'light', label: 'Light', icon: SunIcon },
   { value: 'dark', label: 'Dark', icon: MoonIcon },
   { value: 'system', label: 'System', icon: MonitorIcon },
@@ -62,9 +66,14 @@ export function UserMenu({ variant = 'bar', className }: UserMenuProps) {
   };
 
   const avatar = (
-    <Avatar className={cn('size-9', variant === 'footer' && 'size-10 rounded-control')}>
+    <Avatar className={cn('size-9', variant === 'footer' && 'rounded-control size-10')}>
       {vendor.logoUrl && <AvatarImage src={vendor.logoUrl} alt="" className="object-cover" />}
-      <AvatarFallback className={cn('bg-accent-soft text-[12px] font-semibold text-accent', variant === 'footer' && 'rounded-control')}>
+      <AvatarFallback
+        className={cn(
+          'bg-accent-soft text-accent text-[12px] font-semibold',
+          variant === 'footer' && 'rounded-control',
+        )}
+      >
         {fallback}
       </AvatarFallback>
     </Avatar>
@@ -78,7 +87,7 @@ export function UserMenu({ variant = 'bar', className }: UserMenuProps) {
             <Button
               variant="ghost"
               size="icon"
-              className={cn('size-10 rounded-pill hover:bg-accent-soft', className)}
+              className={cn('rounded-pill hover:bg-accent-soft size-10', className)}
               aria-label="Account menu"
             >
               {avatar}
@@ -88,16 +97,18 @@ export function UserMenu({ variant = 'bar', className }: UserMenuProps) {
               type="button"
               aria-label="Account menu"
               className={cn(
-                'flex w-full items-center gap-3 rounded-control p-2 text-left transition-colors hover:bg-accent-soft data-open:bg-accent-soft',
+                'rounded-control hover:bg-accent-soft data-open:bg-accent-soft flex w-full items-center gap-3 p-2 text-left transition-colors',
                 className,
               )}
             >
               {avatar}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14px] font-semibold">{user.name}</span>
-                <span className="block truncate text-[12.5px] text-text-muted">{vendor.displayName}</span>
+                <span className="text-text-muted block truncate text-[12.5px]">
+                  {vendor.displayName}
+                </span>
               </span>
-              <ChevronsUpDownIcon className="size-4 text-text-faint" />
+              <ChevronsUpDownIcon className="text-text-faint size-4" />
             </button>
           )}
         </DropdownMenuTrigger>
@@ -112,8 +123,10 @@ export function UserMenu({ variant = 'bar', className }: UserMenuProps) {
             <div className="flex items-center gap-3 px-2 py-2">
               {avatar}
               <div className="grid min-w-0 flex-1 text-left leading-tight">
-                <span className="truncate text-[14px] font-semibold text-text">{user.name}</span>
-                <span className="truncate text-[12.5px] text-text-muted">{contact || vendor.displayName}</span>
+                <span className="text-text truncate text-[14px] font-semibold">{user.name}</span>
+                <span className="text-text-muted truncate text-[12.5px]">
+                  {contact || vendor.displayName}
+                </span>
               </div>
             </div>
           </DropdownMenuLabel>
@@ -141,8 +154,14 @@ export function UserMenu({ variant = 'bar', className }: UserMenuProps) {
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
 
-          <DropdownMenuLabel className="pb-1 text-[11.5px] text-text-faint">Theme</DropdownMenuLabel>
-          <div role="group" aria-label="Theme" className="mb-1 grid grid-cols-3 gap-1 rounded-control bg-surface-2 p-1">
+          <DropdownMenuLabel className="text-text-faint pb-1 text-[11.5px]">
+            Theme
+          </DropdownMenuLabel>
+          <div
+            role="group"
+            aria-label="Theme"
+            className="rounded-control bg-surface-2 mb-1 grid grid-cols-3 gap-1 p-1"
+          >
             {THEME_OPTIONS.map(({ value, label, icon: Icon }) => {
               const active = mounted && (theme ?? 'system') === value;
               return (
@@ -155,7 +174,7 @@ export function UserMenu({ variant = 'bar', className }: UserMenuProps) {
                     pickTheme(value);
                   }}
                   className={cn(
-                    'h-8 justify-center gap-1.5 rounded-[8px] px-1 text-[12.5px] font-medium text-text-muted focus:bg-surface',
+                    'text-text-muted focus:bg-surface h-8 justify-center gap-1.5 rounded-[8px] px-1 text-[12.5px] font-medium',
                     active && 'bg-surface text-text shadow-card focus:bg-surface',
                   )}
                 >
