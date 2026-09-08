@@ -66,12 +66,21 @@ export function describeStatus(b: BillingStateRow): { sentence: string | null } 
           ? `Your trial ends and billing starts on ${new Date(b.current_period_end).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}.`
           : 'Your trial is active.',
       };
-    case 'active':
+    case 'active': {
+      if (!b.current_period_end) return { sentence: 'Active.' };
+      const day = new Date(b.current_period_end).toLocaleDateString('en-NG', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      });
+      // A scheduled cancel keeps every feature until the paid period ends,
+      // so say when it ends rather than that it renews.
       return {
-        sentence: b.current_period_end
-          ? `Renews on ${new Date(b.current_period_end).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}${b.cancel_at_period_end ? ' — set to cancel then' : ''}.`
-          : 'Active.',
+        sentence: b.cancel_at_period_end
+          ? `Ends on ${day} — it will not renew. You keep every feature until then.`
+          : `Renews on ${day}.`,
       };
+    }
     case 'past_due':
       return {
         sentence: b.grace_ends_at
@@ -84,10 +93,13 @@ export function describeStatus(b: BillingStateRow): { sentence: string | null } 
           'Your subscription has lapsed. Branding, charts, priority dispatch and the featured listing are paused until you renew — nothing has been deleted.',
       };
     case 'cancelled':
+      // By the time the resolver says `cancelled` the plan is over either way:
+      // an immediate cancel ends it at once, and a scheduled one only reads as
+      // cancelled once the paid period has passed. So `current_period_end` is
+      // not a date the vendor still has — never promise it here.
       return {
-        sentence: b.current_period_end
-          ? `Cancelled — stays active until ${new Date(b.current_period_end).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}, then moves to the platform percentage.`
-          : 'Cancelled.',
+        sentence:
+          'Cancelled. Branding, charts, priority dispatch and the featured listing are locked, and your stall is on the platform percentage. Pick a plan below to unlock them again.',
       };
     case 'suspended':
       return { sentence: 'Suspended by Errand support. Contact support to find out why.' };

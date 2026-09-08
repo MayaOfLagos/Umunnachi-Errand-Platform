@@ -12,7 +12,7 @@ export default async function OnboardingConfigPage() {
   const { rows, answeredKeys, error } = await loadRequirements();
 
   return (
-    <PageShell crumbs={[{ label: 'Vendors' }, { label: 'Onboarding config' }]}>
+    <PageShell crumbs={[{ label: 'Platform' }, { label: 'Vendor requirements' }]}>
       <PageHeader
         title="Onboarding config"
         description="The Know-Your-Vendor requirements every vendor answers before verification."

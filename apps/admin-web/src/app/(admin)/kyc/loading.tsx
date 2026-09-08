@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components
 
 export default function Loading() {
   return (
-    <PageShell crumbs={[{ label: 'Vendors' }, { label: 'KYC review' }]}>
+    <PageShell crumbs={[{ label: 'Commerce' }, { label: 'Vendor checks' }]}>
       <PageHeader
         title="KYC review"
         description="Verification submissions across every vendor, waiting ones first."

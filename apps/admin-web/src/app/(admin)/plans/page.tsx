@@ -12,7 +12,7 @@ export default async function PlansPage() {
   const { rows, error } = await loadPlans();
 
   return (
-    <PageShell crumbs={[{ label: 'Vendors' }, { label: 'Plans' }]}>
+    <PageShell crumbs={[{ label: 'Money' }, { label: 'Subscription plans' }]}>
       <PageHeader
         title="Subscription plans"
         description="Plans are never deleted; deactivating hides a plan from vendors and keeps past invoices intact."

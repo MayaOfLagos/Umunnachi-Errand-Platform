@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components
 
 export default function Loading() {
   return (
-    <PageShell crumbs={[{ label: 'Vendors' }, { label: 'Onboarding config' }]}>
+    <PageShell crumbs={[{ label: 'Platform' }, { label: 'Vendor requirements' }]}>
       <PageHeader
         title="Onboarding config"
         description="The Know-Your-Vendor requirements every vendor answers before verification."

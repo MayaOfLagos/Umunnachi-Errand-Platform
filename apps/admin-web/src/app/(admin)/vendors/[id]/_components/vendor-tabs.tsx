@@ -47,17 +47,20 @@ export function VendorTabs({
 
   return (
     <Tabs defaultValue={initial}>
-      <TabsList>
-        <TabsTrigger value="overview">Overview</TabsTrigger>
-        <TabsTrigger value="menu">Menu</TabsTrigger>
-        <TabsTrigger value="orders">Orders</TabsTrigger>
-        <TabsTrigger value="ratings">Ratings</TabsTrigger>
-        <TabsTrigger value="payouts">Payouts</TabsTrigger>
-        <TabsTrigger value="account">Account</TabsTrigger>
-        <TabsTrigger value="billing">Billing</TabsTrigger>
-        <TabsTrigger value="kyc">KYC</TabsTrigger>
-        <TabsTrigger value="logs">Logs</TabsTrigger>
-      </TabsList>
+      {/* Nine triggers are wider than a phone; scroll the strip like /settings does. */}
+      <div className="-mx-1 overflow-x-auto px-1 pb-1">
+        <TabsList className="w-max">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="menu">Menu</TabsTrigger>
+          <TabsTrigger value="orders">Orders</TabsTrigger>
+          <TabsTrigger value="ratings">Ratings</TabsTrigger>
+          <TabsTrigger value="payouts">Payouts</TabsTrigger>
+          <TabsTrigger value="account">Account</TabsTrigger>
+          <TabsTrigger value="billing">Billing</TabsTrigger>
+          <TabsTrigger value="kyc">KYC</TabsTrigger>
+          <TabsTrigger value="logs">Logs</TabsTrigger>
+        </TabsList>
+      </div>
       <TabsContent value="overview">{overview}</TabsContent>
       <TabsContent value="menu">{menu}</TabsContent>
       <TabsContent value="orders">{orders}</TabsContent>

@@ -118,13 +118,17 @@ export default async function BillingPage() {
                 : `₦${(billing.plan_price_kobo / 100).toLocaleString('en-NG')}/${billing.plan_interval ?? 'month'}`}
             </KeyValue>
           )}
-          {billing.current_period_end && (
-            <KeyValue label={billing.status === 'past_due' ? 'Grace ends' : 'Period ends'}>
-              {formatDateTime(
-                billing.status === 'past_due' ? billing.grace_ends_at : billing.current_period_end,
-              )}
-            </KeyValue>
-          )}
+          {/* A cancelled or suspended plan is already over, so its stored period
+              end is not a date the vendor still has — don't show it. */}
+          {billing.current_period_end &&
+            billing.status !== 'cancelled' &&
+            billing.status !== 'suspended' && (
+              <KeyValue label={billing.status === 'past_due' ? 'Grace ends' : 'Period ends'}>
+                {formatDateTime(
+                  billing.status === 'past_due' ? billing.grace_ends_at : billing.current_period_end,
+                )}
+              </KeyValue>
+            )}
         </KeyValueList>
       </Card>
 

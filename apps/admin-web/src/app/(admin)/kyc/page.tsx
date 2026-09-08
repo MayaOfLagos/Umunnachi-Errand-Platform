@@ -12,7 +12,7 @@ export default async function KycQueuePage() {
   const waiting = rows.filter((r) => r.status === 'submitted').length;
 
   return (
-    <PageShell crumbs={[{ label: 'Vendors' }, { label: 'KYC review' }]}>
+    <PageShell crumbs={[{ label: 'Commerce' }, { label: 'Vendor checks' }]}>
       <PageHeader
         title="KYC review"
         description="Verification submissions across every vendor, waiting ones first."
