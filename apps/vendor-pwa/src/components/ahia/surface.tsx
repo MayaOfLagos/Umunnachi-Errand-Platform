@@ -28,7 +28,7 @@ export function Surface({ padded = true, as: Tag = 'div', className, ...props }:
     <Tag
       data-slot="surface"
       className={cn(
-        'group/card rounded-card bg-surface text-text shadow-card relative',
+        'group/card rounded-card bg-surface text-text shadow-card relative min-w-0',
         padded && 'p-5 lg:p-6',
         className,
       )}
