@@ -7,7 +7,14 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ahia/confirm-dialog';
 import { EmptyState } from '@/components/ahia/states';
 import { StatusBadge } from '@/components/ahia/status-badge';
-import { Card, CardActions, CardHeader, CardMeta, CardTitle, Rows } from '@/components/ahia/surface';
+import {
+  Card,
+  CardActions,
+  CardHeader,
+  CardMeta,
+  CardTitle,
+  Rows,
+} from '@/components/ahia/surface';
 import { toast } from '@/components/ahia/toast';
 import { formatBankAccount } from '@/lib/providers/paystack';
 import { removeBankAccount, setDefaultBankAccount } from '../_lib/actions';

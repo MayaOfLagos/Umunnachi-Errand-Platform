@@ -1,11 +1,7 @@
 'use client';
 
 import { ClipboardListIcon } from 'lucide-react';
-import {
-  DataTable,
-  DataTableFacetedFilter,
-  DataTableToolbar,
-} from '@/components/ahia/data-table';
+import { DataTable, DataTableFacetedFilter, DataTableToolbar } from '@/components/ahia/data-table';
 import { EmptyState } from '@/components/ahia/states';
 import type { SortDir } from '@/lib/table-search-params';
 import { statusOptions } from '@/lib/status';

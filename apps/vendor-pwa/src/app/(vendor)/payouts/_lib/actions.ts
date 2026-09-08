@@ -22,11 +22,7 @@ export const getBankList = vendorAction(
   'payouts.bank_list',
   async (): Promise<BankListResult> => {
     try {
-      return await invokeEdgeFunction<BankListResult>(
-        'bank-resolve',
-        undefined,
-        { method: 'GET' },
-      );
+      return await invokeEdgeFunction<BankListResult>('bank-resolve', undefined, { method: 'GET' });
     } catch (e) {
       if (e instanceof EdgeFunctionError) throw new Error(e.message);
       throw e;

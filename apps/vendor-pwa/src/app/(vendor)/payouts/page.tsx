@@ -22,22 +22,25 @@ export default async function PayoutsPage() {
   const vendorId = ctx?.vendor?.id ?? '';
   const sb = await createServerClient();
 
-  const [{ data: summary }, { data: accounts, error: accountsError }, { data: payouts, error: payoutsError }] =
-    await Promise.all([
-      sb.from('vendor_wallet_summary').select('*').eq('vendor_id', vendorId).maybeSingle(),
-      sb
-        .from('vendor_bank_accounts')
-        .select('*')
-        .eq('vendor_id', vendorId)
-        .order('is_default', { ascending: false })
-        .order('created_at', { ascending: false }),
-      sb
-        .from('vendor_payouts')
-        .select('*')
-        .eq('vendor_id', vendorId)
-        .order('requested_at', { ascending: false })
-        .limit(50),
-    ]);
+  const [
+    { data: summary },
+    { data: accounts, error: accountsError },
+    { data: payouts, error: payoutsError },
+  ] = await Promise.all([
+    sb.from('vendor_wallet_summary').select('*').eq('vendor_id', vendorId).maybeSingle(),
+    sb
+      .from('vendor_bank_accounts')
+      .select('*')
+      .eq('vendor_id', vendorId)
+      .order('is_default', { ascending: false })
+      .order('created_at', { ascending: false }),
+    sb
+      .from('vendor_payouts')
+      .select('*')
+      .eq('vendor_id', vendorId)
+      .order('requested_at', { ascending: false })
+      .limit(50),
+  ]);
 
   const bankAccounts = accounts ?? [];
   const verifiedAccounts = bankAccounts.filter((a) => a.verified);

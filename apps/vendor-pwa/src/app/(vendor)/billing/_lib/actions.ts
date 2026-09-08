@@ -1,0 +1,60 @@
+'use server';
+
+/**
+ * Billing actions. `billing-checkout` is the only way to start or apply a plan —
+ * for a ₦0 plan it applies immediately (`billing_apply_payment`, no Paystack
+ * involved at all); for a paid plan it returns a Paystack `authorization_url`, or
+ * `{ configured: false }` when `PAYSTACK_SECRET_KEY` is not set on this project
+ * (see 08-FINDINGS, Obi 03:55 and supabase/functions/billing-checkout). Cancelling
+ * is the one RPC (`vendor_cancel_subscription`), which audits itself.
+ */
+import { headers } from 'next/headers';
+import { z } from 'zod';
+import { unwrap, vendorAction } from '@/lib/actions';
+import { EdgeFunctionError, invokeEdgeFunction } from '@/lib/edge';
+
+export interface CheckoutResult {
+  configured: boolean;
+  free?: boolean;
+  reference?: string;
+  authorization_url?: string;
+  access_code?: string;
+  amount_kobo?: number;
+  plan?: { id: string; code: string; name: string };
+  state?: unknown;
+}
+
+async function returnOrigin(): Promise<string> {
+  const h = await headers();
+  const proto = h.get('x-forwarded-proto') ?? 'http';
+  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3204';
+  return `${proto}://${host}`;
+}
+
+const checkoutSchema = z.object({ plan_id: z.string().uuid() });
+
+export const startCheckout = vendorAction(
+  'billing.checkout',
+  async (_sb, input: z.infer<typeof checkoutSchema>) => {
+    const callback_url = `${await returnOrigin()}/billing/return`;
+    try {
+      return await invokeEdgeFunction<CheckoutResult>('billing-checkout', {
+        plan_id: input.plan_id,
+        callback_url,
+      });
+    } catch (e) {
+      if (e instanceof EdgeFunctionError) throw new Error(e.message);
+      throw e;
+    }
+  },
+  { schema: checkoutSchema, revalidate: ['/billing', '/wallet', '/payouts'] },
+);
+
+const cancelSchema = z.object({ at_period_end: z.boolean() });
+
+export const cancelSubscription = vendorAction(
+  'billing.cancel_subscription',
+  async (sb, input: z.infer<typeof cancelSchema>) =>
+    unwrap(await sb.rpc('vendor_cancel_subscription', { _at_period_end: input.at_period_end })),
+  { schema: cancelSchema, revalidate: ['/billing'] },
+);

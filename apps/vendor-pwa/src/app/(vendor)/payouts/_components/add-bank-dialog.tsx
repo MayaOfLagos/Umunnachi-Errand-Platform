@@ -63,7 +63,10 @@ export function AddBankDialog({ hasDefault }: { hasDefault: boolean }) {
   }, [open]);
 
   const canSubmit =
-    loadState === 'ready' && bankCode !== '' && isValidNigerianAccountNumber(accountNumber) && !submitting;
+    loadState === 'ready' &&
+    bankCode !== '' &&
+    isValidNigerianAccountNumber(accountNumber) &&
+    !submitting;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -123,8 +126,8 @@ export function AddBankDialog({ hasDefault }: { hasDefault: boolean }) {
               <div className="text-[13.5px]">
                 <p className="font-semibold">Bank verification isn&apos;t set up yet</p>
                 <p className="mt-1 opacity-90">
-                  Errand hasn&apos;t connected a payments provider on this project, so new
-                  accounts can&apos;t be verified automatically right now. Email{' '}
+                  Errand hasn&apos;t connected a payments provider on this project, so new accounts
+                  can&apos;t be verified automatically right now. Email{' '}
                   <a href="mailto:support@errand.ng" className="font-semibold underline">
                     support@errand.ng
                   </a>{' '}

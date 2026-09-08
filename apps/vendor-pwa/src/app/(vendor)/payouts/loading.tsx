@@ -1,4 +1,9 @@
-import { CardSkeleton, HeroSkeleton, ListSkeleton, StatCardSkeleton } from '@/components/ahia/states';
+import {
+  CardSkeleton,
+  HeroSkeleton,
+  ListSkeleton,
+  StatCardSkeleton,
+} from '@/components/ahia/states';
 
 export default function PayoutsLoading() {
   return (

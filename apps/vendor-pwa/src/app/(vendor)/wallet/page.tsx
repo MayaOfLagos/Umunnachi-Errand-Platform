@@ -121,9 +121,7 @@ export default async function WalletPage({
         <StatCard
           title="This month"
           value={formatNaira(summary?.earnings_this_month_kobo)}
-          hint={
-            summary?.last_earning_at ? 'Delivered orders only' : 'No sales yet this month'
-          }
+          hint={summary?.last_earning_at ? 'Delivered orders only' : 'No sales yet this month'}
           icon={CalendarDaysIcon}
         />
         <StatCard

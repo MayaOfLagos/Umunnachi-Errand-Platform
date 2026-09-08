@@ -37,8 +37,8 @@ export function LapseBanner({
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-semibold">Your subscription has lapsed</p>
         <p className="text-[13px] opacity-90">
-          Branding, charts, priority dispatch and the featured listing are paused until you
-          renew. Nothing has been deleted, and orders, wallet and payouts keep working.
+          Branding, charts, priority dispatch and the featured listing are paused until you renew.
+          Nothing has been deleted, and orders, wallet and payouts keep working.
         </p>
       </div>
       <Button asChild variant="destructive" size="sm" className="shrink-0">

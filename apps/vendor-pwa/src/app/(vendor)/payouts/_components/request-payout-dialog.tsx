@@ -94,7 +94,7 @@ export function RequestPayoutDialog({
               id="payout-account"
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
-              className="h-11 rounded-control bg-surface w-full px-3.5 text-base md:h-10 md:text-sm"
+              className="rounded-control bg-surface h-11 w-full px-3.5 text-base md:h-10 md:text-sm"
             >
               {verifiedAccounts.map((a) => (
                 <NativeSelectOption key={a.id} value={a.id}>

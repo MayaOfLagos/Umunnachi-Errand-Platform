@@ -54,9 +54,7 @@ export const LEDGER_COLUMNS = col.columns([
   }),
   col.accessor('signed_kobo', {
     header: ({ column }) => <DataTableColumnHeader column={column} title="Amount" />,
-    cell: ({ getValue }) => (
-      <Money kobo={getValue()} tone="auto" className="font-semibold" />
-    ),
+    cell: ({ getValue }) => <Money kobo={getValue()} tone="auto" className="font-semibold" />,
     meta: { align: 'right', sortDescFirst: true, label: 'Amount' },
   }),
   col.accessor('balance_after', {

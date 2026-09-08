@@ -42,10 +42,7 @@ export function isFreePlan(priceKobo: number | null | undefined): boolean {
 }
 
 /** Client-side pre-check before spending a call on `bank-resolve` POST. */
-export function validateBankSelection(
-  bankCode: string,
-  accountNumber: string,
-): string | null {
+export function validateBankSelection(bankCode: string, accountNumber: string): string | null {
   if (!bankCode) return 'Pick a bank.';
   if (!isValidNigerianAccountNumber(accountNumber)) {
     return 'Enter the 10-digit account number.';

@@ -64,7 +64,10 @@ export function PayoutsHistory({ payouts }: { payouts: PayoutRow[] }) {
                   description="The reserved amount returns to your balance right away."
                   confirmLabel="Cancel payout"
                   onConfirm={() => cancelPayout({ id: p.id as string })}
-                  successToast={{ title: 'Payout cancelled', description: 'The amount is back in your balance.' }}
+                  successToast={{
+                    title: 'Payout cancelled',
+                    description: 'The amount is back in your balance.',
+                  }}
                 />
               )}
             </div>
