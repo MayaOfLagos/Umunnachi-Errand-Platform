@@ -4,7 +4,11 @@ import { PageHeader } from '@/components/admin/page-header';
 import { PageShell } from '@/components/admin/page-shell';
 import { StatusBadge } from '@/components/admin/status-badge';
 import { loadVendorFormLookups } from '../_lib/queries';
+import { VendorAccountTab } from './_components/vendor-account-tab';
+import { VendorBillingTab } from './_components/vendor-billing-tab';
 import { VendorHeaderActions } from './_components/vendor-header-actions';
+import { VendorKycTab } from './_components/vendor-kyc-tab';
+import { VendorLogsTab } from './_components/vendor-logs-tab';
 import { VendorMenuTab } from './_components/vendor-menu-tab';
 import { VendorOrdersTab } from './_components/vendor-orders-tab';
 import { VendorOverviewTab } from './_components/vendor-overview-tab';
@@ -12,9 +16,16 @@ import { VendorPayoutsTab } from './_components/vendor-payouts-tab';
 import { VendorRatingsTab } from './_components/vendor-ratings-tab';
 import { VendorTabs } from './_components/vendor-tabs';
 import {
+  loadActivePlans,
   loadVendor,
+  loadVendorAuditLog,
+  loadVendorBilling,
+  loadVendorEntitlements,
+  loadVendorKycAnswers,
+  loadVendorKycSummary,
   loadVendorMenuItems,
   loadVendorOrders,
+  loadVendorPaymentHistory,
   loadVendorPayouts,
   loadVendorRatings,
   loadVendorRevenueSeries,
@@ -22,6 +33,7 @@ import {
 
 interface PageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -30,18 +42,40 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: vendor?.name ?? 'Vendor' };
 }
 
-export default async function VendorDetailPage({ params }: PageProps) {
+export default async function VendorDetailPage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  const { tab } = await searchParams;
   const vendor = await loadVendor(id);
   if (!vendor || !vendor.id) notFound();
 
-  const [menuItems, orders, ratings, payouts, revenue, lookups] = await Promise.all([
+  const [
+    menuItems,
+    orders,
+    ratings,
+    payouts,
+    revenue,
+    lookups,
+    billing,
+    entitlements,
+    plans,
+    payments,
+    kycSummary,
+    kycAnswers,
+    auditLog,
+  ] = await Promise.all([
     loadVendorMenuItems(vendor.id),
     loadVendorOrders(vendor.id),
     loadVendorRatings(vendor.id),
     vendor.owner_id ? loadVendorPayouts(vendor.owner_id) : Promise.resolve([]),
     loadVendorRevenueSeries(vendor.id),
     loadVendorFormLookups(),
+    loadVendorBilling(vendor.id),
+    loadVendorEntitlements(vendor.id),
+    loadActivePlans(),
+    loadVendorPaymentHistory(vendor.id),
+    loadVendorKycSummary(vendor.id),
+    loadVendorKycAnswers(vendor.id),
+    loadVendorAuditLog(vendor.id),
   ]);
 
   return (
@@ -80,6 +114,33 @@ export default async function VendorDetailPage({ params }: PageProps) {
         orders={<VendorOrdersTab vendorId={vendor.id} orders={orders} />}
         ratings={<VendorRatingsTab ratings={ratings} />}
         payouts={<VendorPayoutsTab payouts={payouts} />}
+        account={
+          <VendorAccountTab
+            vendorId={vendor.id}
+            vendorName={vendor.name ?? 'this vendor'}
+            billing={billing}
+            entitlements={entitlements}
+          />
+        }
+        billing={
+          <VendorBillingTab
+            vendorId={vendor.id}
+            vendorName={vendor.name ?? 'this vendor'}
+            billing={billing}
+            plans={plans}
+            payments={payments}
+          />
+        }
+        kyc={
+          <VendorKycTab
+            vendorId={vendor.id}
+            vendorName={vendor.name ?? 'this vendor'}
+            summary={kycSummary}
+            answers={kycAnswers}
+          />
+        }
+        logs={<VendorLogsTab rows={auditLog} />}
+        defaultTab={tab}
       />
     </PageShell>
   );
