@@ -14,7 +14,7 @@ import {
   CircleAlertIcon,
   PencilIcon,
 } from 'lucide-react';
-import { createBrowserClient } from '@errand/api-client';
+import { createBrowserClient } from '@errand/api-client/browser';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardMeta } from '@/components/ahia/surface';
 import { toast } from '@/components/ahia/toast';
@@ -25,6 +25,7 @@ import {
   fileNameFromPath,
   isKycFieldType,
   parseKycFileMeta,
+  parseKycOptions,
   type KycProgressRow,
 } from '@/components/onboarding/types';
 
@@ -48,7 +49,15 @@ function toAnswerValue(row: KycProgressRow): KycFieldValue {
     };
   }
   const raw = row.value;
-  if (type === 'checkbox') return { value: raw === true, filePath: null, fileMeta: null };
+  // `vendor_kyc_progress.is_answered` treats a saved `false` as answered — only a
+  // genuinely missing row (SQL null via the left join) means "not answered yet".
+  if (type === 'checkbox') {
+    return {
+      value: raw === true ? true : raw === false ? false : null,
+      filePath: null,
+      fileMeta: null,
+    };
+  }
   if (type === 'number')
     return { value: typeof raw === 'number' ? raw : null, filePath: null, fileMeta: null };
   return {
@@ -56,6 +65,18 @@ function toAnswerValue(row: KycProgressRow): KycFieldValue {
     filePath: null,
     fileMeta: null,
   };
+}
+
+/** Human-readable value for the review list — a `select` shows its option label, not the raw value. */
+function reviewValue(row: KycProgressRow, a: KycFieldValue): string {
+  if (a.filePath) return a.fileMeta?.name ?? 'File uploaded';
+  if (a.value === true) return 'Yes';
+  if (a.value === false || a.value == null || a.value === '') return 'Not answered yet';
+  if (row.type === 'select') {
+    const match = parseKycOptions(row.options).find((o) => o.value === String(a.value));
+    if (match) return match.label;
+  }
+  return String(a.value);
 }
 
 function isAnswered(v: KycFieldValue): boolean {
@@ -330,15 +351,7 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
                       {r.label}
                       {r.required && !done && <span className="text-danger ml-1">— required</span>}
                     </p>
-                    <p className="text-text-muted truncate text-[13px]">
-                      {a.filePath
-                        ? (a.fileMeta?.name ?? 'File uploaded')
-                        : a.value === true
-                          ? 'Yes'
-                          : a.value === false || a.value == null || a.value === ''
-                            ? 'Not answered yet'
-                            : String(a.value)}
-                    </p>
+                    <p className="text-text-muted truncate text-[13px]">{reviewValue(r, a)}</p>
                   </div>
                   <Button type="button" variant="ghost" size="sm" onClick={() => goToStep(i)}>
                     <PencilIcon className="size-3.5" /> Edit

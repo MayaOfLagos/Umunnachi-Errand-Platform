@@ -4,7 +4,7 @@ import * as React from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
-import { createBrowserClient } from '@errand/api-client';
+import { createBrowserClient } from '@errand/api-client/browser';
 import { MonitorIcon, MoonIcon, SunIcon, UploadIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
