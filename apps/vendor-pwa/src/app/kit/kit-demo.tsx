@@ -1,5 +1,6 @@
 'use client';
 
+import type { Route } from 'next';
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -802,7 +803,7 @@ export function KitDemo() {
             trend="up"
             icon={ClipboardListIcon}
             sparkline={[6, 9, 7, 12, 10, 14]}
-            href="/orders"
+            href={'/orders' as Route}
             hrefLabel="Open orders"
           />
           <StatCard
@@ -826,7 +827,7 @@ export function KitDemo() {
             value="4.8"
             hint="126 ratings"
             icon={StarIcon}
-            href="/ratings"
+            href={'/ratings' as Route}
             hrefLabel="See ratings"
           />
         </div>
