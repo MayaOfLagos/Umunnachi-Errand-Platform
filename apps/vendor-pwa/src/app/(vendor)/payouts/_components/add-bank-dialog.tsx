@@ -27,6 +27,17 @@ const INPUT = 'h-11 rounded-control bg-surface px-3.5 text-base md:h-10 md:text-
 
 type LoadState = 'loading' | 'ready' | 'not_configured' | 'error';
 
+/**
+ * A handful of Paystack's bank codes are shared by two listings (some microfinance
+ * banks migrated codes, e.g. `50572` = both "BANKIT MFB" and "BANKIT MICROFINANCE
+ * BANK LTD ") — same value either way when resolving an account, so keep the first
+ * and drop the duplicate rather than rendering two identical-value `<option>`s.
+ */
+function dedupeByCode(banks: BankOption[]): BankOption[] {
+  const seen = new Set<string>();
+  return banks.filter((b) => (seen.has(b.code) ? false : (seen.add(b.code), true)));
+}
+
 export function AddBankDialog({ hasDefault }: { hasDefault: boolean }) {
   const [open, setOpen] = React.useState(false);
   const [loadState, setLoadState] = React.useState<LoadState>('loading');
@@ -155,7 +166,7 @@ export function AddBankDialog({ hasDefault }: { hasDefault: boolean }) {
                   <NativeSelectOption value="" disabled>
                     Pick a bank
                   </NativeSelectOption>
-                  {banks.map((b) => (
+                  {dedupeByCode(banks).map((b) => (
                     <NativeSelectOption key={b.code} value={b.code}>
                       {b.name}
                     </NativeSelectOption>

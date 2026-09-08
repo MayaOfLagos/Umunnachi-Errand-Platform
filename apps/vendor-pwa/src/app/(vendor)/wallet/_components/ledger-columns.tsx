@@ -33,20 +33,29 @@ export const LEDGER_COLUMNS = col.columns([
     header: 'Description',
     cell: ({ row }) => {
       const r = row.original;
+      const label = r.label ?? (r.order_ref ? `Order #${r.order_ref}` : '—');
+      // `note` often just restates `label` with a detail appended, e.g. "Order earnings
+      // (10% commission)" over the label "Order earnings" — keep only the added part.
+      const extra = r.note
+        ? r.note.startsWith(label)
+          ? r.note.slice(label.length).trim() || null
+          : r.note
+        : null;
       return (
         <div className="min-w-0">
-          <p className="truncate text-[13.5px] font-medium">
-            {r.label ?? (r.order_ref ? `Order #${r.order_ref}` : '—')}
+          <p className="truncate text-[13.5px] font-medium">{label}</p>
+          <p className="text-text-muted truncate text-[12px]">
+            {extra}
+            {extra && r.order_id ? ' · ' : ''}
+            {r.order_id && (
+              <Link
+                href={`/orders/${r.order_id}` as Route}
+                className="text-accent font-medium hover:underline"
+              >
+                Order #{r.order_ref ?? r.order_id.slice(0, 8)}
+              </Link>
+            )}
           </p>
-          {r.note && <p className="text-text-muted truncate text-[12px]">{r.note}</p>}
-          {r.order_id && (
-            <Link
-              href={`/orders/${r.order_id}` as Route}
-              className="text-accent text-[12px] font-medium hover:underline"
-            >
-              Order #{r.order_ref ?? r.order_id.slice(0, 8)}
-            </Link>
-          )}
         </div>
       );
     },

@@ -12,6 +12,20 @@ import { headers } from 'next/headers';
 import { z } from 'zod';
 import { unwrap, vendorAction } from '@/lib/actions';
 import { EdgeFunctionError, invokeEdgeFunction } from '@/lib/edge';
+import { humanize } from '@/lib/status';
+
+/**
+ * `EdgeFunctionError.message` is a generic "Edge function X failed with 502: <code>."
+ * (from `lib/edge.ts`'s `messageFrom`, which prefers the response's `error` code over
+ * its `message`) — losing detail like Paystack's own rejection reason. Prefer the
+ * parsed body's `message`, then humanise the `error` code, before falling back.
+ */
+function edgeErrorMessage(e: EdgeFunctionError): string {
+  const body = e.body as { error?: string; message?: string } | null | undefined;
+  if (body?.message && typeof body.message === 'string') return body.message;
+  if (body?.error && typeof body.error === 'string') return `${humanize(body.error)}.`;
+  return e.message;
+}
 
 export interface CheckoutResult {
   configured: boolean;
@@ -43,7 +57,7 @@ export const startCheckout = vendorAction(
         callback_url,
       });
     } catch (e) {
-      if (e instanceof EdgeFunctionError) throw new Error(e.message);
+      if (e instanceof EdgeFunctionError) throw new Error(edgeErrorMessage(e));
       throw e;
     }
   },

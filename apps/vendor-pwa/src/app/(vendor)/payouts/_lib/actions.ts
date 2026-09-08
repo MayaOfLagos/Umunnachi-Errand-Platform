@@ -9,8 +9,22 @@
  */
 import { z } from 'zod';
 import { unwrap, vendorAction } from '@/lib/actions';
-import { invokeEdgeFunction, EdgeFunctionError } from '@/lib/edge';
+import { EdgeFunctionError, invokeEdgeFunction } from '@/lib/edge';
+import { humanize } from '@/lib/status';
 import type { BankOption } from '@/lib/providers/paystack';
+
+/**
+ * `EdgeFunctionError.message` is a generic "Edge function X failed with 422: <code>."
+ * — losing detail like Paystack's own rejection reason (`bank-resolve`'s
+ * `resolve_failed` carries it in `message`). Prefer the parsed body's `message`, then
+ * humanise the `error` code, before falling back to the generic wrapper text.
+ */
+function edgeErrorMessage(e: EdgeFunctionError): string {
+  const body = e.body as { error?: string; message?: string } | null | undefined;
+  if (body?.message && typeof body.message === 'string') return body.message;
+  if (body?.error && typeof body.error === 'string') return `${humanize(body.error)}.`;
+  return e.message;
+}
 
 export interface BankListResult {
   configured: boolean;
@@ -24,7 +38,7 @@ export const getBankList = vendorAction(
     try {
       return await invokeEdgeFunction<BankListResult>('bank-resolve', undefined, { method: 'GET' });
     } catch (e) {
-      if (e instanceof EdgeFunctionError) throw new Error(e.message);
+      if (e instanceof EdgeFunctionError) throw new Error(edgeErrorMessage(e));
       throw e;
     }
   },
@@ -58,7 +72,7 @@ export const resolveBankAccount = vendorAction(
     try {
       return await invokeEdgeFunction<ResolveBankAccountResult>('bank-resolve', input);
     } catch (e) {
-      if (e instanceof EdgeFunctionError) throw new Error(e.message);
+      if (e instanceof EdgeFunctionError) throw new Error(edgeErrorMessage(e));
       throw e;
     }
   },
