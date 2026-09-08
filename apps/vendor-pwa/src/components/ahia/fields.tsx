@@ -270,6 +270,7 @@ export function OtpInput({
             refs.current[i] = el;
           }}
           type="text"
+          size={1}
           inputMode="numeric"
           pattern="[0-9]*"
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
@@ -292,7 +293,7 @@ export function OtpInput({
           aria-label={`Digit ${i + 1}`}
           aria-invalid={aria['aria-invalid']}
           className={cn(
-            'rounded-control border-hairline bg-surface text-text h-14 w-full max-w-12 border text-center text-2xl font-bold tabular-nums transition-[border-color,box-shadow]',
+            'rounded-control border-hairline bg-surface text-text h-14 min-w-0 max-w-12 flex-1 basis-0 border text-center text-2xl font-bold tabular-nums transition-[border-color,box-shadow]',
             'focus:border-accent focus:ring-3 focus:ring-accent/25 aria-invalid:border-danger focus:outline-none disabled:opacity-50',
           )}
         />

@@ -592,12 +592,12 @@ const DEMO_COLUMNS = col.columns([
   col.accessor('placed_at', {
     header: ({ column }) => <DataTableColumnHeader column={column} title="Placed" />,
     cell: ({ getValue }) => <RelativeTime value={getValue()} />,
-    meta: { sortDescFirst: true },
+    meta: { sortDescFirst: true, label: 'Placed' },
   }),
   col.accessor('total_kobo', {
     header: ({ column }) => <DataTableColumnHeader column={column} title="Total" />,
     cell: ({ getValue }) => <Money kobo={getValue()} className="font-semibold" />,
-    meta: { align: 'right', sortDescFirst: true },
+    meta: { align: 'right', sortDescFirst: true, label: 'Total' },
   }),
 ]);
 

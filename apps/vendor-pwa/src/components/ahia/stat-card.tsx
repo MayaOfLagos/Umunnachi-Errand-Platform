@@ -66,14 +66,14 @@ export function StatCard({
       </p>
       {sparkline && sparkline.length > 1 && <Sparkline data={sparkline} />}
       {hint && (
-        <p className="text-meta flex items-center gap-1">
+        <p className="text-meta flex items-start gap-1">
           {trend === 'up' && (
             <TrendingUpIcon className="text-good size-3.5 shrink-0" aria-label="Up" />
           )}
           {trend === 'down' && (
             <TrendingDownIcon className="text-danger size-3.5 shrink-0" aria-label="Down" />
           )}
-          <span className="min-w-0 truncate">{hint}</span>
+          <span className="line-clamp-2 min-w-0">{hint}</span>
         </p>
       )}
       {href && (
