@@ -225,14 +225,22 @@ function KycFileLink({
   const [pending, setPending] = React.useState(false);
 
   const open = async () => {
+    // Open the tab synchronously, inside the click's user-gesture, then point it at the
+    // signed URL once the server action resolves — opening a tab *after* an `await` is
+    // blocked as a popup by most browsers. Passing `noopener` here would make `window.open`
+    // return null, so it's applied after navigating instead.
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
     setPending(true);
     const result = await getKycFileUrl({ vendorId, path });
     setPending(false);
     if (!result.ok) {
+      tab?.close();
       toast.add({ title: "Couldn't open file", description: result.error, type: 'error' });
       return;
     }
-    window.open(result.data, '_blank', 'noopener,noreferrer');
+    if (tab) tab.location.href = result.data;
+    else window.open(result.data, '_blank', 'noopener,noreferrer');
   };
 
   return (
