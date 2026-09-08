@@ -43,3 +43,7 @@ Packages: **Amara may run `pnpm add` / `npx shadcn add` inside `apps/vendor-pwa`
 ## Quality bar (in addition to the admin bar)
 
 Phone screenshots at 360 and 390 wide, desktop at 1440, light and dark, every page and every dialog · no horizontal page scroll at any width · inputs 16px on phones · keyboard: Ctrl/⌘+B, Esc · `prefers-reduced-motion` respected · Lighthouse-style basics: `manifest`, icons, theme colour, `viewport-fit` · every audited action visible in the admin's vendor Logs tab.
+
+## Models and quota (supervisor rule, added 2026-09-08)
+
+The top model tier (Fable) has a separate, quickly-exhausted quota: each agent run in this build cost 500–640k tokens, and two Fable agents at once drained a five-hour window in about forty minutes. **Wave 1 was the only work that needed it.** From here every agent runs on Sonnet (Opus only where a slice proves genuinely subtle, by the supervisor's decision). Keep runs lean: read what your task file names, not the whole repo; do not re-read a file you have already read; prefer one broad `rg`/`grep` over many small ones; do not tail your own dev-server logs in a loop. If a page needs a shape you cannot infer, ask in `06-REQUESTS.md` rather than reading the whole schema.
