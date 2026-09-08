@@ -1273,6 +1273,30 @@ async function main() {
     { actor_id: pick(actors), action: 'menu_item_availability_set', entity_type: 'menu_item', entity_id: menuRows[3]?.id ?? null, before: { is_available: true }, after: { is_available: false }, ip_address: pick(IPS), user_agent: pick(UAS), created_at: iso(NOW - 2 * DAY) },
   ]);
 
+  // ---- 9f. re-time the two "awaiting vendor" orders against the clock as it stands NOW,
+  // not as it stood when the script started. A full run makes thousands of sequential
+  // REST calls (order children, payouts, wallet ledger, KYC, billing, attendance, vendor
+  // audit, notifications…) and can easily take several minutes — long enough that
+  // NOW-1min / NOW-2min from the top of the script is already past the 5-minute vendor
+  // accept window by the time these rows would be screenshotted, so the every-minute
+  // auto-decline cron eats them before anyone sees them (seen in practice: both orders
+  // were `cancelled_by_vendor` / "Vendor did not accept in time" within a minute of a run
+  // that took ~5 minutes end to end). Re-stamping as the last write, against a freshly
+  // captured timestamp, keeps the buffer honest regardless of how long the rest took.
+  const freshNow = Date.now();
+  const freshTimes = [freshNow - 1 * MIN, freshNow - 2 * MIN];
+  for (const [i, o] of [live[0], live[1]].entries()) {
+    const t = iso(freshTimes[i]);
+    // undo the cron if it already fired on this order during the run (harmless no-op otherwise)
+    await rest(`wallet_transactions?related_order_id=eq.${o._id}&type=eq.refund`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await rest(`order_events?order_id=eq.${o._id}&type=in.(vendor_declined,cancelled_by_vendor,refunded)`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await rest(`notification_log?related_order_id=eq.${o._id}&template_key=in.(order_declined,order_auto_declined)`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await patch('orders', `id=eq.${o._id}`, { status: 'vendor_pending', placed_at: t, created_at: t, updated_at: t, cancelled_at: null, cancel_reason: null });
+    await patch('order_events', `order_id=eq.${o._id}&type=eq.created`, { created_at: t });
+    await patch('notification_log', `related_order_id=eq.${o._id}&template_key=eq.order_placed`, { created_at: t, sent_at: t });
+  }
+  console.log(`✓ re-timed the 2 awaiting-vendor orders to ${new Date(freshTimes[0]).toISOString()} / ${new Date(freshTimes[1]).toISOString()} (last write, right before exit)`);
+
   // ---- summary --------------------------------------------------------------------------
   const tables = ['orders', 'order_events', 'dispatch_events', 'runner_offers', 'vendors', 'menu_items', 'inventory_items', 'runners', 'payment_intents', 'payouts', 'wallet_transactions', 'referrals', 'notification_log', 'audit_log', 'announcements', 'admin_settings_pending', 'ratings', 'tips',
     'vendor_audit_log', 'vendor_attendance_events', 'vendor_kyc', 'vendor_kyc_answers', 'vendor_subscriptions', 'subscription_payments', 'vendor_billing_overrides', 'vendor_feature_overrides', 'vendor_bank_accounts'];
