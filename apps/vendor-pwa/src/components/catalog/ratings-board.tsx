@@ -202,7 +202,10 @@ export function RatingsBoard({ summary, ratings, activeStars }: RatingsBoardProp
             ))}
           </ul>
         )}
-        <CardFooter>Replying to ratings isn&apos;t available yet.</CardFooter>
+        {/* This Card is `padded={false}`, so cancel the footer's bleed. */}
+        <CardFooter className="mx-0 mb-0 lg:mx-0 lg:mb-0">
+          Replying to ratings isn&apos;t available yet.
+        </CardFooter>
       </Card>
     </div>
   );

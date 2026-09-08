@@ -69,7 +69,12 @@ export function CardActions({ className, ...props }: ComponentProps<'div'>) {
   );
 }
 
-/** A full-bleed footer strip in surface-2 (link bar, totals). */
+/**
+ * A full-bleed footer strip in surface-2 (link bar, totals).
+ * Assumes it sits directly inside a padded `<Card>`: the negative margins cancel
+ * the card's own padding. Inside `<Card padded={false}>` pass `className="mx-0 mb-0
+ * lg:mx-0 lg:mb-0"`, or it will bleed past the card and scroll the page sideways.
+ */
 export function CardFooter({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
