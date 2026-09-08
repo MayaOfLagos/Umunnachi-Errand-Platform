@@ -140,7 +140,13 @@ export function KycField({
               View
             </Button>
           )}
-          <Button type="button" variant="outline" size="sm" asChild disabled={disabled || uploading}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            asChild
+            disabled={disabled || uploading}
+          >
             <label htmlFor={inputId} className="cursor-pointer">
               <UploadIcon className="size-3.5" />
               {hasFile ? 'Replace' : 'Choose file'}

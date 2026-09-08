@@ -47,7 +47,7 @@ export function ThemeCard({ initialTheme }: { initialTheme: ThemePreference }) {
       <CardHeader>
         <div>
           <CardTitle>Theme</CardTitle>
-          <CardMeta>Never locked — pick what's easiest on your eyes</CardMeta>
+          <CardMeta>Never locked — pick what&apos;s easiest on your eyes</CardMeta>
         </div>
       </CardHeader>
       <div className="grid grid-cols-3 gap-2">
@@ -190,7 +190,9 @@ export function BrandingCard({
             </button>
           ))}
         </div>
-        <FieldDescription className="text-[12.5px]">Applies everywhere, right away</FieldDescription>
+        <FieldDescription className="text-[12.5px]">
+          Applies everywhere, right away
+        </FieldDescription>
       </Field>
 
       <Field>
@@ -198,7 +200,14 @@ export function BrandingCard({
         <div className="flex items-center gap-3">
           <span className="rounded-control bg-surface-2 grid size-14 shrink-0 place-items-center overflow-hidden">
             {logoUrl ? (
-              <Image src={logoUrl} alt="" width={56} height={56} className="size-14 object-cover" unoptimized />
+              <Image
+                src={logoUrl}
+                alt=""
+                width={56}
+                height={56}
+                className="size-14 object-cover"
+                unoptimized
+              />
             ) : (
               <span className="text-text-faint text-[11px]">No logo</span>
             )}

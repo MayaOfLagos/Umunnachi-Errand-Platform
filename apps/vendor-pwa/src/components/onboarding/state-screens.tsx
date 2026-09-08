@@ -15,9 +15,9 @@ export function WaitingState({ submittedAt }: { submittedAt: string | null }) {
       <div className="max-w-md">
         <p className="text-[19px] font-semibold">Your stall is under review</p>
         <p className="text-body text-text-muted mt-2">
-          We're checking what you sent{submittedAt ? ` on ${formatDateTime(submittedAt)}` : ''}.
-          Reviews usually take a day. We'll let you know the moment it's done — nothing else to do
-          here for now.
+          We&apos;re checking what you sent
+          {submittedAt ? ` on ${formatDateTime(submittedAt)}` : ''}. Reviews usually take a day.
+          We&apos;ll let you know the moment it&apos;s done — nothing else to do here for now.
         </p>
       </div>
     </Surface>
@@ -35,7 +35,7 @@ export function ApprovedState({ vendorName }: { vendorName: string }) {
         <p className="text-[19px] font-semibold">{vendorName} is verified</p>
         <p className="text-body text-text-muted mt-2">
           Everything on Errand is unlocked — orders, menu, wallet, payouts and more. Customers can
-          find and order from your stall once it's open.
+          find and order from your stall once it&apos;s open.
         </p>
       </div>
       <Button asChild size="lg">
@@ -77,8 +77,8 @@ export function RejectedBanner({ note }: { note: string | null }) {
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-semibold">Your application was rejected</p>
         <p className="mt-0.5 text-[13.5px] opacity-90">
-          {note ?? "We couldn't verify your stall from what was sent."} You can update your
-          answers and try again, or contact support if you think this is a mistake.
+          {note ?? "We couldn't verify your stall from what was sent."} You can update your answers
+          and try again, or contact support if you think this is a mistake.
         </p>
         <a href="mailto:support@errand.ng" className="mt-1 inline-block text-[12.5px] underline">
           Contact support
@@ -93,10 +93,10 @@ export function IntroBanner() {
   return (
     <div className="rounded-control bg-accent-soft text-text flex items-start gap-3 p-4">
       <div className="min-w-0 flex-1">
-        <p className="text-[14px] font-semibold">Let's get your stall verified</p>
+        <p className="text-[14px] font-semibold">Let&apos;s get your stall verified</p>
         <p className="text-text-muted mt-0.5 text-[13.5px]">
-          A few details about your business, so customers can trust you and Errand knows who to
-          pay. We save each answer as you go — come back any time.
+          A few details about your business, so customers can trust you and Errand knows who to pay.
+          We save each answer as you go — come back any time.
         </p>
       </div>
     </div>

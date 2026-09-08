@@ -46,7 +46,11 @@ export default async function SettingsPage() {
           closesAt: store?.closes_at ?? '',
           minOrderKobo: store?.min_order_kobo ?? 0,
         }}
-        markets={(markets ?? []).map((m) => ({ id: m.id, name: m.name, location: m.location as string | null }))}
+        markets={(markets ?? []).map((m) => ({
+          id: m.id,
+          name: m.name,
+          location: m.location as string | null,
+        }))}
         villages={villages ?? []}
         lastChanged={lastChange?.created_at ? formatDateTime(lastChange.created_at) : null}
       />

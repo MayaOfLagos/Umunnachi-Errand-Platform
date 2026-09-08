@@ -13,10 +13,7 @@ export default async function PreferencesPage() {
 
   return (
     <div className="flex flex-col gap-6 pt-2 md:pt-4">
-      <PageHeader
-        title="Preferences"
-        description="Make Errand look and feel like your stall."
-      />
+      <PageHeader title="Preferences" description="Make Errand look and feel like your stall." />
       <ThemeCard initialTheme={ctx.prefs.theme} />
       <Gate feature="branding">
         <BrandingCard

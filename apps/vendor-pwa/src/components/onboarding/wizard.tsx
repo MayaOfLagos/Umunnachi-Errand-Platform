@@ -49,7 +49,8 @@ function toAnswerValue(row: KycProgressRow): KycFieldValue {
   }
   const raw = row.value;
   if (type === 'checkbox') return { value: raw === true, filePath: null, fileMeta: null };
-  if (type === 'number') return { value: typeof raw === 'number' ? raw : null, filePath: null, fileMeta: null };
+  if (type === 'number')
+    return { value: typeof raw === 'number' ? raw : null, filePath: null, fileMeta: null };
   return {
     value: typeof raw === 'string' ? raw : raw == null ? null : String(raw),
     filePath: null,
@@ -65,10 +66,7 @@ function isAnswered(v: KycFieldValue): boolean {
 }
 
 export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps) {
-  const steps = React.useMemo(
-    () => rows.filter((r) => isKycFieldType(r.type) && r.key),
-    [rows],
-  );
+  const steps = React.useMemo(() => rows.filter((r) => isKycFieldType(r.type) && r.key), [rows]);
   const [answers, setAnswers] = React.useState<Record<string, KycFieldValue>>(() =>
     Object.fromEntries(steps.map((r) => [r.key as string, toAnswerValue(r)])),
   );
@@ -82,7 +80,9 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
     () => steps.filter((r) => r.required).map((r) => r.key as string),
     [steps],
   );
-  const missing = requiredKeys.filter((k) => !isAnswered(answers[k] ?? { value: null, filePath: null, fileMeta: null }));
+  const missing = requiredKeys.filter(
+    (k) => !isAnswered(answers[k] ?? { value: null, filePath: null, fileMeta: null }),
+  );
   const answeredCount = steps.filter((r) =>
     isAnswered(answers[r.key as string] ?? { value: null, filePath: null, fileMeta: null }),
   ).length;
@@ -112,7 +112,15 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
   );
 
   const onChange = (key: string, value: string | number | boolean | null) => {
-    setAnswers((a) => ({ ...a, [key]: { ...a[key], value, filePath: a[key]?.filePath ?? null, fileMeta: a[key]?.fileMeta ?? null } }));
+    setAnswers((a) => ({
+      ...a,
+      [key]: {
+        ...a[key],
+        value,
+        filePath: a[key]?.filePath ?? null,
+        fileMeta: a[key]?.fileMeta ?? null,
+      },
+    }));
   };
 
   const onBlurSave = (key: string) => {
@@ -134,7 +142,10 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
         .upload(path, file, { upsert: true, contentType: file.type || undefined });
       if (error) throw error;
       const meta = { name: file.name, size: file.size, mime: file.type || undefined };
-      setAnswers((a) => ({ ...a, [key]: { value: meta as never, filePath: path, fileMeta: meta } }));
+      setAnswers((a) => ({
+        ...a,
+        [key]: { value: meta as never, filePath: path, fileMeta: meta },
+      }));
       const res = await saveKycAnswer({ key, value: meta as never, filePath: path });
       if (!res.ok) {
         toast.error('The file uploaded but could not be saved', { description: res.error });
@@ -192,7 +203,9 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
         <div className="bg-surface-2 h-2 flex-1 overflow-hidden rounded-full">
           <div
             className="bg-accent h-full rounded-full transition-[width]"
-            style={{ width: `${steps.length ? Math.round((answeredCount / steps.length) * 100) : 0}%` }}
+            style={{
+              width: `${steps.length ? Math.round((answeredCount / steps.length) * 100) : 0}%`,
+            }}
           />
         </div>
         <span className="text-meta shrink-0">
@@ -200,7 +213,11 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
         </span>
       </div>
 
-      <div className="scrollbar-none flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Steps">
+      <div
+        className="scrollbar-none flex gap-1.5 overflow-x-auto pb-1"
+        role="tablist"
+        aria-label="Steps"
+      >
         {steps.map((r, i) => {
           const key = r.key as string;
           const done = isAnswered(answers[key] ?? { value: null, filePath: null, fileMeta: null });
@@ -302,7 +319,11 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
                       done ? 'bg-good-soft text-good-ink' : 'bg-danger-soft text-danger',
                     )}
                   >
-                    {done ? <CheckIcon className="size-3.5" /> : <CircleAlertIcon className="size-3.5" />}
+                    {done ? (
+                      <CheckIcon className="size-3.5" />
+                    ) : (
+                      <CircleAlertIcon className="size-3.5" />
+                    )}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[13.5px] font-medium">
@@ -327,7 +348,11 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
             })}
           </div>
           <div className="flex items-center justify-between pt-1">
-            <Button type="button" variant="outline" onClick={() => goToStep(Math.max(steps.length - 1, 0))}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => goToStep(Math.max(steps.length - 1, 0))}
+            >
               <ChevronLeftIcon className="size-4" /> Back
             </Button>
             <Button type="button" onClick={handleSubmit} disabled={!canSubmit || submitting}>

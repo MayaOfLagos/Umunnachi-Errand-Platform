@@ -6,14 +6,7 @@ export type KycProgressRow = Database['public']['Views']['vendor_kyc_progress'][
 export type KycStatus = Database['public']['Enums']['kyc_status'];
 
 export type KycFieldType =
-  | 'text'
-  | 'textarea'
-  | 'number'
-  | 'phone'
-  | 'date'
-  | 'select'
-  | 'file'
-  | 'checkbox';
+  'text' | 'textarea' | 'number' | 'phone' | 'date' | 'select' | 'file' | 'checkbox';
 
 export interface KycSelectOption {
   value: string;

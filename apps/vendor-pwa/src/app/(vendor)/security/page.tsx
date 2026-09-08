@@ -65,8 +65,8 @@ export default async function SecurityPage() {
         </div>
         <Well className="text-text-muted text-[13px]">
           Every sign-in sends a fresh 6-digit code to this number by SMS. It expires after a few
-          minutes and only works once — there's nothing to remember and nothing for anyone else to
-          steal by watching you type.
+          minutes and only works once — there&apos;s nothing to remember and nothing for anyone else
+          to steal by watching you type.
         </Well>
       </Card>
 
@@ -74,12 +74,12 @@ export default async function SecurityPage() {
         <CardHeader>
           <div>
             <CardTitle>Sessions</CardTitle>
-            <CardMeta>Everywhere you're signed in</CardMeta>
+            <CardMeta>Everywhere you&apos;re signed in</CardMeta>
           </div>
         </CardHeader>
         <p className="text-body text-text-muted">
-          If you signed in on a device you no longer use, or think someone else has your code,
-          sign out everywhere and sign back in with a fresh code on the devices you keep.
+          If you signed in on a device you no longer use, or think someone else has your code, sign
+          out everywhere and sign back in with a fresh code on the devices you keep.
         </p>
         <div>
           <SignOutEverywhereButton />
