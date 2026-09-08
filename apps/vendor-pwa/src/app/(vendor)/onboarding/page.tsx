@@ -1,0 +1,70 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { createServerClient } from '@errand/api-client/server';
+import { PageHeader } from '@/components/ahia/display';
+import {
+  ApprovedState,
+  ChangesRequestedBanner,
+  IntroBanner,
+  RejectedBanner,
+  WaitingState,
+} from '@/components/onboarding/state-screens';
+import { KycWizard } from '@/components/onboarding/wizard';
+import { getVendorContext } from '@/lib/vendor';
+
+export const metadata: Metadata = { title: 'Know Your Vendor' };
+
+export default async function OnboardingPage() {
+  const ctx = await getVendorContext();
+  if (!ctx?.vendor) redirect('/unauthorized');
+
+  const sb = await createServerClient();
+  const { data: rows } = await sb
+    .from('vendor_kyc_progress')
+    .select('*')
+    .eq('vendor_id', ctx.vendor.id)
+    .order('sort_order', { ascending: true });
+
+  const first = rows?.[0];
+  const status = first?.kyc_status ?? 'not_started';
+
+  return (
+    <div className="flex flex-col gap-6 pt-2 md:pt-4">
+      <PageHeader
+        title="Know Your Vendor"
+        description="Errand's verification steps — finished, this unlocks your whole stall."
+      />
+
+      {status === 'approved' && <ApprovedState vendorName={ctx.vendor.name} />}
+
+      {status === 'submitted' && <WaitingState submittedAt={first?.submitted_at ?? null} />}
+
+      {(status === 'not_started' || status === 'in_progress') && (
+        <KycWizard vendorId={ctx.vendor.id} rows={rows ?? []} banner={<IntroBanner />} />
+      )}
+
+      {status === 'changes_requested' && (
+        <KycWizard
+          vendorId={ctx.vendor.id}
+          rows={rows ?? []}
+          startAtReview
+          banner={
+            <ChangesRequestedBanner
+              note={first?.review_note ?? null}
+              reviewedAt={first?.reviewed_at ?? null}
+            />
+          }
+        />
+      )}
+
+      {status === 'rejected' && (
+        <KycWizard
+          vendorId={ctx.vendor.id}
+          rows={rows ?? []}
+          startAtReview
+          banner={<RejectedBanner note={first?.review_note ?? null} />}
+        />
+      )}
+    </div>
+  );
+}
