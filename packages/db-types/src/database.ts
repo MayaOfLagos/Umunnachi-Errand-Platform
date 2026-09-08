@@ -996,6 +996,27 @@ export type Database = {
             foreignKeyName: "inventory_items_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "inventory_items_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "inventory_items_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "inventory_items_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendors"
             referencedColumns: ["id"]
           },
@@ -1004,6 +1025,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "inventory_items_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -1028,6 +1056,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      kyc_requirements: {
+        Row: {
+          created_at: string
+          help: string | null
+          id: string
+          is_active: boolean
+          key: string
+          label: string
+          options: Json | null
+          required: boolean
+          sort_order: number
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          help?: string | null
+          id?: string
+          is_active?: boolean
+          key: string
+          label: string
+          options?: Json | null
+          required?: boolean
+          sort_order?: number
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          help?: string | null
+          id?: string
+          is_active?: boolean
+          key?: string
+          label?: string
+          options?: Json | null
+          required?: boolean
+          sort_order?: number
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       markets: {
         Row: {
@@ -1134,6 +1204,27 @@ export type Database = {
             foreignKeyName: "menu_items_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "menu_items_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "menu_items_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "menu_items_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendors"
             referencedColumns: ["id"]
           },
@@ -1142,6 +1233,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "menu_items_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -1670,6 +1768,27 @@ export type Database = {
             foreignKeyName: "orders_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendors"
             referencedColumns: ["id"]
           },
@@ -1678,6 +1797,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -2210,6 +2336,27 @@ export type Database = {
             foreignKeyName: "ratings_rated_vendor_id_fkey"
             columns: ["rated_vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "ratings_rated_vendor_id_fkey"
+            columns: ["rated_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "ratings_rated_vendor_id_fkey"
+            columns: ["rated_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "ratings_rated_vendor_id_fkey"
+            columns: ["rated_vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendors"
             referencedColumns: ["id"]
           },
@@ -2218,6 +2365,13 @@ export type Database = {
             columns: ["rated_vendor_id"]
             isOneToOne: false
             referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "ratings_rated_vendor_id_fkey"
+            columns: ["rated_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -2510,6 +2664,27 @@ export type Database = {
             foreignKeyName: "related_vendors_related_id_fkey"
             columns: ["related_id"]
             isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "related_vendors_related_id_fkey"
+            columns: ["related_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "related_vendors_related_id_fkey"
+            columns: ["related_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "related_vendors_related_id_fkey"
+            columns: ["related_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendors"
             referencedColumns: ["id"]
           },
@@ -2518,6 +2693,13 @@ export type Database = {
             columns: ["related_id"]
             isOneToOne: false
             referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "related_vendors_related_id_fkey"
+            columns: ["related_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -2545,6 +2727,27 @@ export type Database = {
             foreignKeyName: "related_vendors_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "related_vendors_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "related_vendors_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "related_vendors_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendors"
             referencedColumns: ["id"]
           },
@@ -2553,6 +2756,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "related_vendors_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -2918,6 +3128,190 @@ export type Database = {
           },
         ]
       }
+      subscription_payments: {
+        Row: {
+          amount_kobo: number
+          created_at: string
+          currency: Database["public"]["Enums"]["currency"]
+          id: string
+          paid_at: string | null
+          period_end: string | null
+          period_start: string | null
+          plan_id: string | null
+          provider: string
+          provider_ref: string
+          raw: Json | null
+          status: string
+          subscription_id: string | null
+          vendor_id: string
+        }
+        Insert: {
+          amount_kobo: number
+          created_at?: string
+          currency?: Database["public"]["Enums"]["currency"]
+          id?: string
+          paid_at?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          plan_id?: string | null
+          provider?: string
+          provider_ref: string
+          raw?: Json | null
+          status?: string
+          subscription_id?: string | null
+          vendor_id: string
+        }
+        Update: {
+          amount_kobo?: number
+          created_at?: string
+          currency?: Database["public"]["Enums"]["currency"]
+          id?: string
+          paid_at?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          plan_id?: string | null
+          provider?: string
+          provider_ref?: string
+          raw?: Json | null
+          status?: string
+          subscription_id?: string | null
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_payments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "admin_subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_subscriptions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_revenue_last_7_days"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_store"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscription_plans: {
+        Row: {
+          code: string
+          commission_pct: number | null
+          created_at: string
+          description: string | null
+          features: string[]
+          id: string
+          interval: string
+          is_active: boolean
+          name: string
+          price_kobo: number
+          sort_order: number
+          trial_days: number
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          commission_pct?: number | null
+          created_at?: string
+          description?: string | null
+          features?: string[]
+          id?: string
+          interval?: string
+          is_active?: boolean
+          name: string
+          price_kobo?: number
+          sort_order?: number
+          trial_days?: number
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          commission_pct?: number | null
+          created_at?: string
+          description?: string | null
+          features?: string[]
+          id?: string
+          interval?: string
+          is_active?: boolean
+          name?: string
+          price_kobo?: number
+          sort_order?: number
+          trial_days?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       tips: {
         Row: {
           amount_kobo: number
@@ -3138,6 +3532,27 @@ export type Database = {
             foreignKeyName: "vendor_attendance_events_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_attendance_events_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_attendance_events_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_attendance_events_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendors"
             referencedColumns: ["id"]
           },
@@ -3146,6 +3561,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_attendance_events_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -3234,6 +3656,27 @@ export type Database = {
             foreignKeyName: "vendor_audit_log_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_audit_log_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_audit_log_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_audit_log_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendors"
             referencedColumns: ["id"]
           },
@@ -3242,6 +3685,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_audit_log_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -3315,6 +3765,27 @@ export type Database = {
             foreignKeyName: "vendor_bank_accounts_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_bank_accounts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_bank_accounts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_bank_accounts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendors"
             referencedColumns: ["id"]
           },
@@ -3323,6 +3794,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_bank_accounts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -3341,6 +3819,597 @@ export type Database = {
           },
           {
             foreignKeyName: "vendor_bank_accounts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_billing_overrides: {
+        Row: {
+          custom_fee_pct: number | null
+          mode: string
+          note: string | null
+          plan_id: string | null
+          set_at: string
+          set_by: string | null
+          vendor_id: string
+        }
+        Insert: {
+          custom_fee_pct?: number | null
+          mode: string
+          note?: string | null
+          plan_id?: string | null
+          set_at?: string
+          set_by?: string | null
+          vendor_id: string
+        }
+        Update: {
+          custom_fee_pct?: number | null
+          mode?: string
+          note?: string | null
+          plan_id?: string | null
+          set_at?: string
+          set_by?: string | null
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_billing_overrides_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "admin_subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_billing_overrides_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_billing_overrides_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_billing_overrides_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "vendor_billing_overrides_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_billing_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_billing_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_billing_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_billing_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "admin_vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_billing_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_billing_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendor_kyc_progress"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_billing_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendor_revenue_last_7_days"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_billing_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendor_store"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_billing_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_feature_overrides: {
+        Row: {
+          enabled: boolean
+          feature: string
+          note: string | null
+          set_at: string
+          set_by: string | null
+          vendor_id: string
+        }
+        Insert: {
+          enabled: boolean
+          feature: string
+          note?: string | null
+          set_at?: string
+          set_by?: string | null
+          vendor_id: string
+        }
+        Update: {
+          enabled?: boolean
+          feature?: string
+          note?: string | null
+          set_at?: string
+          set_by?: string | null
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_feature_overrides_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_feature_overrides_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "vendor_feature_overrides_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_feature_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_feature_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_feature_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_feature_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_feature_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_feature_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_feature_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_revenue_last_7_days"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_feature_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_store"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_feature_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_kyc: {
+        Row: {
+          created_at: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["kyc_status"]
+          submitted_at: string | null
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          created_at?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["kyc_status"]
+          submitted_at?: string | null
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          created_at?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["kyc_status"]
+          submitted_at?: string | null
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_kyc_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "admin_vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendor_kyc_progress"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendor_revenue_last_7_days"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendor_store"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_kyc_answers: {
+        Row: {
+          file_path: string | null
+          id: string
+          requirement_key: string
+          updated_at: string
+          value: Json | null
+          vendor_id: string
+        }
+        Insert: {
+          file_path?: string | null
+          id?: string
+          requirement_key: string
+          updated_at?: string
+          value?: Json | null
+          vendor_id: string
+        }
+        Update: {
+          file_path?: string | null
+          id?: string
+          requirement_key?: string
+          updated_at?: string
+          value?: Json | null
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_kyc_answers_requirement_key_fkey"
+            columns: ["requirement_key"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["requirement_key"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_answers_requirement_key_fkey"
+            columns: ["requirement_key"]
+            isOneToOne: false
+            referencedRelation: "kyc_requirements"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_answers_requirement_key_fkey"
+            columns: ["requirement_key"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_answers_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_answers_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_answers_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_answers_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_answers_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_answers_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_answers_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_revenue_last_7_days"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_answers_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_store"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_answers_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string
+          current_period_start: string
+          id: string
+          note: string | null
+          plan_id: string
+          source: string
+          status: Database["public"]["Enums"]["sub_status"]
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end: string
+          current_period_start?: string
+          id?: string
+          note?: string | null
+          plan_id: string
+          source?: string
+          status?: Database["public"]["Enums"]["sub_status"]
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string
+          current_period_start?: string
+          id?: string
+          note?: string | null
+          plan_id?: string
+          source?: string
+          status?: Database["public"]["Enums"]["sub_status"]
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "admin_subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_subscriptions_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_subscriptions_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_subscriptions_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_subscriptions_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_subscriptions_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_subscriptions_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_subscriptions_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_revenue_last_7_days"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_subscriptions_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_store"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_subscriptions_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendors"
@@ -4327,6 +5396,94 @@ export type Database = {
           },
         ]
       }
+      admin_kyc_answers: {
+        Row: {
+          answer_id: string | null
+          answered_at: string | null
+          file_path: string | null
+          help: string | null
+          is_active: boolean | null
+          is_answered: boolean | null
+          label: string | null
+          options: Json | null
+          required: boolean | null
+          requirement_key: string | null
+          sort_order: number | null
+          type: string | null
+          value: Json | null
+          vendor_id: string | null
+        }
+        Relationships: []
+      }
+      admin_kyc_queue: {
+        Row: {
+          answered_count: number | null
+          answered_required_count: number | null
+          is_verified: boolean | null
+          owner_id: string | null
+          owner_name: string | null
+          owner_phone: string | null
+          required_count: number | null
+          requirements_count: number | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reviewer_name: string | null
+          status: Database["public"]["Enums"]["kyc_status"] | null
+          submitted_at: string | null
+          updated_at: string | null
+          vendor_category: Database["public"]["Enums"]["vendor_category"] | null
+          vendor_created_at: string | null
+          vendor_id: string | null
+          vendor_name: string | null
+          vendor_status: Database["public"]["Enums"]["vendor_status"] | null
+          waiting_hours: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_kyc_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendors_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendors_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "vendors_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_menu_items: {
         Row: {
           created_at: string | null
@@ -4678,6 +5835,27 @@ export type Database = {
             foreignKeyName: "orders_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendors"
             referencedColumns: ["id"]
           },
@@ -4686,6 +5864,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -5537,6 +6722,30 @@ export type Database = {
           },
         ]
       }
+      admin_subscription_plans: {
+        Row: {
+          code: string | null
+          commission_pct: number | null
+          created_at: string | null
+          description: string | null
+          features: string[] | null
+          id: string | null
+          interval: string | null
+          is_active: boolean | null
+          name: string | null
+          override_assignments: number | null
+          price_kobo: number | null
+          revenue_30d_kobo: number | null
+          sort_order: number | null
+          subscribers_ever: number | null
+          subscribers_live: number | null
+          subscribers_past_due: number | null
+          subscribers_trialing: number | null
+          trial_days: number | null
+          updated_at: string | null
+        }
+        Relationships: []
+      }
       admin_top_runners_today: {
         Row: {
           display_name: string | null
@@ -5630,6 +6839,27 @@ export type Database = {
             foreignKeyName: "vendor_audit_log_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_audit_log_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_audit_log_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_audit_log_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendors"
             referencedColumns: ["id"]
           },
@@ -5638,6 +6868,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_audit_log_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -5659,6 +6896,77 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_vendor_billing: {
+        Row: {
+          cancel_at_period_end: boolean | null
+          current_period_end: string | null
+          current_period_start: string | null
+          days_left: number | null
+          default_mode: string | null
+          exempt: boolean | null
+          feature_overrides: Json | null
+          feature_overrides_count: number | null
+          fee_pct: number | null
+          fee_source: string | null
+          grace_days: number | null
+          grace_ends_at: string | null
+          in_grace: boolean | null
+          is_verified: boolean | null
+          kyc_status: Database["public"]["Enums"]["kyc_status"] | null
+          lapsed: boolean | null
+          last_paid_at: string | null
+          mode: string | null
+          override_fee_pct: number | null
+          override_mode: string | null
+          override_note: string | null
+          override_plan_id: string | null
+          override_set_at: string | null
+          override_set_by: string | null
+          override_set_by_name: string | null
+          owner_id: string | null
+          owner_name: string | null
+          owner_phone: string | null
+          paid_kobo_total: number | null
+          payments_count: number | null
+          plan_code: string | null
+          plan_features: string[] | null
+          plan_id: string | null
+          plan_interval: string | null
+          plan_name: string | null
+          plan_price_kobo: number | null
+          raw_status: string | null
+          status: string | null
+          subscription_id: string | null
+          subscription_source: string | null
+          vendor_commission_pct: number | null
+          vendor_id: string | null
+          vendor_name: string | null
+          vendor_status: Database["public"]["Enums"]["vendor_status"] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendors_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendors_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "vendors_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -5949,13 +7257,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "wallets_user_id_fkey"
-            columns: ["wallet_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "wallets_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -5965,8 +7266,8 @@ export type Database = {
             foreignKeyName: "wallets_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "wallets_user_id_fkey"
@@ -5978,13 +7279,20 @@ export type Database = {
           {
             foreignKeyName: "wallets_user_id_fkey"
             columns: ["wallet_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "wallets_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "wallets_user_id_fkey"
-            columns: ["user_id"]
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -6000,6 +7308,43 @@ export type Database = {
           total_abs_drift_kobo: number | null
           wallets_total: number | null
           wallets_with_drift: number | null
+        }
+        Relationships: []
+      }
+      vendor_billing_state: {
+        Row: {
+          cancel_at_period_end: boolean | null
+          current_period_end: string | null
+          current_period_start: string | null
+          days_left: number | null
+          default_mode: string | null
+          exempt: boolean | null
+          fee_pct: number | null
+          fee_source: string | null
+          grace_days: number | null
+          grace_ends_at: string | null
+          in_grace: boolean | null
+          lapsed: boolean | null
+          mode: string | null
+          override_fee_pct: number | null
+          override_mode: string | null
+          override_note: string | null
+          override_plan_id: string | null
+          override_set_at: string | null
+          override_set_by: string | null
+          plan_code: string | null
+          plan_commission_pct: number | null
+          plan_features: string[] | null
+          plan_id: string | null
+          plan_interval: string | null
+          plan_name: string | null
+          plan_price_kobo: number | null
+          raw_status: string | null
+          status: string | null
+          subscription_id: string | null
+          subscription_required: boolean | null
+          subscription_source: string | null
+          vendor_id: string | null
         }
         Relationships: []
       }
@@ -6041,6 +7386,27 @@ export type Database = {
           vendor_id: string | null
           vendor_name: string | null
           wallet_balance_kobo: number | null
+        }
+        Relationships: []
+      }
+      vendor_kyc_progress: {
+        Row: {
+          answered_at: string | null
+          file_path: string | null
+          help: string | null
+          is_answered: boolean | null
+          key: string | null
+          kyc_status: Database["public"]["Enums"]["kyc_status"] | null
+          label: string | null
+          options: Json | null
+          required: boolean | null
+          review_note: string | null
+          reviewed_at: string | null
+          sort_order: number | null
+          submitted_at: string | null
+          type: string | null
+          value: Json | null
+          vendor_id: string | null
         }
         Relationships: []
       }
@@ -6270,6 +7636,27 @@ export type Database = {
             foreignKeyName: "orders_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendors"
             referencedColumns: ["id"]
           },
@@ -6278,6 +7665,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -6418,6 +7812,27 @@ export type Database = {
             foreignKeyName: "orders_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendors"
             referencedColumns: ["id"]
           },
@@ -6426,6 +7841,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -6543,6 +7965,111 @@ export type Database = {
           },
         ]
       }
+      vendor_subscription_history: {
+        Row: {
+          amount_kobo: number | null
+          created_at: string | null
+          currency: Database["public"]["Enums"]["currency"] | null
+          id: string | null
+          paid_at: string | null
+          period_end: string | null
+          period_start: string | null
+          plan_code: string | null
+          plan_id: string | null
+          plan_name: string | null
+          provider: string | null
+          provider_ref: string | null
+          status: string | null
+          subscription_id: string | null
+          vendor_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_payments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "admin_subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "subscription_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_subscriptions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_revenue_last_7_days"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_store"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       admin__audit: {
@@ -6601,9 +8128,17 @@ export type Database = {
       admin_create_vendor: { Args: { _payload: Json }; Returns: Json }
       admin_delete_announcement: { Args: { _id: string }; Returns: undefined }
       admin_delete_category: { Args: { _id: string }; Returns: undefined }
+      admin_delete_kyc_requirement: {
+        Args: { _key: string }
+        Returns: undefined
+      }
       admin_delete_menu_item: {
         Args: { _id: string; _kind: string }
         Returns: undefined
+      }
+      admin_extend_subscription: {
+        Args: { _days: number; _note?: string; _vendor_id: string }
+        Returns: Json
       }
       admin_feature_vendor: {
         Args: { _featured: boolean; _vendor_id: string }
@@ -6659,6 +8194,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_review_kyc: {
+        Args: { _decision: string; _note?: string; _vendor_id: string }
+        Returns: Json
+      }
       admin_revoke_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -6678,6 +8217,10 @@ export type Database = {
         Args: { _available: boolean; _id: string; _kind: string }
         Returns: Json
       }
+      admin_set_plan_active: {
+        Args: { _active: boolean; _id: string }
+        Returns: Json
+      }
       admin_set_runner_suspended: {
         Args: { _reason: string; _suspended: boolean; _user_id: string }
         Returns: Json
@@ -6686,14 +8229,43 @@ export type Database = {
         Args: { _banned: boolean; _reason: string; _user_id: string }
         Returns: Json
       }
+      admin_set_vendor_billing_override: {
+        Args: {
+          _custom_fee_pct?: number
+          _mode: string
+          _note?: string
+          _plan_id?: string
+          _vendor_id: string
+        }
+        Returns: Json
+      }
       admin_set_vendor_commission: {
         Args: { _pct: number; _vendor_id: string }
+        Returns: Json
+      }
+      admin_set_vendor_feature: {
+        Args: {
+          _enabled?: boolean
+          _feature: string
+          _note?: string
+          _vendor_id: string
+        }
         Returns: Json
       }
       admin_set_vendor_status: {
         Args: {
           _reason: string
           _status: Database["public"]["Enums"]["vendor_status"]
+          _vendor_id: string
+        }
+        Returns: Json
+      }
+      admin_set_vendor_subscription: {
+        Args: {
+          _note?: string
+          _period_end?: string
+          _plan_id: string
+          _status?: Database["public"]["Enums"]["sub_status"]
           _vendor_id: string
         }
         Returns: Json
@@ -6708,7 +8280,9 @@ export type Database = {
       }
       admin_upsert_announcement: { Args: { _payload: Json }; Returns: Json }
       admin_upsert_category: { Args: { _payload: Json }; Returns: Json }
+      admin_upsert_kyc_requirement: { Args: { _payload: Json }; Returns: Json }
       admin_upsert_menu_item: { Args: { _payload: Json }; Returns: Json }
+      admin_upsert_plan: { Args: { _payload: Json }; Returns: Json }
       admin_verify_vendor: {
         Args: { _vendor_id: string; _verified: boolean }
         Returns: Json
@@ -6722,6 +8296,27 @@ export type Database = {
         Args: { _order_id: string; _runner_id: string }
         Returns: undefined
       }
+      billing__feature_keys: { Args: never; Returns: string[] }
+      billing__setting_array: {
+        Args: { _default: string[]; _key: string }
+        Returns: string[]
+      }
+      billing__setting_text: {
+        Args: { _default: string; _key: string }
+        Returns: string
+      }
+      billing_apply_payment: {
+        Args: {
+          _amount_kobo: number
+          _paid_at?: string
+          _plan_id: string
+          _raw?: Json
+          _reference: string
+          _vendor_id: string
+        }
+        Returns: Json
+      }
+      billing_expire_due: { Args: never; Returns: number }
       find_dispatch_candidates: {
         Args: {
           _exclude_runners: string[]
@@ -6775,10 +8370,13 @@ export type Database = {
         }
         Returns: string
       }
+      vendor__billing_row: { Args: { _vendor_id: string }; Returns: Json }
+      vendor__entitlements: { Args: { _vendor_id: string }; Returns: Json }
       vendor__feature_reason: {
         Args: { _feature: string; _vendor_id: string }
         Returns: string
       }
+      vendor__kyc_summary: { Args: { _vendor_id: string }; Returns: Json }
       vendor__lock_order: { Args: { _order_id: string }; Returns: string }
       vendor__notify: {
         Args: {
@@ -6806,6 +8404,48 @@ export type Database = {
         }
         Returns: Json
       }
+      vendor_billing_resolve: {
+        Args: { _vendor_id: string }
+        Returns: {
+          cancel_at_period_end: boolean
+          current_period_end: string
+          current_period_start: string
+          days_left: number
+          default_mode: string
+          exempt: boolean
+          fee_pct: number
+          fee_source: string
+          grace_days: number
+          grace_ends_at: string
+          in_grace: boolean
+          lapsed: boolean
+          mode: string
+          override_fee_pct: number
+          override_mode: string
+          override_note: string
+          override_plan_id: string
+          override_set_at: string
+          override_set_by: string
+          plan_code: string
+          plan_commission_pct: number
+          plan_features: string[]
+          plan_id: string
+          plan_interval: string
+          plan_name: string
+          plan_price_kobo: number
+          raw_status: string
+          status: string
+          subscription_id: string
+          subscription_required: boolean
+          subscription_source: string
+          vendor_id: string
+        }[]
+      }
+      vendor_cancel_subscription: {
+        Args: { _at_period_end?: boolean; _vendor_id?: string }
+        Returns: Json
+      }
+      vendor_entitlements: { Args: { _vendor_id?: string }; Returns: Json }
       vendor_has_feature: {
         Args: { _feature: string; _vendor_id: string }
         Returns: boolean
@@ -6826,10 +8466,20 @@ export type Database = {
         Args: { _action: string; _order_id: string; _reason?: string }
         Returns: Json
       }
+      vendor_save_kyc_answer: {
+        Args: {
+          _file_path?: string
+          _key: string
+          _value?: Json
+          _vendor_id?: string
+        }
+        Returns: Json
+      }
       vendor_set_open: {
         Args: { _note?: string; _open: boolean; _vendor_id: string }
         Returns: Json
       }
+      vendor_submit_kyc: { Args: { _vendor_id?: string }; Returns: Json }
       vendor_update_preferences: {
         Args: { _prefs: Json; _vendor_id?: string }
         Returns: Json
@@ -6874,6 +8524,13 @@ export type Database = {
         | "bunch"
         | "roll"
         | "tin"
+      kyc_status:
+        | "not_started"
+        | "in_progress"
+        | "submitted"
+        | "changes_requested"
+        | "approved"
+        | "rejected"
       locale: "en" | "ig"
       menu_section:
         | "starter"
@@ -6949,6 +8606,13 @@ export type Database = {
         | "on_delivery"
         | "break"
         | "suspended"
+      sub_status:
+        | "trialing"
+        | "active"
+        | "past_due"
+        | "suspended"
+        | "cancelled"
+        | "expired"
       tx_status: "pending" | "completed" | "failed" | "reversed"
       tx_type:
         | "fund"
@@ -7581,6 +9245,14 @@ export const Constants = {
         "roll",
         "tin",
       ],
+      kyc_status: [
+        "not_started",
+        "in_progress",
+        "submitted",
+        "changes_requested",
+        "approved",
+        "rejected",
+      ],
       locale: ["en", "ig"],
       menu_section: [
         "starter",
@@ -7661,6 +9333,14 @@ export const Constants = {
         "on_delivery",
         "break",
         "suspended",
+      ],
+      sub_status: [
+        "trialing",
+        "active",
+        "past_due",
+        "suspended",
+        "cancelled",
+        "expired",
       ],
       tx_status: ["pending", "completed", "failed", "reversed"],
       tx_type: [
