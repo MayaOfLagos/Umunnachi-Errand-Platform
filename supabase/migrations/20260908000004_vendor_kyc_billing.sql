@@ -976,7 +976,7 @@ begin
         raise exception 'invalid_answer' using errcode = 'P0001', detail = 'must be accepted';
       end if;
     when 'file' then
-      if _file_path is not null and _file_path !~ ('^' || v_id::text || '/[^/].{0,300}$') then
+      if _file_path is not null and _file_path !~ ('^' || v_id::text || '/[^/].{0,250}$') then
         raise exception 'invalid_file_path' using errcode = 'P0001', detail = 'must be <vendor_id>/<file> inside vendor-kyc';
       end if;
     else null;
