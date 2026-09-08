@@ -23,8 +23,10 @@ import {
   Activity,
   BadgeCheckIcon,
   BellRing,
+  BadgeCheck,
   Bike,
   ClipboardList,
+  ClipboardCheck,
   Flag,
   Gauge,
   Gift,
@@ -32,6 +34,7 @@ import {
   LifeBuoyIcon,
   Megaphone,
   ReceiptText,
+  Receipt,
   RefreshCcw,
   SendIcon,
   Settings,
@@ -67,6 +70,7 @@ const nav: NavGroup[] = [
       { title: 'Vendors', url: '/vendors', icon: Store },
       { title: 'Menu items', url: '/menu', icon: ShoppingBasket },
       { title: 'Categories', url: '/categories', icon: Tags },
+      { title: 'Vendor checks', url: '/kyc', icon: BadgeCheck },
     ],
   },
   {
@@ -91,6 +95,7 @@ const nav: NavGroup[] = [
       { title: 'Payouts', url: '/payouts', icon: Wallet },
       { title: 'Refunds', url: '/refunds', icon: RefreshCcw },
       { title: 'Wallet recon', url: '/wallet-recon', icon: ReceiptText },
+      { title: 'Subscription plans', url: '/plans', icon: Receipt },
     ],
   },
   {
@@ -105,6 +110,7 @@ const nav: NavGroup[] = [
     items: [
       { title: 'System settings', url: '/settings', icon: Settings },
       { title: 'Feature flags', url: '/feature-flags', icon: Flag },
+      { title: 'Vendor requirements', url: '/onboarding-config', icon: ClipboardCheck },
       { title: 'Audit log', url: '/audit-log', icon: History },
       { title: 'Announcements', url: '/announcements', icon: Megaphone },
     ],
@@ -135,7 +141,7 @@ export function AppSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link href={'/' as Route}>
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
                   <BadgeCheckIcon className="size-4" />
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
