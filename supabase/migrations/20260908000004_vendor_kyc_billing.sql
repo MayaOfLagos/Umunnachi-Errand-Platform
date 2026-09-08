@@ -959,7 +959,7 @@ begin
   case v_req.type
     when 'text', 'textarea' then
       if _value is not null and jsonb_typeof(_value) not in ('string', 'null') then raise exception 'invalid_answer' using errcode = 'P0001', detail = 'text expected'; end if;
-      if v_text is not null and length(v_text) > case when v_req.type = 'text' then 200 else 2000 end then raise exception 'invalid_answer' using errcode = 'P0001', detail = 'too long'; end if;
+      if v_text is not null and length(v_text) > (case when v_req.type = 'text' then 200 else 2000 end) then raise exception 'invalid_answer' using errcode = 'P0001', detail = 'too long'; end if;
     when 'number' then
       if _value is not null and jsonb_typeof(_value) not in ('number', 'null') then raise exception 'invalid_answer' using errcode = 'P0001', detail = 'number expected'; end if;
     when 'phone' then
