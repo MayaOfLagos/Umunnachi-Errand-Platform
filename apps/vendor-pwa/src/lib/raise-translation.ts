@@ -36,6 +36,20 @@ const RAISE_MESSAGES: Record<string, string | ((e: PostgrestLike) => string)> = 
   invalid_logo_path: "That logo can't be used.",
   invalid_display_name: "That display name isn't allowed.",
   invalid_preference_key: "That preference isn't recognised.",
+  // Know-Your-Vendor (vendor_save_kyc_answer / vendor_submit_kyc)
+  requirement_not_found: "Errand no longer asks for that. Reload the page to see what's left.",
+  kyc_approved_locked:
+    'Your details are already approved, so they cannot be changed here. Ask Errand support if something is wrong.',
+  kyc_under_review:
+    'Errand is reviewing your details. You can change them again if any are sent back to you.',
+  invalid_answer: (e) =>
+    e.details
+      ? `That answer isn't valid: ${cleanPgMessage(e.details)}`
+      : "That answer isn't valid.",
+  kyc_incomplete: (e) =>
+    e.details
+      ? `Answer the rest before sending: ${cleanPgMessage(e.details)}`
+      : 'Answer every required question before sending your details.',
 };
 
 function isLockReason(v: unknown): v is LockReason {
