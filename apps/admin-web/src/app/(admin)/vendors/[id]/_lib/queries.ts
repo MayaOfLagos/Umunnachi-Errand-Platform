@@ -83,6 +83,141 @@ export async function loadVendorPayouts(ownerId: string): Promise<VendorPayoutRo
   return (data ?? []) as VendorPayoutRow[];
 }
 
+// ---------------------------------------------------------------------------
+// Billing (Account + Billing tabs)
+// ---------------------------------------------------------------------------
+
+export type VendorBillingRow = Database['public']['Views']['admin_vendor_billing']['Row'];
+
+export async function loadVendorBilling(vendorId: string): Promise<VendorBillingRow | null> {
+  const sb = await createServerClient();
+  const { data, error } = await sb
+    .from('admin_vendor_billing')
+    .select('*')
+    .eq('vendor_id', vendorId)
+    .maybeSingle();
+  if (error) return null;
+  return (data as VendorBillingRow | null) ?? null;
+}
+
+/** `vendor_entitlements(_vendor_id)` — the same shape the vendor sees, with reasons. */
+export interface VendorEntitlements {
+  vendor_id: string;
+  onboarding_complete: boolean;
+  kyc_status: string;
+  mode: string;
+  plan: { id: string; code: string; name: string; price_kobo: number; interval: string } | null;
+  status: string;
+  period_end: string | null;
+  grace_ends_at: string | null;
+  in_grace: boolean;
+  lapsed: boolean;
+  exempt: boolean;
+  fee_pct: number | null;
+  fee_source: string | null;
+  features: Record<string, boolean>;
+  reasons: Record<string, string>;
+  locked_features: string[];
+}
+
+export async function loadVendorEntitlements(vendorId: string): Promise<VendorEntitlements | null> {
+  const sb = await createServerClient();
+  const { data, error } = await sb.rpc('vendor_entitlements', { _vendor_id: vendorId });
+  if (error || !data) return null;
+  return data as unknown as VendorEntitlements;
+}
+
+export interface PlanOption {
+  id: string;
+  name: string;
+  code: string;
+  price_kobo: number;
+  interval: string;
+}
+
+export async function loadActivePlans(): Promise<PlanOption[]> {
+  const sb = await createServerClient();
+  const { data, error } = await sb
+    .from('admin_subscription_plans')
+    .select('id, name, code, price_kobo, interval, is_active')
+    .eq('is_active', true)
+    .order('sort_order', { ascending: true });
+  if (error) return [];
+  return (data ?? [])
+    .filter((p): p is typeof p & { id: string; name: string; code: string } =>
+      Boolean(p.id && p.name && p.code),
+    )
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      code: p.code,
+      price_kobo: p.price_kobo ?? 0,
+      interval: p.interval ?? 'month',
+    }));
+}
+
+export type VendorPaymentRow = Database['public']['Views']['vendor_subscription_history']['Row'];
+
+export async function loadVendorPaymentHistory(vendorId: string): Promise<VendorPaymentRow[]> {
+  const sb = await createServerClient();
+  const { data, error } = await sb
+    .from('vendor_subscription_history')
+    .select('*')
+    .eq('vendor_id', vendorId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) return [];
+  return (data ?? []) as VendorPaymentRow[];
+}
+
+// ---------------------------------------------------------------------------
+// KYC (KYC tab)
+// ---------------------------------------------------------------------------
+
+export type VendorKycQueueRow = Database['public']['Views']['admin_kyc_queue']['Row'];
+
+export async function loadVendorKycSummary(vendorId: string): Promise<VendorKycQueueRow | null> {
+  const sb = await createServerClient();
+  const { data, error } = await sb
+    .from('admin_kyc_queue')
+    .select('*')
+    .eq('vendor_id', vendorId)
+    .maybeSingle();
+  if (error) return null;
+  return (data as VendorKycQueueRow | null) ?? null;
+}
+
+export type VendorKycAnswerRow = Database['public']['Views']['admin_kyc_answers']['Row'];
+
+export async function loadVendorKycAnswers(vendorId: string): Promise<VendorKycAnswerRow[]> {
+  const sb = await createServerClient();
+  const { data, error } = await sb
+    .from('admin_kyc_answers')
+    .select('*')
+    .eq('vendor_id', vendorId)
+    .order('sort_order', { ascending: true });
+  if (error) return [];
+  return (data ?? []) as VendorKycAnswerRow[];
+}
+
+// ---------------------------------------------------------------------------
+// Logs (Logs tab)
+// ---------------------------------------------------------------------------
+
+export type VendorAuditLogRow = Database['public']['Views']['admin_vendor_audit_log']['Row'];
+
+export async function loadVendorAuditLog(vendorId: string): Promise<VendorAuditLogRow[]> {
+  const sb = await createServerClient();
+  const { data, error } = await sb
+    .from('admin_vendor_audit_log')
+    .select('*')
+    .eq('vendor_id', vendorId)
+    .order('created_at', { ascending: false })
+    .limit(300);
+  if (error) return [];
+  return (data ?? []) as VendorAuditLogRow[];
+}
+
 export interface RevenueDay {
   day: string;
   revenue_kobo: number;
