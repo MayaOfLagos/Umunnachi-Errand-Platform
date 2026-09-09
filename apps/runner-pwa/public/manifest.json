@@ -1,24 +1,29 @@
 {
-  "name": "Errand — Runner",
+  "name": "Errand Runner",
   "short_name": "Runner",
-  "description": "Motorcycle courier app for Umunnachi",
+  "description": "Take jobs, deliver, and get paid — for dispatch riders in Umunnachi.",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FAFAFA",
-  "theme_color": "#0A5C36",
+  "background_color": "#F2F3F5",
+  "theme_color": "#F2F3F5",
+  "categories": ["business", "navigation", "utilities"],
   "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     {
-      "src": "/icons/icon-192.png",
+      "src": "/icons/maskable-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "/icons/maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     }
   ]
 }
