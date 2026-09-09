@@ -48,7 +48,7 @@ export function BankAccountsCard({ accounts }: { accounts: BankAccountRow[] }) {
 
   return (
     <Card as="section">
-      <CardHeader>
+      <CardHeader className="flex-col items-stretch sm:flex-row sm:items-start">
         <div>
           <CardTitle>Bank accounts</CardTitle>
           <CardMeta>Payouts go to your default, verified account</CardMeta>

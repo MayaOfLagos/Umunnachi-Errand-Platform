@@ -49,22 +49,28 @@ export function PayoutsHistory({ payouts }: { payouts: PayoutRow[] }) {
                   {p.failure_reason ? ` · ${p.failure_reason}` : ''}
                 </p>
               </div>
-              <Money kobo={p.amount_kobo} size="inline" className="shrink-0 font-semibold" />
-              <StatusPill kind="payout" value={p.status} />
-              {p.is_cancellable && p.id && (
-                <ConfirmDrawer
-                  trigger={<Button variant="outline">Cancel</Button>}
-                  title="Cancel this payout?"
-                  description="The reserved amount returns to your balance right away."
-                  confirmLabel="Yes, cancel this payout"
-                  cancelLabel="No, leave it"
-                  onConfirm={() => cancelPayout({ payout_id: p.id as string })}
-                  successToast={{
-                    title: 'Payout cancelled',
-                    description: 'The amount is back in your balance.',
-                  }}
-                />
-              )}
+              {/* Full width on mobile so it wraps to its own line rather than
+                  crushing the bank label above into an unreadable sliver. */}
+              <div className="flex w-full shrink-0 items-center justify-between gap-3 sm:w-auto sm:justify-end">
+                <div className="flex items-center gap-2">
+                  <Money kobo={p.amount_kobo} size="inline" className="font-semibold" />
+                  <StatusPill kind="payout" value={p.status} />
+                </div>
+                {p.is_cancellable && p.id && (
+                  <ConfirmDrawer
+                    trigger={<Button variant="outline">Cancel</Button>}
+                    title="Cancel this payout?"
+                    description="The reserved amount returns to your balance right away."
+                    confirmLabel="Yes, cancel this payout"
+                    cancelLabel="No, leave it"
+                    onConfirm={() => cancelPayout({ payout_id: p.id as string })}
+                    successToast={{
+                      title: 'Payout cancelled',
+                      description: 'The amount is back in your balance.',
+                    }}
+                  />
+                )}
+              </div>
             </div>
           ))}
         </Rows>
