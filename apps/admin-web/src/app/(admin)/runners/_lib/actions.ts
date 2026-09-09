@@ -1,42 +1,57 @@
 'use server';
 
+import type { Database } from '@errand/db-types';
 import { adminAction, unwrap } from '@/lib/actions';
 import {
   adjustWalletSchema,
   forceOfflineSchema,
-  runnerRoleSchema,
-  setSuspendedSchema,
+  setRunnerStatusSchema,
   type AdjustWalletInput,
   type ForceOfflineInput,
-  type RunnerRoleInput,
-  type SetSuspendedInput,
+  type SetRunnerStatusInput,
 } from './schemas';
-import type { RunnerFleetRow } from './queries';
+import type { RunnerDirectoryRow } from './queries';
 
-const REVALIDATE = (input: { user_id: string }) => ['/runners', `/runners/${input.user_id}`];
+const REVALIDATE = (input: { runner_id: string }) => [
+  '/runners',
+  `/runners/${input.runner_id}`,
+  '/kyc',
+];
 
-/** Expires pending offers and takes the runner offline immediately. Audits `runner_forced_offline`. */
+/**
+ * Expires pending offers and takes the runner offline immediately. Audits
+ * `runner_forced_offline`. The RPC still reads from the older, narrower `admin_runner_fleet`
+ * shape — fine here, the callers only need the toast, not the extra KYC/money columns.
+ */
 export const forceRunnerOffline = adminAction(
   'runner.force_offline',
   async (sb, input: ForceOfflineInput) =>
     unwrap(
-      await sb.rpc('admin_force_runner_offline', { _user_id: input.user_id }),
-    ) as RunnerFleetRow,
+      await sb.rpc('admin_force_runner_offline', { _user_id: input.runner_id }),
+    ) as Database['public']['Views']['admin_runner_fleet']['Row'],
   { schema: forceOfflineSchema, revalidate: REVALIDATE },
 );
 
-/** Suspending forces the runner offline and expires pending offers. Audits `runner_suspended` / `runner_unsuspended`. */
-export const setRunnerSuspended = adminAction(
-  'runner.set_suspended',
-  async (sb, input: SetSuspendedInput) =>
+export interface SetRunnerStatusResult extends RunnerDirectoryRow {
+  had_active_order: string | null;
+}
+
+/**
+ * Suspend or reinstate a runner. Mirrors `admin_review_kyc`'s shape: suspending needs a
+ * reason, expires any pending offer, and does NOT reassign a live delivery — the returned
+ * `had_active_order` (the order ref) is the operator's cue to go and reassign it on `/orders`.
+ */
+export const setRunnerStatus = adminAction(
+  'runner.set_status',
+  async (sb, input: SetRunnerStatusInput) =>
     unwrap(
-      await sb.rpc('admin_set_runner_suspended', {
-        _user_id: input.user_id,
-        _suspended: input.suspended,
-        _reason: input.reason,
+      await sb.rpc('admin_set_runner_status', {
+        _runner_id: input.runner_id,
+        _status: input.status,
+        _note: input.note || undefined,
       }),
-    ) as RunnerFleetRow,
-  { schema: setSuspendedSchema, revalidate: REVALIDATE },
+    ) as unknown as SetRunnerStatusResult,
+  { schema: setRunnerStatusSchema, revalidate: REVALIDATE },
 );
 
 /** Positive = credit, negative = debit. Writes a `wallet_transactions` row of type `adjustment`. Audits `wallet_adjusted`. */
@@ -45,30 +60,10 @@ export const adjustRunnerWallet = adminAction(
   async (sb, input: AdjustWalletInput) =>
     unwrap(
       await sb.rpc('admin_adjust_wallet', {
-        _user_id: input.user_id,
+        _user_id: input.runner_id,
         _amount_kobo: input.amount_kobo,
         _reason: input.reason,
       }),
     ),
   { schema: adjustWalletSchema, revalidate: REVALIDATE },
-);
-
-/** Idempotent — a no-op if the person already has the runner role. Audits `role_granted`. */
-export const grantRunnerRole = adminAction(
-  'runner.grant_role',
-  async (sb, input: RunnerRoleInput) => {
-    unwrap(await sb.rpc('admin_grant_role', { _user_id: input.user_id, _role: 'runner' }));
-    return input;
-  },
-  { schema: runnerRoleSchema, revalidate: REVALIDATE },
-);
-
-/** Audits `role_revoked`. The fleet listing is driven by the `runners` table, not the role, so a revoked runner can still be seen and re-granted here. */
-export const revokeRunnerRole = adminAction(
-  'runner.revoke_role',
-  async (sb, input: RunnerRoleInput) => {
-    unwrap(await sb.rpc('admin_revoke_role', { _user_id: input.user_id, _role: 'runner' }));
-    return input;
-  },
-  { schema: runnerRoleSchema, revalidate: () => ['/runners', '/roles'] },
 );

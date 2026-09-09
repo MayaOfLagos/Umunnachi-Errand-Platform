@@ -67,7 +67,7 @@ export function AdjustEarningsDialog({
     setError(null);
     startTransition(async () => {
       const result = await adjustRunnerWallet({
-        user_id: runnerId,
+        runner_id: runnerId,
         amount_kobo: amountKobo,
         reason: reason.trim(),
       });

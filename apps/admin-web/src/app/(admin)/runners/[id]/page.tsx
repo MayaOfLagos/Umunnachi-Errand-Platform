@@ -1,46 +1,44 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DetailItem, DetailList } from '@/components/admin/detail-list';
 import { ErrorState } from '@/components/admin/error-state';
 import { PageHeader } from '@/components/admin/page-header';
 import { PageShell } from '@/components/admin/page-shell';
-import { RelativeTime } from '@/components/admin/relative-time';
 import { StatusBadge } from '@/components/admin/status-badge';
-import { formatNumber } from '@/lib/format';
-import { parseTableSearchParams, type RawSearchParams } from '@/lib/table-search-params';
-import { DocumentsCard } from './_components/documents-card';
-import { RatingsCard } from './_components/ratings-card';
 import { RunnerHeaderActions } from './_components/runner-header-actions';
-import { TripHistoryTable } from './_components/trip-history-table';
+import { RunnerKycTab } from './_components/runner-kyc-tab';
+import { RunnerLogsTab } from './_components/runner-logs-tab';
+import { RunnerOverviewTab } from './_components/runner-overview-tab';
+import { RunnerPayoutsTab } from './_components/runner-payouts-tab';
+import { RunnerTabs } from './_components/runner-tabs';
+import { RunnerTripsTab } from './_components/runner-trips-tab';
+import { RunnerWalletTab } from './_components/runner-wallet-tab';
 import {
-  loadEarningsSummary,
   loadRunner,
-  loadRunnerDocuments,
-  loadRunnerRatings,
+  loadRunnerAuditLog,
+  loadRunnerBankAccounts,
+  loadRunnerKycAnswers,
+  loadRunnerKycSummary,
+  loadRunnerPayouts,
   loadRunnerTrips,
+  loadRunnerWalletLedger,
+  loadRunnerWalletRecon,
+  loadRunnerWalletSummary,
 } from './_lib/queries';
 
-export async function generateMetadata({
-  params,
-}: {
+interface PageProps {
   params: Promise<{ id: string }>;
-}): Promise<Metadata> {
+  searchParams: Promise<{ tab?: string }>;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const { row } = await loadRunner(id);
   return { title: row?.name ?? 'Runner' };
 }
 
-const TRIP_SORTABLE = ['placed_at', 'delivered_at', 'earnings_kobo'] as const;
-
-export default async function RunnerProfilePage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<RawSearchParams>;
-}) {
+export default async function RunnerDetailPage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  const { tab } = await searchParams;
   const { row: runner, error } = await loadRunner(id);
 
   if (!error && !runner) notFound();
@@ -60,19 +58,29 @@ export default async function RunnerProfilePage({
     );
   }
 
-  const tripParams = parseTableSearchParams(await searchParams, {
-    defaultSort: 'placed_at',
-    defaultDir: 'desc',
-    sortable: TRIP_SORTABLE,
-    facetKeys: [],
-  });
-
-  const [tripsResult, earnings, ratings, documents] = await Promise.all([
-    loadRunnerTrips(id, tripParams),
-    loadEarningsSummary(id, runner.earnings_today_kobo ?? 0),
-    loadRunnerRatings(id),
-    loadRunnerDocuments(id),
+  const [
+    trips,
+    walletSummary,
+    walletLedger,
+    walletRecon,
+    bankAccounts,
+    payouts,
+    kycSummary,
+    kycAnswers,
+    auditLog,
+  ] = await Promise.all([
+    loadRunnerTrips(id),
+    loadRunnerWalletSummary(id),
+    loadRunnerWalletLedger(id),
+    loadRunnerWalletRecon(id),
+    loadRunnerBankAccounts(id),
+    loadRunnerPayouts(id),
+    loadRunnerKycSummary(id),
+    loadRunnerKycAnswers(id),
+    loadRunnerAuditLog(id),
   ]);
+
+  const providerConfigured = Boolean(process.env.PAYSTACK_SECRET_KEY);
 
   return (
     <PageShell
@@ -92,10 +100,7 @@ export default async function RunnerProfilePage({
             <span>{runner.phone ?? 'No phone on file'}</span>
             <span>
               {runner.rating_avg != null ? `${runner.rating_avg.toFixed(1)}★` : 'No ratings yet'} ·{' '}
-              {formatNumber(runner.trips_count)} trips
-            </span>
-            <span>
-              Joined <RelativeTime value={runner.joined_at} />
+              {runner.trips_count ?? 0} trips
             </span>
             {runner.village_name && <span>{runner.village_name}</span>}
           </>
@@ -103,60 +108,31 @@ export default async function RunnerProfilePage({
         actions={<RunnerHeaderActions runner={runner} />}
       />
 
-      <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-        <div className="flex flex-col gap-4 lg:col-span-2 lg:gap-6">
-          <Card id="earnings" className="scroll-mt-20">
-            <CardHeader>
-              <CardTitle>Earnings</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <DetailList columns={3}>
-                <DetailItem label="Today">
-                  <span className="text-lg font-semibold tabular-nums">
-                    ₦{Math.round(earnings.todayKobo / 100).toLocaleString('en-NG')}
-                  </span>
-                </DetailItem>
-                <DetailItem label="This week">
-                  <span className="text-lg font-semibold tabular-nums">
-                    ₦{Math.round(earnings.weekKobo / 100).toLocaleString('en-NG')}
-                  </span>
-                </DetailItem>
-                <DetailItem label="All-time">
-                  <span className="text-lg font-semibold tabular-nums">
-                    ₦{Math.round(earnings.allTimeKobo / 100).toLocaleString('en-NG')}
-                  </span>
-                </DetailItem>
-              </DetailList>
-            </CardContent>
-          </Card>
-
-          <Card id="trips" className="scroll-mt-20">
-            <CardHeader>
-              <CardTitle>Trip history</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {tripsResult.error ? (
-                <ErrorState variant="inline" message={tripsResult.error} />
-              ) : (
-                <TripHistoryTable
-                  rows={tripsResult.rows}
-                  total={tripsResult.total}
-                  page={tripParams.page}
-                  size={tripParams.size}
-                  sort={tripParams.sort}
-                  dir={tripParams.dir}
-                />
-              )}
-            </CardContent>
-          </Card>
-
-          <RatingsCard ratings={ratings} />
-        </div>
-
-        <div className="flex flex-col gap-4 lg:gap-6">
-          <DocumentsCard documents={documents} />
-        </div>
-      </div>
+      <RunnerTabs
+        overview={<RunnerOverviewTab runner={runner} />}
+        trips={<RunnerTripsTab runnerId={id} trips={trips} />}
+        wallet={
+          <RunnerWalletTab
+            runnerId={id}
+            runnerName={runner.name}
+            summary={walletSummary}
+            ledger={walletLedger}
+            recon={walletRecon}
+            bankAccounts={bankAccounts}
+          />
+        }
+        payouts={<RunnerPayoutsTab payouts={payouts} providerConfigured={providerConfigured} />}
+        kyc={
+          <RunnerKycTab
+            runnerId={id}
+            runnerName={runner.name ?? 'this runner'}
+            summary={kycSummary}
+            answers={kycAnswers}
+          />
+        }
+        logs={<RunnerLogsTab rows={auditLog} />}
+        defaultTab={tab}
+      />
     </PageShell>
   );
 }

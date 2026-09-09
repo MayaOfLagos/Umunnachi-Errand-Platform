@@ -3,15 +3,7 @@
 import * as React from 'react';
 import type { Route } from 'next';
 import Link from 'next/link';
-import {
-  ArrowUpRightIcon,
-  BanIcon,
-  ShieldOffIcon,
-  UserCogIcon,
-  UserIcon,
-  WalletIcon,
-  WifiOffIcon,
-} from 'lucide-react';
+import { ArrowUpRightIcon, BanIcon, UserIcon, WalletIcon, WifiOffIcon } from 'lucide-react';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import {
@@ -25,20 +17,16 @@ import {
 import { RelativeTime } from '@/components/admin/relative-time';
 import { StatusBadge } from '@/components/admin/status-badge';
 import { UserChip } from '@/components/admin/user-chip';
+import { kycStatusMeta } from '@/components/vendor-admin/_lib/labels';
 import { formatNumber } from '@/lib/format';
 import { statusOptions } from '@/lib/status';
 import type { SortDir } from '@/lib/table-search-params';
-import {
-  forceRunnerOffline,
-  grantRunnerRole,
-  revokeRunnerRole,
-  setRunnerSuspended,
-} from '../_lib/actions';
-import type { RunnerFleetRow } from '../_lib/queries';
+import { forceRunnerOffline, setRunnerStatus } from '../_lib/actions';
+import type { RunnerDirectoryRow } from '../_lib/queries';
 
 const STALE_MS = 90_000;
 
-function isStale(row: RunnerFleetRow): boolean {
+function isStale(row: RunnerDirectoryRow): boolean {
   if (row.status !== 'online' && row.status !== 'on_delivery') return false;
   if (!row.last_seen_at) return true;
   return Date.now() - new Date(row.last_seen_at).getTime() > STALE_MS;
@@ -51,11 +39,19 @@ const RATING_OPTIONS: FacetOption[] = [
 ];
 const ACTIVE_ORDER_OPTIONS: FacetOption[] = [{ value: 'yes', label: 'Has an active order' }];
 const SUSPENDED_OPTIONS: FacetOption[] = [{ value: 'yes', label: 'Suspended only' }];
+const KYC_OPTIONS: FacetOption[] = [
+  'not_started',
+  'in_progress',
+  'submitted',
+  'changes_requested',
+  'approved',
+  'rejected',
+].map((value) => ({ value, label: kycStatusMeta(value).label }));
 
-const col = createAdminColumnHelper<RunnerFleetRow>();
+const col = createAdminColumnHelper<RunnerDirectoryRow>();
 
 export interface RunnerFleetTableProps {
-  rows: RunnerFleetRow[];
+  rows: RunnerDirectoryRow[];
   total: number;
   page: number;
   size: number;
@@ -73,12 +69,11 @@ export function RunnerFleetTable({
   dir,
   villageOptions,
 }: RunnerFleetTableProps) {
-  const [forcingOffline, setForcingOffline] = React.useState<RunnerFleetRow | null>(null);
-  const [suspending, setSuspending] = React.useState<{ row: RunnerFleetRow; next: boolean } | null>(
-    null,
-  );
-  const [grantingRole, setGrantingRole] = React.useState<RunnerFleetRow | null>(null);
-  const [revokingRole, setRevokingRole] = React.useState<RunnerFleetRow | null>(null);
+  const [forcingOffline, setForcingOffline] = React.useState<RunnerDirectoryRow | null>(null);
+  const [suspending, setSuspending] = React.useState<{
+    row: RunnerDirectoryRow;
+    next: boolean;
+  } | null>(null);
 
   const columns = React.useMemo(
     () =>
@@ -111,6 +106,15 @@ export function RunnerFleetTable({
               )}
             </div>
           ),
+        }),
+        col.accessor('kyc_status', {
+          id: 'kyc_status',
+          header: 'KYC',
+          enableSorting: false,
+          cell: ({ getValue }) => {
+            const meta = kycStatusMeta(getValue());
+            return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>;
+          },
         }),
         col.accessor('rating_avg', {
           header: ({ column }) => <DataTableColumnHeader column={column} title="Rating" />,
@@ -197,13 +201,13 @@ export function RunnerFleetTable({
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link href={`/runners/${row.user_id}#earnings` as Route}>
+              <Link href={`/runners/${row.user_id}?tab=wallet` as Route}>
                 <WalletIcon />
-                View earnings
+                View wallet
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link href={`/runners/${row.user_id}#trips` as Route}>
+              <Link href={`/runners/${row.user_id}?tab=trips` as Route}>
                 <ArrowUpRightIcon />
                 View trips
               </Link>
@@ -222,14 +226,6 @@ export function RunnerFleetTable({
               <BanIcon />
               {row.is_suspended ? 'Reinstate' : 'Suspend'}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setGrantingRole(row)}>
-              <UserCogIcon />
-              Grant runner role
-            </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onSelect={() => setRevokingRole(row)}>
-              <ShieldOffIcon />
-              Revoke runner role
-            </DropdownMenuItem>
           </>
         )}
       >
@@ -239,6 +235,7 @@ export function RunnerFleetTable({
             title="Status"
             options={statusOptions('runner')}
           />
+          <DataTableFacetedFilter paramKey="kyc_status" title="KYC" options={KYC_OPTIONS} />
           <DataTableFacetedFilter
             paramKey="village"
             title="Village"
@@ -278,7 +275,9 @@ export function RunnerFleetTable({
         description="Ends their online session immediately and expires any pending delivery offer. They can go online again from their own app whenever they like."
         confirmLabel="Force offline"
         onConfirm={() =>
-          forcingOffline ? forceRunnerOffline({ user_id: forcingOffline.user_id ?? '' }) : undefined
+          forcingOffline
+            ? forceRunnerOffline({ runner_id: forcingOffline.user_id ?? '' })
+            : undefined
         }
         successToast={{
           title: 'Runner forced offline',
@@ -299,76 +298,35 @@ export function RunnerFleetTable({
         }
         description={
           suspending?.next
-            ? 'They are taken offline immediately, any pending offer is expired, and they cannot go online again until reinstated.'
+            ? 'They are taken offline immediately, any pending offer is expired, and they cannot go online again until reinstated. A live delivery is not reassigned automatically — check /orders if they are mid-delivery.'
             : 'They can go online and receive delivery offers again right away.'
         }
         confirmLabel={suspending?.next ? 'Suspend runner' : 'Reinstate runner'}
-        requireReason={{
-          label: suspending?.next ? 'Reason for suspension' : 'Reason for reinstating',
-          placeholder: suspending?.next
-            ? 'e.g. Three customer complaints this week'
-            : 'e.g. Issue resolved',
-        }}
+        requireReason={
+          suspending?.next
+            ? { label: 'Reason for suspension', minLength: 3 }
+            : { label: 'Note (optional)', minLength: 0 }
+        }
         typedConfirmation={suspending?.next ? 'SUSPEND' : undefined}
         onConfirm={(reason) =>
           suspending
-            ? setRunnerSuspended({
-                user_id: suspending.row.user_id ?? '',
-                suspended: suspending.next,
-                reason: reason ?? '',
+            ? setRunnerStatus({
+                runner_id: suspending.row.user_id ?? '',
+                status: suspending.next ? 'suspended' : 'active',
+                note: reason || undefined,
               })
             : undefined
         }
-        successToast={{
-          title: suspending?.next ? 'Runner suspended' : 'Runner reinstated',
-          description: suspending
-            ? suspending.next
-              ? `${suspending.row.name} is hidden from dispatch until reinstated.`
-              : `${suspending.row.name} can go online again.`
-            : undefined,
-        }}
-      />
-
-      <ConfirmDialog
-        open={grantingRole !== null}
-        onOpenChange={(open) => !open && setGrantingRole(null)}
-        title={
-          grantingRole
-            ? `Grant the runner role to ${grantingRole.name ?? 'this person'}?`
-            : 'Grant runner role?'
-        }
-        description="Lets them use the runner app and receive delivery offers. Safe to repeat — granting a role someone already has does nothing."
-        confirmLabel="Grant runner role"
-        onConfirm={() =>
-          grantingRole ? grantRunnerRole({ user_id: grantingRole.user_id ?? '' }) : undefined
-        }
-        successToast={{
-          title: 'Runner role granted',
-          description: grantingRole
-            ? `${grantingRole.name} can now use the runner app.`
-            : undefined,
-        }}
-      />
-
-      <ConfirmDialog
-        open={revokingRole !== null}
-        onOpenChange={(open) => !open && setRevokingRole(null)}
-        variant="destructive"
-        title={
-          revokingRole
-            ? `Revoke the runner role from ${revokingRole.name ?? 'this person'}?`
-            : 'Revoke runner role?'
-        }
-        description="They immediately stop receiving delivery offers and can no longer use the runner app. Their trip history and profile stay on record, so this row can still show them and re-grant the role later."
-        confirmLabel="Revoke runner role"
-        onConfirm={() =>
-          revokingRole ? revokeRunnerRole({ user_id: revokingRole.user_id ?? '' }) : undefined
-        }
-        successToast={{
-          title: 'Runner role revoked',
-          description: revokingRole
-            ? `${revokingRole.name} no longer has runner access.`
-            : undefined,
+        successToast={(data) => {
+          const result = data as { had_active_order?: string | null } | undefined;
+          return {
+            title: suspending?.next ? 'Runner suspended' : 'Runner reinstated',
+            description: suspending?.next
+              ? result?.had_active_order
+                ? `${suspending.row.name} is hidden from dispatch until reinstated. They are still carrying #${result.had_active_order} — reassign it on Orders.`
+                : `${suspending.row.name} is hidden from dispatch until reinstated.`
+              : `${suspending?.row.name} can go online again.`,
+          };
         }}
       />
     </>

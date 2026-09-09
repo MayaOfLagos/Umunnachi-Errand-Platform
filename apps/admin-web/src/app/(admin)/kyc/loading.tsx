@@ -5,11 +5,11 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components
 
 export default function Loading() {
   return (
-    <PageShell crumbs={[{ label: 'Commerce' }, { label: 'Vendor checks' }]}>
+    <PageShell crumbs={[{ label: 'Commerce' }, { label: 'KYC review' }]}>
       <PageHeader
         title="KYC review"
         description="Waiting submissions first."
-        info="A vendor completes Know-Your-Vendor before they can sell. Approving marks the stall verified; rejecting or asking for changes sends it back with your note. An approved vendor can still be reviewed again if something turns up later."
+        info="A vendor completes Know-Your-Vendor and a runner completes Know-Your-Runner before they can sell or ride. Approving marks the account verified — for a runner, that is what lets them go online; rejecting or asking for changes sends it back with your note. An approved account can still be reviewed again if something turns up later."
       />
       <div className="bg-card overflow-hidden rounded-xl border" aria-busy>
         <Table>
