@@ -1,28 +1,39 @@
 'use client';
 
 /**
- * The online control — the one loud element on Today (`01-DESIGN.md` §9).
+ * The status card — the one loud element on Today (`01-DESIGN.md` §9), now a
+ * composed card rather than a lone button floating on the ground.
  *
- * Optimistic, with a rollback on failure: a rider who taps "go online" and sees
- * nothing happen for two seconds will tap it again, and a double-tap while the
- * first request is still in flight is exactly the kind of race that leaves the
- * UI and the database disagreeing. So the switch flips the instant it is
- * tapped, `runner_set_status` runs behind it, and a failure snaps the toggle
- * back and says why.
+ * The card carries: a quiet "Status" label, the state itself at display scale
+ * with a live dot, the online control, and a footer row with where the rider
+ * is and how long they have been on. That footer is what turns a toggle into
+ * an instrument — a rider glancing down sees *Online · Nkwelle · 2h 14m*, which
+ * is the whole story in one line.
+ *
+ * Optimistic with a rollback, as before: the switch flips the instant it is
+ * tapped, `runner_set_status` runs behind it, and a failure snaps it back and
+ * says why.
  */
 import * as React from 'react';
-import { ZapIcon } from 'lucide-react';
+import { ClockIcon, MapPinIcon, PowerIcon, ZapIcon } from 'lucide-react';
+import { Card } from '@/components/oso/surface';
 import { PrimaryAction } from '@/components/oso/primary-action';
 import { toast } from '@/components/oso/toast';
+import { cn } from '@/lib/utils';
 import { setStatus } from '../_lib/actions';
 
-export function TodayHero({ initialOnline }: { initialOnline: boolean }) {
+export function TodayHero({
+  initialOnline,
+  village,
+  onlineSince,
+}: {
+  initialOnline: boolean;
+  village?: string | null;
+  onlineSince?: string | null;
+}) {
   const [isOnline, setIsOnline] = React.useState(initialOnline);
   const [pending, startTransition] = React.useTransition();
 
-  // The server is the truth on every fresh load (a revalidated Today re-renders
-  // this component with a new `initialOnline`); local optimism only matters
-  // between a tap and the response that confirms or reverts it.
   React.useEffect(() => setIsOnline(initialOnline), [initialOnline]);
 
   function toggle() {
@@ -45,33 +56,87 @@ export function TodayHero({ initialOnline }: { initialOnline: boolean }) {
   }
 
   return (
-    <div className="relative">
+    <Card data-slot="status-card" className="flex flex-col gap-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-label">Status</p>
+          <p
+            className={cn(
+              'text-status mt-1.5 flex items-center gap-2.5',
+              isOnline ? 'text-go-ink' : 'text-ink',
+            )}
+          >
+            <StatusDot online={isOnline} />
+            {isOnline ? 'Online' : 'Offline'}
+          </p>
+          <p className="text-ink-2 mt-1 text-[14.5px]">
+            {isOnline ? 'Waiting for a job…' : 'Go online to receive jobs.'}
+          </p>
+        </div>
+        <span
+          aria-hidden
+          className={cn(
+            'grid size-11 shrink-0 place-items-center rounded-[13px] transition-colors',
+            isOnline ? 'bg-go-wash text-go-ink' : 'bg-ink-wash text-ink-3',
+          )}
+        >
+          <PowerIcon className="size-[21px]" strokeWidth={2.25} />
+        </span>
+      </div>
+
       <PrimaryAction
-        tone={isOnline ? 'signal' : 'outline'}
-        icon={isOnline ? undefined : ZapIcon}
-        sub={isOnline ? 'Waiting for a job…' : 'Go online to receive jobs.'}
+        tone={isOnline ? 'outline' : 'signal'}
+        icon={isOnline ? PowerIcon : ZapIcon}
         pending={pending}
-        pendingLabel={isOnline ? 'Going online…' : 'Going offline…'}
+        pendingLabel={isOnline ? 'Going offline…' : 'Going online…'}
         onClick={toggle}
         aria-pressed={isOnline}
       >
-        {isOnline ? (
-          <span className="inline-flex items-center gap-2">
-            {/* The slow pulsing dot that confirms a live connection (§9, §10).
-                Inline, immediately before the label, so it reads as part of the
-                status — pinned to the far left of a button whose text is centred
-                it just looks like a stray dot, and the offline state already
-                puts its icon inline, so this keeps both states the same shape. */}
-            <span aria-hidden className="relative grid size-2.5 shrink-0 place-items-center">
-              <span className="bg-signal-ink absolute size-2.5 rounded-full opacity-90" />
-              <span className="bg-signal-ink animate-online-pulse absolute size-2.5 rounded-full" />
-            </span>
-            You are online
-          </span>
-        ) : (
-          'You are offline'
-        )}
+        {isOnline ? 'Go offline' : 'Go online'}
       </PrimaryAction>
-    </div>
+
+      {(village || (isOnline && onlineSince)) && (
+        <div className="border-edge text-ink-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t pt-3.5 text-[14px] font-medium">
+          {village && (
+            <span className="inline-flex items-center gap-1.5">
+              <MapPinIcon className="text-ink-3 size-4" strokeWidth={2.25} aria-hidden />
+              {village}
+            </span>
+          )}
+          {isOnline && onlineSince && (
+            <span className="inline-flex items-center gap-1.5">
+              <ClockIcon className="text-ink-3 size-4" strokeWidth={2.25} aria-hidden />
+              <OnlineFor since={onlineSince} />
+            </span>
+          )}
+        </div>
+      )}
+    </Card>
   );
+}
+
+/** The live dot: solid when online with the slow pulse behind it, hollow when off. */
+function StatusDot({ online }: { online: boolean }) {
+  if (!online) {
+    return <span aria-hidden className="border-ink-3 size-3 shrink-0 rounded-full border-2" />;
+  }
+  return (
+    <span aria-hidden className="relative grid size-3 shrink-0 place-items-center">
+      <span className="bg-go absolute size-3 rounded-full" />
+      <span className="bg-go animate-online-pulse absolute size-3 rounded-full" />
+    </span>
+  );
+}
+
+/** "Online 2h 14m" — ticks once a minute so it stays honest without re-rendering the page. */
+function OnlineFor({ since }: { since: string }) {
+  const [now, setNow] = React.useState(() => Date.now());
+  React.useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  const mins = Math.max(0, Math.floor((now - new Date(since).getTime()) / 60_000));
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return <>Online {h > 0 ? `${h}h ${m}m` : `${m}m`}</>;
 }

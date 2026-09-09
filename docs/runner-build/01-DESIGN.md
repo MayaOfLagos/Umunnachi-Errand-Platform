@@ -112,12 +112,16 @@ Body must set `background: var(--road)` explicitly — a transparent body borrow
 | `--r-pill` | `999px` |
 | `--r-nav` | `22px` (footer nav top corners only) |
 
-Cards sit on `--panel` with **no border** in light mode — separation comes from the ground colour plus a soft shadow:
-`--shadow-card: 0 1px 2px rgb(16 20 27 / 0.04), 0 8px 20px -12px rgb(16 20 27 / 0.16)`
+Cards sit on `--panel` with **no border** in light mode — separation is the ground colour plus a real shadow, not a hint of one:
+`--shadow-card: 0 1px 2px rgb(16 20 27 / 0.05), 0 12px 32px -14px rgb(16 20 27 / 0.24)`
 
-In dark mode shadows do nothing, so cards take a `1px solid var(--edge)` hairline instead. Handle this in the token, not per component.
+In dark mode a shadow does little, so cards take a `1px` hairline ring plus a low shadow. Both live in the token; no component asks which theme it is in.
 
-Not everything is a card. A list of trips is a list with hairline separators, not twelve stacked cards.
+**Depth is the difference between refined and plain.** The first cut of this system used a barely-there shadow and 18px radius on the theory that an instrument panel should be flat. It read as unfinished, not focused. v2 is 20px radius, a shadow you can see, and one **hero card** per money screen — a deep ink surface even in light mode, the figure in white at display scale, a single amber arc bleeding off the corner, and frosted-glass actions. That card is the one premium object on the page; nothing else competes with it.
+
+**Lists are stacks of cards.** A trip, a transaction, a payout is its own card: a 44px tinted **medallion** (a lucide icon on a wash — never an emoji, which is a different glyph on every phone and cannot be tinted to its meaning), three lines of text, the figure on the right in its semantic colour, and a status pill under it. The first cut used hairline-separated rows inside one card, on the principle that "not everything is a card". That principle is true in general and wrong for this product: a rider scanning for Tuesday's ₦2,800 reads a stack of tiles far faster than a table, and it is what every money app they already use does. Gap between cards is 10px.
+
+**Two figures that belong together share one card as inset tiles**, not two cards side by side — recessed `--panel-2` wells with a small medallion, the label, and the value. That is the one sanctioned way to put two figures on one row on a phone (§6), and it is how the "Today" and "Earnings" panels are built.
 
 ---
 
@@ -152,16 +156,20 @@ Test at **360px**, not 390. The cheap Androids riders actually carry are 360.
 
 Specification:
 
-- Fixed to the bottom. `height: 64px` plus `padding-bottom: env(safe-area-inset-bottom)`.
+- Fixed to the bottom. `height: 68px` plus `padding-bottom: env(safe-area-inset-bottom)`.
 - Background `--panel`. **Rounded top-left and top-right corners at `--r-nav` (22px)** — the corners are rounded, there is no top border. Separation from content comes from `box-shadow: 0 -2px 16px -8px rgb(16 20 27 / 0.18)`.
-- Icons from **lucide-react** at 22px, `strokeWidth={2}`. Real SVG components — never an emoji, never an icon font, never a PNG.
-- Active tab: icon and label in `--signal`, plus a 3px `--signal` indicator bar pinned to the **top edge** of that tab, `width: 28px`, centred, `border-radius: 999px`.
+- Icons from **lucide-react** at 24px, `strokeWidth={2}` (2.4 when active). Real SVG components — never an emoji, never an icon font, never a PNG.
+- Active tab: a `--signal-wash` pill (52×32, fully rounded) sits behind the icon, the icon takes a heavier stroke and a light `--signal` fill, and the label goes `--signal`. The pill is read as a *shape*, which is what survives sunlight; the colour is the confirmation. Icons are 24px. (The first cut used a 3px bar on the tab's top edge — too quiet to register at a glance.)
 - Inactive: `--ink-3`, and the label stays visible (icon-only nav is a guessing game).
 - Label: Barlow 600, 11px.
 - Each tab is a full-height tap target, minimum 56px wide. Never rely on the icon alone as the hit area.
 - The nav hides entirely on the offer takeover and during an active delivery step that needs the full screen. It never hides on Today, Trips, Wallet or Account.
 
 ---
+
+## 7b. The header
+
+There is a header, and the first cut's decision to omit one ("every pixel of chrome is a pixel not spent on the instrument") was wrong. A page that opens straight into a title reads as a form, not a product. 56px, sticky, blurred `--road`: an amber brand tile (the one place the signal colour is allowed to be decorative — it is the mark) with the *Errand / RUNNER* wordmark in Barlow Condensed, and the rider's initials in a 44px circle on the right, which is the shortcut to Account. Both links keep 48px hit areas regardless of their visual size.
 
 ## 8. Touch targets and the primary action
 
@@ -176,11 +184,9 @@ Specification:
 Everything else is supporting cast.
 
 ### Today (`/`)
-The online control is the loud element: full width, 64px, at the top.
-- **Offline** — outline, `--edge` border, `--ink` label "You are offline". Sub-line: "Go online to receive jobs."
-- **Online** — solid `--signal`, `--signal-ink` label "You are online", with a slow pulsing dot. Sub-line: "Waiting for a job…"
+A time-of-day greeting with the rider's first name and the market day, then the **status card** — the loud element, and a composed card rather than a lone button: a quiet *Status* label; the state at display scale in `--go-ink` (*Online*, with the slow pulsing dot) or `--ink` (*Offline*, hollow dot); a power medallion; the control (`--signal` "Go online" when off, outline "Go offline" when on); and a footer row with the rider's village and how long they have been on — *Ozzuh · Online 2h 14m*. That footer is what turns a toggle into an instrument.
 
-Under it: today's earnings, trips completed, and rating — full-width cards, one per row on a phone. Then, if a job is live, the active delivery card takes over the whole screen below the control.
+Under it, one **Today** card: earned and trips as two inset tiles, and the rating as a hairline row with an amber star medallion. Two cards on the screen, not four. If a job is live, the active delivery card takes over below the status card.
 
 ### Offer takeover
 A full-screen sheet that interrupts. It cannot be dismissed by tapping outside — a job is money and must be answered deliberately.

@@ -135,3 +135,46 @@ export function StatGrid({ className, children, ...props }: ComponentProps<'div'
     </div>
   );
 }
+
+/**
+ * A recessed tile for a figure that shares a card with another figure — the
+ * reference layout's "Today Stats" panel. Two of these side by side inside one
+ * card is the allowed exception to one-card-per-row (§6): they are wells in a
+ * panel, not cards competing for the row, and their fill is what says so.
+ */
+export function StatTile({
+  icon: Icon,
+  tone = 'neutral',
+  label,
+  value,
+  hint,
+  className,
+}: {
+  icon?: LucideIcon;
+  tone?: 'neutral' | 'go' | 'stop';
+  label: ReactNode;
+  value: ReactNode;
+  hint?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      data-slot="stat-tile"
+      className={cn('bg-panel-2 rounded-control flex min-w-0 flex-col gap-2.5 p-3.5', className)}
+    >
+      <div className="text-ink-2 flex items-center gap-1.5 text-[12.5px] font-semibold">
+        {Icon && (
+          <span
+            aria-hidden
+            className={cn('grid size-7 shrink-0 place-items-center rounded-[8px]', TONE[tone])}
+          >
+            <Icon className="size-4" strokeWidth={2.25} />
+          </span>
+        )}
+        <span className="truncate">{label}</span>
+      </div>
+      <div className="text-value text-ink truncate">{value}</div>
+      {hint && <p className="text-ink-3 truncate text-[12.5px]">{hint}</p>}
+    </div>
+  );
+}

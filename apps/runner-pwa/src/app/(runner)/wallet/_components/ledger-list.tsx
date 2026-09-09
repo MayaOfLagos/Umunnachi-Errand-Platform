@@ -4,8 +4,8 @@ import type { Database } from '@errand/db-types';
 import { ChevronLeftIcon, ChevronRightIcon, ReceiptTextIcon } from 'lucide-react';
 import { Money, RelativeTime } from '@/components/oso/display';
 import { EmptyState } from '@/components/oso/states';
-import { statusLabel } from '@/components/oso/status-pill';
-import { Card, Rows } from '@/components/oso/surface';
+import { ListCard, ListStack, txMedallion } from '@/components/oso/list-card';
+import { StatusPill } from '@/components/oso/status-pill';
 import { humanize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -26,31 +26,36 @@ export function typesForFilter(key: string | undefined): readonly string[] | nul
 
 function LedgerRowView({ row }: { row: LedgerRow }) {
   const label = row.label ?? humanize(row.type);
-  // `note` often just restates `label` with a detail appended — keep only the
-  // part `label` does not already say, same trick as the vendor ledger column.
+  // `note` often just restates `label` with a detail appended - keep only the
+  // part `label` does not already say.
   const extraNote =
     row.note && !row.note.toLowerCase().startsWith(label.toLowerCase()) ? row.note : null;
-  const showStatus = row.status !== 'completed';
-  const statusTone = row.status === 'failed' || row.status === 'reversed' ? 'text-stop-ink' : '';
-  const payoutNote =
-    row.type === 'payout' && row.payout_status && row.payout_status !== 'paid'
-      ? statusLabel('payout', row.payout_status)
-      : null;
+  const failed = row.status === 'failed' || row.status === 'reversed';
+  const payoutPending = row.type === 'payout' && row.payout_status && row.payout_status !== 'paid';
+  const { icon, tone } = txMedallion(row.type);
+
+  const subtitle = [row.order_ref ? 'Order #' + row.order_ref : null, extraNote]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <div className="flex items-center gap-3">
-      <div className="min-w-0 flex-1">
-        <p className="text-ink truncate text-[15px] font-medium">{label}</p>
-        <p className="text-ink-3 truncate text-[13px]">
-          <RelativeTime value={row.created_at} />
-          {row.order_ref && <> · Order #{row.order_ref}</>}
-          {extraNote && <> · {extraNote}</>}
-          {payoutNote && <> · {payoutNote}</>}
-          {showStatus && <span className={statusTone}> · {humanize(row.status ?? undefined)}</span>}
-        </p>
-      </div>
-      <Money kobo={row.signed_kobo} tone="auto" size="inline" className="shrink-0 font-semibold" />
-    </div>
+    <ListCard
+      icon={icon}
+      tone={failed ? 'stop' : tone}
+      title={label}
+      subtitle={subtitle || undefined}
+      meta={<RelativeTime value={row.created_at} />}
+      amount={<Money kobo={row.signed_kobo} tone="auto" size="inline" />}
+      status={
+        payoutPending ? (
+          <StatusPill kind="payout" value={row.payout_status} />
+        ) : failed ? (
+          <span className="bg-stop-wash text-stop-ink rounded-pill px-2 py-0.5 text-[11.5px] font-semibold">
+            {humanize(row.status ?? undefined)}
+          </span>
+        ) : null
+      }
+    />
   );
 }
 
@@ -69,7 +74,7 @@ function FilterChips({ active, buildHref }: { active: string; buildHref: (key: s
           aria-selected={active === f.key}
           className={cn(
             'rounded-pill inline-flex min-h-12 shrink-0 items-center whitespace-nowrap px-4 text-[13px] font-semibold transition-colors',
-            active === f.key ? 'bg-ink text-panel' : 'bg-panel-2 text-ink-2',
+            active === f.key ? 'bg-ink text-panel shadow-card' : 'bg-panel text-ink-2 shadow-card',
           )}
         >
           {f.label}
@@ -102,13 +107,13 @@ export function LedgerList({
   const hasNext = to < total;
 
   return (
-    <Card as="section" padded={false} className="overflow-hidden">
-      <div className="px-4 pt-4">
+    <section className="flex flex-col gap-3">
+      <div>
         <h2 className="text-card-title">Transactions</h2>
         <p className="text-meta mt-0.5">Every movement on your wallet</p>
       </div>
 
-      <div className="mt-3">
+      <div>
         <FilterChips active={activeFilter} buildHref={buildFilterHref} />
       </div>
 
@@ -126,13 +131,13 @@ export function LedgerList({
         />
       ) : (
         <>
-          <Rows className="px-4 pb-1">
+          <ListStack>
             {rows.map((row) => (
               <LedgerRowView key={row.id} row={row} />
             ))}
-          </Rows>
+          </ListStack>
 
-          <div className="border-edge text-meta mt-1 flex items-center justify-between gap-3 border-t px-4 py-3">
+          <div className="text-meta flex items-center justify-between gap-3 px-1 pt-1">
             <span>
               {from}–{to} of {total}
             </span>
@@ -167,6 +172,6 @@ export function LedgerList({
           </div>
         </>
       )}
-    </Card>
+    </section>
   );
 }

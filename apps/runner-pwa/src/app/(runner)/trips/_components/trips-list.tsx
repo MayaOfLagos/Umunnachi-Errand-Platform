@@ -1,11 +1,18 @@
 import type { Route } from 'next';
 import Link from 'next/link';
 import type { Database } from '@errand/db-types';
-import { ChevronLeftIcon, ChevronRightIcon, RouteIcon, StarIcon } from 'lucide-react';
+import {
+  BanknoteIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  RouteIcon,
+  StarIcon,
+  XIcon,
+} from 'lucide-react';
 import { Money, RelativeTime } from '@/components/oso/display';
 import { EmptyState } from '@/components/oso/states';
 import { StatusPill } from '@/components/oso/status-pill';
-import { Card, Rows } from '@/components/oso/surface';
+import { ListCard, ListStack } from '@/components/oso/list-card';
 import { formatDistance, formatRating } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { dayKey, dayLabel } from '../_lib/day-label';
@@ -37,7 +44,7 @@ function OutcomeTabs({ active, buildHref }: { active: string; buildHref: (key: s
           aria-selected={active === f.key}
           className={cn(
             'rounded-pill inline-flex min-h-12 shrink-0 items-center whitespace-nowrap px-4 text-[13px] font-semibold transition-colors',
-            active === f.key ? 'bg-ink text-panel' : 'bg-panel-2 text-ink-2',
+            active === f.key ? 'bg-ink text-panel shadow-card' : 'bg-panel text-ink-2 shadow-card',
           )}
         >
           {f.label}
@@ -49,14 +56,21 @@ function OutcomeTabs({ active, buildHref }: { active: string; buildHref: (key: s
 
 function TripRowView({ row }: { row: TripRow }) {
   const destination = row.dropoff_label || row.village_name || 'Customer';
+  const delivered = row.outcome === 'delivered';
+  const failed = row.outcome === 'cancelled' || row.outcome === 'failed';
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0 flex-1">
-        <p className="text-ink truncate text-[15px] font-medium">
-          {row.pickup_name ?? 'Pickup'} <span className="text-ink-3">→</span> {destination}
-        </p>
-        <p className="text-ink-3 mt-0.5 truncate text-[13px]">
-          <RelativeTime value={row.happened_at} /> · {formatDistance(row.distance_meters)}
+    <ListCard
+      icon={delivered ? BanknoteIcon : failed ? XIcon : RouteIcon}
+      tone={delivered ? 'go' : failed ? 'stop' : 'neutral'}
+      title={
+        <>
+          {row.pickup_name ?? 'Pickup'} <span className="text-ink-3 font-normal">→</span>{' '}
+          {destination}
+        </>
+      }
+      subtitle={
+        <>
+          {formatDistance(row.distance_meters)}
           {row.rating != null && (
             <span className="inline-flex items-center gap-0.5">
               {' '}
@@ -64,13 +78,12 @@ function TripRowView({ row }: { row: TripRow }) {
               {formatRating(row.rating)}
             </span>
           )}
-        </p>
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <Money kobo={row.earnings_kobo} size="inline" className="font-semibold" />
-        {row.outcome !== 'delivered' && <StatusPill kind="order" value={row.status} />}
-      </div>
-    </div>
+        </>
+      }
+      meta={<RelativeTime value={row.happened_at} />}
+      amount={<Money kobo={row.earnings_kobo} size="inline" />}
+      status={!delivered ? <StatusPill kind="order" value={row.status} /> : null}
+    />
   );
 }
 
@@ -123,16 +136,14 @@ export function TripsList({
           <div className="flex flex-col gap-3">
             {groups.map((group) => (
               <div key={group.key}>
-                <div className="bg-road text-label sticky top-0 z-10 -mx-4 px-4 py-2">
+                <div className="bg-road/90 text-label sticky top-14 z-10 -mx-4 mb-2.5 px-4 py-2 backdrop-blur-sm">
                   {group.label}
                 </div>
-                <Card padded={false}>
-                  <Rows className="px-4">
-                    {group.rows.map((row) => (
-                      <TripRowView key={row.order_id} row={row} />
-                    ))}
-                  </Rows>
-                </Card>
+                <ListStack>
+                  {group.rows.map((row) => (
+                    <TripRowView key={row.order_id} row={row} />
+                  ))}
+                </ListStack>
               </div>
             ))}
           </div>

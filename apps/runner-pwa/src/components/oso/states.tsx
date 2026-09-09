@@ -142,8 +142,7 @@ export function ErrorState({
 export function HeroSkeleton({ className }: { className?: string }) {
   return (
     <div className={cn('flex flex-col gap-3', className)} aria-busy aria-label="Loading">
-      <Skeleton className="h-[68px] w-full rounded-[var(--radius-control)]" />
-      <Skeleton className="h-4 w-40" />
+      <Skeleton className="h-[172px] w-full rounded-[var(--radius-card)]" />
     </div>
   );
 }

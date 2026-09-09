@@ -2,7 +2,8 @@ import { redirect } from 'next/navigation';
 import { BanknoteIcon, RouteIcon, StarIcon } from 'lucide-react';
 import { createServerClient } from '@errand/api-client/server';
 import { PageHeader } from '@/components/oso/page-header';
-import { StatCard, StatGrid } from '@/components/oso/stat-card';
+import { StatTile } from '@/components/oso/stat-card';
+import { Card } from '@/components/oso/surface';
 import { Money, Figure } from '@/components/oso/display';
 import { ErrorState } from '@/components/oso/states';
 import { formatNumber, formatRating } from '@/lib/format';
@@ -23,6 +24,17 @@ import { LocationPinger } from './_components/location-pinger';
  * arrives *while* they are looking at Today is `<OfferGate>`'s job, over
  * realtime.
  */
+function greeting(): string {
+  const hour = Number(
+    new Intl.DateTimeFormat('en-NG', { hour: 'numeric', hour12: false, timeZone: 'Africa/Lagos' })
+      .format(new Date())
+      .replace(/\D/g, ''),
+  );
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
 export default async function TodayPage() {
   const sb = await createServerClient();
   const { data: today, error } = await sb.from('runner_today').select('*').maybeSingle();
@@ -52,41 +64,60 @@ export default async function TodayPage() {
   return (
     <>
       <PageHeader
-        title="Today"
-        description={`${firstName} · ${today.market_day ?? ''} market day`}
+        title={`${greeting()}, ${firstName}`}
+        description={today.market_day ? `${today.market_day} market day` : undefined}
       />
 
-      <div className="flex flex-col gap-5">
-        <TodayHero initialOnline={Boolean(today.is_online)} />
+      <div className="flex flex-col gap-4">
+        <TodayHero
+          initialOnline={Boolean(today.is_online)}
+          village={today.village_name}
+          onlineSince={today.online_since}
+        />
 
         {activeDelivery ? (
           <ActiveDeliveryCard delivery={activeDelivery} />
         ) : (
-          <StatGrid>
-            <StatCard
-              title="Earnings today"
-              value={<Money kobo={today.earnings_today_kobo} size="value" />}
-              hint={tripsHint(today.trips_today, today.tips_today_kobo)}
-              icon={BanknoteIcon}
-              tone="go"
-            />
-            <StatCard
-              title="Trips today"
-              value={<Figure>{formatNumber(today.trips_today)}</Figure>}
-              hint={
-                today.trips_this_week != null
-                  ? `${formatNumber(today.trips_this_week)} this week`
-                  : undefined
-              }
-              icon={RouteIcon}
-            />
-            <StatCard
-              title="Rating"
-              value={<Figure>{formatRating(today.rating_avg)}</Figure>}
-              hint={`From ${formatNumber(today.ratings_count)} deliveries`}
-              icon={StarIcon}
-            />
-          </StatGrid>
+          <Card data-slot="today-stats" className="flex flex-col gap-4">
+            <p className="text-label">Today</p>
+            {/* Two figures that belong together, as inset tiles inside one card
+                (§6 allows exactly this) rather than two cards side by side. */}
+            <div className="grid grid-cols-2 gap-3">
+              <StatTile
+                icon={BanknoteIcon}
+                tone="go"
+                label="Earned"
+                value={<Money kobo={today.earnings_today_kobo} size="value" />}
+                hint={tripsHint(today.trips_today, today.tips_today_kobo)}
+              />
+              <StatTile
+                icon={RouteIcon}
+                label="Trips"
+                value={<Figure>{formatNumber(today.trips_today)}</Figure>}
+                hint={
+                  today.trips_this_week != null
+                    ? `${formatNumber(today.trips_this_week)} this week`
+                    : undefined
+                }
+              />
+            </div>
+            <div className="border-edge flex items-center gap-3 border-t pt-4">
+              <span
+                aria-hidden
+                className="bg-signal-wash text-signal-ink grid size-10 shrink-0 place-items-center rounded-[12px]"
+              >
+                <StarIcon className="size-[19px] fill-current" strokeWidth={2} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-ink text-[15px] font-semibold">
+                  Rating {formatRating(today.rating_avg)}
+                </p>
+                <p className="text-ink-3 text-[13px]">
+                  From {formatNumber(today.ratings_count)} deliveries
+                </p>
+              </div>
+            </div>
+          </Card>
         )}
       </div>
 

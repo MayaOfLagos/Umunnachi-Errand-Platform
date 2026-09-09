@@ -87,22 +87,28 @@ export function FooterNav({ className }: { className?: string }) {
                 href={tab.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex h-full w-full flex-col items-center justify-center gap-1',
+                  'relative flex h-full w-full flex-col items-center justify-center gap-1.5',
                   'rounded-t-[var(--radius-nav)] transition-colors',
                   active ? 'text-signal' : 'text-ink-3 active:text-ink-2',
                 )}
               >
-                {/* The indicator sits on the tab's top edge, not under the label:
-                    at a glance the rider reads position, not colour. */}
+                {/* The active tab gets a tinted pill behind its icon — the same
+                    device the vendor nav uses. It is read as a shape, not a
+                    colour, which is what survives sunlight; the label going
+                    amber is the confirmation, not the signal. */}
                 <span
-                  aria-hidden
                   className={cn(
-                    'bg-signal absolute left-1/2 top-0 h-[3px] w-7 -translate-x-1/2 rounded-full transition-opacity',
-                    active ? 'opacity-100' : 'opacity-0',
+                    'grid h-8 w-[52px] place-items-center rounded-full transition-colors',
+                    active ? 'bg-signal-wash' : 'bg-transparent',
                   )}
-                />
-                <Icon className="size-[22px]" strokeWidth={2} aria-hidden />
-                <span className="text-[11px] font-semibold leading-none">{tab.label}</span>
+                >
+                  <Icon
+                    className={cn('size-[24px]', active && 'fill-signal/25')}
+                    strokeWidth={active ? 2.4 : 2}
+                    aria-hidden
+                  />
+                </span>
+                <span className="text-[12px] font-semibold leading-none">{tab.label}</span>
               </Link>
             </li>
           );

@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
 import type { Metadata, Route } from 'next';
-import { CalendarDaysIcon, HandCoinsIcon } from 'lucide-react';
+import { CalendarDaysIcon, HandCoinsIcon, type LucideIcon } from 'lucide-react';
 import type { Database } from '@errand/db-types';
 import { createServerClient } from '@errand/api-client/server';
 import { PageHeader } from '@/components/oso/page-header';
-import { StatCard, StatGrid } from '@/components/oso/stat-card';
+import { Card } from '@/components/oso/surface';
+import { Medallion } from '@/components/oso/list-card';
 import { Money } from '@/components/oso/display';
 import { ErrorState } from '@/components/oso/states';
 import { formatNaira } from '@/lib/format';
@@ -78,34 +80,37 @@ export default async function WalletPage({
         pendingPayoutsCount={summary?.pending_payouts_count ?? 0}
       />
 
-      <StatGrid>
-        <StatCard
-          title="This week"
-          value={<Money kobo={summary?.earnings_this_week_kobo} size="value" />}
+      <Card data-slot="earnings" className="flex flex-col gap-1">
+        <p className="text-label mb-2">Earnings</p>
+        <EarningRow
           icon={CalendarDaysIcon}
+          label="This week"
+          value={<Money kobo={summary?.earnings_this_week_kobo} size="value" />}
           hint={
             summary?.earnings_prev_week_kobo != null
               ? `${formatNaira(summary.earnings_prev_week_kobo)} last week`
               : 'Delivered orders only'
           }
         />
-        <StatCard
-          title="This month"
-          value={<Money kobo={summary?.earnings_this_month_kobo} size="value" />}
+        <EarningRow
           icon={CalendarDaysIcon}
+          label="This month"
+          value={<Money kobo={summary?.earnings_this_month_kobo} size="value" />}
           hint={summary?.last_earning_at ? 'Delivered orders only' : 'No earnings yet this month'}
         />
-        <StatCard
-          title="All-time"
-          value={<Money kobo={summary?.earnings_all_time_kobo} size="value" />}
+        <EarningRow
           icon={HandCoinsIcon}
+          tone="go"
+          label="All-time"
+          value={<Money kobo={summary?.earnings_all_time_kobo} size="value" />}
           hint={
             summary?.tips_all_time_kobo
               ? `incl. ${formatNaira(summary.tips_all_time_kobo)} in tips`
               : 'Since you started riding'
           }
+          last
         />
-      </StatGrid>
+      </Card>
 
       {error ? (
         <ErrorState message="Could not load your wallet ledger. Refresh to try again." />
@@ -120,6 +125,34 @@ export default async function WalletPage({
           buildPageHref={buildPageHref}
         />
       )}
+    </div>
+  );
+}
+
+/** One line of the earnings card: tile, label with its hint, and the figure. */
+function EarningRow({
+  icon,
+  tone = 'neutral',
+  label,
+  value,
+  hint,
+  last = false,
+}: {
+  icon: LucideIcon;
+  tone?: 'neutral' | 'go';
+  label: string;
+  value: ReactNode;
+  hint?: string;
+  last?: boolean;
+}) {
+  return (
+    <div className={`flex items-center gap-3 py-3 ${last ? '' : 'border-edge border-b'}`}>
+      <Medallion icon={icon} tone={tone} className="size-10 rounded-[12px]" />
+      <div className="min-w-0 flex-1">
+        <p className="text-ink text-[15px] font-semibold">{label}</p>
+        {hint && <p className="text-ink-3 truncate text-[13px]">{hint}</p>}
+      </div>
+      <div className="shrink-0">{value}</div>
     </div>
   );
 }

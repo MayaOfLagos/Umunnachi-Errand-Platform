@@ -41,7 +41,7 @@ export function Card({ padded = true, as = 'div', className, ...props }: Surface
       data-slot="card"
       className={cn(
         'group/card bg-panel text-ink shadow-card rounded-card relative min-w-0',
-        padded && 'p-4',
+        padded && 'p-5',
         className,
       )}
       {...props}

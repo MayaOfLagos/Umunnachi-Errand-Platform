@@ -66,10 +66,23 @@
   /* Depth. In light, separation is the ground colour plus a soft shadow — cards
      carry no border (§5). The dark block swaps this for a hairline ring, so no
      component ever has to ask which theme it is in. */
-  --shadow-card:
-    0 1px 2px rgb(16 20 27 / 0.04), 0 8px 20px -12px rgb(16 20 27 / 0.16);
+  --shadow-card: 0 1px 2px rgb(16 20 27 / 0.05), 0 12px 32px -14px rgb(16 20 27 / 0.24);
   --shadow-pop: 0 2px 6px rgb(16 20 27 / 0.06), 0 18px 44px -18px rgb(16 20 27 / 0.24);
-  --shadow-nav: 0 -2px 16px -8px rgb(16 20 27 / 0.18);
+  --shadow-nav: 0 -4px 24px -10px rgb(16 20 27 / 0.22);
+  --shadow-hero: 0 2px 4px rgb(10 14 22 / 0.12), 0 20px 48px -18px rgb(10 14 22 / 0.55);
+
+  /* The hero card: a deep ink surface even in light mode, so the balance and
+     the status read as the one premium object on the page. */
+  --hero: #172033;
+  --hero-2: #0e1420;
+  --hero-ink: #f4f6fa;
+  --hero-ink-2: rgb(244 246 250 / 0.72);
+  --hero-glass: rgb(255 255 255 / 0.12);
+  --hero-glass-edge: rgb(255 255 255 / 0.18);
+
+  /* Medallion tints — one step stronger than the pill washes so a 44px tile
+     still reads as coloured next to white. */
+  --ink-wash: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 /* ---- 1. Tokens — system dark, unless the rider chose light -------------- */
@@ -98,9 +111,19 @@
     --go-ink: var(--go);
     --stop-ink: var(--stop);
 
-    --shadow-card: inset 0 0 0 1px var(--edge);
+    --shadow-card: inset 0 0 0 1px var(--edge), 0 10px 30px -18px rgb(0 0 0 / 0.6);
     --shadow-pop: inset 0 0 0 1px var(--edge), 0 24px 56px -24px rgb(0 0 0 / 0.7);
     --shadow-nav: 0 -14px 28px -18px rgb(0 0 0 / 0.75);
+    --shadow-hero: inset 0 0 0 1px rgb(255 182 39 / 0.22), 0 24px 56px -22px rgb(0 0 0 / 0.8);
+
+    --hero: #1b2230;
+    --hero-2: #10151f;
+    --hero-ink: #f1f4f8;
+    --hero-ink-2: rgb(241 244 248 / 0.7);
+    --hero-glass: rgb(255 255 255 / 0.09);
+    --hero-glass-edge: rgb(255 255 255 / 0.16);
+
+    --ink-wash: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 }
 
@@ -129,23 +152,33 @@
   --go-ink: var(--go);
   --stop-ink: var(--stop);
 
-  --shadow-card: inset 0 0 0 1px var(--edge);
+  --shadow-card: inset 0 0 0 1px var(--edge), 0 10px 30px -18px rgb(0 0 0 / 0.6);
   --shadow-pop: inset 0 0 0 1px var(--edge), 0 24px 56px -24px rgb(0 0 0 / 0.7);
   --shadow-nav: 0 -14px 28px -18px rgb(0 0 0 / 0.75);
+  --shadow-hero: inset 0 0 0 1px rgb(255 182 39 / 0.22), 0 24px 56px -22px rgb(0 0 0 / 0.8);
+
+  --hero: #1b2230;
+  --hero-2: #10151f;
+  --hero-ink: #f1f4f8;
+  --hero-ink-2: rgb(241 244 248 / 0.7);
+  --hero-glass: rgb(255 255 255 / 0.09);
+  --hero-glass-edge: rgb(255 255 255 / 0.16);
+
+  --ink-wash: color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 /* ---- 2. Theme bridge — static ------------------------------------------ */
 /* Shape (§5) and the geometry the shell depends on. Static so these are emitted
    as :root variables too, which the footer nav and drawers read directly. */
 @theme static {
-  --radius-card: 18px;
+  --radius-card: 20px;
   --radius-control: 12px;
   --radius-pill: 999px;
   --radius-nav: 22px;
 
   /* Footer nav (§7) and the bottom padding every scrollable page owes it (§6). */
-  --nav-height: 64px;
-  --page-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  --nav-height: 68px;
+  --page-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
 
   /* The content column (§6). Phone-first; a desktop gets a centred column. */
   --column: 520px;
@@ -182,9 +215,18 @@
   --color-stop-ink: var(--stop-ink);
   --color-stop-wash: var(--stop-wash);
 
+  --color-hero: var(--hero);
+  --color-hero-2: var(--hero-2);
+  --color-hero-ink: var(--hero-ink);
+  --color-hero-ink-2: var(--hero-ink-2);
+  --color-hero-glass: var(--hero-glass);
+  --color-hero-glass-edge: var(--hero-glass-edge);
+  --color-ink-wash: var(--ink-wash);
+
   --shadow-card: var(--shadow-card);
   --shadow-pop: var(--shadow-pop);
   --shadow-nav: var(--shadow-nav);
+  --shadow-hero: var(--shadow-hero);
 
   /* shadcn's radius scale, pinned to ours so `rounded-lg` means "control". */
   --radius-xs: 6px;
