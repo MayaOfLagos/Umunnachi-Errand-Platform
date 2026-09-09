@@ -32,3 +32,156 @@ Two things follow. **For this build:** it is already in the runner app's config,
 
 ## 2026-09-09 12:20 · Chinelo · gotcha
 **A polymorphic `as` prop breaks on the ref type, not the props.** `<Card as="li">` failed to compile with a wall of text about `HTMLLIElement` missing an `align` property. The props are identical across `div`/`section`/`li`; only `ComponentProps<'div'>['ref']` is not assignable. Fix is one line — resolve the tag through `ElementType` (`const Tag = as as ElementType`) and keep the props typed against `div`. Do not start widening the props generic; that way lies a 40-line type.
+## 2026-09-09 11:10 · Obiora · gotcha
+**An audit row written immediately before a `RAISE` never lands.** PostgREST runs an
+RPC in a single transaction, so `perform runner__audit(...); raise exception 'wrong_pickup_code'`
+rolls the insert back along with everything else — the row does not exist, and any
+counter built on it never moves. My first cut of the pickup-code throttle counted
+rows that could not be there, and it looked completely fine: the RPC returned the
+right error, the tests passed, and `runner_audit_log` was simply empty. There is no
+autonomous-transaction escape in plain plpgsql (no `dblink`, and a `PROCEDURE` with
+`COMMIT` is not reachable through `rpc/`). If you need to record a *rejection*, the
+recording has to happen in a different transaction — which means the client does it,
+after the raise: `runner_log_event(_action, _meta)` exists for exactly that, mirroring
+`vendor_log_event`. Anyone tempted to "audit the failure too" anywhere in this build
+will hit this.
+
+## 2026-09-09 11:10 · Obiora · security
+**Three runner-side RLS holes closed in `20260909000001`, all the twins of ones the
+vendor build already fixed.** `runners_self_update` let a rider `PATCH /runners` on
+their own row — `rating_avg`, `ratings_count`, `trips_count`, `verified_at`,
+`bank_account_number`, all of it. `runner_status_self_all` (`for all using user_id =
+auth.uid()`) let them set themselves `online` with no verification check, or straight
+out of `suspended`, which is the entire gate `runner_set_status` exists to enforce.
+And `runner_locations_self_insert` let them post location points anywhere they liked,
+including while offline — `find_dispatch_candidates` picks candidates by exactly those
+points, so a rider could pull offers toward a market they were nowhere near. All three
+are gone; every mutation is an RPC. Verified: a signed-in rider now gets 403
+`permission denied for table …` on all three writes. **If a page needs a runner field
+no RPC sets, ask for the RPC — do not ask for the policy back.**
+
+## 2026-09-09 11:10 · Obiora · gotcha
+**A rider could not read their own location history.** `runner_locations` shipped with
+only `runner_locations_self_insert` and `runner_locations_admin_read`, so any
+`security_invoker` view joining it came back with a null last position for the rider
+and a correct one for an admin — the same shape of bug that emptied
+`vendor_orders_queue` last build, and just as quiet. `runner_locations_self_read` added.
+Whenever an invoker view looks right for you (admin) and empty for the real user,
+suspect a missing self-`select` policy before you suspect the view.
+
+## 2026-09-09 11:10 · Obiora · pattern
+**`order__caller_is_party()` is not enough for a runner with a pending offer.** It
+resolves parties from `orders.runner_id`, and a rider being *offered* a job is not on
+the order yet — so the vendor build's gated helpers return nothing for the one screen
+that matters most, the offer takeover. `runner__can_see_order(_order_id)` adds "or you
+hold a `pending`/`accepted` offer on it", and `runner_order_brief(_order_id)` is the
+gated `security definer` join (stall, customer, both ends of the ride, money, load)
+that `runner_pending_offers` and `runner_active_delivery` both `left join lateral`.
+Coordinates come back as plain `lat`/`lng` floats — nothing in this app should ever
+parse hex EWKB.
+
+## 2026-09-09 11:10 · Obiora · decision
+**`runner_active_delivery` deliberately does not expose `pickup_code`, and no view
+exposes `delivery_otp_hash`.** The rider types both in from the vendor's screen and
+the customer's phone; handing them to the rider's own app would make the confirmation
+theatre. `requires_otp` (boolean) tells the UI whether to render the OTP field at all —
+it is true only for orders that actually carry a hash, which today means diaspora
+orders. Do not "helpfully" add either field to a view.
+
+## 2026-09-09 11:10 · Obiora · gotcha
+**Prettier is red on `main` for two unrelated pre-existing reasons.** `core.autocrlf=true`
+on this machine gives every file CRLF while the repo's Prettier defaults to
+`endOfLine: lf`, so `pnpm exec prettier --check` fails on line endings alone — pass
+`--end-of-line auto` to see the real issues. What is left is `scripts/seed-demo.mjs`
+and `scripts/create-admin.mjs`, genuinely unformatted since they were written;
+`--write` on the seed is a 3,040-line diff that destroys the dense one-line data
+tables. Do not "fix" it, and do not let a red gate on those files make you think you
+broke something. R-2 in 07-REQUESTS.md.
+
+## 2026-09-09 11:50 · Obiora · gotcha
+**Adding a column to `kyc_requirements` silently breaks vendor onboarding unless you
+fix four readers in the same migration.** `vendor_kyc_progress`, `admin_kyc_queue`,
+`admin_kyc_answers` and `vendor__kyc_summary` all `cross join public.kyc_requirements`
+with no discriminator, because until now there was nothing to discriminate on. The
+moment nine runner questions land in that table, every vendor gains nine requirements
+they cannot answer and `can_submit` goes false for all of them — no error, no failing
+test, just every vendor quietly locked out of onboarding. Each of the four got
+`subject = 'vendor'` added to its filter in `20260909000004` and nothing else, and
+`vendor_save_kyc_answer` got the same predicate on its lookup so a vendor cannot answer
+a runner question by key. If you add anything else to a table that something
+cross-joins, go and find the cross-joins first.
+
+## 2026-09-09 11:50 · Obiora · gotcha
+**`v_changed := v_changed || 'display_name'` on a `text[]` throws 22P02 at run time.**
+Postgres resolves `||` between an array and an untyped literal to `anyarray || anyarray`
+and tries to parse the string as an array literal ("malformed array literal:
+\"display_name\""). It compiles fine and only fails when the branch actually runs, so a
+code path you did not exercise will look healthy. Use `array_append(arr, 'x')`, or cast
+the literal. Bit `runner_update_profile`, caught by testing every branch rather than the
+happy one.
+
+## 2026-09-09 11:50 · Obiora · decision
+**A seeded live offer gets a 600-second window, not the real 20.** `dispatch.offer_ttl_seconds`
+is 20, which is the right number for a rider glancing at a phone on a bike and a useless
+one for anybody testing: the offer is dead long before a dev-mode route finishes
+compiling. The seed re-arms the two demo offers as its literal last write (against a
+clock read *after* everything else, per the vendor build's finding about `NOW` going
+stale during a multi-minute run) and gives them 600 seconds. The countdown ring still
+counts down and still expires — it just survives the page load.
+`node scripts/qa/runner-offer.mjs --ttl 20` mints one at the real TTL when you want to
+test the expiry path, and `--who N` / `--clear` cover the rest. Re-seeding to get another
+offer takes 2m34s; the script takes two seconds.
+
+## 2026-09-09 11:50 · Obiora · gotcha
+**Do not write `runners.bank_*` any more — a trigger will turn it into a junk account.**
+`20260909000003` moves any write to `bank_name` / `bank_account_number` /
+`bank_account_name` into `runner_bank_accounts` as an **unverified legacy** row and nulls
+the columns, exactly as the vendor side does. The seed used to set those three fields on
+every rider, which after the migration would have given all ten an unverified account
+nobody asked for, on top of the real ones. Same applies to anything else that still
+INSERTs a runner with bank details.
+
+## 2026-09-09 11:50 · Obiora · pattern
+**Signing in as a rider, and getting a job in front of them.**
+`node scripts/qa/runner-login.mjs` (`--list`, `--who N`, `--no-verify`, `--base`) writes
+`.qa/runner-state.json` for Playwright, using the same `@supabase/ssr` cookie encoding as
+`vendor-login.mjs`. Every seeded rider has a QA email identity, so `--who` reaches the
+suspended one, the one with no bank account, the one mid-KYC, and so on without
+re-seeding — `--list` prints the state each is in. `node scripts/qa/runner-offer.mjs`
+mints a live offer on a real `ready_for_pickup` order. Both read
+`.qa/runner-credentials.json`, which the seed rewrites on every run (git-ignored). The
+delivery OTP on every diaspora order and on the live en-route order is `4417`, and it is
+in that file too.
+
+## 2026-09-09 11:50 · Obiora · decision
+**Commission is charged on the SUBTOTAL, not the order total.** `runner_confirm_delivery`
+credits the vendor `round(subtotal_kobo × (1 − commission_pct/100))`, the rider
+`delivery_fee_kobo` + `tip_kobo`. The contract's shorthand says "total − commission", but
+the delivery fee is the rider's money and the service fee is the platform's, so a
+percentage of either would be charging the vendor for someone else's income — and every
+delivered order the seed has ever written uses the subtotal, so the whole reconciling
+ledger depends on it. Change one and you must change the other, or `/wallet-recon` lights
+up. Custom errands credit no reimbursement for what the rider spent out of pocket
+(`custom_errand_details.reimbursement_kobo`), matching the existing ledger; flagged to
+main as a product question rather than fixed unilaterally.
+
+## 2026-09-09 12:05 · Obiora · gotcha
+**A `204` from a PostgREST PATCH does not mean anything was written.** With the default
+`Prefer: return=minimal`, an UPDATE that matched **zero** rows because RLS filtered them
+all out still answers `204 No Content` — indistinguishable from a successful write. I
+briefly thought a rider could `PATCH /orders?runner_id=eq.<self>` and mark a delivery
+done without the pickup code, because the probe printed 204. Re-running it with
+`Prefer: return=representation` showed `[]` — 0 rows, `orders` has no runner UPDATE
+policy, nothing happened. **When you are testing whether a policy holds, always ask for
+the representation and count the rows**; a 403 means the table grant blocked you, a 200
+with `[]` means RLS did, and a bare 204 means nothing at all.
+
+## 2026-09-09 12:05 · Obiora · gotcha
+**The auto-decline cron eats the two `vendor_pending` demo orders about five minutes
+after the seed finishes.** Still true, still by design (`orders.vendor_accept_timeout_minutes`
+= 5, cron every minute), and it now shows up as `cancelled_by_vendor` climbing from 12 to
+14 in the order mix. The seed re-stamps those two against a fresh clock as its last write,
+which buys five minutes and no more. If you are about to review the *vendor* app's
+"awaiting your response" state, re-run `node scripts/seed-demo.mjs --reset` first, or set
+`orders.auto_decline_enabled` false in admin settings. It does not affect anything on the
+runner side.

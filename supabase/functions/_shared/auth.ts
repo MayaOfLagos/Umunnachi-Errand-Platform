@@ -17,7 +17,15 @@ import { HttpError } from './http.ts';
 
 export type Caller =
   | { kind: 'service' }
-  | { kind: 'user'; userId: string; email: string | null; phone: string | null; vendorId: string | null; isAdmin: boolean };
+  | {
+      kind: 'user';
+      userId: string;
+      email: string | null;
+      phone: string | null;
+      vendorId: string | null;
+      runnerId: string | null;
+      isAdmin: boolean;
+    };
 
 let cachedAdmin: SupabaseClient | null = null;
 
@@ -65,8 +73,9 @@ export async function resolveCaller(req: Request): Promise<Caller | null> {
   if (error || !data?.user) return null;
   const user = data.user;
 
-  const [{ data: vendor }, { data: isAdmin }] = await Promise.all([
+  const [{ data: vendor }, { data: runner }, { data: isAdmin }] = await Promise.all([
     admin.from('vendors').select('id').eq('owner_id', user.id).order('created_at', { ascending: true }).limit(1).maybeSingle(),
+    admin.from('runners').select('user_id').eq('user_id', user.id).maybeSingle(),
     admin.rpc('has_role', { _user_id: user.id, _role: 'admin' }),
   ]);
 
@@ -76,6 +85,7 @@ export async function resolveCaller(req: Request): Promise<Caller | null> {
     email: user.email ?? null,
     phone: user.phone ?? null,
     vendorId: (vendor as { id: string } | null)?.id ?? null,
+    runnerId: (runner as { user_id: string } | null)?.user_id ?? null,
     isAdmin: Boolean(isAdmin),
   };
 }
@@ -106,6 +116,26 @@ export async function requireVendor(caller: Caller | null, explicitVendorId?: st
   return c.vendorId;
 }
 
+/**
+ * The runner this call is about: the caller themselves, or — for service-role
+ * and admin callers — an explicit `runner_id` from the request body.
+ */
+export async function requireRunner(caller: Caller | null, explicitRunnerId?: string | null): Promise<string> {
+  const c = requireCaller(caller);
+  if (c.kind === 'service' || c.isAdmin) {
+    if (!explicitRunnerId) {
+      if (c.kind === 'user' && c.runnerId) return c.runnerId;
+      throw new HttpError(400, 'runner_id_required', 'Pass runner_id when calling as service role or admin.');
+    }
+    const { data } = await adminClient().from('runners').select('user_id').eq('user_id', explicitRunnerId).maybeSingle();
+    if (!data) throw new HttpError(404, 'runner_not_found');
+    return explicitRunnerId;
+  }
+  if (!c.runnerId) throw new HttpError(403, 'no_runner', 'This account is not a runner.');
+  if (explicitRunnerId && explicitRunnerId !== c.runnerId) throw new HttpError(403, 'forbidden');
+  return c.runnerId;
+}
+
 /** Vendor audit row written on behalf of a user by a function (service role). */
 export async function vendorAudit(
   vendorId: string,
@@ -128,4 +158,28 @@ export async function vendorAudit(
     user_agent: userAgent ? userAgent.slice(0, 512) : null,
   });
   if (error) console.error('[edge] vendor_audit_log insert failed:', error.message);
+}
+
+/** Runner audit row written on behalf of a user by a function (service role). */
+export async function runnerAudit(
+  runnerId: string,
+  actorId: string | null,
+  action: string,
+  entity: { type?: string; id?: string | null } = {},
+  meta: Record<string, unknown> = {},
+  req?: Request,
+): Promise<void> {
+  const ip = req?.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req?.headers.get('cf-connecting-ip') || null;
+  const userAgent = req?.headers.get('user-agent') ?? null;
+  const { error } = await adminClient().from('runner_audit_log').insert({
+    runner_id: runnerId,
+    actor_id: actorId,
+    action,
+    entity_type: entity.type ?? null,
+    entity_id: entity.id ?? null,
+    meta,
+    ip: ip && /^[0-9a-f.:]+$/i.test(ip) ? ip : null,
+    user_agent: userAgent ? userAgent.slice(0, 512) : null,
+  });
+  if (error) console.error('[edge] runner_audit_log insert failed:', error.message);
 }
