@@ -148,3 +148,24 @@ ledger depends on it. Change one and you must change the other, or `/wallet-reco
 up. Custom errands credit no reimbursement for what the rider spent out of pocket
 (`custom_errand_details.reimbursement_kobo`), matching the existing ledger; flagged to
 main as a product question rather than fixed unilaterally.
+
+## 2026-09-09 12:05 · Obiora · gotcha
+**A `204` from a PostgREST PATCH does not mean anything was written.** With the default
+`Prefer: return=minimal`, an UPDATE that matched **zero** rows because RLS filtered them
+all out still answers `204 No Content` — indistinguishable from a successful write. I
+briefly thought a rider could `PATCH /orders?runner_id=eq.<self>` and mark a delivery
+done without the pickup code, because the probe printed 204. Re-running it with
+`Prefer: return=representation` showed `[]` — 0 rows, `orders` has no runner UPDATE
+policy, nothing happened. **When you are testing whether a policy holds, always ask for
+the representation and count the rows**; a 403 means the table grant blocked you, a 200
+with `[]` means RLS did, and a bare 204 means nothing at all.
+
+## 2026-09-09 12:05 · Obiora · gotcha
+**The auto-decline cron eats the two `vendor_pending` demo orders about five minutes
+after the seed finishes.** Still true, still by design (`orders.vendor_accept_timeout_minutes`
+= 5, cron every minute), and it now shows up as `cancelled_by_vendor` climbing from 12 to
+14 in the order mix. The seed re-stamps those two against a fresh clock as its last write,
+which buys five minutes and no more. If you are about to review the *vendor* app's
+"awaiting your response" state, re-run `node scripts/seed-demo.mjs --reset` first, or set
+`orders.auto_decline_enabled` false in admin settings. It does not affect anything on the
+runner side.
