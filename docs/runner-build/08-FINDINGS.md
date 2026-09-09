@@ -81,3 +81,70 @@ and `scripts/create-admin.mjs`, genuinely unformatted since they were written;
 `--write` on the seed is a 3,040-line diff that destroys the dense one-line data
 tables. Do not "fix" it, and do not let a red gate on those files make you think you
 broke something. R-2 in 07-REQUESTS.md.
+
+## 2026-09-09 11:50 · Obiora · gotcha
+**Adding a column to `kyc_requirements` silently breaks vendor onboarding unless you
+fix four readers in the same migration.** `vendor_kyc_progress`, `admin_kyc_queue`,
+`admin_kyc_answers` and `vendor__kyc_summary` all `cross join public.kyc_requirements`
+with no discriminator, because until now there was nothing to discriminate on. The
+moment nine runner questions land in that table, every vendor gains nine requirements
+they cannot answer and `can_submit` goes false for all of them — no error, no failing
+test, just every vendor quietly locked out of onboarding. Each of the four got
+`subject = 'vendor'` added to its filter in `20260909000004` and nothing else, and
+`vendor_save_kyc_answer` got the same predicate on its lookup so a vendor cannot answer
+a runner question by key. If you add anything else to a table that something
+cross-joins, go and find the cross-joins first.
+
+## 2026-09-09 11:50 · Obiora · gotcha
+**`v_changed := v_changed || 'display_name'` on a `text[]` throws 22P02 at run time.**
+Postgres resolves `||` between an array and an untyped literal to `anyarray || anyarray`
+and tries to parse the string as an array literal ("malformed array literal:
+\"display_name\""). It compiles fine and only fails when the branch actually runs, so a
+code path you did not exercise will look healthy. Use `array_append(arr, 'x')`, or cast
+the literal. Bit `runner_update_profile`, caught by testing every branch rather than the
+happy one.
+
+## 2026-09-09 11:50 · Obiora · decision
+**A seeded live offer gets a 600-second window, not the real 20.** `dispatch.offer_ttl_seconds`
+is 20, which is the right number for a rider glancing at a phone on a bike and a useless
+one for anybody testing: the offer is dead long before a dev-mode route finishes
+compiling. The seed re-arms the two demo offers as its literal last write (against a
+clock read *after* everything else, per the vendor build's finding about `NOW` going
+stale during a multi-minute run) and gives them 600 seconds. The countdown ring still
+counts down and still expires — it just survives the page load.
+`node scripts/qa/runner-offer.mjs --ttl 20` mints one at the real TTL when you want to
+test the expiry path, and `--who N` / `--clear` cover the rest. Re-seeding to get another
+offer takes 2m34s; the script takes two seconds.
+
+## 2026-09-09 11:50 · Obiora · gotcha
+**Do not write `runners.bank_*` any more — a trigger will turn it into a junk account.**
+`20260909000003` moves any write to `bank_name` / `bank_account_number` /
+`bank_account_name` into `runner_bank_accounts` as an **unverified legacy** row and nulls
+the columns, exactly as the vendor side does. The seed used to set those three fields on
+every rider, which after the migration would have given all ten an unverified account
+nobody asked for, on top of the real ones. Same applies to anything else that still
+INSERTs a runner with bank details.
+
+## 2026-09-09 11:50 · Obiora · pattern
+**Signing in as a rider, and getting a job in front of them.**
+`node scripts/qa/runner-login.mjs` (`--list`, `--who N`, `--no-verify`, `--base`) writes
+`.qa/runner-state.json` for Playwright, using the same `@supabase/ssr` cookie encoding as
+`vendor-login.mjs`. Every seeded rider has a QA email identity, so `--who` reaches the
+suspended one, the one with no bank account, the one mid-KYC, and so on without
+re-seeding — `--list` prints the state each is in. `node scripts/qa/runner-offer.mjs`
+mints a live offer on a real `ready_for_pickup` order. Both read
+`.qa/runner-credentials.json`, which the seed rewrites on every run (git-ignored). The
+delivery OTP on every diaspora order and on the live en-route order is `4417`, and it is
+in that file too.
+
+## 2026-09-09 11:50 · Obiora · decision
+**Commission is charged on the SUBTOTAL, not the order total.** `runner_confirm_delivery`
+credits the vendor `round(subtotal_kobo × (1 − commission_pct/100))`, the rider
+`delivery_fee_kobo` + `tip_kobo`. The contract's shorthand says "total − commission", but
+the delivery fee is the rider's money and the service fee is the platform's, so a
+percentage of either would be charging the vendor for someone else's income — and every
+delivered order the seed has ever written uses the subtotal, so the whole reconciling
+ledger depends on it. Change one and you must change the other, or `/wallet-recon` lights
+up. Custom errands credit no reimbursement for what the rider spent out of pocket
+(`custom_errand_details.reimbursement_kobo`), matching the existing ledger; flagged to
+main as a product question rather than fixed unilaterally.
