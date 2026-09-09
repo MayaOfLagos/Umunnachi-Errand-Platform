@@ -53,7 +53,7 @@ Barlow is a low-contrast grotesk drawn with a transport-signage feel — it read
 | Meta / timestamps | Barlow 400 | 13px | `--ink-3` |
 | Button label | Barlow 600 | 17px | Big; this is a gloved thumb |
 
-Never use a font size below 13px anywhere in this app. Sunlight and motion make small type useless.
+Never use a font size below 13px for anything a rider reads as text. Sunlight and motion make smaller type useless. The one exception is the footer nav label at 11px (§7), which is never read on its own — it sits under an icon that already carries the meaning.
 
 ---
 
@@ -165,7 +165,7 @@ Specification:
 
 ## 8. Touch targets and the primary action
 
-- Minimum tap target **48×48px**. No exceptions, including icon buttons.
+- Minimum tap target **48×48px**, including icon buttons and filter chips. The only thing exempt is a link inside a sentence, which cannot be 48px tall without breaking the paragraph — so avoid putting an important action in running text at all.
 - The **primary action button** is full width, **64px tall**, `--r-control`, Barlow 600 at 17px. It sits at the bottom of the content, above the nav, and there is never more than one on screen.
 - Destructive actions are never adjacent to the primary action. Put Decline on its own row above Accept, or as a ghost button with clear separation — a mis-tap here costs a rider a job or a delivery.
 

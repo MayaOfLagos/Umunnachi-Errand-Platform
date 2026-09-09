@@ -86,8 +86,11 @@ export function OfferTakeover({ offer }: { offer: PendingOffer }) {
     .join(' → ');
 
   return (
-    <div className="flex min-h-[calc(100svh-104px)] flex-col justify-between gap-8 py-2">
-      <div className="flex flex-col items-center gap-6">
+    <div className="flex min-h-[calc(100svh-104px)] flex-col gap-8 py-2">
+      {/* The actions stay pinned low where the thumb is; the offer itself
+          centres in whatever space is left, rather than stranding the fee at
+          the top of a tall screen with 300px of nothing under it. */}
+      <div className="flex flex-1 flex-col items-center justify-center gap-6">
         <p className="text-label">New job — answer now</p>
         <CountdownRing expiresAt={expiresAt} onExpire={handleExpire} />
 

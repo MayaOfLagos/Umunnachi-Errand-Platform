@@ -36,7 +36,7 @@ function OutcomeTabs({ active, buildHref }: { active: string; buildHref: (key: s
           role="tab"
           aria-selected={active === f.key}
           className={cn(
-            'rounded-pill shrink-0 whitespace-nowrap px-3.5 py-2 text-[13px] font-semibold transition-colors',
+            'rounded-pill inline-flex min-h-12 shrink-0 items-center whitespace-nowrap px-4 text-[13px] font-semibold transition-colors',
             active === f.key ? 'bg-ink text-panel' : 'bg-panel-2 text-ink-2',
           )}
         >
@@ -144,9 +144,10 @@ export function TripsList({
             <div className="flex items-center gap-1">
               <Link
                 href={buildPageHref(page - 1)}
+                aria-label="Previous page"
                 aria-disabled={!hasPrev}
                 className={cn(
-                  'rounded-control grid size-9 place-items-center',
+                  'rounded-control grid size-12 place-items-center',
                   hasPrev
                     ? 'text-ink hover:bg-panel-2'
                     : 'text-ink-3 pointer-events-none opacity-40',
@@ -156,9 +157,10 @@ export function TripsList({
               </Link>
               <Link
                 href={buildPageHref(page + 1)}
+                aria-label="Next page"
                 aria-disabled={!hasNext}
                 className={cn(
-                  'rounded-control grid size-9 place-items-center',
+                  'rounded-control grid size-12 place-items-center',
                   hasNext
                     ? 'text-ink hover:bg-panel-2'
                     : 'text-ink-3 pointer-events-none opacity-40',

@@ -68,7 +68,7 @@ export function ChangesRequestedBanner({
           {note ?? 'Check your answers and send them again — no note was left.'}
         </p>
         {reviewedAt && (
-          <p className="mt-1.5 text-[12.5px] opacity-75">Reviewed {formatDateTime(reviewedAt)}</p>
+          <p className="mt-1.5 text-[13px] opacity-75">Reviewed {formatDateTime(reviewedAt)}</p>
         )}
       </div>
     </div>

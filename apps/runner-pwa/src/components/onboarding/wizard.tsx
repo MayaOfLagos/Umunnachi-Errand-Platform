@@ -281,7 +281,7 @@ export function KycWizard({ runnerId, rows, banner, startAtReview }: WizardProps
             >
               <span
                 className={cn(
-                  'grid size-8 place-items-center rounded-full text-[12px] font-semibold transition-colors',
+                  'grid size-8 place-items-center rounded-full text-[13px] font-semibold transition-colors',
                   active
                     ? 'bg-ink text-panel'
                     : done
@@ -304,7 +304,7 @@ export function KycWizard({ runnerId, rows, banner, startAtReview }: WizardProps
         >
           <span
             className={cn(
-              'grid h-8 shrink-0 place-items-center rounded-full px-3 text-[12px] font-semibold transition-colors',
+              'grid h-8 shrink-0 place-items-center rounded-full px-3 text-[13px] font-semibold transition-colors',
               isReview ? 'bg-ink text-panel' : 'bg-panel-2 text-ink-3',
             )}
           >

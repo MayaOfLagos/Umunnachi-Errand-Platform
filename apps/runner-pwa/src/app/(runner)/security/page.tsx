@@ -69,7 +69,7 @@ export default async function SecurityPage() {
             <p className="text-ink text-[14.5px] font-semibold tabular-nums">
               {formatPhone(ctx.user.phone)}
             </p>
-            <p className="text-ink-2 text-[12.5px]">Your login identity</p>
+            <p className="text-ink-2 text-[13px]">Your login identity</p>
           </div>
         </div>
         <Well className="text-ink-2 text-[13.5px] leading-relaxed">
@@ -109,7 +109,7 @@ export default async function SecurityPage() {
                 <span className="text-ink text-[14.5px] font-medium">
                   {EVENT_LABELS[e.action] ?? e.action}
                 </span>
-                <span className="text-ink-3 shrink-0 text-[12.5px]">
+                <span className="text-ink-3 shrink-0 text-[13px]">
                   <RelativeTime value={e.created_at} />
                 </span>
               </div>

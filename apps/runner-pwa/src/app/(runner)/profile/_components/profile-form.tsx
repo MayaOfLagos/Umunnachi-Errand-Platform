@@ -148,7 +148,7 @@ export function ProfileForm({
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-ink text-[15px] font-semibold tabular-nums">{formatPhone(phone)}</p>
-            <p className="text-ink-2 text-[12.5px]">
+            <p className="text-ink-2 text-[13px]">
               To change your number,{' '}
               <Link href={'/security' as Route} className="text-ink underline underline-offset-4">
                 go to Security

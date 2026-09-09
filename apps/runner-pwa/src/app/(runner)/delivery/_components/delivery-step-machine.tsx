@@ -160,8 +160,12 @@ export function DeliveryStepMachine({
   }
 
   return (
-    <div className="flex min-h-[calc(100svh-104px)] flex-col justify-between gap-5 py-2">
-      <div className="flex flex-col gap-4">
+    <div className="flex min-h-[calc(100svh-104px)] flex-col gap-5 py-2">
+      {/* The action stays pinned low where the thumb is; the step's own card
+          centres in the space above it. A single step shows little — stranding
+          it at the top of a tall screen leaves a void where a rider glancing
+          down mid-ride expects the content. */}
+      <div className="flex flex-1 flex-col justify-center gap-4">
         <Card>
           <CardHeader>
             <div className="min-w-0">

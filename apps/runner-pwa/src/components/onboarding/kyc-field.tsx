@@ -141,9 +141,7 @@ export function KycField({
                 <p className="text-ink truncate text-[14px] font-semibold">
                   {meta?.name ?? 'Uploaded'}
                 </p>
-                <p className="text-ink-3 text-[12.5px]">
-                  {formatFileSize(meta?.size) ?? 'Uploaded'}
-                </p>
+                <p className="text-ink-3 text-[13px]">{formatFileSize(meta?.size) ?? 'Uploaded'}</p>
               </>
             ) : (
               <p className="text-ink-3 text-[13.5px]">

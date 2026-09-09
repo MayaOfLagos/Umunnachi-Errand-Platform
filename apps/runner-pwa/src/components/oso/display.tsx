@@ -68,7 +68,16 @@ export function Money({
         className,
       )}
     >
-      {prefix}
+      {/* The sign gets its own span with a hair of space after it. Barlow
+          Condensed is set with negative tracking, which pulls a leading + or −
+          hard against the ₦ until the naira's two crossbars and the sign's
+          stroke read as one struck-through glyph. Kerning the pair apart fixes
+          it everywhere a signed figure appears. */}
+      {prefix && (
+        <span aria-hidden className="mr-[0.09em] tracking-normal">
+          {prefix}
+        </span>
+      )}
       {format(Math.abs(kobo))}
     </span>
   );
