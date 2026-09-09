@@ -1,14 +1,460 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/*
+ * Ọsọ — the runner design system. Tailwind v4 + shadcn primitives.
+ * Spec: docs/runner-build/01-DESIGN.md. This file is the ONLY place a colour,
+ * radius, shadow or type size is written down; everything else reaches them
+ * through a utility or a token.
+ *
+ * Layout of this file:
+ *   1. Raw tokens — three blocks, per spec §4: bare :root (light, the default),
+ *      the system-dark media query guarded so an explicit light choice wins, and
+ *      the explicit dark attribute. No colour is ever defined in only one block.
+ *   2. @theme bridge: raw tokens → Tailwind utilities, plus the shadcn aliases
+ *      the primitives read (bg-popover, text-muted-foreground…) so they land on
+ *      Ọsọ colours without touching the primitives themselves.
+ *   3. Base layer: font, body ground, inputs, focus, reduced motion.
+ *   4. Named utilities: the type scale (§3), the content column (§6), safe
+ *      areas, and the four animations that make up the whole motion budget (§10).
+ *
+ * Theme switching is by attribute, not class: next-themes writes
+ * data-theme="dark" / "light" on <html>, which is exactly the hook §4 asks for.
+ */
+@import 'tailwindcss';
+@import 'tw-animate-css';
 
-@import '@errand/ui/styles.css';
+/* `dark:` covers both ways a rider can end up in dark: the explicit attribute,
+   and the system preference with no explicit light override. Prefer the tokens
+   over this variant — a component that needs `dark:` usually wants a token. */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
+      @slot;
+    }
+  }
+}
 
+/* ---- 1. Tokens — light, the default ------------------------------------ */
+/* Light leads because direct Anambra sun favours a bright screen (§4). */
+:root {
+  color-scheme: light;
+
+  --road: #f2f3f5; /* page ground — cool concrete */
+  --panel: #ffffff; /* card surface */
+  --panel-2: #e9ebef; /* recessed fill, skeletons, track */
+
+  --ink: #10141b;
+  --ink-2: #4a525f;
+  --ink-3: #7c8695;
+
+  --edge: #dde1e7;
+
+  --signal: #f0a500; /* online / go / the one loud thing — rationed */
+  --signal-ink: #3a2800;
+  --go: #12805c; /* delivered, paid — semantic only */
+  --stop: #c1352b; /* decline, cancel, danger — semantic only */
+
+  /* Tints. Kept here rather than mixed per component so both themes stay in step. */
+  --signal-wash: color-mix(in srgb, var(--signal) 16%, transparent);
+  --go-wash: color-mix(in srgb, var(--go) 12%, transparent);
+  --stop-wash: color-mix(in srgb, var(--stop) 11%, transparent);
+  /* Ink-on-wash: the same hue darkened so 12–13px pill text still passes AA. */
+  --go-ink: #0c6247;
+  --stop-ink: #9c2a22;
+
+  /* Depth. In light, separation is the ground colour plus a soft shadow — cards
+     carry no border (§5). The dark block swaps this for a hairline ring, so no
+     component ever has to ask which theme it is in. */
+  --shadow-card:
+    0 1px 2px rgb(16 20 27 / 0.04), 0 8px 20px -12px rgb(16 20 27 / 0.16);
+  --shadow-pop: 0 2px 6px rgb(16 20 27 / 0.06), 0 18px 44px -18px rgb(16 20 27 / 0.24);
+  --shadow-nav: 0 -2px 16px -8px rgb(16 20 27 / 0.18);
+}
+
+/* ---- 1. Tokens — system dark, unless the rider chose light -------------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --road: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1f262f;
+
+    --ink: #e8ecf1;
+    --ink-2: #a8b2c0;
+    --ink-3: #6e7a8a;
+
+    --edge: #262e38;
+
+    --signal: #ffb627;
+    --signal-ink: #241900;
+    --go: #2fbf8f;
+    --stop: #f2685c;
+
+    --signal-wash: color-mix(in srgb, var(--signal) 18%, transparent);
+    --go-wash: color-mix(in srgb, var(--go) 16%, transparent);
+    --stop-wash: color-mix(in srgb, var(--stop) 16%, transparent);
+    --go-ink: var(--go);
+    --stop-ink: var(--stop);
+
+    --shadow-card: inset 0 0 0 1px var(--edge);
+    --shadow-pop: inset 0 0 0 1px var(--edge), 0 24px 56px -24px rgb(0 0 0 / 0.7);
+    --shadow-nav: 0 -14px 28px -18px rgb(0 0 0 / 0.75);
+  }
+}
+
+/* ---- 1. Tokens — dark, chosen explicitly ------------------------------- */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --road: #0d1117;
+  --panel: #161b22;
+  --panel-2: #1f262f;
+
+  --ink: #e8ecf1;
+  --ink-2: #a8b2c0;
+  --ink-3: #6e7a8a;
+
+  --edge: #262e38;
+
+  --signal: #ffb627;
+  --signal-ink: #241900;
+  --go: #2fbf8f;
+  --stop: #f2685c;
+
+  --signal-wash: color-mix(in srgb, var(--signal) 18%, transparent);
+  --go-wash: color-mix(in srgb, var(--go) 16%, transparent);
+  --stop-wash: color-mix(in srgb, var(--stop) 16%, transparent);
+  --go-ink: var(--go);
+  --stop-ink: var(--stop);
+
+  --shadow-card: inset 0 0 0 1px var(--edge);
+  --shadow-pop: inset 0 0 0 1px var(--edge), 0 24px 56px -24px rgb(0 0 0 / 0.7);
+  --shadow-nav: 0 -14px 28px -18px rgb(0 0 0 / 0.75);
+}
+
+/* ---- 2. Theme bridge — static ------------------------------------------ */
+/* Shape (§5) and the geometry the shell depends on. Static so these are emitted
+   as :root variables too, which the footer nav and drawers read directly. */
+@theme static {
+  --radius-card: 18px;
+  --radius-control: 12px;
+  --radius-pill: 999px;
+  --radius-nav: 22px;
+
+  /* Footer nav (§7) and the bottom padding every scrollable page owes it (§6). */
+  --nav-height: 64px;
+  --page-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+
+  /* The content column (§6). Phone-first; a desktop gets a centred column. */
+  --column: 520px;
+
+  /* Touch (§8). */
+  --tap: 48px;
+  --tap-primary: 64px;
+}
+
+/* ---- 2. Theme bridge — inline ------------------------------------------ */
+@theme inline {
+  /* One family, two widths (§3). next/font sets both variables on <html>. */
+  --font-sans:
+    var(--font-barlow), 'Barlow', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-condensed:
+    var(--font-barlow-condensed), 'Barlow Condensed', var(--font-barlow), 'Barlow', ui-sans-serif,
+    system-ui, sans-serif;
+
+  /* Ọsọ names — the ones components should reach for. */
+  --color-road: var(--road);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-edge: var(--edge);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+  --color-signal-wash: var(--signal-wash);
+  --color-go: var(--go);
+  --color-go-ink: var(--go-ink);
+  --color-go-wash: var(--go-wash);
+  --color-stop: var(--stop);
+  --color-stop-ink: var(--stop-ink);
+  --color-stop-wash: var(--stop-wash);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+  --shadow-nav: var(--shadow-nav);
+
+  /* shadcn's radius scale, pinned to ours so `rounded-lg` means "control". */
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius-md: 10px;
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-card);
+
+  /* shadcn aliases — the primitives read these names; they resolve to Ọsọ.
+     This is why a stock shadcn component can be dropped in without editing it. */
+  --color-background: var(--road);
+  --color-foreground: var(--ink);
+  --color-card: var(--panel);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--panel);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--signal);
+  --color-primary-foreground: var(--signal-ink);
+  --color-secondary: var(--panel-2);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--panel-2);
+  --color-muted-foreground: var(--ink-2);
+  --color-accent: var(--panel-2);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--stop);
+  --color-destructive-foreground: #ffffff;
+  --color-border: var(--edge);
+  --color-input: var(--edge);
+  --color-ring: var(--signal);
+}
+
+/* ---- 3. Base ----------------------------------------------------------- */
 @layer base {
+  * {
+    border-color: var(--edge);
+  }
+
   html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
+    /* Sunlight and motion make small type useless: 13px is the floor (§3). */
+    --text-body: 15px;
   }
+  @media (min-width: 640px) {
+    html {
+      --text-body: 16px;
+    }
+  }
+
   body {
-    font-family: 'Poppins', 'Inter', system-ui, sans-serif;
+    /* Explicit: a transparent body borrows the host's ground (§4). */
+    background: var(--road);
+    color: var(--ink);
+    font-size: var(--text-body);
+    line-height: 1.55;
+    min-height: 100svh;
+    /* A rider drags a step card, not the page behind it. */
+    overscroll-behavior-y: none;
   }
+
+  /* Money and counts must not jitter as they update (§3). */
+  .tabular-nums,
+  [data-tnum] {
+    font-feature-settings: 'tnum';
+  }
+
+  /* iOS zooms into any control under 16px on focus — belt and braces under
+     whatever a form author writes (§11). */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+
+  /* Gloved thumb, cracked screen: focus is loud and always visible. */
+  :focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+
+  /* One kill switch for the whole motion budget (§10). */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ---- 4. Type scale (§3) ------------------------------------------------- */
+
+/* The status line — "You are online". The only display-scale type in the app. */
+@utility text-status {
+  font-family: var(--font-condensed);
+  font-size: clamp(1.875rem, 1.55rem + 1.6vw, 2.125rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+}
+
+/* Money and big numerals. Always tabular. */
+@utility text-figure {
+  font-family: var(--font-condensed);
+  font-size: clamp(1.75rem, 1.2rem + 2.6vw, 2.5rem);
+  font-weight: 700;
+  font-feature-settings: 'tnum';
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+/* A card's headline value. */
+@utility text-value {
+  font-family: var(--font-condensed);
+  font-size: clamp(1.375rem, 1.15rem + 1.1vw, 1.625rem);
+  font-weight: 600;
+  font-feature-settings: 'tnum';
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+/* Section label. Quiet, never accent-coloured. */
+@utility text-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+@utility text-body {
+  font-size: var(--text-body);
+  line-height: 1.55;
+}
+
+/* Meta and timestamps — the smallest type in the app, and it is still 13px. */
+@utility text-meta {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+/* Button label. Big, because this is a gloved thumb. */
+@utility text-button {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+@utility text-card-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+}
+
+@utility text-page-title {
+  font-family: var(--font-condensed);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+/* ---- 4. Layout utilities (§6) ------------------------------------------ */
+
+/* The content column: 520px, centred, 16px gutters. */
+@utility oso-column {
+  width: 100%;
+  max-width: var(--column);
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+/* Bottom padding so the footer nav never covers the last row. */
+@utility pb-nav {
+  padding-bottom: var(--page-bottom);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@utility px-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* ---- 4. Motion — the whole budget (§10) -------------------------------- */
+
+/* 1. The online pulse: proof of a live connection. */
+@keyframes oso-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+}
+@utility animate-online-pulse {
+  animation: oso-pulse 1.8s ease-in-out infinite;
+}
+
+/* 2. Today's cards settling in at first paint. Stagger with `--rise-delay`. */
+@keyframes oso-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@utility animate-rise {
+  animation: oso-rise 260ms ease-out both;
+  animation-delay: var(--rise-delay, 0ms);
+}
+
+/* 3. A step advancing in the delivery machine — the rider must see it move. */
+@keyframes oso-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@utility animate-step-in {
+  animation: oso-step-in 150ms ease-out both;
+}
+
+/* 4. The countdown ring drains over the offer's real TTL. Set --ttl on the
+      element; `stroke-dasharray` is the circumference the component draws. */
+@keyframes oso-drain {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: var(--ring-length, 100);
+  }
+}
+@utility animate-drain {
+  animation: oso-drain var(--ttl, 20s) linear forwards;
+}
+
+/* Skeletons breathe rather than spin. Never a spinner (§11). */
+@keyframes oso-shimmer {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+@utility animate-shimmer {
+  animation: oso-shimmer 1.6s ease-in-out infinite;
 }
