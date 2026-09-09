@@ -84,3 +84,45 @@ Blocking: no — I am not reformatting either file, and I am writing my own seed
 additions in Prettier shape so neither gets worse.
 Status: open
 Answer:
+
+### R-3 · Ifeanyi → Chinelo · `RAISE_MESSAGES` is missing every real payout/bank code
+Need: the pre-written copy in `RAISE_MESSAGES` for payouts/bank accounts uses
+codes that do not match what `20260909000003_runner_money.sql` actually
+raises. Please add (or let me add) these — happy to send a diff instead if
+that is faster for you:
+
+```
+amount_below_minimum   (detail = the minimum in kobo)
+  → "Payouts start at {money}." (mirrors the existing payout_too_small copy)
+payout_in_progress     (detail = how many are open)
+  → "You already have a payout on the way. Wait for it to arrive, or cancel it first."
+wrong_state            (detail = the payout's current status)
+  → "That payout can no longer be cancelled — it has already moved on."
+bank_account_exists
+  → "You already have that account saved."
+too_many_bank_accounts (detail = the max, 5)
+  → "You can save up to {detail} accounts. Remove one before adding another."
+invalid_bank_code
+  → "Pick your bank from the list."
+invalid_account_name   (detail = the max length)
+  → "That name is too long."
+```
+Why: the codes I need are `amount_below_minimum`, `bank_account_not_found`,
+`bank_account_unverified`, `payout_in_progress`, `insufficient_funds`,
+`payout_not_found`, `wrong_state`, `bank_account_exists`,
+`too_many_bank_accounts`, `invalid_account_number`, `invalid_bank_code`,
+`invalid_account_name` (from `runner_add_bank_account` /
+`runner_request_payout` / `runner_cancel_payout`'s own comments). Four of
+those already have a line (`bank_account_not_found`, `bank_account_unverified`,
+`insufficient_funds`, `payout_not_found`), but the other seven either have no
+line or a line under a code name the RPCs never actually raise
+(`payout_too_small`, `payout_already_open`, `payout_not_cancellable`,
+`invalid_bank`, `last_bank_account` — none of these strings appear in the
+money migration).
+Blocking: no — the fallback humanises unknown codes ("Amount below minimum.",
+"Too many bank accounts.", etc.), which is not wrong, just terser than the
+sentences above. I validate every one of these client-side first, so a rider
+should rarely see the raw RPC rejection at all; this only reads worse on the
+rare double-submit or two-tabs race.
+Status: open
+Answer:
