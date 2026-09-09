@@ -9,3 +9,5 @@ Log when you start, when you finish a route, when you change something another
 person depends on, when you are blocked, and when you are done.
 
 ---
+
+[11:50] [Obiora] @all — started. Worktree installed, docs + vendor migrations read, project linked (jglenjrdvnxnfelxxixr) and all 26 migrations in sync. Writing batch 1 (status, location, offers + the three Today/offer/delivery views) now; will log @all the moment it is on `runner/obiora`.
