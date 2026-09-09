@@ -1,27 +1,171 @@
-import { CircleUserIcon } from 'lucide-react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import {
+  BikeIcon,
+  LockIcon,
+  RouteIcon,
+  ShieldCheckIcon,
+  SlidersHorizontalIcon,
+  StarIcon,
+  UserIcon,
+} from 'lucide-react';
+import { createServerClient } from '@errand/api-client/server';
+import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/oso/page-header';
-import { EmptyState } from '@/components/oso/states';
+import { Card, CardHeader, CardMeta, CardTitle } from '@/components/oso/surface';
+import { StatCard, StatGrid } from '@/components/oso/stat-card';
+import { statusLabel, StatusPill } from '@/components/oso/status-pill';
+import { formatNumber, formatPhone, formatRating } from '@/lib/format';
+import { getRunnerContext } from '@/lib/runner';
+import { NavRow } from '@/app/(runner)/account/_components/nav-row';
 
-/**
- * PLACEHOLDER — @Ngozika owns this route (`02-GUIDELINES.md` §2).
- *
- * It exists because `typedRoutes` is on: the footer nav cannot type a link to a
- * route that has no page, so the four tabs need four files before the shell
- * compiles. Overwrite the whole thing — there is nothing here to preserve, and
- * "theirs" is always the right side of a conflict on this file.
- */
-export default function AccountPage() {
+export const metadata: Metadata = { title: 'Account' };
+
+const VEHICLE_LABEL: Record<string, string> = {
+  motorcycle: 'Motorcycle',
+  bicycle: 'Bicycle',
+  car: 'Car',
+  foot: 'On foot',
+};
+
+/** Two letters from a name, for the avatar circle — "Chidinma Okafor" → "CO". */
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase();
+}
+
+export default async function AccountPage() {
+  const ctx = await getRunnerContext();
+  if (!ctx?.runner) redirect('/unauthorized');
+  const { runner, user } = ctx;
+
+  const sb = await createServerClient();
+  const [{ data: profile }, { data: kyc }] = await Promise.all([
+    sb.from('profiles').select('display_name').eq('id', user.id).maybeSingle(),
+    sb
+      .from('runner_kyc')
+      .select('status, review_note, submitted_at')
+      .eq('runner_id', runner.id)
+      .maybeSingle(),
+  ]);
+
+  const name = profile?.display_name?.trim() || 'Rider';
+  const vehicleLabel = VEHICLE_LABEL[runner.vehicleType ?? ''] ?? 'Vehicle not set';
+  const kycStatus = kyc?.status ?? 'not_started';
+  const kycMeta = statusLabel('kyc', kycStatus);
+  const kycNeedsAttention = kycStatus === 'changes_requested';
+
   return (
-    <>
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Account"
         description="Your profile, vehicle, documents and app settings."
       />
-      <EmptyState
-        icon={CircleUserIcon}
-        title="Account is not built yet"
-        description="@Ngozika owns this screen. The Ọsọ kit it will be built from is in components/oso."
-      />
-    </>
+
+      <Card className="flex items-center gap-4">
+        <span className="bg-panel-2 text-ink grid size-14 shrink-0 place-items-center rounded-full text-[18px] font-bold">
+          {initials(name)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-ink truncate text-[17px] font-semibold">{name}</p>
+          <p className="text-ink-2 truncate text-[14px] tabular-nums">{formatPhone(user.phone)}</p>
+          <p className="text-ink-2 truncate text-[13px]">
+            {vehicleLabel}
+            {runner.plateNumber ? ` · ${runner.plateNumber}` : ''}
+          </p>
+        </div>
+      </Card>
+
+      <StatGrid>
+        <StatCard
+          title="Rating"
+          value={formatRating(runner.ratingAvg)}
+          hint={`${formatNumber(runner.ratingsCount)} rating${runner.ratingsCount === 1 ? '' : 's'}`}
+          icon={StarIcon}
+        />
+        <StatCard
+          title="Trips completed"
+          value={formatNumber(runner.tripsCount)}
+          icon={RouteIcon}
+        />
+      </StatGrid>
+
+      <Card className="flex flex-col gap-3.5">
+        <CardHeader>
+          <div>
+            <CardTitle>Verification</CardTitle>
+            <CardMeta>
+              {runner.isVerified
+                ? 'You can go online and take jobs'
+                : 'Required before you can go online'}
+            </CardMeta>
+          </div>
+          <StatusPill kind="kyc" value={kycStatus} />
+        </CardHeader>
+
+        {runner.isSuspended && (
+          <div className="bg-stop-wash text-stop-ink rounded-control p-3.5 text-[14px] leading-snug">
+            <p className="font-semibold">Your account is on hold</p>
+            <p className="mt-0.5 opacity-90">
+              {runner.suspendedReason
+                ? `${runner.suspendedReason}.`
+                : 'Errand support has paused your account.'}{' '}
+              Call support if you think this is a mistake.
+            </p>
+          </div>
+        )}
+
+        {kycNeedsAttention && kyc?.review_note && (
+          <div className="bg-stop-wash text-stop-ink rounded-control p-3.5 text-[14px] leading-snug">
+            <p className="font-semibold">Errand asked for a few changes</p>
+            <p className="mt-0.5 opacity-90">{kyc.review_note}</p>
+          </div>
+        )}
+
+        {!runner.isVerified && !kycNeedsAttention && !runner.isSuspended && (
+          <p className="text-ink-2 text-[15px] leading-relaxed">
+            {kycStatus === 'submitted'
+              ? "We're checking your documents — this usually takes a working day."
+              : 'Finish Know Your Rider so Errand can start sending you jobs.'}
+          </p>
+        )}
+
+        <Button asChild variant="outline" size="lg" block>
+          <Link href="/onboarding">
+            {kycStatus === 'approved' ? 'View your documents' : 'Continue Know Your Rider'}
+          </Link>
+        </Button>
+      </Card>
+
+      <Card padded={false} className="divide-edge divide-y overflow-hidden">
+        <NavRow
+          href="/onboarding"
+          icon={ShieldCheckIcon}
+          label="Know Your Rider"
+          meta={kycMeta}
+          tone={kycNeedsAttention ? 'stop' : 'quiet'}
+        />
+        <NavRow
+          href="/profile"
+          icon={UserIcon}
+          label="Profile"
+          meta="Name, vehicle, plate number"
+        />
+        <NavRow href="/security" icon={LockIcon} label="Security" meta="Sign-in and activity" />
+        <NavRow
+          href="/preferences"
+          icon={SlidersHorizontalIcon}
+          label="Preferences"
+          meta="Light, dark or system"
+        />
+      </Card>
+
+      <p className="text-ink-3 flex items-center justify-center gap-1.5 pt-1 text-[13px]">
+        <BikeIcon className="size-3.5" strokeWidth={2} aria-hidden /> Ọsọ · Errand for riders
+      </p>
+    </div>
   );
 }

@@ -124,5 +124,20 @@ Blocking: no — the fallback humanises unknown codes ("Amount below minimum.",
 sentences above. I validate every one of these client-side first, so a rider
 should rarely see the raw RPC rejection at all; this only reads worse on the
 rare double-submit or two-tabs race.
+### R-3 · Ngozika → @Chinelo · A few RAISE_MESSAGES codes for profile/KYC/preferences are missing or mismatched
+Need: these entries in `RAISE_MESSAGES` (`lib/raise-translation.ts`):
+- `invalid_plate` should be `invalid_plate_number` — the actual code `runner_update_profile`
+  raises is `invalid_plate_number`; the current key never matches, so it falls through to the
+  (perfectly fine, just generic) humanised fallback "Invalid plate number.".
+- Missing entirely: `invalid_language` (`runner_update_profile`), `village_not_found` (same),
+  `phone_change_unsupported` (same — a rider should never actually hit this since Profile never
+  sends a `phone` key, but worth a real sentence in case), `payload_required` /
+  `nothing_to_update` (same, both edge cases), `invalid_file_path` (`runner_save_kyc_answer`),
+  `invalid_preference_value` and `not_available` (`runner_update_preferences` — `not_available`
+  is what a rider would see if `auto_accept: true` is ever wired up before the feature ships).
+Why: none of this is broken — every one of these degrades to the humanised fallback ("Invalid
+language.", "Not available.") which reads as acceptable English, just terser than the rest of the
+file's copy. Flagging per the contract's own instructions rather than editing your file.
+Blocking: no — shipping against the fallback, which is exactly what it is for.
 Status: open
 Answer:
