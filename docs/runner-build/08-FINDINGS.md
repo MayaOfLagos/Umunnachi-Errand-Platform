@@ -185,3 +185,39 @@ which buys five minutes and no more. If you are about to review the *vendor* app
 "awaiting your response" state, re-run `node scripts/seed-demo.mjs --reset` first, or set
 `orders.auto_decline_enabled` false in admin settings. It does not affect anything on the
 runner side.
+
+## 2026-09-09 14:05 · Uche · gotcha
+**A shadcn `ToggleGroup` is `w-fit flex-row` and does not wrap — on a narrow viewport it
+silently pushes the page wider instead of breaking a line.** `runner-trips-tab.tsx`'s outcome
+filter (All/Delivered/Active/Disputed/Cancelled) sat in a `flex flex-wrap` row same as every
+other toolbar in this codebase, and looked fine in a screenshot — the five buttons just ran off
+the right edge, which reads as "the filter scrolled" until you actually measure
+`document.documentElement.scrollWidth` vs `clientWidth` at 390 and 360 and see it is 14px over.
+`flex-wrap` on the *parent* only wraps between flex items; `ToggleGroup` is one item, sized to
+its content, so it never gets the chance. Fix is the same wrapper the tab strips already use:
+`<div className="-mx-1 max-w-full overflow-x-auto px-1 pb-1">` around the `ToggleGroup` — setting
+`overflow-x-auto` (not `visible`) on a flex child is also what makes the browser drop that
+child's implicit `min-width: auto` and let it actually shrink. Screenshots alone will not catch
+this; script the two `scrollWidth` measurements at every width you claim to support before
+calling a filter row done.
+
+## 2026-09-09 14:05 · Uche · pattern
+**`admin_approve_payout` / `admin_mark_payout` are already generic over `payouts.user_id`, so
+the runner detail page's Payouts tab reuses `/payouts`' own actions and `MarkPayoutDialog`
+verbatim** rather than a parallel runner-specific copy — same RPCs, same
+`sendViaProvider`/Paystack path, same audit trail, filtered to one `user_id` via `admin_payouts`
+(which already carries `kind: 'runner' | 'vendor' | 'customer'`). The only wrinkle: those actions
+only `revalidatePath('/payouts')`, not `/runners/:id`, so the tab calls `router.refresh()` in the
+dialogs' `onOpenChange(false)` rather than relying on the server action's own revalidate list.
+Anyone building a payee-scoped view of anything that already has its own top-level admin page
+should check whether the RPC is generic before writing a second one.
+
+## 2026-09-09 14:05 · Uche · gotcha
+**There is no `admin_runner_audit_log` view — unlike `admin_vendor_audit_log`, the Logs tab reads
+`runner_audit_log` directly.** The table's own `runner_audit_log_admin_read` RLS policy
+(`has_role(auth.uid(), 'admin')`) is sufficient, so `runners/[id]/_lib/queries.ts` embeds
+`actor:profiles!runner_audit_log_actor_id_fkey(display_name, phone)` the same way the ratings
+queries embed `rater:profiles!ratings_rater_id_fkey`, and infers `actor_role` client-side
+(`null` → system, `= runner_id` → the rider, anything else → admin) rather than joining a
+resolved role the way the vendor view does. Fine for a read-only tab; if anyone needs this
+elsewhere, add the wrapper view instead of copying the inline join a third time.

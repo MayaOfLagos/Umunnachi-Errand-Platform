@@ -13,7 +13,7 @@ Only the supervisor edits the merge log. Edit your own row and nothing else.
 | Ekene   | sonnet | Today, offer takeover, active delivery           | not started | `runner/ekene` |
 | Ifeanyi | sonnet | Trips, wallet, payouts                           | not started | `runner/ifeanyi` |
 | Ngozika | sonnet | Account, profile, security, preferences, KYC     | not started | `runner/ngozika` |
-| Uche    | sonnet | Admin: runner pages, KYC review, runner payouts  | not started | `runner/uche` |
+| Uche    | sonnet | Admin: runner pages, KYC review, runner payouts  | review | `runner/uche` @ 6390cba |
 
 ## Merge log
 
