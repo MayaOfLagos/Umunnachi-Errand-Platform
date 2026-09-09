@@ -14,7 +14,6 @@ import * as React from 'react';
 import { ZapIcon } from 'lucide-react';
 import { PrimaryAction } from '@/components/oso/primary-action';
 import { toast } from '@/components/oso/toast';
-import { cn } from '@/lib/utils';
 import { setStatus } from '../_lib/actions';
 
 export function TodayHero({ initialOnline }: { initialOnline: boolean }) {
@@ -55,22 +54,24 @@ export function TodayHero({ initialOnline }: { initialOnline: boolean }) {
         pendingLabel={isOnline ? 'Going online…' : 'Going offline…'}
         onClick={toggle}
         aria-pressed={isOnline}
-        className={cn(isOnline && 'pl-14')}
       >
-        {isOnline ? 'You are online' : 'You are offline'}
+        {isOnline ? (
+          <span className="inline-flex items-center gap-2">
+            {/* The slow pulsing dot that confirms a live connection (§9, §10).
+                Inline, immediately before the label, so it reads as part of the
+                status — pinned to the far left of a button whose text is centred
+                it just looks like a stray dot, and the offline state already
+                puts its icon inline, so this keeps both states the same shape. */}
+            <span aria-hidden className="relative grid size-2.5 shrink-0 place-items-center">
+              <span className="bg-signal-ink absolute size-2.5 rounded-full opacity-90" />
+              <span className="bg-signal-ink animate-online-pulse absolute size-2.5 rounded-full" />
+            </span>
+            You are online
+          </span>
+        ) : (
+          'You are offline'
+        )}
       </PrimaryAction>
-
-      {/* The slow pulsing dot that confirms a live connection (§9, §10). Sits
-          where the icon would be, so the button reads as one shape either way. */}
-      {isOnline && (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute left-5 top-1/2 grid size-[22px] -translate-y-1/2 place-items-center"
-        >
-          <span className="bg-signal-ink absolute size-2.5 rounded-full opacity-90" />
-          <span className="bg-signal-ink animate-online-pulse absolute size-2.5 rounded-full" />
-        </span>
-      )}
     </div>
   );
 }

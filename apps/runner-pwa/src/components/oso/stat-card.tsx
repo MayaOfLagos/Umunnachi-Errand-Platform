@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { Children, type ComponentProps, type ReactNode } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import type { LucideIcon } from 'lucide-react';
@@ -111,13 +111,27 @@ export function StatCard({
  * The container for stat cards. One per row on a phone, two from `sm` up — the
  * only grid these belong in (§6). Write `<StatGrid>` rather than the classes;
  * that way the rule lives in one place.
+ *
+ * An odd number of cards stretches the last one across both columns rather than
+ * leaving it orphaned beside dead space. Three stats — earnings, trips, rating —
+ * is the common case on Today, and 2+1 with a hole in it reads as a layout bug
+ * even though every card is individually correct. Widening the last card is the
+ * right call over a third column: this content sits in a 520px column, and
+ * three across leaves ~160px each, which is the truncation §6 exists to prevent.
  */
-export function StatGrid({ className, ...props }: ComponentProps<'div'>) {
+export function StatGrid({ className, children, ...props }: ComponentProps<'div'>) {
+  const odd = Children.count(children) % 2 === 1;
   return (
     <div
       data-slot="stat-grid"
-      className={cn('grid grid-cols-1 gap-3 sm:grid-cols-2', className)}
+      className={cn(
+        'grid grid-cols-1 gap-3 sm:grid-cols-2',
+        odd && '[&>*:last-child]:sm:col-span-2',
+        className,
+      )}
       {...props}
-    />
+    >
+      {children}
+    </div>
   );
 }

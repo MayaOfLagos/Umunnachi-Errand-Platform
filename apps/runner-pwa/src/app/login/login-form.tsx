@@ -89,7 +89,7 @@ export function LoginForm() {
         {step === 'phone' ? (
           <>
             <Field>
-              <Label htmlFor="phone">Phone number · Nọmba ekwentị</Label>
+              <Label htmlFor="phone">Phone number</Label>
               <Input
                 id="phone"
                 type="tel"
@@ -106,13 +106,13 @@ export function LoginForm() {
             </Field>
             {error && <FieldError>{error}</FieldError>}
             <PrimaryAction onClick={submitPhone} pending={pending} pendingLabel="Sending the code…">
-              Send code · Zipu koodu
+              Send code
             </PrimaryAction>
           </>
         ) : (
           <>
             <Field>
-              <Label htmlFor="otp">6-digit code · Koodu dijit isii</Label>
+              <Label htmlFor="otp">6-digit code</Label>
               <Input
                 id="otp"
                 inputMode="numeric"
@@ -138,7 +138,7 @@ export function LoginForm() {
               pending={pending}
               pendingLabel="Checking…"
             >
-              Verify · Nyochaa
+              Verify
             </PrimaryAction>
             <Button
               variant="ghost"
