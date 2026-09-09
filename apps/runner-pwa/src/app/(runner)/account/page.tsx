@@ -71,8 +71,9 @@ export default async function AccountPage() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-ink truncate text-[17px] font-semibold">{name}</p>
-          <p className="text-ink-2 truncate text-[14px]">
-            {formatPhone(user.phone)} · {vehicleLabel}
+          <p className="text-ink-2 truncate text-[14px] tabular-nums">{formatPhone(user.phone)}</p>
+          <p className="text-ink-2 truncate text-[13px]">
+            {vehicleLabel}
             {runner.plateNumber ? ` · ${runner.plateNumber}` : ''}
           </p>
         </div>
@@ -109,8 +110,10 @@ export default async function AccountPage() {
           <div className="bg-stop-wash text-stop-ink rounded-control p-3.5 text-[14px] leading-snug">
             <p className="font-semibold">Your account is on hold</p>
             <p className="mt-0.5 opacity-90">
-              {runner.suspendedReason ?? 'Errand support has paused your account.'} Call support if
-              you think this is a mistake.
+              {runner.suspendedReason
+                ? `${runner.suspendedReason}.`
+                : 'Errand support has paused your account.'}{' '}
+              Call support if you think this is a mistake.
             </p>
           </div>
         )}

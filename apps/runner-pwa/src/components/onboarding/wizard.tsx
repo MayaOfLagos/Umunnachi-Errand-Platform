@@ -187,12 +187,25 @@ export function KycWizard({ runnerId, rows, banner, startAtReview }: WizardProps
   };
 
   const onViewFile = async (path: string) => {
+    // Open the tab synchronously, in the same tick as the tap — a signed URL
+    // fetched first and opened after an `await` has lost the click's "user
+    // activation" by the time it resolves, and Chrome and Safari both then
+    // silently swallow the `window.open` (confirmed on this exact call).
+    // Point the blank tab at the signed URL once it comes back instead, which
+    // needs a real handle back — `noopener` returns `null` and defeats this.
+    const tab = window.open('', '_blank');
     const res = await getKycFileUrl({ path });
     if (!res.ok) {
+      tab?.close();
       toast.error('Could not open that file', { description: res.error });
       return;
     }
-    window.open(res.data, '_blank', 'noopener,noreferrer');
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = res.data;
+    } else {
+      window.open(res.data, '_blank', 'noopener,noreferrer');
+    }
   };
 
   const goNext = async () => {
@@ -240,8 +253,15 @@ export function KycWizard({ runnerId, rows, banner, startAtReview }: WizardProps
         </span>
       </div>
 
+      {/*
+        The dots are a compact 32px overview by design — nine of them plus
+        Review need to read at a glance — but §8 sets 48px as the tap-target
+        floor "no exceptions, including icon buttons". Each button is the
+        full 48px hit area; the small dot is a purely visual span centred
+        inside it, the same trick `<InfoHint>` uses for its icon trigger.
+      */}
       <div
-        className="scrollbar-none flex gap-1.5 overflow-x-auto pb-1"
+        className="scrollbar-none -mx-1 flex overflow-x-auto pb-1"
         role="tablist"
         aria-label="Steps"
       >
@@ -257,16 +277,20 @@ export function KycWizard({ runnerId, rows, banner, startAtReview }: WizardProps
               aria-selected={active}
               onClick={() => goToStep(i)}
               title={r.label ?? key}
-              className={cn(
-                'grid size-8 shrink-0 place-items-center rounded-full text-[12px] font-semibold transition-colors',
-                active
-                  ? 'bg-ink text-panel'
-                  : done
-                    ? 'bg-go-wash text-go-ink'
-                    : 'bg-panel-2 text-ink-3',
-              )}
+              className="grid size-12 shrink-0 place-items-center"
             >
-              {done && !active ? <CheckIcon className="size-3.5" /> : i + 1}
+              <span
+                className={cn(
+                  'grid size-8 place-items-center rounded-full text-[12px] font-semibold transition-colors',
+                  active
+                    ? 'bg-ink text-panel'
+                    : done
+                      ? 'bg-go-wash text-go-ink'
+                      : 'bg-panel-2 text-ink-3',
+                )}
+              >
+                {done && !active ? <CheckIcon className="size-3.5" /> : i + 1}
+              </span>
             </button>
           );
         })}
@@ -276,25 +300,24 @@ export function KycWizard({ runnerId, rows, banner, startAtReview }: WizardProps
           aria-selected={isReview}
           onClick={() => goToStep(steps.length)}
           title="Review"
-          className={cn(
-            'grid h-8 shrink-0 place-items-center rounded-full px-3 text-[12px] font-semibold transition-colors',
-            isReview ? 'bg-ink text-panel' : 'bg-panel-2 text-ink-3',
-          )}
+          className="grid h-12 shrink-0 place-items-center px-1"
         >
-          Review
+          <span
+            className={cn(
+              'grid h-8 shrink-0 place-items-center rounded-full px-3 text-[12px] font-semibold transition-colors',
+              isReview ? 'bg-ink text-panel' : 'bg-panel-2 text-ink-3',
+            )}
+          >
+            Review
+          </span>
         </button>
       </div>
 
       {!isReview && current ? (
         <Card as="section" className="flex flex-col gap-4">
-          <CardHeader>
-            <div>
-              <CardTitle>{current.label}</CardTitle>
-              <CardMeta>
-                Step {stepIndex + 1} of {steps.length}
-              </CardMeta>
-            </div>
-          </CardHeader>
+          <p className="text-meta">
+            Step {stepIndex + 1} of {steps.length}
+          </p>
           <KycField
             id={`kyc-${current.key}`}
             type={isKycFieldType(current.type) ? current.type : 'text'}
