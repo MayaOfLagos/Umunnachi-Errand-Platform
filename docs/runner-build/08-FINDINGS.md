@@ -185,3 +185,42 @@ which buys five minutes and no more. If you are about to review the *vendor* app
 "awaiting your response" state, re-run `node scripts/seed-demo.mjs --reset` first, or set
 `orders.auto_decline_enabled` false in admin settings. It does not affect anything on the
 runner side.
+
+## 2026-09-09 14:01 · Ekene · bug
+**`<Button size="lg">` silently deletes whatever text colour its `variant` set —
+including inside `<ConfirmDrawer>`'s own Cancel button.** `buttonVariants`
+(`components/ui/button.tsx`) puts `text-stop`/`text-ink-2`/`text-signal-ink`/even
+`text-white` on the `variant` axis and `text-button` (the named font-size
+utility for `size: 'lg'`) on the `size` axis, and `cva` concatenates variant
+classes before size classes. `cn()`'s `tailwind-merge` doesn't know any of our
+custom tokens by name, so it buckets every unrecognised `text-*` class into one
+generic conflict group and keeps whichever comes **last in the string** —
+which is always the size class, because of the order `cva` emits them in.
+Verified directly:
+
+```
+node -e "console.log(require('tailwind-merge').twMerge('text-stop text-button'))"
+// → "text-button"   (text-stop is gone)
+```
+
+I hit this as `<Button variant="destructive-ghost" size="lg">Decline</Button>`
+rendering in plain `--ink` (black/white) instead of `--stop` — a decline button
+that no longer reads as quiet-but-red, just quiet. **It is not only my bug**:
+`ConfirmDrawer`'s built-in Cancel button is `<Button variant="ghost" size="lg"
+block>`, so every drawer's "keep it as it is" button in the whole app —
+including the one in `/kit`'s own demo — is rendering `--ink` instead of the
+intended `--ink-2`. `size="icon-lg"` is unaffected (no `text-*` size class).
+`size="default"` is unaffected too (its size class is `text-[15px]`, an
+arbitrary value tw-merge recognises as a real size, not a name it has to
+guess about).
+
+Worked around it on my side by dropping `size="lg"` (default 48px still clears
+the tap-target floor). I did **not** touch `components/ui/button.tsx` or
+`confirm-drawer.tsx` — both are Chinelo's. The real fix is one of: teach `cn()`
+an `extendTailwindMerge` config that registers `text-button`/`text-value`/
+`text-figure`/`text-label`/etc. as a font-size group distinct from colour, or
+stop giving `size: 'lg'` a named utility and inline `text-[17px] font-medium
+leading-[1.2]` instead (loses nothing, costs nothing, sidesteps tw-merge's
+guessing entirely). Either is a one-file change; I'd guess the `cn()` fix is
+better since it also protects `text-value`/`text-figure`/`text-status` from
+the same trap wherever they end up next to a colour utility.
