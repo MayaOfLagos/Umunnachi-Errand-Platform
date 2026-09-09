@@ -1,0 +1,156 @@
+/**
+ * Machine code → a sentence a rider can act on.
+ *
+ * Every `runner_*` RPC raises `P0001` with a snake_case code as the message and,
+ * for some, `details` carrying the specific value (the amount available, the
+ * current status). This file turns those into English. It is the front half of
+ * the contract Obiora's RPCs are the back half of.
+ *
+ * The rules for writing copy in here:
+ *
+ * - Say what to do, not what failed. "That code is wrong. Check the slip the
+ *   stall gave you." beats "Invalid pickup code."
+ * - Never blame the rider for something the system did. An offer taken by
+ *   someone else is not a mistake they made.
+ * - No jargon and no identifiers. A rider does not know what an `order_id` is
+ *   and should never be shown one.
+ *
+ * **This file is Chinelo's.** Adding a code means filing a request in
+ * `07-REQUESTS.md` or asking in `06-LOG.md` — but note the fallback at the
+ * bottom: an unknown code is humanised rather than leaked raw, so a new RPC
+ * shipping ahead of its copy degrades to "Offer expired." instead of a blank
+ * screen or a Postgres string. Nothing is blocked on me; it just reads better
+ * once the line lands.
+ *
+ * Client-safe: no server imports.
+ */
+import type { ActionErrorCode, PostgrestLike } from '@/lib/actions-types';
+import { formatNaira, humanize } from '@/lib/format';
+
+/** A naira amount arrives in `details` as integer kobo; show it as money. */
+function money(details: string | null | undefined): string | null {
+  if (!details) return null;
+  const kobo = Number(details);
+  return Number.isFinite(kobo) ? formatNaira(kobo) : details;
+}
+
+export const RAISE_MESSAGES: Record<string, string | ((e: PostgrestLike) => string)> = {
+  // -- Going online / offline (runner_set_status) ---------------------------
+  active_order:
+    'You have a delivery in progress, so you cannot go offline yet. Finish it or cancel it first.',
+  not_a_runner: 'This account is not set up as a runner yet. Talk to Errand to finish onboarding.',
+  runner_suspended: (e) =>
+    e.details
+      ? `Your account is suspended (${e.details}). Talk to Errand support.`
+      : 'Your account is suspended. Talk to Errand support.',
+  runner_not_verified:
+    'Errand has not approved your documents yet. You can go online once they are approved.',
+  invalid_status: 'That is not a status you can set.',
+
+  // -- Location (runner_ping_location) --------------------------------------
+  not_online: 'You went offline, so your location is no longer being shared.',
+  invalid_location: 'Your phone reported a location we cannot use. Check that GPS is on.',
+
+  // -- Offers (runner_respond_to_offer) -------------------------------------
+  // These three are the most important sentences in the app: they are what a
+  // rider reads in the two seconds after a job slips away.
+  offer_not_found: 'That job is no longer on offer.',
+  offer_expired: 'That job timed out before you answered. Another one will come.',
+  offer_taken: 'Another runner took that job first.',
+  already_on_delivery: 'Finish the delivery you are on before taking another job.',
+  invalid_action: 'That is not something you can do to an offer.',
+
+  // -- Pickup (runner_confirm_pickup) ---------------------------------------
+  wrong_pickup_code: 'That code does not match. Ask the stall to read it out again.',
+  not_your_order: 'That delivery is not assigned to you any more.',
+  bad_status: (e) =>
+    e.details
+      ? `You cannot do that while the order is ${humanize(e.details).toLowerCase()}.`
+      : 'You cannot do that at this point in the delivery.',
+
+  // -- Delivery (runner_confirm_delivery) -----------------------------------
+  wrong_otp: 'That code does not match. Ask the customer to read it out again.',
+  photo_required: 'Take a photo of the delivery before you confirm it.',
+  otp_required: 'This one needs the code from the customer before you can confirm it.',
+
+  // -- Wallet and payouts ---------------------------------------------------
+  payout_too_small: (e) => {
+    const m = money(e.details);
+    return m ? `Payouts start at ${m}.` : 'That is below the smallest payout allowed.';
+  },
+  insufficient_funds: (e) => {
+    const m = money(e.details);
+    return m ? `You have ${m} available right now.` : 'There is not enough in your wallet.';
+  },
+  payout_already_open:
+    'You already have a payout on the way. Wait for it to arrive, or cancel it first.',
+  payout_not_cancellable: 'That payout has already been sent, so it cannot be cancelled.',
+  payout_not_found: 'That payout no longer exists.',
+
+  // -- Bank accounts --------------------------------------------------------
+  bank_account_not_found: 'Pick one of your saved accounts.',
+  bank_account_unverified:
+    'Verify that account first — enter the number again and we will check the name on it.',
+  bank_account_in_use: 'That account has a payout on the way, so it cannot be removed yet.',
+  last_bank_account: 'Add another account before you remove this one.',
+  invalid_account_number: 'A Nigerian account number is 10 digits. Check it and try again.',
+  invalid_bank: 'Pick your bank from the list.',
+
+  // -- Documents (runner_save_kyc_answer / runner_submit_kyc) ---------------
+  kyc_approved_locked:
+    'Your documents are already approved, so they cannot be changed here. Ask Errand support if something is wrong.',
+  kyc_under_review:
+    'Errand is checking your documents. You can change them again if any are sent back to you.',
+  kyc_incomplete: (e) =>
+    e.details
+      ? `Finish these before sending: ${e.details}`
+      : 'Answer every required question before you send your documents.',
+  requirement_not_found: 'Errand no longer asks for that. Reload the page to see what is left.',
+  invalid_answer: (e) =>
+    e.details
+      ? `That answer is not valid: ${cleanPgMessage(e.details)}`
+      : 'That answer is not valid.',
+
+  // -- Profile and preferences ----------------------------------------------
+  invalid_phone: 'Enter a valid phone number.',
+  invalid_plate: 'Enter your plate number as it appears on the bike.',
+  invalid_vehicle_type: 'Pick your vehicle from the list.',
+  invalid_display_name: 'That name cannot be used.',
+  invalid_theme: 'Pick light, dark or system.',
+  invalid_preference_key: 'That setting is not one we recognise.',
+};
+
+/** Strip the `ERROR:` / `P0001:` prefix Postgres puts in front of the message. */
+export function cleanPgMessage(message: string): string {
+  return message.replace(/^(ERROR:\s*)?(P000\d:\s*)?/i, '').trim();
+}
+
+/** Codes that are not "the RPC said no" but a state the UI treats differently. */
+const STRUCTURAL: Record<string, ActionErrorCode> = {
+  no_runner: 'no_runner',
+  not_a_runner: 'no_runner',
+  forbidden: 'forbidden',
+  runner_suspended: 'suspended',
+};
+
+export function translateRaise(e: PostgrestLike): { code: ActionErrorCode; message: string } {
+  const key = cleanPgMessage(e.message).toLowerCase();
+  const known = RAISE_MESSAGES[key];
+  const structural = STRUCTURAL[key];
+
+  if (known) {
+    return {
+      code: structural ?? 'rejected',
+      message: typeof known === 'function' ? known(e) : known,
+    };
+  }
+
+  // Unknown code. A sentence someone wrote for the rider passes through as is;
+  // a bare snake_case code is humanised, so the worst case is terse English
+  // rather than a Postgres string on a rider's screen.
+  const text = cleanPgMessage(e.message);
+  return {
+    code: structural ?? 'rejected',
+    message: /^[a-z0-9_]+$/.test(text) ? `${humanize(text)}.` : text,
+  };
+}

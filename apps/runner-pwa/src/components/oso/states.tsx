@@ -48,15 +48,20 @@ export function EmptyState({
   className,
 }: EmptyStateProps) {
   const body = (
-    <div data-slot="empty-state" className="flex flex-col items-center gap-3 py-8 text-center">
+    // Left-aligned, not centred: §13 bans centre-aligned body text, and rightly
+    // — three ragged lines on a 360px screen are measurably harder to scan than
+    // three with a straight left edge to come back to.
+    <div data-slot="empty-state" className="flex flex-col items-start gap-3 py-6">
       <span className="rounded-card bg-panel-2 text-ink-3 grid size-14 place-items-center [&>svg]:size-6">
         {renderIcon(icon, InboxIcon)}
       </span>
-      <div className="max-w-[34ch]">
+      <div className="max-w-[38ch]">
         <p className="text-ink text-[17px] font-semibold">{title}</p>
-        {description && <p className="text-ink-2 mt-1 text-[15px] leading-relaxed">{description}</p>}
+        {description && (
+          <p className="text-ink-2 mt-1 text-[15px] leading-relaxed">{description}</p>
+        )}
       </div>
-      {action && <div className="mt-1 w-full max-w-[16rem]">{action}</div>}
+      {action && <div className="mt-1 w-full">{action}</div>}
     </div>
   );
 
@@ -110,16 +115,16 @@ export function ErrorState({
     <Card
       role="alert"
       data-slot="error-state"
-      className={cn('flex flex-col items-center gap-3 py-8 text-center', className)}
+      className={cn('flex flex-col items-start gap-3 py-6', className)}
     >
       <span className="rounded-card bg-stop-wash text-stop-ink grid size-14 place-items-center">
         <TriangleAlertIcon className="size-6" strokeWidth={2} />
       </span>
-      <div className="max-w-[34ch]">
+      <div className="max-w-[38ch]">
         <p className="text-ink text-[17px] font-semibold">{title}</p>
         {message && <p className="text-ink-2 mt-1 text-[15px] leading-relaxed">{message}</p>}
       </div>
-      {action && <div className="mt-1 w-full max-w-[16rem]">{action}</div>}
+      {action && <div className="mt-1 w-full">{action}</div>}
     </Card>
   );
 }
@@ -146,7 +151,7 @@ export function HeroSkeleton({ className }: { className?: string }) {
 /** One `<StatCard>`. Full width below `sm`, exactly like the real one. */
 export function StatCardSkeleton({ className }: { className?: string }) {
   return (
-    <Card className={cn('flex items-start gap-4', className, 'w-full max-sm:col-span-full!')}>
+    <Card className={cn('flex items-start gap-4', className, 'max-sm:col-span-full! w-full')}>
       <div className="flex-1 space-y-2.5">
         <Skeleton className="h-3 w-24" />
         <Skeleton className="h-6 w-28" />

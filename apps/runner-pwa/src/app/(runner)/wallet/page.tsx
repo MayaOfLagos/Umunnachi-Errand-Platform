@@ -13,7 +13,10 @@ import { EmptyState } from '@/components/oso/states';
 export default function WalletPage() {
   return (
     <>
-      <PageHeader title="Wallet" description="Your balance, what is available, and payouts to your bank." />
+      <PageHeader
+        title="Wallet"
+        description="Your balance, what is available, and payouts to your bank."
+      />
       <EmptyState
         icon={WalletIcon}
         title="Wallet is not built yet"

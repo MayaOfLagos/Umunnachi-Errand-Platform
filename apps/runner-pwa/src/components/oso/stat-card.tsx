@@ -81,11 +81,7 @@ export function StatCard({
 
   // The guard goes last so `tailwind-merge` keeps it, and carries `!` so a
   // column span written on the parent grid cannot override it below `sm`.
-  const guarded = cn(
-    'flex min-w-0 items-start gap-4',
-    className,
-    'w-full max-sm:col-span-full!',
-  );
+  const guarded = cn('flex min-w-0 items-start gap-4', className, 'w-full max-sm:col-span-full!');
 
   if (href) {
     return (

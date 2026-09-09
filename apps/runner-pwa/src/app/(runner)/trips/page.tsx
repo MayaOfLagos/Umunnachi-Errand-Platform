@@ -13,7 +13,10 @@ import { EmptyState } from '@/components/oso/states';
 export default function TripsPage() {
   return (
     <>
-      <PageHeader title="Trips" description="Every delivery you have finished, with what you earned on it." />
+      <PageHeader
+        title="Trips"
+        description="Every delivery you have finished, with what you earned on it."
+      />
       <EmptyState
         icon={RouteIcon}
         title="Trips is not built yet"

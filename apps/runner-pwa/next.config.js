@@ -17,6 +17,17 @@ const publicEnv = Object.fromEntries(
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // The dev overlay's badge sits bottom-left, exactly on top of the Today tab,
+  // which makes every footer-nav screenshot in this build unreviewable.
+  devIndicators: false,
+  // A rider pays for every kilobyte on 3G (01-DESIGN.md §12). Both of these are
+  // barrel packages: `import { Slot } from 'radix-ui'` and
+  // `import { ZapIcon } from 'lucide-react'` each pull their whole index into
+  // the graph unless Next rewrites them to deep imports. Measured on this app:
+  // /unauthorized went from 54.3 kB to 802 B with these two lines.
+  experimental: {
+    optimizePackageImports: ['lucide-react', 'radix-ui'],
+  },
   env: publicEnv,
   transpilePackages: ['@errand/ui', '@errand/api-client', '@errand/db-types', '@errand/i18n'],
   typedRoutes: true,

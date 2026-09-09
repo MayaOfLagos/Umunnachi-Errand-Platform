@@ -13,7 +13,10 @@ import { EmptyState } from '@/components/oso/states';
 export default function AccountPage() {
   return (
     <>
-      <PageHeader title="Account" description="Your profile, vehicle, documents and app settings." />
+      <PageHeader
+        title="Account"
+        description="Your profile, vehicle, documents and app settings."
+      />
       <EmptyState
         icon={CircleUserIcon}
         title="Account is not built yet"

@@ -98,7 +98,11 @@ export function CardFooter({ className, ...props }: ComponentProps<'div'>) {
 /** The only nested surface allowed: recessed fill, no shadow, inside a Card. */
 export function Well({ className, ...props }: ComponentProps<'div'>) {
   return (
-    <div data-slot="well" className={cn('rounded-control bg-panel-2 p-3.5', className)} {...props} />
+    <div
+      data-slot="well"
+      className={cn('rounded-control bg-panel-2 p-3.5', className)}
+      {...props}
+    />
   );
 }
 
@@ -111,7 +115,7 @@ export function Rows({ className, children }: { className?: string; children: Re
     <div
       data-slot="rows"
       className={cn(
-        'divide-edge divide-y [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0',
+        'divide-edge divide-y [&>*:first-child]:pt-0 [&>*:last-child]:pb-0 [&>*]:py-3',
         className,
       )}
     >
