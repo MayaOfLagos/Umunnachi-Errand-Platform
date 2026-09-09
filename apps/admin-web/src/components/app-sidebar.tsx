@@ -70,7 +70,7 @@ const nav: NavGroup[] = [
       { title: 'Vendors', url: '/vendors', icon: Store },
       { title: 'Menu items', url: '/menu', icon: ShoppingBasket },
       { title: 'Categories', url: '/categories', icon: Tags },
-      { title: 'Vendor checks', url: '/kyc', icon: BadgeCheck },
+      { title: 'KYC review', url: '/kyc', icon: BadgeCheck },
     ],
   },
   {

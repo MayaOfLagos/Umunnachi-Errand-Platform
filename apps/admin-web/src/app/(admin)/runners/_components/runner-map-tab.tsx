@@ -5,10 +5,10 @@ import { EmptyState } from '@/components/admin/empty-state';
 import { RelativeTime } from '@/components/admin/relative-time';
 import { StatusBadge } from '@/components/admin/status-badge';
 import { UserChip } from '@/components/admin/user-chip';
-import type { RunnerFleetRow } from '../_lib/queries';
+import type { RunnerDirectoryRow } from '../_lib/queries';
 
 export interface RunnerMapTabProps {
-  runners: RunnerFleetRow[];
+  runners: RunnerDirectoryRow[];
   /** `Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY)`, computed server-side. */
   mapsConfigured: boolean;
 }

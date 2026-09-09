@@ -19,7 +19,14 @@ const SORTABLE = [
   'joined_at',
   'earnings_today_kobo',
 ] as const;
-const FACET_KEYS = ['status', 'village', 'min_rating', 'has_active_order', 'suspended'] as const;
+const FACET_KEYS = [
+  'status',
+  'kyc_status',
+  'village',
+  'min_rating',
+  'has_active_order',
+  'suspended',
+] as const;
 
 export default async function RunnersPage({
   searchParams,

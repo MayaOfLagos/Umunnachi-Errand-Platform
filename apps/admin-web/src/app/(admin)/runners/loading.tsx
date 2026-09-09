@@ -12,7 +12,7 @@ export default function Loading() {
         info="Who is online, who is mid-delivery, and who needs attention. A runner shows as online only while their app has reported a position recently."
       />
       <Skeleton className="h-8 w-48" aria-hidden />
-      <DataTableSkeleton columns={7} facets={5} />
+      <DataTableSkeleton columns={8} facets={6} />
     </PageShell>
   );
 }
