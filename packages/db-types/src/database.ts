@@ -10472,6 +10472,57 @@ export type Database = {
         Returns: string
       }
       runner__can_see_order: { Args: { _order_id: string }; Returns: boolean }
+      runner__guard_attempts: {
+        Args: { _action: string; _order_id: string; _runner_id: string }
+        Returns: undefined
+      }
+      runner__hash_otp: { Args: { _otp: string }; Returns: string }
+      runner__lock_order: {
+        Args: { _order_id: string }
+        Returns: {
+          accepted_at: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          created_at: string
+          currency: Database["public"]["Enums"]["currency"]
+          customer_id: string
+          delivered_at: string | null
+          delivery_fee_kobo: number
+          delivery_otp_hash: string | null
+          delivery_photo_path: string | null
+          delivery_village_id: string | null
+          distance_meters: number | null
+          dropoff_address_line1: string
+          dropoff_address_line2: string | null
+          dropoff_label: string | null
+          dropoff_location: unknown
+          eta_minutes: number | null
+          id: string
+          notes_for_runner: string | null
+          notes_for_vendor: string | null
+          picked_up_at: string | null
+          pickup_code: string | null
+          pickup_location: unknown
+          placed_at: string
+          ready_at: string | null
+          ref: string
+          runner_id: string | null
+          service_fee_kobo: number
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal_kobo: number
+          tip_kobo: number
+          total_kobo: number
+          type: Database["public"]["Enums"]["order_type"]
+          updated_at: string
+          vendor_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "orders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       runner__notify: {
         Args: {
           _body: string
@@ -10490,6 +10541,18 @@ export type Database = {
       }
       runner__resolve: { Args: never; Returns: string }
       runner__today_row: { Args: { _runner_id: string }; Returns: Json }
+      runner_confirm_delivery: {
+        Args: { _order_id: string; _otp?: string; _photo_path?: string }
+        Returns: Json
+      }
+      runner_confirm_pickup: {
+        Args: { _code: string; _order_id: string }
+        Returns: Json
+      }
+      runner_log_event: {
+        Args: { _action: string; _meta?: Json }
+        Returns: undefined
+      }
       runner_order_brief: {
         Args: { _order_id: string }
         Returns: {
@@ -10530,6 +10593,7 @@ export type Database = {
           village_name: string
         }[]
       }
+      runner_owns_folder: { Args: { _name: string }; Returns: boolean }
       runner_ping_location: {
         Args: {
           _accuracy?: number
@@ -10538,6 +10602,10 @@ export type Database = {
           _lng: number
           _speed?: number
         }
+        Returns: Json
+      }
+      runner_report_problem: {
+        Args: { _note: string; _order_id: string }
         Returns: Json
       }
       runner_respond_to_offer: {
