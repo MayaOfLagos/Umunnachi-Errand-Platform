@@ -297,3 +297,12 @@ queries embed `rater:profiles!ratings_rater_id_fkey`, and infers `actor_role` cl
 (`null` → system, `= runner_id` → the rider, anything else → admin) rather than joining a
 resolved role the way the vendor view does. Fine for a read-only tab; if anyone needs this
 elsewhere, add the wrapper view instead of copying the inline join a third time.
+
+## 2026-09-09 15:10 · main · resolved (Ekene's tailwind-merge bug)
+**Fixed at the root in `lib/utils.ts` rather than worked around per call site.** Ekene's diagnosis was exactly right: tailwind-merge only knows Tailwind's own class names, so all nine of our `@utility text-*` scale names fall into one generic bucket alongside real colour classes, and `cva` emitting variant before size meant the size always won and the colour vanished.
+
+`cn()` now uses `extendTailwindMerge` with those nine names registered as `font-size` members. Verified across seven cases: `text-stop text-button` keeps both, `text-body text-meta` still collapses to the later size, `text-stop text-go` still collapses to the later colour. So variant colours survive at every size, and `ConfirmDrawer`'s Cancel button gets its muted tone back app-wide.
+
+**If you add a named `text-*` utility to `globals.css`, add it to `NAMED_TYPE_SCALE` in `lib/utils.ts` too, or the bug comes straight back** — silently, and only on whichever component pairs that size with a coloured variant.
+
+**The general lesson, worth carrying to the other apps:** any design system that invents named utilities sharing a Tailwind prefix has this problem waiting. `text-*` is the obvious one; `bg-*`, `border-*` and `shadow-*` would behave the same way. The vendor app's Ahịa kit uses arbitrary values rather than named `text-*` utilities, which is why it never hit this.
