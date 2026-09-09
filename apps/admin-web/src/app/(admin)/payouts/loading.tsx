@@ -7,7 +7,8 @@ export default function Loading() {
     <PageShell crumbs={[{ label: 'Money' }, { label: 'Payouts' }]}>
       <PageHeader
         title="Payouts"
-        description="Money leaving the platform to runners and vendors. Approving sends a transfer; whatever the provider says is what the row records."
+        description="Money going out to runners and vendors."
+        info="Approving sends a real bank transfer straight away, and the row records whatever the provider answers. There is no undo — a mistake has to be recovered from the recipient."
       />
       <DataTableSkeleton columns={8} facets={2} />
     </PageShell>

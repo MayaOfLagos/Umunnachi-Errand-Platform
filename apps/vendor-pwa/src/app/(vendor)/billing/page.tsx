@@ -75,7 +75,8 @@ export default async function BillingPage() {
     <div className="flex flex-col gap-6 pt-2 md:pt-4">
       <PageHeader
         title="Billing"
-        description="How your stall is charged, and every plan available."
+        description="How your stall is charged."
+        info="Your plan sets the commission taken from each delivered order. Switching takes effect right away — a paid plan starts billing immediately and the free plan applies at once."
       />
 
       <Card as="section">
@@ -125,7 +126,9 @@ export default async function BillingPage() {
             billing.status !== 'suspended' && (
               <KeyValue label={billing.status === 'past_due' ? 'Grace ends' : 'Period ends'}>
                 {formatDateTime(
-                  billing.status === 'past_due' ? billing.grace_ends_at : billing.current_period_end,
+                  billing.status === 'past_due'
+                    ? billing.grace_ends_at
+                    : billing.current_period_end,
                 )}
               </KeyValue>
             )}
@@ -133,11 +136,7 @@ export default async function BillingPage() {
       </Card>
 
       <div>
-        <PageHeader
-          title="Plans"
-          description="Switch any time — paid plans start billing right away; the free plan applies at once."
-          className="mb-3"
-        />
+        <PageHeader title="Plans" description="Switch any time." className="mb-3" />
         <PlanCards
           plans={plans ?? []}
           currentPlanId={billing.plan_id}

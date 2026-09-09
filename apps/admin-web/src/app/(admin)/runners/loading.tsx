@@ -8,7 +8,8 @@ export default function Loading() {
     <PageShell crumbs={[{ label: 'Fulfillment' }, { label: 'Runners' }]}>
       <PageHeader
         title="Runners"
-        description="The delivery fleet — who's online, who's on a delivery, and who needs attention."
+        description="The delivery fleet."
+        info="Who is online, who is mid-delivery, and who needs attention. A runner shows as online only while their app has reported a position recently."
       />
       <Skeleton className="h-8 w-48" aria-hidden />
       <DataTableSkeleton columns={7} facets={5} />

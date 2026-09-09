@@ -33,7 +33,8 @@ export default async function AuditLogPage({
     <PageShell crumbs={[{ label: 'Platform' }, { label: 'Audit log' }]}>
       <PageHeader
         title="Audit log"
-        description="Who did what, when — every admin action across the console, with a before/after diff."
+        description="Every admin action, newest first."
+        info="One row per action taken in this console, with the before and after values of whatever changed. Nothing here can be edited or removed."
         meta={
           !error ? <span>{formatNumber(total)} entries match the current filters</span> : undefined
         }

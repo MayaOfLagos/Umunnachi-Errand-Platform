@@ -15,7 +15,8 @@ export default async function PlansPage() {
     <PageShell crumbs={[{ label: 'Money' }, { label: 'Subscription plans' }]}>
       <PageHeader
         title="Subscription plans"
-        description="Plans are never deleted; deactivating hides a plan from vendors and keeps past invoices intact."
+        description="What vendors can subscribe to."
+        info="Deactivating hides a plan from vendors who are not on it and leaves everyone already subscribed untouched. Plans are never deleted, so an old invoice always resolves to the plan that produced it."
         meta={<span>{rows.length} plans</span>}
         actions={<NewPlanButton />}
       />

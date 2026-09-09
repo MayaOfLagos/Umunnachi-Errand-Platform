@@ -8,7 +8,8 @@ export default function Loading() {
     <PageShell crumbs={[{ label: 'Commerce' }, { label: 'Vendor checks' }]}>
       <PageHeader
         title="KYC review"
-        description="Verification submissions across every vendor, waiting ones first."
+        description="Waiting submissions first."
+        info="A vendor completes Know-Your-Vendor before they can sell. Approving marks the stall verified; rejecting or asking for changes sends it back with your note. An approved vendor can still be reviewed again if something turns up later."
       />
       <div className="bg-card overflow-hidden rounded-xl border" aria-busy>
         <Table>

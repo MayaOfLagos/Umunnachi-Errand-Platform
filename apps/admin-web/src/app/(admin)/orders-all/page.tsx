@@ -59,7 +59,8 @@ export default async function AllOrdersPage({
     <PageShell crumbs={[{ label: 'Fulfillment' }, { label: 'Orders' }]}>
       <PageHeader
         title="Orders"
-        description="Every order the platform has ever taken, whatever state it ended in. Filter it down, then export what you need."
+        description="Every order ever placed."
+        info="The full history in any state, cancelled and failed included. Filters and search live in the URL, so a filtered view can be shared with someone else or exported exactly as it stands."
         meta={
           error ? undefined : (
             <>

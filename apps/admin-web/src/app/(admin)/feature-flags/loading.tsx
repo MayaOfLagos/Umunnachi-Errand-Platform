@@ -7,7 +7,8 @@ export default function FeatureFlagsLoading() {
     <PageShell crumbs={[{ label: 'Platform' }, { label: 'Feature flags' }]}>
       <PageHeader
         title="Feature flags"
-        description="Switches that turn parts of the product on and off for everyone, straight away. Every change is audited and mirrored into the rollout table."
+        description="Product switches, live for everyone."
+        info="Flipping a flag takes effect immediately for every user — there is no deploy and no gradual rollout. Flags are seeded by migrations, so one only appears here once the code that reads it has shipped."
         actions={<Skeleton className="h-8 w-44" />}
       />
       <div className="flex flex-col gap-2">

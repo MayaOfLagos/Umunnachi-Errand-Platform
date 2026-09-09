@@ -7,7 +7,8 @@ export default function Loading() {
     <PageShell crumbs={[{ label: 'People' }, { label: 'Customers' }]}>
       <PageHeader
         title="Customers"
-        description="The user directory — who they are, what they've ordered, and where to look them up for support."
+        description="Everyone who has signed up."
+        info="Look a customer up by name or phone when they contact support. Each row opens their order history, wallet and any disputes."
       />
       <DataTableSkeleton columns={7} facets={3} />
     </PageShell>

@@ -19,7 +19,8 @@ export default async function CategoriesPage() {
     <PageShell crumbs={[{ label: 'Commerce' }, { label: 'Categories' }]}>
       <PageHeader
         title="Categories"
-        description="The taxonomy customers browse by on the home screen."
+        description="What customers browse by."
+        info="These are the groups on the customer home screen. Order decides how they appear, and a category with no vendors is hidden from customers automatically."
         actions={<NewCategoryButton />}
       />
 

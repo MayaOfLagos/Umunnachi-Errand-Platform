@@ -37,7 +37,8 @@ export default async function DispatchPage({
     <PageShell crumbs={[{ label: 'Fulfillment' }, { label: 'Dispatch monitor' }]}>
       <PageHeader
         title="Dispatch monitor"
-        description="What the dispatch engine has been doing: every attempt to find a runner, the offers it sent, and how each runner answered."
+        description="How orders are finding runners."
+        info="One row per dispatch attempt: which runners were offered the job, in what order, and how each answered. Start here when an order is stuck without a runner."
         meta={
           attemptsError ? undefined : (
             <>

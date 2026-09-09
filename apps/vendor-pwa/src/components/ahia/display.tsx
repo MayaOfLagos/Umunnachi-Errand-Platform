@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { ArrowLeftIcon } from 'lucide-react';
+import { InfoHint } from '@/components/ahia/info-hint';
 import { formatNaira, formatNairaExact } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -69,6 +70,12 @@ export interface PageHeaderProps {
   backLabel?: string;
   /** Rendered inline after the title — a `StatusBadge` usually. */
   badge?: ReactNode;
+  /**
+   * The long explanation, moved behind an info icon beside the title. Keep
+   * `description` to the few words that say what the page is and put anything
+   * that needs explaining once in here.
+   */
+  info?: ReactNode;
   /** Key facts under the description as `<span>`s. */
   meta?: ReactNode;
   children?: ReactNode;
@@ -82,6 +89,7 @@ export function PageHeader({
   backHref,
   backLabel = 'Back',
   badge,
+  info,
   meta,
   children,
   className,
@@ -101,6 +109,7 @@ export function PageHeader({
           )}
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-page-title text-balance">{title}</h1>
+            {info && <InfoHint label="About this page">{info}</InfoHint>}
             {badge}
           </div>
           {description && (

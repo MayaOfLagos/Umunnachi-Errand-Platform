@@ -8,7 +8,8 @@ export default function SettingsLoading() {
     <PageShell crumbs={[{ label: 'Platform' }, { label: 'System settings' }]}>
       <PageHeader
         title="System settings"
-        description="Business configuration the platform reads live. Changing a value here takes effect immediately — no deploy."
+        description="Business configuration."
+        info="Every app reads these values live, so a change applies immediately with no deploy. Credentials are never stored here — those live in the environment. A few settings need a second admin to approve before they take effect."
         actions={<Skeleton className="h-8 w-64" />}
       />
 

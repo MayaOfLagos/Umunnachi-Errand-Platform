@@ -41,7 +41,8 @@ export default async function RatingsPage({
     <div className="flex flex-col gap-6 pt-2 md:pt-4">
       <PageHeader
         title="Ratings"
-        description="What customers say about their orders, straight from checkout."
+        description="What customers say about their orders."
+        info="Ratings come straight from the customer after delivery and cannot be edited or removed, by you or by us."
       />
       {summaryError || ratingsError ? (
         <ErrorState message="Could not load your ratings. Refresh to try again." />

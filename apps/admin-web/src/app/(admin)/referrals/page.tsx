@@ -34,7 +34,8 @@ export default async function ReferralsPage({
     <PageShell crumbs={[{ label: 'Growth' }, { label: 'Referrals' }]}>
       <PageHeader
         title="Referrals"
-        description="Who is inviting who — reward payouts and the fraud signals to watch."
+        description="Who invited who."
+        info="Each row pairs an inviter with the person who joined on their link, the reward paid, and anything worth a second look — a shared device, a repeated address, or a burst of sign-ups in a short window."
         meta={!error ? <span>{formatNumber(total)} match the current filters</span> : undefined}
       />
 

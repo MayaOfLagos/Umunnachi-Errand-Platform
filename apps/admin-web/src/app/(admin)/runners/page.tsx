@@ -45,7 +45,8 @@ export default async function RunnersPage({
     <PageShell crumbs={[{ label: 'Fulfillment' }, { label: 'Runners' }]}>
       <PageHeader
         title="Runners"
-        description="The delivery fleet — who's online, who's on a delivery, and who needs attention."
+        description="The delivery fleet."
+        info="Who is online, who is mid-delivery, and who needs attention. A runner shows as online only while their app has reported a position recently."
         meta={
           !error ? <span>{formatNumber(total)} runners match the current filters</span> : undefined
         }

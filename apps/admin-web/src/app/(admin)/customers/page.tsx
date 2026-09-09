@@ -39,7 +39,8 @@ export default async function CustomersPage({
     <PageShell crumbs={[{ label: 'People' }, { label: 'Customers' }]}>
       <PageHeader
         title="Customers"
-        description="The user directory — who they are, what they've ordered, and where to look them up for support."
+        description="Everyone who has signed up."
+        info="Look a customer up by name or phone when they contact support. Each row opens their order history, wallet and any disputes."
         meta={
           !error ? (
             <span>{formatNumber(total)} customers match the current filters</span>

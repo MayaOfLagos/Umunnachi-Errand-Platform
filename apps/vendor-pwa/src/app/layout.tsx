@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { ThemeProvider } from '@/components/ahia/theme-provider';
+import { ServiceWorker } from '@/components/ahia/service-worker';
 import { AhiaToaster } from '@/components/ahia/toast';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { accentAttributes } from '@/lib/preferences';
@@ -56,6 +57,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <TooltipProvider delayDuration={300}>
             {children}
             <AhiaToaster />
+            <ServiceWorker />
           </TooltipProvider>
         </ThemeProvider>
       </body>

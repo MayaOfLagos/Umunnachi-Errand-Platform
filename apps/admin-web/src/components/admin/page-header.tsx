@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { ArrowLeftIcon } from 'lucide-react';
+import { InfoHint } from '@/components/admin/info-hint';
 import { cn } from '@/lib/utils';
 
 export interface PageHeaderProps {
@@ -14,6 +15,12 @@ export interface PageHeaderProps {
   backLabel?: string;
   /** Rendered inline after the title — a `StatusBadge` usually. */
   badge?: ReactNode;
+  /**
+   * The long explanation, moved off the page and behind an info icon beside the
+   * title. Use it for anything a new admin needs told once; keep `description`
+   * to the few words that say what the page is.
+   */
+  info?: ReactNode;
   /** Key facts under the description: `<span>Joined 3d ago</span> · <span>Umunnachi</span>`. */
   meta?: ReactNode;
   /** Anything below the header row — tabs, a filter strip. */
@@ -34,6 +41,7 @@ export function PageHeader({
   backHref,
   backLabel = 'Back',
   badge,
+  info,
   meta,
   children,
   className,
@@ -53,6 +61,7 @@ export function PageHeader({
           )}
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-balance text-xl font-semibold tracking-tight">{title}</h1>
+            {info && <InfoHint label={`About this page`}>{info}</InfoHint>}
             {badge}
           </div>
           {description && (

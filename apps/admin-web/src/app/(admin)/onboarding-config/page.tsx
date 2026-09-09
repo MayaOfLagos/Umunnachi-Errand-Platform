@@ -15,7 +15,8 @@ export default async function OnboardingConfigPage() {
     <PageShell crumbs={[{ label: 'Platform' }, { label: 'Vendor requirements' }]}>
       <PageHeader
         title="Onboarding config"
-        description="The Know-Your-Vendor requirements every vendor answers before verification."
+        description="What vendors answer before verification."
+        info="Each requirement becomes a question in the vendor's onboarding. Order sets the sequence they see, and deactivating one hides it from new vendors without touching answers already given."
         meta={<span>{rows.length} requirements</span>}
         actions={<NewRequirementButton />}
       />

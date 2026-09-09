@@ -42,7 +42,8 @@ export default async function LiveOrdersPage({
     <PageShell crumbs={[{ label: 'Overview' }, { label: 'Live orders' }]}>
       <PageHeader
         title="Live orders"
-        description="Every order still in flight — placed, being prepared, waiting on a runner or on its way."
+        description="Orders still in flight."
+        info="Anything not yet delivered or cancelled: just placed, being prepared, waiting on a runner, or on the road. The list refreshes on its own."
         meta={
           error ? undefined : (
             <>

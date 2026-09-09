@@ -39,7 +39,8 @@ export default async function RolesPage({
     <PageShell crumbs={[{ label: 'People' }, { label: 'Roles & access' }]}>
       <PageHeader
         title="Roles & access"
-        description="Who can sign in to the admin console, and what they can do once they're in."
+        description="Who can sign in here."
+        info="A role decides which pages someone reaches and which actions they can take. Changes apply the next time that person loads a page, and every one of them is audited."
         meta={
           !error ? <span>{formatNumber(total)} people match the current filters</span> : undefined
         }

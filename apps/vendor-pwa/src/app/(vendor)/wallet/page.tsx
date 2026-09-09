@@ -81,7 +81,8 @@ export default async function WalletPage({
     <div className="flex flex-col gap-6 pt-2 md:pt-4">
       <PageHeader
         title="Wallet"
-        description="Your balance, earnings and every transaction, in one place."
+        description="Your balance and every transaction."
+        info="Money from a delivered order lands here as soon as it is delivered, minus commission. Moving it to your bank happens on the Payouts page."
         actions={
           <Button asChild variant="outline" size="sm">
             <Link href={'/wallet/export' as Route}>

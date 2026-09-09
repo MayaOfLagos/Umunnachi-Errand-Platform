@@ -7,7 +7,8 @@ export default function Loading() {
     <PageShell crumbs={[{ label: 'Commerce' }, { label: 'Vendors' }]}>
       <PageHeader
         title="Vendors"
-        description="Shops selling on the platform — food, groceries, pharmacy and more."
+        description="Every stall on the platform."
+        info="Food, groceries, pharmacy and everything else. Open a vendor to reach their account, billing, verification and audit trail."
       />
       <DataTableSkeleton columns={7} facets={5} />
     </PageShell>

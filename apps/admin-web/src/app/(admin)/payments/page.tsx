@@ -39,7 +39,8 @@ export default async function PaymentsPage({
     <PageShell crumbs={[{ label: 'Money' }, { label: 'Payments' }]}>
       <PageHeader
         title="Payments"
-        description="Every payment intent the platform has raised — what the provider charged, what settled, and what came back as a refund."
+        description="What customers paid, and what settled."
+        info="One row per payment intent with the provider's own result beside it. A row that never settled usually means the customer abandoned checkout rather than anything failing on our side."
         meta={
           !error ? <span>{formatNumber(total)} payments match the current filters</span> : undefined
         }

@@ -31,7 +31,8 @@ export default async function AnnouncementsPage({
     <PageShell crumbs={[{ label: 'Platform' }, { label: 'Announcements' }]}>
       <PageHeader
         title="Announcements"
-        description="Broadcast messages that show as an in-app banner to customers, runners, vendors or admins."
+        description="In-app banners, by audience."
+        info="A published announcement appears as a banner inside the app for the audience you pick — customers, runners, vendors or admins. It stays up until it expires or you retire it."
         meta={!error ? <span>{formatNumber(total)} match the current filters</span> : undefined}
         actions={<NewAnnouncementButton />}
       />

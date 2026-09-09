@@ -32,7 +32,8 @@ export default async function OnboardingPage() {
     <div className="flex flex-col gap-6 pt-2 md:pt-4">
       <PageHeader
         title="Know Your Vendor"
-        description="Errand's verification steps — finished, this unlocks your whole stall."
+        description="Verification steps."
+        info="Errand checks who you are before your stall goes live. Finish every required step and send it in — once an admin approves, the rest of the app unlocks."
       />
 
       {status === 'approved' && <ApprovedState vendorName={ctx.vendor.name} />}

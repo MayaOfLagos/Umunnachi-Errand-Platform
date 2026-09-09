@@ -35,7 +35,8 @@ export default async function NotificationsPage({
     <PageShell crumbs={[{ label: 'Growth' }, { label: 'Notifications sent' }]}>
       <PageHeader
         title="Notifications sent"
-        description="Every outbound push, SMS, WhatsApp, email and in-app message — did the customer actually get it?"
+        description="Every message the platform sent."
+        info="Push, SMS, WhatsApp, email and in-app messages with the delivery result beside each one. Check here first when someone says a code or an update never arrived."
         meta={!error ? <span>{formatNumber(total)} match the current filters</span> : undefined}
       />
 

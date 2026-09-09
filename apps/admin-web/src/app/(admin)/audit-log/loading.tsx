@@ -7,7 +7,8 @@ export default function Loading() {
     <PageShell crumbs={[{ label: 'Platform' }, { label: 'Audit log' }]}>
       <PageHeader
         title="Audit log"
-        description="Who did what, when — every admin action across the console, with a before/after diff."
+        description="Every admin action, newest first."
+        info="One row per action taken in this console, with the before and after values of whatever changed. Nothing here can be edited or removed."
       />
       <DataTableSkeleton columns={6} facets={3} />
     </PageShell>

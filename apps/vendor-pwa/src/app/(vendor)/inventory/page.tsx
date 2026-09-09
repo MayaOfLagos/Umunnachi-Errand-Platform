@@ -28,7 +28,8 @@ export default async function InventoryPage() {
     <div className="flex flex-col gap-6 pt-2 md:pt-4">
       <PageHeader
         title="Inventory"
-        description="What you have on hand. Restock, adjust counts, and see the history behind every number."
+        description="What you have on hand."
+        info="Every change to a count is saved with its reason, so you can always see why a number moved and who moved it."
       />
       {error ? (
         <ErrorState message="Could not load your stock list. Refresh to try again." />

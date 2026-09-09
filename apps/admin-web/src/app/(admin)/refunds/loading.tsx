@@ -7,7 +7,8 @@ export default function Loading() {
     <PageShell crumbs={[{ label: 'Money' }, { label: 'Refunds' }]}>
       <PageHeader
         title="Refunds"
-        description="Money given back to customers. A refund is credited to the customer's wallet, so they can spend it on their next order."
+        description="Money given back to customers."
+        info="A refund is credited to the customer's wallet rather than returned to their card, so it is spent on their next order. The original payment row keeps its own record."
       />
       <DataTableSkeleton columns={7} facets={3} />
     </PageShell>

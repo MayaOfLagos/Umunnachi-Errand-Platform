@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { createServerClient as create, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -8,12 +9,18 @@ import type { AppRole } from './auth';
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
 function hasSupabaseEnv(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-  );
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
-export async function createServerClient(): Promise<ReturnType<typeof create<Database>>> {
+/**
+ * The request's Supabase client. Wrapped in React `cache` so the ~77 call sites
+ * across a single render share one instance instead of each re-reading the
+ * cookie store and building another client. The cache lives for one request
+ * only, so there is nothing to invalidate and nothing can go stale.
+ */
+export const createServerClient = cache(async function createServerClient(): Promise<
+  ReturnType<typeof create<Database>>
+> {
   const cookieStore = await cookies();
   return create<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -35,14 +42,18 @@ export async function createServerClient(): Promise<ReturnType<typeof create<Dat
       },
     },
   );
-}
+});
 
 /**
  * Server helper: read the current user, or return null if not signed in.
  * Also returns null (with a dev-only warning) when Supabase env vars are
  * missing, so pages render an unauthenticated state instead of crashing.
+ *
+ * `auth.getUser()` verifies the JWT against the auth server, so this is a
+ * network round-trip — `cache` collapses the layout's call and every page's
+ * call into one per request.
  */
-export async function getUser() {
+export const getUser = cache(async function getUser() {
   if (!hasSupabaseEnv()) {
     if (process.env.NODE_ENV !== 'production') {
       console.warn(
@@ -57,7 +68,7 @@ export async function getUser() {
     data: { user },
   } = await supabase.auth.getUser();
   return user;
-}
+});
 
 /**
  * Server helper: require a signed-in user. Redirects to `loginPath` if not.

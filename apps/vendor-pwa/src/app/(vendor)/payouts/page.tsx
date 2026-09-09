@@ -63,7 +63,8 @@ export default async function PayoutsPage() {
     <div className="flex flex-col gap-6 pt-2 md:pt-4">
       <PageHeader
         title="Payouts"
-        description="Move money from your wallet to your bank account."
+        description="Move money to your bank."
+        info="A payout goes to a bank account you have verified. It leaves your available balance the moment you request it and cannot be cancelled once the transfer is on its way."
         actions={
           <RequestPayoutDialog
             balanceKobo={balanceKobo}

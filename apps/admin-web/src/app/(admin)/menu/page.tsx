@@ -42,7 +42,8 @@ export default async function MenuPage({
     <PageShell crumbs={[{ label: 'Commerce' }, { label: 'Menu items' }]}>
       <PageHeader
         title="Menu items"
-        description="Menu dishes and grocery/pharmacy stock across every vendor."
+        description="Every item, across all vendors."
+        info="Dishes, groceries and pharmacy stock from every stall in one list. Vendors manage their own items — this view is for spotting pricing or availability problems platform-wide."
         meta={!error ? <span>{formatNumber(total)} match the current filters</span> : undefined}
         actions={<NewItemButton vendors={lookups.vendors} />}
       />

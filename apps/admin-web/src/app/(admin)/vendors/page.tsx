@@ -44,7 +44,8 @@ export default async function VendorsPage({
     <PageShell crumbs={[{ label: 'Commerce' }, { label: 'Vendors' }]}>
       <PageHeader
         title="Vendors"
-        description="Shops selling on the platform — food, groceries, pharmacy and more."
+        description="Every stall on the platform."
+        info="Food, groceries, pharmacy and everything else. Open a vendor to reach their account, billing, verification and audit trail."
         meta={!error ? <span>{formatNumber(total)} match the current filters</span> : undefined}
         actions={<NewVendorButton lookups={lookups} />}
       />

@@ -45,7 +45,11 @@ export default async function SecurityPage() {
 
   return (
     <div className="flex flex-col gap-6 pt-2 md:pt-4">
-      <PageHeader title="Security" description="How you sign in, and what's happened lately." />
+      <PageHeader
+        title="Security"
+        description="How you sign in."
+        info="Your recent sign-ins and sign-outs are listed so you can spot anything you do not recognise. Errand support can see this same history."
+      />
 
       <Card as="section" className="flex flex-col gap-4">
         <CardHeader>
