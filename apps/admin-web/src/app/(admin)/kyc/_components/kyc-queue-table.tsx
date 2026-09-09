@@ -19,40 +19,68 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { EmptyState } from '@/components/admin/empty-state';
 import { RelativeTime } from '@/components/admin/relative-time';
 import { StatusBadge } from '@/components/admin/status-badge';
 import { UserChip } from '@/components/admin/user-chip';
 import { kycStatusMeta, KYC_STATUS_META } from '@/components/vendor-admin/_lib/labels';
+import { humanize } from '@/lib/status';
 import type { KycQueueRow } from '../_lib/queries';
+
+type SubjectFilter = 'all' | 'vendor' | 'runner';
+
+function subjectHref(row: KycQueueRow): Route {
+  return (
+    row.subject === 'runner'
+      ? `/runners/${row.subject_id}?tab=kyc`
+      : `/vendors/${row.subject_id}?tab=kyc`
+  ) as Route;
+}
 
 export function KycQueueTable({ rows }: { rows: KycQueueRow[] }) {
   const router = useRouter();
+  const [subject, setSubject] = React.useState<SubjectFilter>('all');
   const [status, setStatus] = React.useState('all');
 
-  const filtered = status === 'all' ? rows : rows.filter((r) => r.status === status);
+  const bySubject = subject === 'all' ? rows : rows.filter((r) => r.subject === subject);
+  const filtered = status === 'all' ? bySubject : bySubject.filter((r) => r.status === status);
+
+  const vendorCount = rows.filter((r) => r.subject === 'vendor').length;
+  const runnerCount = rows.filter((r) => r.subject === 'runner').length;
 
   if (rows.length === 0) {
     return (
       <EmptyState
         icon={ShieldCheckIcon}
-        title="No vendors yet"
-        description="KYC submissions appear here once vendors have an onboarding flow to complete."
+        title="Nothing to review yet"
+        description="KYC submissions appear here once vendors and runners have an onboarding flow to complete."
       />
     );
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          value={subject}
+          onValueChange={(v) => v && setSubject(v as SubjectFilter)}
+        >
+          <ToggleGroupItem value="all">All ({rows.length})</ToggleGroupItem>
+          <ToggleGroupItem value="vendor">Vendors ({vendorCount})</ToggleGroupItem>
+          <ToggleGroupItem value="runner">Runners ({runnerCount})</ToggleGroupItem>
+        </ToggleGroup>
+
         <Select value={status} onValueChange={setStatus}>
           <SelectTrigger className="w-[220px]">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All statuses ({rows.length})</SelectItem>
+            <SelectItem value="all">All statuses ({bySubject.length})</SelectItem>
             {Object.keys(KYC_STATUS_META).map((key) => {
-              const count = rows.filter((r) => r.status === key).length;
+              const count = bySubject.filter((r) => r.status === key).length;
               return (
                 <SelectItem key={key} value={key}>
                   {kycStatusMeta(key).label} ({count})
@@ -61,24 +89,26 @@ export function KycQueueTable({ rows }: { rows: KycQueueRow[] }) {
             })}
           </SelectContent>
         </Select>
-        <span className="text-muted-foreground text-xs">
-          {filtered.length} of {rows.length} vendors
+
+        <span className="text-muted-foreground ml-auto text-xs">
+          {filtered.length} of {rows.length}
         </span>
       </div>
 
       {filtered.length === 0 ? (
         <EmptyState
           icon={ShieldCheckIcon}
-          title="No vendors match"
-          description="Try another status."
+          title="No submissions match"
+          description="Try another filter."
         />
       ) : (
         <div className="bg-card overflow-hidden rounded-xl border">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="bg-muted/40">Vendor</TableHead>
-                <TableHead className="bg-muted/40">Owner</TableHead>
+                <TableHead className="bg-muted/40">Kind</TableHead>
+                <TableHead className="bg-muted/40">Name</TableHead>
+                <TableHead className="bg-muted/40">Person</TableHead>
                 <TableHead className="bg-muted/40">Status</TableHead>
                 <TableHead className="bg-muted/40 text-right">Answered</TableHead>
                 <TableHead className="bg-muted/40">Submitted</TableHead>
@@ -90,19 +120,29 @@ export function KycQueueTable({ rows }: { rows: KycQueueRow[] }) {
                 const meta = kycStatusMeta(row.status);
                 return (
                   <TableRow
-                    key={row.vendor_id}
+                    key={`${row.subject}:${row.subject_id}`}
                     className="cursor-pointer"
                     tabIndex={0}
-                    onClick={() => router.push(`/vendors/${row.vendor_id}?tab=kyc` as Route)}
+                    onClick={() => router.push(subjectHref(row))}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        router.push(`/vendors/${row.vendor_id}?tab=kyc` as Route);
-                      }
+                      if (e.key === 'Enter' || e.key === ' ') router.push(subjectHref(row));
                     }}
                   >
-                    <TableCell className="font-medium">{row.vendor_name}</TableCell>
                     <TableCell>
-                      <UserChip size="sm" name={row.owner_name} phone={row.owner_phone} />
+                      <StatusBadge tone={row.subject === 'runner' ? 'secondary' : 'outline'}>
+                        {row.subject === 'runner' ? 'Runner' : 'Vendor'}
+                      </StatusBadge>
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {row.subject_name}
+                      {row.subject_detail && (
+                        <span className="text-muted-foreground ml-1.5 text-xs font-normal">
+                          {humanize(row.subject_detail)}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <UserChip size="sm" name={row.person_name} phone={row.person_phone} />
                     </TableCell>
                     <TableCell>
                       <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
