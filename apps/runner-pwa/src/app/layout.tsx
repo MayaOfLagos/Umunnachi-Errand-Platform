@@ -17,17 +17,21 @@ import './globals.css';
  * nothing like the vendor app's Plus Jakarta Sans, which keeps the two products
  * visibly separate.
  *
- * Latin subset only, and only the weights the type scale actually names.
+ * `latin-ext` is not optional here despite the payload cost: the Naira sign
+ * (U+20A6) sits in Google's `latin-ext` range (U+20A0-20AB), not in `latin`,
+ * which stops at U+00FF. Without it the browser silently substitutes ₦ from a
+ * fallback face on every money figure in the app — and this app is nothing but
+ * money figures. Only the weights the type scale actually names are loaded.
  */
 const barlow = Barlow({
-  subsets: ['latin'],
+  subsets: ['latin', 'latin-ext'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-barlow',
   display: 'swap',
 });
 
 const barlowCondensed = Barlow_Condensed({
-  subsets: ['latin'],
+  subsets: ['latin', 'latin-ext'],
   weight: ['600', '700'],
   variable: '--font-barlow-condensed',
   display: 'swap',

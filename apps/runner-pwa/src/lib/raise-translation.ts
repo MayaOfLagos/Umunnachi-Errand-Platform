@@ -73,6 +73,31 @@ export const RAISE_MESSAGES: Record<string, string | ((e: PostgrestLike) => stri
   photo_required: 'Take a photo of the delivery before you confirm it.',
   otp_required: 'This one needs the code from the customer before you can confirm it.',
 
+  // -- The delivery guard ---------------------------------------------------
+  too_many_attempts: (e) => {
+    const n = Number(e.details);
+    return Number.isFinite(n) && n > 0
+      ? `Too many wrong tries. Wait ${n} seconds and try again.`
+      : 'Too many wrong tries. Wait a moment and try again.';
+  },
+  invalid_photo_path: 'That photo did not upload properly. Take it again.',
+  bad_action: 'That is not something you can do to this offer.',
+  action_not_allowed: 'That is not something you can do right now.',
+
+  // -- Profile and preferences ----------------------------------------------
+  payload_required: 'Nothing was sent. Fill something in first.',
+  nothing_to_update: 'Nothing changed, so there was nothing to save.',
+  invalid_plate_number: 'Check the plate number — it does not look right.',
+  phone_change_unsupported:
+    'Your phone number is how you sign in, so it cannot be changed here. Contact Errand support.',
+  village_not_found: 'Pick your village from the list.',
+  invalid_language: 'Pick a language from the list.',
+  invalid_preference_value: 'That setting cannot be set to that.',
+  not_available: 'That setting is not available yet.',
+  invalid_file_path: 'That file did not upload properly. Try again.',
+  note_required: 'Add a short note saying what happened.',
+  note_too_long: 'That note is too long — keep it short.',
+
   // -- Wallet and payouts ---------------------------------------------------
   payout_too_small: (e) => {
     const m = money(e.details);
@@ -87,7 +112,34 @@ export const RAISE_MESSAGES: Record<string, string | ((e: PostgrestLike) => stri
   payout_not_cancellable: 'That payout has already been sent, so it cannot be cancelled.',
   payout_not_found: 'That payout no longer exists.',
 
+  // The codes `20260909000003_runner_money.sql` actually raises. The three
+  // above them are the names the copy was written against before the migration
+  // landed; both spellings are kept so neither side has to move.
+  amount_below_minimum: (e) => {
+    const m = money(e.details);
+    return m ? `Payouts start at ${m}.` : 'That is below the smallest payout allowed.';
+  },
+  payout_in_progress: (e) => {
+    const n = Number(e.details);
+    return Number.isFinite(n) && n > 1
+      ? `You have ${n} payouts already on the way. Wait for them, or cancel one first.`
+      : 'You already have a payout on the way. Wait for it to arrive, or cancel it first.';
+  },
+  wrong_state: (e) =>
+    e.details
+      ? `That payout is already ${String(e.details)}, so it cannot be cancelled now.`
+      : 'That payout has moved on and can no longer be cancelled.',
+
   // -- Bank accounts --------------------------------------------------------
+  bank_account_exists: 'You have already saved that account.',
+  too_many_bank_accounts: (e) => {
+    const n = Number(e.details);
+    return Number.isFinite(n)
+      ? `You can save up to ${n} accounts. Remove one before adding another.`
+      : 'You have saved as many accounts as you can. Remove one before adding another.';
+  },
+  invalid_bank_code: 'Pick your bank from the list.',
+  invalid_account_name: 'That account name is too long.',
   bank_account_not_found: 'Pick one of your saved accounts.',
   bank_account_unverified:
     'Verify that account first — enter the number again and we will check the name on it.',

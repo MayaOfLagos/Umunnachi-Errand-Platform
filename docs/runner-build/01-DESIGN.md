@@ -35,7 +35,9 @@ Quiet does not mean grey mush — it means correct contrast, no fill, no accent 
 
 ## 3. Type
 
-**Barlow** and **Barlow Condensed**, `next/font/google`, `subsets: ['latin']`, `display: 'swap'`.
+**Barlow** and **Barlow Condensed**, `next/font/google`, `subsets: ['latin', 'latin-ext']`, `display: 'swap'`.
+
+`latin-ext` is not optional. The Naira sign (U+20A6) lives in Google's `latin-ext` range and not in `latin`, which stops at U+00FF — load `latin` alone and the browser substitutes ₦ from a fallback face on every money figure in an app that is nothing but money figures.
 
 One family in two widths. This is a deliberate performance choice: a rider on 3G pays for every font file, and two widths of one family give the whole range we need.
 
