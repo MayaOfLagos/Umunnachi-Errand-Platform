@@ -17,6 +17,13 @@ const publicEnv = Object.fromEntries(
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  experimental: {
+    // `radix-ui` and `lucide-react` are barrel packages: one named import pulls
+    // the whole index into that route's graph unless Next is told to rewrite it
+    // into a deep import at build time. Measured on the runner app at ~53 kB a
+    // route before this line existed.
+    optimizePackageImports: ['lucide-react', 'radix-ui'],
+  },
   env: publicEnv,
   transpilePackages: ['@errand/ui', '@errand/api-client', '@errand/db-types', '@errand/i18n'],
   typedRoutes: true,
