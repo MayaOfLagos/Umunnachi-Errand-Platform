@@ -1,0 +1,175 @@
+import type { Route } from 'next';
+import Link from 'next/link';
+import type { Database } from '@errand/db-types';
+import { ChevronLeftIcon, ChevronRightIcon, RouteIcon, StarIcon } from 'lucide-react';
+import { Money, RelativeTime } from '@/components/oso/display';
+import { EmptyState } from '@/components/oso/states';
+import { StatusPill } from '@/components/oso/status-pill';
+import { Card, Rows } from '@/components/oso/surface';
+import { formatDistance, formatRating } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { dayKey, dayLabel } from '../_lib/day-label';
+
+export type TripRow = Database['public']['Views']['runner_trips']['Row'];
+
+export const OUTCOME_FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'delivered', label: 'Delivered' },
+  { key: 'active', label: 'Active' },
+  { key: 'disputed', label: 'Disputed' },
+  { key: 'cancelled', label: 'Cancelled' },
+] as const;
+
+export type OutcomeFilterKey = (typeof OUTCOME_FILTERS)[number]['key'];
+
+function OutcomeTabs({ active, buildHref }: { active: string; buildHref: (key: string) => Route }) {
+  return (
+    <div
+      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+      role="tablist"
+      aria-label="Filter trips"
+    >
+      {OUTCOME_FILTERS.map((f) => (
+        <Link
+          key={f.key}
+          href={buildHref(f.key)}
+          role="tab"
+          aria-selected={active === f.key}
+          className={cn(
+            'rounded-pill shrink-0 whitespace-nowrap px-3.5 py-2 text-[13px] font-semibold transition-colors',
+            active === f.key ? 'bg-ink text-panel' : 'bg-panel-2 text-ink-2',
+          )}
+        >
+          {f.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function TripRowView({ row }: { row: TripRow }) {
+  const destination = row.dropoff_label || row.village_name || 'Customer';
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-ink truncate text-[15px] font-medium">
+          {row.pickup_name ?? 'Pickup'} <span className="text-ink-3">→</span> {destination}
+        </p>
+        <p className="text-ink-3 mt-0.5 truncate text-[13px]">
+          <RelativeTime value={row.happened_at} /> · {formatDistance(row.distance_meters)}
+          {row.rating != null && (
+            <span className="inline-flex items-center gap-0.5">
+              {' '}
+              · <StarIcon className="size-3 fill-current" strokeWidth={0} aria-hidden />
+              {formatRating(row.rating)}
+            </span>
+          )}
+        </p>
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <Money kobo={row.earnings_kobo} size="inline" className="font-semibold" />
+        {row.outcome !== 'delivered' && <StatusPill kind="order" value={row.status} />}
+      </div>
+    </div>
+  );
+}
+
+export function TripsList({
+  rows,
+  total,
+  page,
+  size,
+  activeFilter,
+  buildFilterHref,
+  buildPageHref,
+}: {
+  rows: TripRow[];
+  total: number;
+  page: number;
+  size: number;
+  activeFilter: string;
+  buildFilterHref: (key: string) => Route;
+  buildPageHref: (page: number) => Route;
+}) {
+  const from = total === 0 ? 0 : (page - 1) * size + 1;
+  const to = Math.min(total, page * size);
+  const hasPrev = page > 1;
+  const hasNext = to < total;
+
+  const groups: { key: string; label: string; rows: TripRow[] }[] = [];
+  for (const row of rows) {
+    const key = dayKey(row.happened_at);
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.rows.push(row);
+    else groups.push({ key, label: dayLabel(row.happened_at), rows: [row] });
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <OutcomeTabs active={activeFilter} buildHref={buildFilterHref} />
+
+      {rows.length === 0 ? (
+        <EmptyState
+          icon={RouteIcon}
+          title={activeFilter === 'all' ? 'No trips yet' : `No ${activeFilter} trips`}
+          description={
+            activeFilter === 'all'
+              ? 'Deliver your first order and it will show up here, with what you earned on it.'
+              : 'Nothing matches this filter yet. Try a different one.'
+          }
+        />
+      ) : (
+        <>
+          <div className="flex flex-col gap-3">
+            {groups.map((group) => (
+              <div key={group.key}>
+                <div className="bg-road text-label sticky top-0 z-10 -mx-4 px-4 py-2">
+                  {group.label}
+                </div>
+                <Card padded={false}>
+                  <Rows className="px-4">
+                    {group.rows.map((row) => (
+                      <TripRowView key={row.order_id} row={row} />
+                    ))}
+                  </Rows>
+                </Card>
+              </div>
+            ))}
+          </div>
+
+          <div className="text-meta flex items-center justify-between gap-3 px-1">
+            <span>
+              {from}–{to} of {total}
+            </span>
+            <div className="flex items-center gap-1">
+              <Link
+                href={buildPageHref(page - 1)}
+                aria-disabled={!hasPrev}
+                className={cn(
+                  'rounded-control grid size-9 place-items-center',
+                  hasPrev
+                    ? 'text-ink hover:bg-panel-2'
+                    : 'text-ink-3 pointer-events-none opacity-40',
+                )}
+              >
+                <ChevronLeftIcon className="size-[18px]" strokeWidth={2} />
+              </Link>
+              <Link
+                href={buildPageHref(page + 1)}
+                aria-disabled={!hasNext}
+                className={cn(
+                  'rounded-control grid size-9 place-items-center',
+                  hasNext
+                    ? 'text-ink hover:bg-panel-2'
+                    : 'text-ink-3 pointer-events-none opacity-40',
+                )}
+              >
+                <ChevronRightIcon className="size-[18px]" strokeWidth={2} />
+              </Link>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

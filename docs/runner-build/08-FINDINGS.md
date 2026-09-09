@@ -185,3 +185,42 @@ which buys five minutes and no more. If you are about to review the *vendor* app
 "awaiting your response" state, re-run `node scripts/seed-demo.mjs --reset` first, or set
 `orders.auto_decline_enabled` false in admin settings. It does not affect anything on the
 runner side.
+
+## 2026-09-09 13:20 · Ifeanyi · gotcha
+**A flex row with a fixed-width tail (amount + pill + button) crushes the label
+next to it instead of wrapping, even with `flex-wrap`.** Bit both
+`BankAccountsCard` and `PayoutsHistory`: `<div className="min-w-0 flex-1">`
+for the label plus 2-3 sibling elements with no `w-full` of their own all sit
+on one flex line, because `min-w-0` lets the label shrink (and truncate)
+indefinitely rather than the row wrapping — `flex-wrap` only kicks a whole
+*item* to the next line, and a `min-w-0` item never refuses to fit. At 360px
+this turned "UBA •••• 6322" into "UBA ••…". Fix: give the trailing group its
+own `w-full sm:w-auto` wrapper so it is forced onto its own line below `sm`
+(`BankAccountsCard`'s header) or wraps the whole tail as one flex item
+(`PayoutsHistory`'s row). Any row on this app that pairs a truncating label
+with more than one fixed-width sibling wants this checked at 360, not assumed
+from `flex-wrap` alone.
+
+## 2026-09-09 13:20 · Ifeanyi · gotcha
+**Reusing one `.qa/runner-state-N.json` across several back-to-back
+`shot.mjs`-style Playwright launches can redirect to `/login` partway
+through.** Ran four screenshots in one batch against the same rider; the
+first succeeded, the last two came back as `/login?next=%2Fpayouts`. Re-running
+`runner-login.mjs` immediately before the shot fixed it every time, and two
+shots taken back-to-back right after a fresh login were both fine — so it
+reads like the token going stale under real wall-clock time (a slow/backgrounded
+batch, or another agent's QA hitting the same shared demo account and rotating
+its refresh token), not a fixed number of uses. If a screenshot in a batch
+suddenly lands on the login page, re-login and retry rather than assuming the
+app broke.
+
+## 2026-09-09 13:20 · Ifeanyi · pattern
+**The Naira glyph (₦) renders with a stray diagonal stroke through the N in
+both Barlow and Barlow Condensed, in every browser I checked.** Neither face
+ships a real ₦ glyph, so the browser substitutes one from a fallback font, and
+the substitute it picks reads oddly at these weights — visible on every single
+`<Money>` figure in the app (Trips, Wallet, Payouts, all screenshotted). Not
+something to fix in `lib/format.ts` or `Money` — `formatNaira` is correct,
+this is strictly a font-coverage problem in the two faces §3 specifies. Flagging
+for whoever owns the type scale (Chinelo) or main, since it is cosmetic but
+present on literally every money screen in the app, not just mine.
