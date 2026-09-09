@@ -1,0 +1,246 @@
+# Ọsọ — the runner design system
+
+`Ọsọ` (ọ-SAW) is Igbo for *speed, a race*. It is the design language for `apps/runner-pwa`, and it is deliberately not Ahịa, the vendor language. Read this before writing a single component.
+
+---
+
+## 1. Who is on the other side of the screen
+
+A dispatch rider in Umunnachi. On an okada, or standing beside it. **One hand** — the other is holding a helmet, a bag, or the bike. Direct Anambra sun on the screen for most of the working day, and unlit roads in the evening. A cheap Android phone with a cracked screen protector, on 3G that drops in patches. Gloves, sometimes. Rain, sometimes.
+
+They need four answers, in this order:
+
+1. **Am I online?**
+2. **Is there a job?**
+3. **What do I do next, right now?**
+4. **How much have I made today?**
+
+Everything else on the screen is in the way. This is the whole design brief; every rule below follows from it.
+
+**The consequence you must internalise:** this is not a dashboard. The vendor app is a shop-keeper's back office, taken at a desk, with charts and tables. The runner app is an **instrument cluster** — glanceable, one-thumbed, and loud about exactly one thing at a time. If a screen you build could be screenshotted and mistaken for the vendor app, it is wrong.
+
+---
+
+## 2. The one-loud-thing rule
+
+The single most important discipline in Ọsọ:
+
+> **One element on any screen is loud. Everything else is quiet.**
+
+On Today, the loud thing is the **online control**. During a job, the loud thing is the **next action button**. On an offer, the loud thing is the **countdown**. Never two. A screen where the stat cards, the button and the nav all shout is a screen a rider cannot parse at 40km/h in sunlight.
+
+Quiet does not mean grey mush — it means correct contrast, no fill, no accent colour.
+
+---
+
+## 3. Type
+
+**Barlow** and **Barlow Condensed**, `next/font/google`, `subsets: ['latin']`, `display: 'swap'`.
+
+One family in two widths. This is a deliberate performance choice: a rider on 3G pays for every font file, and two widths of one family give the whole range we need.
+
+Barlow is a low-contrast grotesk drawn with a transport-signage feel — it reads at a glance and at an angle, which is the entire job here. It is also nothing like the vendor's Plus Jakarta Sans, which keeps the two apps visibly separate.
+
+| Role | Face | Size / weight | Notes |
+|---|---|---|---|
+| Status line ("You are online") | Barlow Condensed 700 | 30–34px, `tracking-tight` | The only display-scale type in the app |
+| Money & big numerals | Barlow Condensed 700 | 28–40px, `tabular-nums` | Always tabular; digits must not jitter as they update |
+| Card value | Barlow Condensed 600 | 22–26px, `tabular-nums` | |
+| Section label | Barlow 600 | 11px, `uppercase`, `tracking-[0.09em]` | Quiet, never accent-coloured |
+| Body | Barlow 400/500 | 15–16px, `leading-relaxed` | 16px minimum on any input — iOS zooms below that |
+| Meta / timestamps | Barlow 400 | 13px | `--ink-3` |
+| Button label | Barlow 600 | 17px | Big; this is a gloved thumb |
+
+Never use a font size below 13px anywhere in this app. Sunlight and motion make small type useless.
+
+---
+
+## 4. Colour
+
+Two complete themes. Both must be high contrast — daylight legibility needs it as much as night riding does. Light is the default because direct sun favours a bright screen.
+
+Define every token on bare `:root`, redefine under `@media (prefers-color-scheme: dark)` guarded as `:root:not([data-theme="light"])`, and again under `:root[data-theme="dark"]`. Never define a colour only inside a media query.
+
+### Light (default)
+
+| Token | Value | Role |
+|---|---|---|
+| `--road` | `#F2F3F5` | Page ground — cool concrete |
+| `--panel` | `#FFFFFF` | Card surface |
+| `--panel-2` | `#E9EBEF` | Recessed fill, skeletons, track |
+| `--ink` | `#10141B` | Primary text |
+| `--ink-2` | `#4A525F` | Secondary text |
+| `--ink-3` | `#7C8695` | Meta, disabled |
+| `--edge` | `#DDE1E7` | Hairline |
+| `--signal` | `#F0A500` | **Online / go / the one loud thing** |
+| `--signal-ink` | `#3A2800` | Text on `--signal` |
+| `--go` | `#12805C` | Delivered, paid, success |
+| `--stop` | `#C1352B` | Decline, cancel, danger |
+
+### Dark
+
+| Token | Value |
+|---|---|
+| `--road` | `#0D1117` |
+| `--panel` | `#161B22` |
+| `--panel-2` | `#1F262F` |
+| `--ink` | `#E8ECF1` |
+| `--ink-2` | `#A8B2C0` |
+| `--ink-3` | `#6E7A8A` |
+| `--edge` | `#262E38` |
+| `--signal` | `#FFB627` |
+| `--signal-ink` | `#241900` |
+| `--go` | `#2FBF8F` |
+| `--stop` | `#F2685C` |
+
+**`--signal` is rationed.** It marks the online state, the primary action, and the active nav tab. It is never a decorative accent, never a card border, never a heading colour. If you find yourself reaching for amber a fourth time on one screen, something else is wrong.
+
+`--go` and `--stop` are semantic only. They never stand in for the accent.
+
+Body must set `background: var(--road)` explicitly — a transparent body borrows the host's ground.
+
+---
+
+## 5. Shape and depth
+
+| Token | Value |
+|---|---|
+| `--r-card` | `18px` |
+| `--r-control` | `12px` |
+| `--r-pill` | `999px` |
+| `--r-nav` | `22px` (footer nav top corners only) |
+
+Cards sit on `--panel` with **no border** in light mode — separation comes from the ground colour plus a soft shadow:
+`--shadow-card: 0 1px 2px rgb(16 20 27 / 0.04), 0 8px 20px -12px rgb(16 20 27 / 0.16)`
+
+In dark mode shadows do nothing, so cards take a `1px solid var(--edge)` hairline instead. Handle this in the token, not per component.
+
+Not everything is a card. A list of trips is a list with hairline separators, not twelve stacked cards.
+
+---
+
+## 6. Layout
+
+- Content column: `max-width: 520px`, centred, `padding-inline: 16px`. Phone-first; on a desktop it sits as a centred column rather than stretching.
+- Vertical rhythm between sections: `20px`. Inside a card: `16px`.
+- Bottom padding on every scrollable page: `calc(84px + env(safe-area-inset-bottom))` so the footer nav never covers the last row.
+
+### The small-screen rule — not negotiable
+
+> **Below `sm` (640px) every card is full width, one per row.**
+
+Write `grid grid-cols-1 gap-3 sm:grid-cols-2` and nothing else. Two stat cards side by side on a 360px phone produces 150px-wide cards with truncated numbers, which is exactly what we are avoiding. If a pair of cards genuinely belongs together on a phone, make it **one** card with two rows inside it.
+
+Test at **360px**, not 390. The cheap Androids riders actually carry are 360.
+
+---
+
+## 7. Footer navigation
+
+**Yes, this app has a footer nav, and here is why.** A rider operates one-handed with the phone low; the top of a 6.5" screen is out of thumb reach without regripping, which you cannot do holding a helmet. There are exactly four top-level destinations — the sweet spot for a tab bar. The core loop is fast switching between the current job and earnings. And every rider already uses Bolt or inDrive, which put navigation exactly here, so it costs nothing to learn.
+
+**Four tabs. No more.**
+
+| Tab | Route | Icon (lucide-react) |
+|---|---|---|
+| Today | `/` | `Zap` |
+| Trips | `/trips` | `Route` |
+| Wallet | `/wallet` | `Wallet` |
+| Account | `/account` | `CircleUser` |
+
+Specification:
+
+- Fixed to the bottom. `height: 64px` plus `padding-bottom: env(safe-area-inset-bottom)`.
+- Background `--panel`. **Rounded top-left and top-right corners at `--r-nav` (22px)** — the corners are rounded, there is no top border. Separation from content comes from `box-shadow: 0 -2px 16px -8px rgb(16 20 27 / 0.18)`.
+- Icons from **lucide-react** at 22px, `strokeWidth={2}`. Real SVG components — never an emoji, never an icon font, never a PNG.
+- Active tab: icon and label in `--signal`, plus a 3px `--signal` indicator bar pinned to the **top edge** of that tab, `width: 28px`, centred, `border-radius: 999px`.
+- Inactive: `--ink-3`, and the label stays visible (icon-only nav is a guessing game).
+- Label: Barlow 600, 11px.
+- Each tab is a full-height tap target, minimum 56px wide. Never rely on the icon alone as the hit area.
+- The nav hides entirely on the offer takeover and during an active delivery step that needs the full screen. It never hides on Today, Trips, Wallet or Account.
+
+---
+
+## 8. Touch targets and the primary action
+
+- Minimum tap target **48×48px**. No exceptions, including icon buttons.
+- The **primary action button** is full width, **64px tall**, `--r-control`, Barlow 600 at 17px. It sits at the bottom of the content, above the nav, and there is never more than one on screen.
+- Destructive actions are never adjacent to the primary action. Put Decline on its own row above Accept, or as a ghost button with clear separation — a mis-tap here costs a rider a job or a delivery.
+
+---
+
+## 9. The three screens that matter
+
+Everything else is supporting cast.
+
+### Today (`/`)
+The online control is the loud element: full width, 64px, at the top.
+- **Offline** — outline, `--edge` border, `--ink` label "You are offline". Sub-line: "Go online to receive jobs."
+- **Online** — solid `--signal`, `--signal-ink` label "You are online", with a slow pulsing dot. Sub-line: "Waiting for a job…"
+
+Under it: today's earnings, trips completed, and rating — full-width cards, one per row on a phone. Then, if a job is live, the active delivery card takes over the whole screen below the control.
+
+### Offer takeover
+A full-screen sheet that interrupts. It cannot be dismissed by tapping outside — a job is money and must be answered deliberately.
+- A **countdown ring** drains over the offer's real TTL (`dispatch.offer_ttl_seconds`, currently 20). This is the loud element.
+- Pickup stall → dropoff village, distance, and the fee the rider earns, in Barlow Condensed at display size.
+- **Decline** (ghost, `--stop` text) on its own row; **Accept** (solid `--signal`, 64px, full width) below it.
+- When the timer reaches zero the sheet closes itself and says so — never leave a rider tapping a dead button.
+
+### Active delivery
+A step machine. One card, one action, one step at a time. The button label *is* the instruction:
+
+`Ride to the stall` → `I've arrived` → `Confirm pickup` (code entry) → `Ride to the customer` → `I've arrived` → `Confirm delivery` (OTP + photo)
+
+Never show step 4 while the rider is on step 2. Show where they are going, the customer's name and phone (tap to call), and nothing else.
+
+---
+
+## 10. Motion
+
+Restrained, and every piece of it earns its place:
+
+- The countdown ring draining — it carries real information.
+- The online pulse — confirms a live connection.
+- A staggered 40ms fade-up on Today's cards at first paint.
+- Step transitions in the delivery machine: a 150ms slide, so the rider sees that something advanced.
+
+That is the whole budget. No parallax, no scroll-triggered reveals, no decorative motion. Everything sits behind `@media (prefers-reduced-motion: reduce)`.
+
+---
+
+## 11. Components and behaviour
+
+- **Modals are drawers.** Every modal, sheet and confirmation on this app uses the drawer pattern, sliding from the bottom, thumb-reachable. No centred dialogs anywhere.
+- **Destructive confirmations** use our own drawer with an explicit named action ("Yes, cancel this delivery"), never `window.confirm`.
+- **Toasts**: `react-hot-toast`, bottom position, above the nav.
+- **Skeletons** on every route, matching that page's real layout — the same block sizes and gaps, so nothing shifts when data lands. Never a spinner.
+- **Empty states** are designed, not an afterthought: an icon, one line of what it means, one line of what to do.
+- **Inputs**: 16px font minimum, 52px tall, `--r-control`. The viewport stays user-scalable — never set `maximum-scale` or `user-scalable=no`.
+
+---
+
+## 12. Performance, because 3G is the target
+
+- One font family, two widths, latin subset only.
+- `lucide-react` icons imported individually — never `import * as Icons`.
+- No chart library on Today. If a sparkline is needed, hand-draw the SVG.
+- Every image through `next/image` with explicit dimensions.
+- Server components by default; `'use client'` only where there is genuine interactivity.
+- The service worker (see `03-CONTRACT.md`) caches build assets and an offline screen, never authenticated data.
+
+---
+
+## 13. What "modern and clean" must not become
+
+We are not shipping the default AI look. Specifically banned:
+
+- Purple or blue-to-violet gradients of any kind.
+- Inter, Roboto, or a bare system font stack.
+- Emoji as iconography, anywhere, including empty states.
+- A card with a coloured left rail.
+- Uniform `rounded-lg` plus one drop shadow stamped on every element, which flattens all hierarchy.
+- Glassmorphism / heavy backdrop blur — it costs GPU on cheap phones and hurts sunlight contrast.
+- Centre-aligned body text.
+
+Ọsọ is: cool concrete ground, white instrument panels, one high-vis amber that means *go*, condensed numerals, and generous thumb-sized targets. Confident and plain, like good road signage.
