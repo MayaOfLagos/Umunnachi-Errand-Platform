@@ -45,9 +45,23 @@
  *   - 3 announcements, 2 pending dual-approval settings proposed by the demo
  *     admin, audit rows from real admin RPC calls (as the QA admin) plus ~10
  *     with ip_address / user_agent
- *   - DELIBERATE WALLET DRIFT on two wallets (see `nudgeDrift`): +₦250 and
- *     −₦120 written straight to wallets.balance_kobo so /wallet-recon has
- *     something to catch. Everything else reconciles to the kobo.
+ *   - RUNNER APP (runner build): deterministic rider phones +23480200000NN and a
+ *     QA email identity per rider (<slug>@runner.errand.demo); the demo runner is
+ *     Obiora Nwankwo (+2348020000003, online with two live offers waiting) and its
+ *     credentials go to .qa/runner-credentials.json (git-ignored; `others` lists
+ *     every rider and the state they are in); runner_bank_accounts (8 verified,
+ *     one rider with none at all, one with only an unverified account);
+ *     Know-Your-Runner: 6 approved, 1 approved through admin_review_runner_kyc,
+ *     1 submitted and waiting, 1 changes_requested (through the RPC), 1
+ *     not_started; runner payouts requested / processing / paid / cancelled
+ *     through the real RPCs; runner_audit_log and in-app notifications per rider;
+ *     proof-of-delivery paths on ~40 % of delivered orders and a delivery OTP on
+ *     every diaspora order plus the live en-route one (the code is in the
+ *     credentials file)
+ *   - DELIBERATE WALLET DRIFT on three wallets (see `nudgeDrift`): +₦250, −₦120
+ *     and +₦180 written straight to wallets.balance_kobo so /wallet-recon has
+ *     something to catch on a customer, a vendor and a runner. Everything else
+ *     reconciles to the kobo.
  *
  * Deterministic: a seeded PRNG drives every choice, so re-seeding reproduces
  * the same catalogue (timestamps are relative to "now").
@@ -256,8 +270,26 @@ const RUNNERS = [
   { name: 'Nnaemeka Ibe', vehicle: 'motorcycle', plate: 'ANM-660-DD' },
   { name: 'Uchenna Nnaji', vehicle: 'foot', plate: null },
   { name: 'Sopuruchi Umeh', vehicle: 'motorcycle', plate: 'ANM-088-TT' },
-].map((r) => ({ ...r, phone: phone() }));
+].map((r, i) => ({
+  ...r,
+  // Deterministic, like the vendor owners: riders are +23480200000NN, vendors +23480100000NN.
+  phone: `+23480200000${String(i).padStart(2, '0')}`,
+  slug: r.name.toLowerCase().replace(/[^a-z]+/g, '-'),
+}));
+RUNNERS.forEach((r) => usedPhones.add(r.phone));
 // index: 0..2 on delivery today · 3..6 online · 7..8 offline · 9 suspended (via RPC)
+// The rider the QA harness signs in as: online, approved, one verified bank
+// account, and two live offers waiting for him when the seed finishes.
+const DEMO_RUNNER = 3;
+const RUNNER_QA_EMAIL_DOMAIN = 'runner.errand.demo';
+// Know-Your-Runner state per index. `approved_by_rpc` is seeded `submitted` and
+// then approved through admin_review_runner_kyc so the trail is real. Anything
+// that is not approved leaves runners.verified_at null, which is exactly what
+// runner_set_status refuses to let go online — riders 7..9 are offline or
+// suspended for that reason, not by coincidence.
+const RUNNER_KYC = { 5: 'approved_by_rpc', 7: 'submitted', 8: 'changes_requested', 9: 'not_started' };
+// Bank state per index: 'verified' (default), 'none', 'unverified', 'both'.
+const RUNNER_BANK = { 4: 'both', 6: 'none', 8: 'unverified' };
 
 const M = (name, price, section, extra = {}) => ({ name, price_kobo: price * 100, section, ...extra });
 const I = (name, price, unit, stock, tag, extra = {}) => ({ name, price_kobo: price * 100, unit, stock_qty: stock, category_tag: tag, ...extra });
@@ -427,7 +459,11 @@ async function main() {
   const demoAdminId = await createUser({ email: DEMO_ADMIN.email, password: DEMO_ADMIN.password, email_confirm: true, user_metadata: { display_name: DEMO_ADMIN.name, demo: true, role: 'admin' } });
   console.log(`• demo admin ${DEMO_ADMIN.email} — password (dev only, shown once, not stored): ${DEMO_ADMIN.password}`);
   for (const c of CUSTOMERS) c.id = await createUser({ phone: c.phone, phone_confirm: true, user_metadata: { display_name: c.name, demo: true, role: 'customer' } });
-  for (const r of RUNNERS) r.id = await createUser({ phone: r.phone, phone_confirm: true, user_metadata: { display_name: r.name, demo: true, role: 'runner' } });
+  for (const r of RUNNERS) {
+    r.email = `${r.slug}@${RUNNER_QA_EMAIL_DOMAIN}`;
+    r.password = randomBytes(9).toString('base64url'); // QA identity; only the demo rider's is written anywhere (.qa/)
+    r.id = await createUser({ phone: r.phone, phone_confirm: true, email: r.email, email_confirm: true, password: r.password, user_metadata: { display_name: r.name, demo: true, role: 'runner' } });
+  }
   VENDORS.forEach((v, i) => {
     v.ownerPhone = ownerPhoneFor(i);
     usedPhones.add(v.ownerPhone);
@@ -456,14 +492,27 @@ async function main() {
   console.log(`✓ ${CUSTOMERS.length + RUNNERS.length + VENDORS.length + 1} demo users`);
 
   // ---- 2. runners ------------------------------------------------------------
-  await insert('runners', RUNNERS.map((r, i) => ({
-    user_id: r.id, vehicle_type: r.vehicle, plate_number: r.plate,
-    bank_name: pick(BANKS), bank_account_number: String(between(1000000000, 2147483647)), bank_account_name: r.name,
-    verified_at: iso(r.joined + 2 * DAY), verified_by: null, created_at: iso(r.joined), updated_at: iso(r.joined),
+  // Bank details are NOT written to runners.bank_* any more: 20260909000003 moves
+  // any such write into runner_bank_accounts as an UNVERIFIED legacy account and
+  // nulls the columns, which would quietly give every rider a junk account. The
+  // real accounts are inserted below.
+  RUNNERS.forEach((r, i) => {
+    r.kyc = RUNNER_KYC[i] ?? 'approved';
+    r.bank = RUNNER_BANK[i] ?? 'verified';
+    r.verified = r.kyc === 'approved'; // approved_by_rpc / submitted / changes_requested / not_started start unverified
+    r.prefs = i === DEMO_RUNNER ? { theme: 'system', offer_sound: true, keep_screen_awake: true }
+      : i === 1 ? { theme: 'dark', offer_sound: true }
+      : i === 6 ? { theme: 'light' } : {};
+  });
+  await insert('runners', RUNNERS.map((r) => ({
+    user_id: r.id, vehicle_type: r.vehicle, plate_number: r.plate, preferences: r.prefs,
+    verified_at: r.verified ? iso(r.joined + 2 * DAY) : null, verified_by: null,
+    created_at: iso(r.joined), updated_at: iso(r.joined),
   })));
   const runnerState = (i) => (i <= 2 ? 'on_delivery' : i <= 6 ? 'online' : 'offline');
   await insert('runner_status', RUNNERS.map((r, i) => ({
     user_id: r.id, status: runnerState(i),
+    online_since: i <= 6 ? iso(todayStart + between(6, 9) * HOUR) : null,
     last_seen_at: iso(i <= 6 ? NOW - between(5, 50) * SEC : i === 9 ? NOW - 6 * DAY : NOW - between(2, 9) * HOUR),
   })));
   const locations = [];
@@ -477,6 +526,28 @@ async function main() {
   });
   await insert('runner_locations', locations);
   console.log(`✓ ${RUNNERS.length} runners (4 online, 3 on delivery, 2 offline, 1 to be suspended), ${locations.length} location pings`);
+
+  // ---- 2b. runner bank accounts (8 verified; one rider has none, one only an unverified account) ----
+  const RUNNER_BANK_CODES = { 'Access Bank': '044', GTBank: '058', 'Zenith Bank': '057', 'First Bank': '011', UBA: '033', OPay: '999992', Moniepoint: '50515', Kuda: '50211' };
+  const runnerBankRows = [];
+  RUNNERS.forEach((r) => {
+    if (r.bank === 'none') return;
+    const bank = pick(BANKS);
+    const at = r.joined + between(1, 6) * DAY;
+    if (r.bank !== 'unverified') {
+      runnerBankRows.push({ runner_id: r.id, bank_code: RUNNER_BANK_CODES[bank], bank_name: bank, account_number: String(between(1000000000, 2147483647)), account_name: r.name.toUpperCase(), verified: true, verified_at: iso(at), is_default: true, provider_raw: { provider: 'paystack', resolved_at: iso(at) }, created_at: iso(at), _runner: r });
+    }
+    if (r.bank === 'unverified' || r.bank === 'both') {
+      const other = pick(BANKS);
+      runnerBankRows.push({ runner_id: r.id, bank_code: RUNNER_BANK_CODES[other], bank_name: other, account_number: String(between(1000000000, 2147483647)), account_name: r.name.toUpperCase(), verified: false, verified_at: null, is_default: r.bank === 'unverified', provider_raw: null, created_at: iso(NOW - between(1, 5) * DAY), _runner: r });
+    }
+  });
+  const insertedRunnerBanks = await insert('runner_bank_accounts', runnerBankRows.map(({ _runner, ...b }) => b), { returning: true, select: 'id,runner_id,verified,bank_name,account_number,account_name' });
+  insertedRunnerBanks.forEach((row, i) => {
+    runnerBankRows[i].id = row.id;
+    if (row.verified) runnerBankRows[i]._runner.bankAccount = row;
+  });
+  console.log(`✓ ${insertedRunnerBanks.length} runner bank accounts (${insertedRunnerBanks.filter((b) => b.verified).length} verified, 1 rider with none, 1 with only an unverified one)`);
 
   // ---- 3. vendors + catalogue ---------------------------------------------------
   const vendorRows = await insert('vendors', VENDORS.map((v, i) => {
@@ -675,7 +746,16 @@ async function main() {
       if (upTo >= 1) { push('runner_accepted', acc, runner.id, { runner_id: runner.id }); row.accepted_at ??= iso(T(acc)); }
       if (upTo >= 2) { push('picked_up', pk, runner.id, { pickup_code_ok: true }); row.picked_up_at = iso(T(pk)); }
       if (upTo >= 3) { push('en_route', rt, runner.id, { eta_minutes: between(5, 18) }); row.eta_minutes = between(4, 12); }
-      if (upTo >= 4) { push('delivered', dl, runner.id, { photo: chance(0.4) ? 'delivery-proof.jpg' : null }); row.delivered_at = iso(T(dl)); row.eta_minutes = null; }
+      if (upTo >= 4) {
+        // ~40 % carry a proof-of-delivery path, shaped exactly as
+        // runner_confirm_delivery writes it (<runner_id>/…). DB rows only — no
+        // bytes are uploaded to the runner-media bucket, so a signed URL for one
+        // of these correctly answers "Object not found".
+        const proof = chance(0.4) ? `${runner.id}/proof/delivery-${orders.length}.jpg` : null;
+        push('delivered', dl, runner.id, { photo: proof });
+        row.delivery_photo_path = proof;
+        row.delivered_at = iso(T(dl)); row.eta_minutes = null;
+      }
       return { acc, pk, rt, dl };
     };
 
@@ -972,6 +1052,10 @@ async function main() {
     let slots = w === 1 ? ['pending', 'pending', 'pending', 'processing', 'failed'] : ['paid', 'paid', 'paid', 'paid'];
     for (const p of shuffle(payees)) {
       if (!slots.length) break;
+      // Riders get no OPEN payout from this loop: their pending / processing /
+      // cancelled ones are created below through the real runner RPCs, and
+      // runner_request_payout refuses a second one while any is still open.
+      if (w === 1 && !p.vendor) continue;
       const b = balanceAt(p.id, requestedAt);
       if (b < 300000) continue;
       const amount = Math.floor((b * 0.9) / 10000) * 10000;
@@ -1023,15 +1107,18 @@ async function main() {
   for (const r of RUNNERS) await patch('runners', `user_id=eq.${r.id}`, { trips_count: orders.filter((o) => o._runner?.id === r.id && o.status === 'delivered').length });
 
   // DELIBERATE DRIFT — the only place balances are written directly. Small and documented:
-  //   customer 7: +₦250 (balance higher than the ledger), vendor owner 1: −₦120 (lower).
+  //   customer 7: +₦250 (balance higher than the ledger), vendor owner 1: −₦120 (lower),
+  //   runner 6: +₦180, so /wallet-recon catches one of each kind of account.
   async function nudgeDrift() {
     const [w1] = await get(`wallets?user_id=eq.${CUSTOMERS[7].id}&select=balance_kobo`);
     await patch('wallets', `user_id=eq.${CUSTOMERS[7].id}`, { balance_kobo: w1.balance_kobo + 25000 });
     const [w2] = await get(`wallets?user_id=eq.${VENDORS[1].ownerId}&select=balance_kobo`);
     await patch('wallets', `user_id=eq.${VENDORS[1].ownerId}`, { balance_kobo: Math.max(0, w2.balance_kobo - 12000) });
+    const [w3] = await get(`wallets?user_id=eq.${RUNNERS[6].id}&select=balance_kobo`);
+    await patch('wallets', `user_id=eq.${RUNNERS[6].id}`, { balance_kobo: w3.balance_kobo + 18000 });
   }
   await nudgeDrift();
-  console.log('✓ deliberate drift: +₦250 on a customer wallet, −₦120 on a vendor wallet');
+  console.log('✓ deliberate drift: +₦250 on a customer wallet, −₦120 on a vendor wallet, +₦180 on a runner wallet');
 
   // ---- 7. notifications ------------------------------------------------------------
   const CHANNELS = ['push', 'push', 'push', 'push', 'sms', 'sms', 'sms', 'whatsapp', 'whatsapp', 'email', 'in_app'];
@@ -1086,7 +1173,7 @@ async function main() {
     await rpc(qa, 'admin_cancel_order', { _order_id: toAdminCancel._id, _reason: 'Stuck in preparing for over an hour — customer refunded' });
     for (const o of [live[0], live[3], orders.find((x) => x.status === 'failed_no_runner') ?? live[4]]) await rpc(qa, 'admin_add_order_note', { _order_id: o._id, _note: pick(['Called the vendor, they are on it', 'Customer phoned support — asked for an update', 'Watching this one; no runners near Nkwelle']) });
     await rpc(qa, 'admin_set_vendor_status', { _vendor_id: VENDORS[VENDOR_TO_SUSPEND].id, _status: 'suspended', _reason: 'Expired PCN licence on file' });
-    await rpc(qa, 'admin_set_runner_suspended', { _user_id: RUNNERS[9].id, _suspended: true, _reason: 'Three no-shows after accepting offers' });
+    await rpc(qa, 'admin_set_runner_status', { _runner_id: RUNNERS[9].id, _status: 'suspended', _note: 'Three no-shows after accepting offers' });
     await rpc(qa, 'admin_flag_referral', { _id: referrals[referrals.length - 2]._id, _flag: 'circular_referral', _note: 'Referred each other within three hours' });
     await rpc(qa, 'admin_set_user_banned', { _user_id: CUSTOMERS[33].id, _banned: true, _reason: 'Chargeback fraud — confirmed by Paystack' });
     await rpc(qa, 'admin_wallet_recon_run', {});
@@ -1273,7 +1360,151 @@ async function main() {
     { actor_id: pick(actors), action: 'menu_item_availability_set', entity_type: 'menu_item', entity_id: menuRows[3]?.id ?? null, before: { is_available: true }, after: { is_available: false }, ip_address: pick(IPS), user_agent: pick(UAS), created_at: iso(NOW - 2 * DAY) },
   ]);
 
-  // ---- 9f. re-time the two "awaiting vendor" orders against the clock as it stands NOW,
+
+  // ---- 10. runner app: KYC, bank verification, payouts, audit, notifications, QA credentials ----
+  const runnerReqs = await get("kyc_requirements?subject=eq.runner&select=key,type,required&order=sort_order");
+  const UAS_R = ['Mozilla/5.0 (Linux; Android 12; TECNO KI5q) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36', 'Mozilla/5.0 (Linux; Android 13; Infinix X6716) AppleWebKit/537.36 Chrome/127.0 Mobile Safari/537.36', 'Mozilla/5.0 (Linux; Android 11; itel A662L) AppleWebKit/537.36 Chrome/119.0 Mobile Safari/537.36'];
+  const runnerAudit = [];
+  const rAudit = (r, action, t, meta = {}, o = {}) =>
+    runnerAudit.push({ runner_id: r.id, actor_id: o.actor === undefined ? r.id : o.actor, action, entity_type: o.entity_type ?? 'runner', entity_id: o.entity_id === undefined ? r.id : o.entity_id, meta, ip: o.actor === null ? null : pick(IPS_V), user_agent: o.actor === null ? null : pick(UAS_R), created_at: iso(t) });
+  const runnerNotifs = [];
+  const rNotify = (r, kind, title, body, t, extra = {}, read = null) =>
+    runnerNotifs.push({ user_id: r.id, channel: 'in_app', template_key: kind, payload: { kind, title, body, ...extra }, status: 'sent', related_order_id: extra.order_id ?? null, created_at: iso(t), sent_at: iso(t), read_at: (read ?? chance(0.55)) && t < NOW - 10 * MIN ? iso(Math.min(NOW - MIN, t + between(2, 400) * MIN)) : null });
+
+  // 10a. Know-Your-Runner rows + answers. File answers carry { name, size, mime }
+  // and a <runner_id>/… path inside runner-kyc; like the vendor KYC files these
+  // are DB rows only, no bytes in the bucket.
+  const rKycRows = [], rKycAnswers = [];
+  for (const r of RUNNERS) {
+    const t0 = r.joined + between(4, 30) * HOUR;
+    if (r.kyc === 'not_started') { rKycRows.push({ runner_id: r.id, status: 'not_started', created_at: iso(t0) }); continue; }
+    const values = {
+      runner_id_document: 'file',
+      runner_licence: 'file',
+      runner_vehicle_photo: 'file',
+      runner_plate_number: r.plate ?? null,
+      runner_guarantor_name: `${pick(FIRST)} ${pick(LAST)}`,
+      runner_guarantor_phone: phone(),
+      runner_home_address: `${between(2, 40)} ${pick(STREETS)}, ${r.village}`,
+      runner_bank_ack: true,
+      runner_terms: true,
+    };
+    for (const q of runnerReqs) {
+      const val = values[q.key];
+      if (val === null || val === undefined) continue;
+      const tA = t0 + between(0, 120) * MIN;
+      if (q.type === 'file') {
+        const file = q.key === 'runner_vehicle_photo' ? 'bike.jpg' : q.key === 'runner_licence' ? 'licence.jpg' : 'nin.jpg';
+        rKycAnswers.push({ runner_id: r.id, requirement_key: q.key, value: { name: file, size: between(140000, 950000), mime: 'image/jpeg' }, file_path: `${r.id}/${q.key}/${file}`, updated_at: iso(tA) });
+      } else rKycAnswers.push({ runner_id: r.id, requirement_key: q.key, value: val, file_path: null, updated_at: iso(tA) });
+      rAudit(r, 'kyc.answer_saved', tA, { key: q.key, has_file: q.type === 'file' }, { entity_type: 'kyc_requirement', entity_id: null });
+    }
+    const submittedAt = r.kyc === 'submitted' ? NOW - between(2, 26) * HOUR : t0 + 3 * HOUR;
+    rAudit(r, 'kyc.submitted', submittedAt, { answered: runnerReqs.length, required: runnerReqs.length });
+    rNotify(r, 'kyc_submitted', 'Your documents are with us', 'We check new riders within a working day. You will get a message here the moment you are approved.', submittedAt + 2 * SEC, {}, true);
+    if (r.kyc === 'approved') {
+      const reviewedAt = submittedAt + between(3, 30) * HOUR;
+      rKycRows.push({ runner_id: r.id, status: 'approved', submitted_at: iso(submittedAt), reviewed_by: demoAdminId, reviewed_at: iso(reviewedAt), review_note: null, created_at: iso(t0) });
+      rAudit(r, 'kyc.approved', reviewedAt, { previous_status: 'submitted', note: null }, { actor: demoAdminId });
+      rNotify(r, 'kyc_approved', 'You are approved to ride', 'Go online on the Today screen and you will start receiving jobs.', reviewedAt, {}, true);
+    } else {
+      // approved_by_rpc / submitted / changes_requested are reviewed below through admin_review_runner_kyc
+      rKycRows.push({ runner_id: r.id, status: 'submitted', submitted_at: iso(submittedAt), created_at: iso(t0) });
+    }
+  }
+  await insert('runner_kyc', rKycRows);
+  await insert('runner_kyc_answers', rKycAnswers);
+  const rReviewer = qa ?? ops;
+  await rpc(rReviewer, 'admin_review_runner_kyc', { _runner_id: RUNNERS[5].id, _decision: 'approved' });
+  await rpc(rReviewer, 'admin_review_runner_kyc', { _runner_id: RUNNERS[8].id, _decision: 'changes_requested', _note: 'Your licence photo is cut off at the bottom — send the whole card, in daylight.' });
+  console.log(`✓ Know-Your-Runner: ${rKycRows.length} runner_kyc rows, ${rKycAnswers.length} answers; 1 approved + 1 changes_requested through admin_review_runner_kyc`);
+
+  // 10b. payouts through the real RPCs, so the ledger, the audit rows and the
+  // fund reservation are all genuine. The weekly loop above deliberately leaves
+  // riders with no open payout, because runner_request_payout refuses a second
+  // one while any is still open.
+  // The demo rider gets a paid one so /wallet and /payouts have real history for
+  // the identity everyone signs in as, and no open one so the Withdraw button is
+  // live. The other three states sit on riders you can reach with
+  // `node scripts/qa/runner-login.mjs --who N`.
+  const runnerPayoutPlan = [
+    { i: DEMO_RUNNER, state: 'paid' },
+    { i: 0, state: 'paid' },
+    { i: 1, state: 'processing' },
+    { i: 2, state: 'cancelled' },
+    { i: 4, state: 'pending' },
+  ];
+  const runnerPayouts = [];
+  for (const plan of runnerPayoutPlan) {
+    const r = RUNNERS[plan.i];
+    if (!r.bankAccount) continue;
+    const [w] = await get(`wallets?user_id=eq.${r.id}&select=balance_kobo`);
+    const amount = Math.floor((w.balance_kobo * 0.6) / 10000) * 10000;
+    if (amount < 100000) continue;
+    const rs = await signIn(r.email, r.password);
+    const payout = await rpc(rs, 'runner_request_payout', { _amount_kobo: amount, _bank_account_id: r.bankAccount.id });
+    if (plan.state === 'cancelled') await rpc(rs, 'runner_cancel_payout', { _payout_id: payout.id });
+    else if (plan.state !== 'pending' && qa) {
+      await rpc(qa, 'admin_mark_payout', { _payout_id: payout.id, _status: 'processing', _external_ref: `TRF_${between(100000, 999999)}R` });
+      if (plan.state === 'paid') await rpc(qa, 'admin_mark_payout', { _payout_id: payout.id, _status: 'paid' });
+    }
+    runnerPayouts.push({ runner: r.name, amount, state: plan.state });
+    rNotify(r, plan.state === 'paid' ? 'payout_paid' : 'payout_requested',
+      plan.state === 'paid' ? 'Money sent' : 'Withdrawal requested',
+      `₦${(amount / 100).toLocaleString('en-NG')} ${plan.state === 'paid' ? 'landed in' : 'is on its way to'} ${r.bankAccount.bank_name} ••••${String(r.bankAccount.account_number).slice(-4)}.`,
+      NOW - between(20, 200) * MIN, {}, plan.state === 'paid');
+  }
+  console.log(`✓ ${runnerPayouts.length} runner payouts through the RPCs: ${runnerPayouts.map((p) => `${p.state} ₦${(p.amount / 100).toLocaleString('en-NG')}`).join(', ')}`);
+
+  // 10c. the rest of the rider audit trail + in-app notifications
+  for (const r of RUNNERS) {
+    const shifts = r.kyc === 'not_started' ? 3 : 12;
+    for (let d = shifts; d >= 0; d--) {
+      if (d > 0 && chance(0.15)) continue; // a day off
+      const onT = d === 0 ? Math.min(todayStart + between(6, 9) * HOUR, NOW - between(20, 180) * MIN) : at(d, between(6, 8), between(0, 55));
+      if (onT > NOW) continue;
+      rAudit(r, 'auth.login', onT - between(1, 5) * MIN, { method: 'otp' });
+      rAudit(r, 'shift.online', onT, { from: 'offline', to: 'online' });
+      if (d > 0) rAudit(r, 'shift.offline', at(d, between(17, 20), between(0, 55)), { from: 'online', to: 'offline' });
+    }
+    for (const b of runnerBankRows.filter((x) => x._runner === r && x.verified)) {
+      rAudit(r, 'bank_account.verified', new Date(b.created_at).getTime(), { bank_name: b.bank_name, account_last4: String(b.account_number).slice(-4), account_name: b.account_name, is_default: true }, { entity_type: 'bank_account', entity_id: b.id });
+    }
+    if (Object.keys(r.prefs).length) rAudit(r, 'preferences.updated', NOW - between(2, 9) * DAY, { before: {}, after: r.prefs, changed: Object.keys(r.prefs) });
+  }
+  for (const o of orders) {
+    if (!o._runner) continue;
+    const t0 = new Date(o.placed_at).getTime();
+    if (o.status === 'delivered' && o.delivered_at) {
+      const dAt = new Date(o.delivered_at).getTime();
+      rAudit(o._runner, 'offer.accepted', new Date(o.accepted_at ?? o.placed_at).getTime(), { order_id: o._id, order_ref: o._ref, earnings_kobo: o.delivery_fee_kobo + o.tip_kobo, attempt_number: 1 }, { entity_type: 'offer', entity_id: null });
+      rAudit(o._runner, 'delivery.picked_up', new Date(o.picked_up_at ?? dAt).getTime(), { order_ref: o._ref, vendor_id: o.vendor_id }, { entity_type: 'order', entity_id: o._id });
+      rAudit(o._runner, 'delivery.completed', dAt, { order_ref: o._ref, fee_kobo: o.delivery_fee_kobo, tip_kobo: o.tip_kobo, earnings_kobo: o.delivery_fee_kobo + o.tip_kobo, photo_path: o.delivery_photo_path, otp_checked: !!o._diaspora }, { entity_type: 'order', entity_id: o._id });
+      if (dAt >= NOW - 8 * HOUR || chance(0.05)) {
+        rNotify(o._runner, 'delivered', `₦${((o.delivery_fee_kobo + o.tip_kobo) / 100).toLocaleString('en-NG')} for ${o._ref}`, `Delivered to ${o._customer.name.split(' ')[0]}. ${o.tip_kobo > 0 ? `That includes a ₦${(o.tip_kobo / 100).toLocaleString('en-NG')} tip.` : 'Nice one.'}`, dAt + 4 * SEC, { order_id: o._id, order_ref: o._ref });
+      }
+    }
+    if (t0 >= NOW - 3 * HOUR && ['runner_accepted', 'picked_up', 'en_route'].includes(o.status)) {
+      rNotify(o._runner, 'offer_accepted', `You are on ${o._ref}`, `${o._vendor?.name ?? 'The pickup point'} → ${o.dropoff_label ?? 'the customer'}. ₦${(o.delivery_fee_kobo / 100).toLocaleString('en-NG')} for the trip.`, new Date(o.accepted_at ?? o.placed_at).getTime() + 2 * SEC, { order_id: o._id, order_ref: o._ref }, false);
+    }
+  }
+  rNotify(RUNNERS[DEMO_RUNNER], 'announcement', 'Runner safety briefing — Thursday 7am', 'Reflective vests at the Nkwo park. Attendance counts toward the weekly bonus.', NOW - 5 * HOUR, {}, false);
+  runnerAudit.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  await insert('runner_audit_log', runnerAudit);
+  await insert('notification_log', runnerNotifs);
+  console.log(`✓ ${runnerAudit.length} runner audit rows, ${runnerNotifs.length} runner in-app notifications (${runnerNotifs.filter((n) => n.read_at).length} read)`);
+
+  // 10d. delivery OTPs. Every diaspora order carries one for real; the live
+  // en-route order gets the same code so the delivery screen's OTP path can be
+  // demonstrated. The hash is bcrypt, written by the same function
+  // runner_confirm_delivery reads it with.
+  const DEMO_OTP = '4417';
+  const otpHash = await rest('rpc/runner__hash_otp', { method: 'POST', body: JSON.stringify({ _otp: DEMO_OTP }) });
+  const otpOrders = orders.filter((o) => o._diaspora || (o.status === 'en_route' && o._runner));
+  for (const o of otpOrders) await patch('orders', `id=eq.${o._id}`, { delivery_otp_hash: otpHash });
+  console.log(`✓ delivery OTP ${DEMO_OTP} on ${otpOrders.length} orders (every diaspora order + the live en-route one)`);
+
+  // ---- 10e. re-time the two "awaiting vendor" orders against the clock as it stands NOW,
   // not as it stood when the script started. A full run makes thousands of sequential
   // REST calls (order children, payouts, wallet ledger, KYC, billing, attendance, vendor
   // audit, notifications…) and can easily take several minutes — long enough that
@@ -1297,9 +1528,60 @@ async function main() {
   }
   console.log(`✓ re-timed the 2 awaiting-vendor orders to ${new Date(freshTimes[0]).toISOString()} / ${new Date(freshTimes[1]).toISOString()} (last write, right before exit)`);
 
+  // ---- 10f. THE LAST WRITE: re-arm the live offers.
+  // A pending offer built at the top of this script expires
+  // dispatch.offer_ttl_seconds (15-20 s) after a NOW captured minutes ago, so by
+  // the time the script exits every one of them is dead and the offer takeover
+  // has nothing to show. They are re-stamped here, against a clock read after
+  // everything else has finished, and given a deliberately generous window: a
+  // real offer is 20 seconds, which is right for a rider on a bike and useless
+  // for a reviewer who has to open a browser first. The countdown ring still
+  // counts down, it just does not die before the page paints. Run
+  // `node scripts/qa/runner-offer.mjs` any time to mint a fresh one at the real
+  // TTL, or `--ttl 600` for another long one.
+  const DEMO_OFFER_TTL_SECONDS = 600;
+  const offerNow = Date.now();
+  const offerOrder = live[4];
+  await patch('orders', `id=eq.${offerOrder._id}`, {
+    status: 'runner_offered', runner_id: null, accepted_at: null,
+    placed_at: iso(offerNow - 26 * MIN), ready_at: iso(offerNow - 3 * MIN), updated_at: iso(offerNow),
+  });
+  const liveOffers = await get(`runner_offers?order_id=eq.${offerOrder._id}&select=id,runner_id`);
+  for (const f of liveOffers) {
+    await patch('runner_offers', `id=eq.${f.id}`, {
+      status: 'pending', responded_at: null,
+      offered_at: iso(offerNow - 2 * SEC), expires_at: iso(offerNow + DEMO_OFFER_TTL_SECONDS * SEC),
+    });
+  }
+  // and make sure the riders holding them are online and free
+  for (const f of liveOffers) {
+    await patch('runner_status', `user_id=eq.${f.runner_id}`, { status: 'online', online_since: iso(offerNow - 3 * HOUR), last_seen_at: iso(offerNow - between(4, 20) * SEC) });
+  }
+  console.log(`✓ re-armed ${liveOffers.length} live offers on ${offerOrder._ref}, expiring ${new Date(offerNow + DEMO_OFFER_TTL_SECONDS * SEC).toISOString()} (${DEMO_OFFER_TTL_SECONDS}s from the very last write)`);
+
+  // ---- 10g. QA credentials for the runner harness (git-ignored .qa/).
+  const demoRunner = RUNNERS[DEMO_RUNNER];
+  // read the live status rather than runnerState(i): rider 9 was suspended
+  // through admin_set_runner_status after that mapping was written.
+  const liveStatus = Object.fromEntries((await get('runner_status?select=user_id,status')).map((r) => [r.user_id, r.status]));
+  mkdirSync(resolve(root, '.qa'), { recursive: true });
+  writeFileSync(resolve(root, '.qa/runner-credentials.json'), JSON.stringify({
+    runner_id: demoRunner.id, runner_name: demoRunner.name, phone: demoRunner.phone, email: demoRunner.email, password: demoRunner.password,
+    delivery_otp: DEMO_OTP,
+    live_offer_order_ref: offerOrder._ref,
+    live_offer_expires_at: iso(offerNow + DEMO_OFFER_TTL_SECONDS * SEC),
+    note: 'QA identity of the demo runner (online, KYC approved, one verified bank account, two live offers waiting). Phone OTP is disabled on the project; sign in with email+password through GoTrue and inject the session cookies — see scripts/qa/runner-login.mjs. delivery_otp is the code every diaspora order and the live en-route order expects. Rewritten by every `pnpm db:seed:demo` run.',
+    others: RUNNERS.filter((r) => r !== demoRunner).map((r, i) => ({
+      runner_id: r.id, name: r.name, phone: r.phone, email: r.email, password: r.password,
+      state: `${liveStatus[r.id] ?? runnerState(RUNNERS.indexOf(r))} · kyc ${r.kyc.replace('_by_rpc', '')} · bank ${r.bank}`,
+    })),
+  }, null, 2) + '\n');
+  console.log(`✓ wrote .qa/runner-credentials.json (demo runner ${demoRunner.name}, ${demoRunner.phone}, ${demoRunner.email}; ${RUNNERS.length - 1} others)`);
+
   // ---- summary --------------------------------------------------------------------------
   const tables = ['orders', 'order_events', 'dispatch_events', 'runner_offers', 'vendors', 'menu_items', 'inventory_items', 'runners', 'payment_intents', 'payouts', 'wallet_transactions', 'referrals', 'notification_log', 'audit_log', 'announcements', 'admin_settings_pending', 'ratings', 'tips',
-    'vendor_audit_log', 'vendor_attendance_events', 'vendor_kyc', 'vendor_kyc_answers', 'vendor_subscriptions', 'subscription_payments', 'vendor_billing_overrides', 'vendor_feature_overrides', 'vendor_bank_accounts'];
+    'vendor_audit_log', 'vendor_attendance_events', 'vendor_kyc', 'vendor_kyc_answers', 'vendor_subscriptions', 'subscription_payments', 'vendor_billing_overrides', 'vendor_feature_overrides', 'vendor_bank_accounts',
+    'runner_audit_log', 'runner_kyc', 'runner_kyc_answers', 'runner_bank_accounts', 'runner_locations'];
   const counts = {};
   for (const t of tables) counts[t] = await count(t);
   const byStatus = await get('orders?select=status');
@@ -1307,14 +1589,22 @@ async function main() {
   const drift = await count('admin_wallet_recon', 'has_drift=eq.true');
   console.log('\nTotals:', JSON.stringify(counts));
   console.log('Order mix:', JSON.stringify(mix));
-  console.log(`Wallets with drift: ${drift} (expected 2)`);
+  console.log(`Wallets with drift: ${drift} (expected 3)`);
   const kycMix = (await get('vendor_kyc?select=status')).reduce((m, k) => ((m[k.status] = (m[k.status] ?? 0) + 1), m), {});
   const billingMix = {};
   for (const v of VENDORS) {
     const [b] = await rest('rpc/vendor_billing_resolve', { method: 'POST', body: JSON.stringify({ _vendor_id: v.id }) });
     const k = `${b.mode}/${b.status}`; billingMix[k] = (billingMix[k] ?? 0) + 1;
   }
-  console.log('KYC mix:', JSON.stringify(kycMix));
+  console.log('KYC mix (vendor):', JSON.stringify(kycMix));
+  const rKycMix = (await get('runner_kyc?select=status')).reduce((m, k) => ((m[k.status] = (m[k.status] ?? 0) + 1), m), {});
+  const rStatusMix = (await get('runner_status?select=status')).reduce((m, k) => ((m[k.status] = (m[k.status] ?? 0) + 1), m), {});
+  const rPayoutMix = (await get(`payouts?user_id=in.(${RUNNERS.map((r) => r.id).join(',')})&select=status`)).reduce((m, p) => ((m[p.status] = (m[p.status] ?? 0) + 1), m), {});
+  const rTrips = (await get(`orders?status=eq.delivered&runner_id=in.(${RUNNERS.map((r) => r.id).join(',')})&select=runner_id`)).length;
+  const livePending = (await get(`runner_offers?status=eq.pending&expires_at=gt.${iso(Date.now())}&select=id`)).length;
+  console.log('KYC mix (runner):', JSON.stringify(rKycMix));
+  console.log('Runner status mix:', JSON.stringify(rStatusMix), '· runner payouts:', JSON.stringify(rPayoutMix));
+  console.log(`Delivered trips across the 10 runners: ${rTrips} · live unexpired offers right now: ${livePending}`);
   console.log('Billing mix (mode/effective status):', JSON.stringify(billingMix));
   console.log('\nOpen the admin — every page is populated. `--reset` to wipe and reseed (the demo admin above is removed with the rest).');
 }
