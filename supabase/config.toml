@@ -6,21 +6,21 @@ project_id = "errand"
 [api]
 enabled = true
 port = 54321
-schemas = ["public", "storage", "graphql_public"]
+schemas = ["public", "graphql_public"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
 [db]
 port = 54322
 shadow_port = 54320
-major_version = 15
+major_version = 17
 
 [db.pooler]
 enabled = false
 port = 54329
 pool_mode = "transaction"
-default_pool_size = 20
-max_client_conn = 100
+default_pool_size = 15
+max_client_conn = 200
 
 [realtime]
 enabled = true
@@ -43,12 +43,7 @@ file_size_limit = "50MiB"
 [auth]
 enabled = true
 site_url = "http://localhost:3000"
-additional_redirect_urls = [
-  "http://localhost:3000",
-  "http://localhost:3001",
-  "http://localhost:3002",
-  "http://localhost:3003",
-]
+additional_redirect_urls = []
 jwt_expiry = 3600
 enable_signup = true
 enable_anonymous_sign_ins = false
@@ -56,12 +51,12 @@ enable_anonymous_sign_ins = false
 [auth.email]
 enable_signup = true
 double_confirm_changes = true
-enable_confirmations = false
+enable_confirmations = true
 
 [auth.sms]
 enable_signup = true
-enable_confirmations = true
-template = "Ndeewo! Your Errand code is {{ .Code }}. Expires in 5 minutes."
+enable_confirmations = false
+template = "Your code is {{ .Code }}"
 # Test OTPs for dev — skip actually sending SMS for these numbers.
 # Add real numbers here for demos without a Termii account.
 [auth.sms.test_otp]
@@ -71,14 +66,16 @@ template = "Ndeewo! Your Errand code is {{ .Code }}. Expires in 5 minutes."
 # Local dev: hook fires against the locally-served Edge Function.
 # Production: enable via Dashboard → Authentication → Hooks and set the secret.
 [auth.hook.send_sms]
-enabled = false  # flip to true after `supabase functions deploy send-sms`
-uri = "http://host.docker.internal:54321/functions/v1/send-sms"
+# Hosted project only — there is no local Docker stack (ADR: hosted Supabase).
+# The secret is read from the shell at push time and never lives in this file.
+enabled = true
+uri = "https://jglenjrdvnxnfelxxixr.supabase.co/functions/v1/send-sms"
 secrets = "env(SEND_SMS_HOOK_SECRET)"
 
 [auth.external.google]
 enabled = false
-client_id = "env(GOOGLE_OAUTH_CLIENT_ID)"
-secret = "env(GOOGLE_OAUTH_CLIENT_SECRET)"
+# client_id = "env(GOOGLE_OAUTH_CLIENT_ID)"
+# secret = "env(GOOGLE_OAUTH_CLIENT_SECRET)"
 
 [edge_runtime]
 enabled = true
