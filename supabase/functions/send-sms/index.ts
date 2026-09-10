@@ -62,11 +62,36 @@ Deno.serve(async (req) => {
     const headers = Object.fromEntries(req.headers);
     const secret = Deno.env.get('SEND_SMS_HOOK_SECRET');
 
-    // Verify the Standard Webhooks signature — refuse if secret configured and invalid
+    // Verify the Standard Webhooks signature — refuse if secret configured and invalid.
+    // A bad signature is a 401, not a 500: GoTrue surfaces the hook's status code
+    // and nothing else, so this is the one bit of diagnosis a caller ever sees.
+    // "Hook returned 401" means the secret here does not match the dashboard's;
+    // "502" means we reached the provider and it said no.
     if (secret) {
-      const base64 = secret.replace('v1,whsec_', '').replace('whsec_', '');
-      const wh = new Webhook(base64);
-      wh.verify(raw, headers);
+      // Tolerate the two ways a hand-pasted secret goes wrong — surrounding
+      // quotes and stray whitespace — before stripping the dashboard prefix.
+      const base64 = secret
+        .trim()
+        .replace(/^["']|["']$/g, '')
+        .replace('v1,whsec_', '')
+        .replace('whsec_', '');
+      try {
+        // The constructor base64-decodes the secret. A mis-pasted value fails
+        // HERE, before any signature is examined, and must still be a 401 so
+        // the log says which of the two it was. Length and prefix only — the
+        // value itself never reaches a log.
+        const wh = new Webhook(base64);
+        wh.verify(raw, headers);
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        console.warn(
+          `[send-sms] rejected: ${reason} — stored secret is ${secret.length} chars, starts "${secret.slice(0, 9)}"`,
+        );
+        return new Response(JSON.stringify({ error: 'bad_signature', reason }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
     } else {
       console.warn(
         '[send-sms] SEND_SMS_HOOK_SECRET missing — signature verification disabled. ' +
@@ -97,9 +122,16 @@ Deno.serve(async (req) => {
   } catch (err) {
     console.error('[send-sms] failed:', err);
     const message = err instanceof Error ? err.message : String(err);
-    return new Response(JSON.stringify({ error: { message } }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    // sendViaTermii throws `Termii <status>: <body>` — the provider answered and
+    // said no (unapproved sender, no credit, bad number). That is a 502 carrying
+    // Termii's own reason, not a 500 in our code.
+    const provider = message.startsWith('Termii ');
+    return new Response(
+      JSON.stringify({ error: { message, source: provider ? 'termii' : 'function' } }),
+      {
+        status: provider ? 502 : 500,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
   }
 });
