@@ -70,11 +70,15 @@ Deno.serve(async (req) => {
     if (secret) {
       // Tolerate the two ways a hand-pasted secret goes wrong — surrounding
       // quotes and stray whitespace — before stripping the dashboard prefix.
+      // Base64 never contains whitespace, so removing ALL of it (including a
+      // non-breaking space, which \s matches) can never corrupt a valid secret
+      // — and it undoes the one thing a dashboard reliably does to a long
+      // value, which is wrap it and let the copy pick up the break as a space.
       const base64 = secret
-        .trim()
         .replace(/^["']|["']$/g, '')
         .replace('v1,whsec_', '')
-        .replace('whsec_', '');
+        .replace('whsec_', '')
+        .replace(/\s+/g, '');
       try {
         // The constructor base64-decodes the secret. A mis-pasted value fails
         // HERE, before any signature is examined, and must still be a 401 so
@@ -84,13 +88,23 @@ Deno.serve(async (req) => {
         wh.verify(raw, headers);
       } catch (err) {
         const reason = err instanceof Error ? err.message : String(err);
+        // Which characters in the stored secret are not base64? Reporting the
+        // *illegal* characters and the length says exactly how a paste went
+        // wrong (an ellipsis from a truncated display, a stray quote, a URL-safe
+        // dash) without ever revealing the legal ones.
+        const illegal = [...new Set(base64.replace(/[A-Za-z0-9+/=]/g, ''))];
         console.warn(
-          `[send-sms] rejected: ${reason} — stored secret is ${secret.length} chars, starts "${secret.slice(0, 9)}"`,
+          `[send-sms] rejected: ${reason} — stored secret ${secret.length} chars, illegal ${JSON.stringify(illegal)}`,
         );
-        return new Response(JSON.stringify({ error: 'bad_signature', reason }), {
-          status: 401,
-          headers: { 'Content-Type': 'application/json' },
-        });
+        return new Response(
+          JSON.stringify({
+            error: 'bad_signature',
+            reason,
+            secretLength: secret.length,
+            illegalChars: illegal,
+          }),
+          { status: 401, headers: { 'Content-Type': 'application/json' } },
+        );
       }
     } else {
       console.warn(
