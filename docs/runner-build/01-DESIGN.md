@@ -112,14 +112,20 @@ Body must set `background: var(--road)` explicitly — a transparent body borrow
 | `--r-pill` | `999px` |
 | `--r-nav` | `22px` (footer nav top corners only) |
 
-Cards sit on `--panel` with **no border** in light mode — separation is the ground colour plus a real shadow, not a hint of one:
-`--shadow-card: 0 1px 2px rgb(16 20 27 / 0.05), 0 12px 32px -14px rgb(16 20 27 / 0.24)`
+**A card is a hairline first and a shadow second.** `--ring-card` (`inset 0 0 0 1px var(--edge)`) is what makes it a sharp object; `--shadow-card` only lifts it a millimetre:
+`--shadow-card: 0 1px 2px rgb(15 21 29 / 0.04), 0 1px 3px rgb(15 21 29 / 0.06)`
 
-In dark mode a shadow does little, so cards take a `1px` hairline ring plus a low shadow. Both live in the token; no component asks which theme it is in.
+Both live in tokens, so no component asks which theme it is in. Radius is **16px**, padding **16px**.
 
-**Depth is the difference between refined and plain.** The first cut of this system used a barely-there shadow and 18px radius on the theory that an instrument panel should be flat. It read as unfinished, not focused. v2 is 20px radius, a shadow you can see, and one **hero card** per money screen — a deep ink surface even in light mode, the figure in white at display scale, a single amber arc bleeding off the corner, and frosted-glass actions. That card is the one premium object on the page; nothing else competes with it.
+**This took three passes to get right, and the middle one is the instructive failure.** v1 was flat and barely-shadowed — it read as unfinished, and the owner called it cheap. v2 answered with weight: no border, a big diffuse `0 12px 32px -14px` shadow, 20px radius, a deep navy hero, a tinted medallion on every list row. The owner called *that* heavy, and was right — it was a different failure, not a fix.
 
-**Lists are stacks of cards.** A trip, a transaction, a payout is its own card: a 44px tinted **medallion** (a lucide icon on a wash — never an emoji, which is a different glyph on every phone and cannot be tinted to its meaning), three lines of text, the figure on the right in its semantic colour, and a status pill under it. The first cut used hairline-separated rows inside one card, on the principle that "not everything is a card". That principle is true in general and wrong for this product: a rider scanning for Tuesday's ₦2,800 reads a stack of tiles far faster than a table, and it is what every money app they already use does. Gap between cards is 10px.
+The resolution is what the owner's own reference (`errand app/Errand-app-UI-UX-design (6).html`) had been doing the whole time: an off-white `#f7f9fb` ground, white cards with a crisp `1px` border **and** a tight shadow, 16px radius, 20px padding. Crisp and light. A big soft shadow with no border reads as a smudge; a hairline with a tight shadow reads as a sharp object. Neither "flat" nor "heavy" was the axis — **definition** was.
+
+**The hero card is amber, not navy.** v2 floated amber arcs over a deep navy surface; the two mixed to a muddy brown and it became the single heaviest thing in the app. It is now the signal amber itself with dark ink on top — *brighter* than the page rather than darker, which is what "one premium object" should have meant, and legible in direct sun. No decorative arcs. One per screen.
+
+**Lists are stacks of cards.** A trip, a transaction, a payout is its own card: an optional 40px tinted **medallion** (a lucide icon on a wash — never an emoji, which is a different glyph on every phone and cannot be tinted to its meaning), the title, one sub-line, the figure on the right in its semantic colour, and a status pill under it.
+
+**The medallion is optional, and that matters.** Use it where the icon actually *varies* — a wallet ledger, where earning, tip, payout and refund each get their own tile and colour. Drop it where every row would carry the same glyph: a list of delivered trips with an identical green banknote on all twelve rows is weight carrying no information, which is precisely what made the trips page feel heavy. Same rule for a stat list: two rows labelled "This week" and "This month" do not need two identical calendar tiles. The first cut used hairline-separated rows inside one card, on the principle that "not everything is a card". That principle is true in general and wrong for this product: a rider scanning for Tuesday's ₦2,800 reads a stack of tiles far faster than a table, and it is what every money app they already use does. Gap between cards is 10px.
 
 **Two figures that belong together share one card as inset tiles**, not two cards side by side — recessed `--panel-2` wells with a small medallion, the label, and the value. That is the one sanctioned way to put two figures on one row on a phone (§6), and it is how the "Today" and "Earnings" panels are built.
 
@@ -127,7 +133,8 @@ In dark mode a shadow does little, so cards take a `1px` hairline ring plus a lo
 
 ## 6. Layout
 
-- Content column: `max-width: 520px`, centred, `padding-inline: 16px`. Phone-first; on a desktop it sits as a centred column rather than stretching.
+- **This is a phone app and only a phone app.** There is no desktop layout to design; the `448px` cap on the column exists solely so it does not sprawl if someone opens it on a laptop. Design and review at **320 / 360 / 390 / 430** — 320 is the floor, and it is a real phone a rider carries.
+- The gutter is published as `--gutter` (14px below 360, 16px above) and any full-bleed row — a scrolling chip strip, a sticky day header — must cancel exactly that with the `bleed-x` utility. Hardcoding `-mx-4` against a 14px gutter is a 2px horizontal scrollbar on the smallest phones, which is how this was found.
 - Vertical rhythm between sections: `20px`. Inside a card: `16px`.
 - Bottom padding on every scrollable page: `calc(84px + env(safe-area-inset-bottom))` so the footer nav never covers the last row.
 
@@ -137,7 +144,7 @@ In dark mode a shadow does little, so cards take a `1px` hairline ring plus a lo
 
 Write `grid grid-cols-1 gap-3 sm:grid-cols-2` and nothing else. Two stat cards side by side on a 360px phone produces 150px-wide cards with truncated numbers, which is exactly what we are avoiding. If a pair of cards genuinely belongs together on a phone, make it **one** card with two rows inside it.
 
-Test at **360px**, not 390. The cheap Androids riders actually carry are 360.
+Test at **320px** first, not 390. 320 is the floor and it is where a layout breaks; if it holds there it holds everywhere.
 
 ---
 

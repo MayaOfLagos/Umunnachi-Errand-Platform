@@ -46,7 +46,7 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   return (
-    <header data-slot="page-header" className={cn('mb-4 flex flex-col gap-3', className)}>
+    <header data-slot="page-header" className={cn('mb-3 flex flex-col gap-2', className)}>
       {backHref && (
         <Link
           href={backHref}
@@ -63,7 +63,7 @@ export function PageHeader({
         {badge}
       </div>
 
-      {description && <p className="text-ink-2 -mt-1 text-pretty text-[15px]">{description}</p>}
+      {description && <p className="text-ink-2 -mt-0.5 text-pretty text-[14px]">{description}</p>}
 
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>

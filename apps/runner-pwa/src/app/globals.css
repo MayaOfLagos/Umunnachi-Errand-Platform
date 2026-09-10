@@ -40,15 +40,15 @@
 :root {
   color-scheme: light;
 
-  --road: #f2f3f5; /* page ground — cool concrete */
+  --road: #f7f9fb; /* page ground — a hair off white, so white cards still read */
   --panel: #ffffff; /* card surface */
-  --panel-2: #e9ebef; /* recessed fill, skeletons, track */
+  --panel-2: #f1f4f8; /* recessed fill, skeletons, track — barely there */
 
-  --ink: #10141b;
-  --ink-2: #4a525f;
-  --ink-3: #7c8695;
+  --ink: #0f151d;
+  --ink-2: #556070;
+  --ink-3: #8a94a3;
 
-  --edge: #dde1e7;
+  --edge: #e4e9ef;
 
   --signal: #f0a500; /* online / go / the one loud thing — rationed */
   --signal-ink: #3a2800;
@@ -63,22 +63,27 @@
   --go-ink: #0c6247;
   --stop-ink: #9c2a22;
 
-  /* Depth. In light, separation is the ground colour plus a soft shadow — cards
-     carry no border (§5). The dark block swaps this for a hairline ring, so no
-     component ever has to ask which theme it is in. */
-  --shadow-card: 0 1px 2px rgb(16 20 27 / 0.05), 0 12px 32px -14px rgb(16 20 27 / 0.24);
-  --shadow-pop: 0 2px 6px rgb(16 20 27 / 0.06), 0 18px 44px -18px rgb(16 20 27 / 0.24);
-  --shadow-nav: 0 -4px 24px -10px rgb(16 20 27 / 0.22);
-  --shadow-hero: 0 2px 4px rgb(10 14 22 / 0.12), 0 20px 48px -18px rgb(10 14 22 / 0.55);
+  /* Depth. A card is defined by a crisp hairline FIRST and a tight shadow
+     second — that is what makes it read as a sharp object rather than a smudge
+     floating over the page. The big diffuse shadow this replaced is exactly
+     what made v2 feel heavy. The dark block below swaps the ring for its own,
+     so no component ever asks which theme it is in. */
+  --shadow-card: 0 1px 2px rgb(15 21 29 / 0.04), 0 1px 3px rgb(15 21 29 / 0.06);
+  --shadow-pop: 0 4px 6px -1px rgb(15 21 29 / 0.08), 0 10px 20px -8px rgb(15 21 29 / 0.14);
+  --shadow-nav: 0 -1px 0 var(--edge), 0 -6px 20px -12px rgb(15 21 29 / 0.14);
+  --shadow-hero: 0 1px 2px rgb(180 120 0 / 0.16), 0 8px 20px -12px rgb(180 120 0 / 0.3);
+  --ring-card: inset 0 0 0 1px var(--edge);
 
-  /* The hero card: a deep ink surface even in light mode, so the balance and
-     the status read as the one premium object on the page. */
-  --hero: #172033;
-  --hero-2: #0e1420;
-  --hero-ink: #f4f6fa;
-  --hero-ink-2: rgb(244 246 250 / 0.72);
-  --hero-glass: rgb(255 255 255 / 0.12);
-  --hero-glass-edge: rgb(255 255 255 / 0.18);
+  /* The hero card. It was a deep navy with amber blobs floated over it, which
+     mixed to a muddy brown and was the single heaviest thing on any screen.
+     It is now the signal amber itself with dark ink on top: brighter than the
+     page rather than darker, high contrast in sunlight, and unmistakably Ọsọ. */
+  --hero: #ffc23d;
+  --hero-2: #f0a500;
+  --hero-ink: #35240a;
+  --hero-ink-2: rgb(53 36 10 / 0.68);
+  --hero-glass: rgb(255 255 255 / 0.32);
+  --hero-glass-edge: rgb(53 36 10 / 0.14);
 
   /* Medallion tints — one step stronger than the pill washes so a 44px tile
      still reads as coloured next to white. */
@@ -90,9 +95,9 @@
   :root:not([data-theme='light']) {
     color-scheme: dark;
 
-    --road: #0d1117;
-    --panel: #161b22;
-    --panel-2: #1f262f;
+    --road: #0c1016;
+    --panel: #151a21;
+    --panel-2: #1c222b;
 
     --ink: #e8ecf1;
     --ink-2: #a8b2c0;
@@ -111,17 +116,18 @@
     --go-ink: var(--go);
     --stop-ink: var(--stop);
 
-    --shadow-card: inset 0 0 0 1px var(--edge), 0 10px 30px -18px rgb(0 0 0 / 0.6);
-    --shadow-pop: inset 0 0 0 1px var(--edge), 0 24px 56px -24px rgb(0 0 0 / 0.7);
-    --shadow-nav: 0 -14px 28px -18px rgb(0 0 0 / 0.75);
-    --shadow-hero: inset 0 0 0 1px rgb(255 182 39 / 0.22), 0 24px 56px -22px rgb(0 0 0 / 0.8);
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-pop: 0 8px 24px -10px rgb(0 0 0 / 0.6);
+    --shadow-nav: 0 -1px 0 var(--edge);
+    --shadow-hero: 0 2px 10px -4px rgb(0 0 0 / 0.5);
+    --ring-card: inset 0 0 0 1px var(--edge);
 
-    --hero: #1b2230;
-    --hero-2: #10151f;
-    --hero-ink: #f1f4f8;
-    --hero-ink-2: rgb(241 244 248 / 0.7);
-    --hero-glass: rgb(255 255 255 / 0.09);
-    --hero-glass-edge: rgb(255 255 255 / 0.16);
+    --hero: #ffc23d;
+    --hero-2: #eda100;
+    --hero-ink: #2a1c05;
+    --hero-ink-2: rgb(42 28 5 / 0.7);
+    --hero-glass: rgb(255 255 255 / 0.28);
+    --hero-glass-edge: rgb(42 28 5 / 0.16);
 
     --ink-wash: color-mix(in srgb, var(--ink) 10%, transparent);
   }
@@ -131,9 +137,9 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --road: #0d1117;
-  --panel: #161b22;
-  --panel-2: #1f262f;
+  --road: #0c1016;
+  --panel: #151a21;
+  --panel-2: #1c222b;
 
   --ink: #e8ecf1;
   --ink-2: #a8b2c0;
@@ -152,17 +158,18 @@
   --go-ink: var(--go);
   --stop-ink: var(--stop);
 
-  --shadow-card: inset 0 0 0 1px var(--edge), 0 10px 30px -18px rgb(0 0 0 / 0.6);
-  --shadow-pop: inset 0 0 0 1px var(--edge), 0 24px 56px -24px rgb(0 0 0 / 0.7);
-  --shadow-nav: 0 -14px 28px -18px rgb(0 0 0 / 0.75);
-  --shadow-hero: inset 0 0 0 1px rgb(255 182 39 / 0.22), 0 24px 56px -22px rgb(0 0 0 / 0.8);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-pop: 0 8px 24px -10px rgb(0 0 0 / 0.6);
+  --shadow-nav: 0 -1px 0 var(--edge);
+  --shadow-hero: 0 2px 10px -4px rgb(0 0 0 / 0.5);
+  --ring-card: inset 0 0 0 1px var(--edge);
 
-  --hero: #1b2230;
-  --hero-2: #10151f;
-  --hero-ink: #f1f4f8;
-  --hero-ink-2: rgb(241 244 248 / 0.7);
-  --hero-glass: rgb(255 255 255 / 0.09);
-  --hero-glass-edge: rgb(255 255 255 / 0.16);
+  --hero: #ffc23d;
+  --hero-2: #eda100;
+  --hero-ink: #2a1c05;
+  --hero-ink-2: rgb(42 28 5 / 0.7);
+  --hero-glass: rgb(255 255 255 / 0.28);
+  --hero-glass-edge: rgb(42 28 5 / 0.16);
 
   --ink-wash: color-mix(in srgb, var(--ink) 10%, transparent);
 }
@@ -171,21 +178,24 @@
 /* Shape (§5) and the geometry the shell depends on. Static so these are emitted
    as :root variables too, which the footer nav and drawers read directly. */
 @theme static {
-  --radius-card: 20px;
+  --radius-card: 16px;
   --radius-control: 12px;
   --radius-pill: 999px;
   --radius-nav: 22px;
 
   /* Footer nav (§7) and the bottom padding every scrollable page owes it (§6). */
-  --nav-height: 68px;
-  --page-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  --nav-height: 64px;
+  --page-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
 
-  /* The content column (§6). Phone-first; a desktop gets a centred column. */
-  --column: 520px;
+  /* Mobile only. This app is a phone app; there is no desktop layout to design.
+     The cap just stops the column sprawling if someone opens it on a laptop. */
+  --column: 448px;
 
   /* Touch (§8). */
   --tap: 48px;
-  --tap-primary: 64px;
+  /* 56px, not 64: a full-width 64px outline button for a secondary action
+     ("Go offline") became the biggest empty box on the screen. */
+  --tap-primary: 56px;
 }
 
 /* ---- 2. Theme bridge — inline ------------------------------------------ */
@@ -227,6 +237,7 @@
   --shadow-pop: var(--shadow-pop);
   --shadow-nav: var(--shadow-nav);
   --shadow-hero: var(--shadow-hero);
+  --shadow-ring-card: var(--ring-card);
 
   /* shadcn's radius scale, pinned to ours so `rounded-lg` means "control". */
   --radius-xs: 6px;
@@ -405,7 +416,24 @@
   width: 100%;
   max-width: var(--column);
   margin-inline: auto;
-  padding-inline: 16px;
+  /* 14px on a 320px phone buys 4px of content back on every row; 16px from
+     360 up, which is where most riders actually are. Published as --gutter so
+     a full-bleed row can cancel exactly this much and not 2px more — that
+     mismatch is a horizontal scrollbar on the smallest phones. */
+  --gutter: 14px;
+  padding-inline: var(--gutter);
+}
+@media (min-width: 360px) {
+  .oso-column {
+    --gutter: 16px;
+  }
+}
+
+/* A row that runs edge to edge (a scrolling chip strip, a sticky day header)
+   while its content stays on the column's own margin. */
+@utility bleed-x {
+  margin-inline: calc(var(--gutter, 16px) * -1);
+  padding-inline: var(--gutter, 16px);
 }
 
 /* Bottom padding so the footer nav never covers the last row. */

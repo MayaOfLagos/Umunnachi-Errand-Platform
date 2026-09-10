@@ -44,18 +44,22 @@ export function Medallion({
     <span
       aria-hidden
       className={cn(
-        'grid size-11 shrink-0 place-items-center rounded-[13px]',
+        'grid size-10 shrink-0 place-items-center rounded-[11px]',
         TONE[tone],
         className,
       )}
     >
-      <Icon className="size-[21px]" strokeWidth={2} />
+      <Icon className="size-[19px]" strokeWidth={2} />
     </span>
   );
 }
 
 export interface ListCardProps {
-  icon: LucideIcon;
+  /** Omit where every row would carry the SAME icon — a repeated medallion
+   *  down a list is weight with no information. Use it where the icon
+   *  actually varies (a wallet ledger) and drop it where it does not
+   *  (a list of delivered trips). */
+  icon?: LucideIcon;
   tone?: MedallionTone;
   /** The main line. Truncates. */
   title: ReactNode;
@@ -95,15 +99,15 @@ export function ListCard({
 }: ListCardProps) {
   const body = (
     <>
-      <Medallion icon={icon} tone={tone} />
+      {icon && <Medallion icon={icon} tone={tone} />}
       <div className="min-w-0 flex-1">
-        <p className="text-ink truncate text-[15.5px] font-semibold leading-snug">{title}</p>
-        {subtitle && <p className="text-ink-2 mt-0.5 truncate text-[13.5px]">{subtitle}</p>}
-        {meta && <p className="text-ink-3 mt-1 truncate text-[13px]">{meta}</p>}
+        <p className="text-ink truncate text-[15px] font-semibold leading-snug">{title}</p>
+        {subtitle && <p className="text-ink-2 mt-0.5 truncate text-[13px]">{subtitle}</p>}
+        {meta && <p className="text-ink-3 mt-0.5 truncate text-[12.5px]">{meta}</p>}
       </div>
       {(amount || status || href) && (
         <div className="flex shrink-0 flex-col items-end gap-1.5 self-start">
-          {amount && <div className="text-[16px] font-bold tabular-nums">{amount}</div>}
+          {amount && <div className="text-[15.5px] font-bold tabular-nums">{amount}</div>}
           {status}
           {href && !amount && !status && (
             <ChevronRightIcon className="text-ink-3 size-5" strokeWidth={2} aria-hidden />
@@ -114,7 +118,8 @@ export function ListCard({
   );
 
   const shell = cn(
-    'bg-panel shadow-card rounded-card flex items-center gap-3.5 p-4',
+    'bg-panel rounded-card flex items-center gap-3 p-3.5',
+    'shadow-[var(--ring-card),var(--shadow-card)]',
     href && 'transition-transform active:scale-[0.99]',
     className,
   );
@@ -136,7 +141,7 @@ export function ListCard({
 /** The container: stacked list cards with the right gap. */
 export function ListStack({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <div data-slot="list-stack" className={cn('flex flex-col gap-2.5', className)}>
+    <div data-slot="list-stack" className={cn('flex flex-col gap-2', className)}>
       {children}
     </div>
   );

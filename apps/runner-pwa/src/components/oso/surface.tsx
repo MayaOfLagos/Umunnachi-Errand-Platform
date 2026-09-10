@@ -40,8 +40,11 @@ export function Card({ padded = true, as = 'div', className, ...props }: Surface
     <Tag
       data-slot="card"
       className={cn(
-        'group/card bg-panel text-ink shadow-card rounded-card relative min-w-0',
-        padded && 'p-5',
+        // Ring FIRST, shadow second: the hairline is what makes a card a
+        // sharp object; the shadow only lifts it a millimetre off the page.
+        'group/card bg-panel text-ink rounded-card relative min-w-0',
+        'shadow-[var(--ring-card),var(--shadow-card)]',
+        padded && 'p-4',
         className,
       )}
       {...props}

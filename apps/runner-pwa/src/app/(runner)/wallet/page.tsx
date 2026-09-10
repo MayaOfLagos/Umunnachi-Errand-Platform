@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react';
 import type { Metadata, Route } from 'next';
-import { CalendarDaysIcon, HandCoinsIcon, type LucideIcon } from 'lucide-react';
 import type { Database } from '@errand/db-types';
 import { createServerClient } from '@errand/api-client/server';
 import { PageHeader } from '@/components/oso/page-header';
 import { Card } from '@/components/oso/surface';
-import { Medallion } from '@/components/oso/list-card';
 import { Money } from '@/components/oso/display';
 import { ErrorState } from '@/components/oso/states';
 import { formatNaira } from '@/lib/format';
@@ -83,7 +81,6 @@ export default async function WalletPage({
       <Card data-slot="earnings" className="flex flex-col gap-1">
         <p className="text-label mb-2">Earnings</p>
         <EarningRow
-          icon={CalendarDaysIcon}
           label="This week"
           value={<Money kobo={summary?.earnings_this_week_kobo} size="value" />}
           hint={
@@ -93,14 +90,11 @@ export default async function WalletPage({
           }
         />
         <EarningRow
-          icon={CalendarDaysIcon}
           label="This month"
           value={<Money kobo={summary?.earnings_this_month_kobo} size="value" />}
           hint={summary?.last_earning_at ? 'Delivered orders only' : 'No earnings yet this month'}
         />
         <EarningRow
-          icon={HandCoinsIcon}
-          tone="go"
           label="All-time"
           value={<Money kobo={summary?.earnings_all_time_kobo} size="value" />}
           hint={
@@ -131,15 +125,11 @@ export default async function WalletPage({
 
 /** One line of the earnings card: tile, label with its hint, and the figure. */
 function EarningRow({
-  icon,
-  tone = 'neutral',
   label,
   value,
   hint,
   last = false,
 }: {
-  icon: LucideIcon;
-  tone?: 'neutral' | 'go';
   label: string;
   value: ReactNode;
   hint?: string;
@@ -147,7 +137,6 @@ function EarningRow({
 }) {
   return (
     <div className={`flex items-center gap-3 py-3 ${last ? '' : 'border-edge border-b'}`}>
-      <Medallion icon={icon} tone={tone} className="size-10 rounded-[12px]" />
       <div className="min-w-0 flex-1">
         <p className="text-ink text-[15px] font-semibold">{label}</p>
         {hint && <p className="text-ink-3 truncate text-[13px]">{hint}</p>}

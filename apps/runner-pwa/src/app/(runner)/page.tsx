@@ -68,7 +68,7 @@ export default async function TodayPage() {
         description={today.market_day ? `${today.market_day} market day` : undefined}
       />
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         <TodayHero
           initialOnline={Boolean(today.is_online)}
           village={today.village_name}

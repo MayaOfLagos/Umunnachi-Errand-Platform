@@ -103,12 +103,7 @@ export function TodayHero({
               {village}
             </span>
           )}
-          {isOnline && onlineSince && (
-            <span className="inline-flex items-center gap-1.5">
-              <ClockIcon className="text-ink-3 size-4" strokeWidth={2.25} aria-hidden />
-              <OnlineFor since={onlineSince} />
-            </span>
-          )}
+          {isOnline && onlineSince && <OnlineFor since={onlineSince} />}
         </div>
       )}
     </Card>
@@ -128,15 +123,33 @@ function StatusDot({ online }: { online: boolean }) {
   );
 }
 
-/** "Online 2h 14m" — ticks once a minute so it stays honest without re-rendering the page. */
+/**
+ * "Online 2h 14m" — ticks once a minute so it stays honest without re-rendering
+ * the page.
+ *
+ * `now` starts null rather than `Date.now()`. Seeding it with a clock reads a
+ * different value on the server than it does a moment later in the browser, and
+ * when that straddles a minute boundary React reports a hydration text
+ * mismatch and throws the tree away. Nothing renders until the effect runs, so
+ * the first paint is identical on both sides.
+ */
 function OnlineFor({ since }: { since: string }) {
-  const [now, setNow] = React.useState(() => Date.now());
+  const [now, setNow] = React.useState<number | null>(null);
   React.useEffect(() => {
+    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(id);
   }, []);
+  // The icon lives in here too, so it never sits alone next to nothing on the
+  // frame before this mounts.
+  if (now === null) return null;
   const mins = Math.max(0, Math.floor((now - new Date(since).getTime()) / 60_000));
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return <>Online {h > 0 ? `${h}h ${m}m` : `${m}m`}</>;
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <ClockIcon className="text-ink-3 size-4" strokeWidth={2.25} aria-hidden />
+      Online {h > 0 ? `${h}h ${m}m` : `${m}m`}
+    </span>
+  );
 }

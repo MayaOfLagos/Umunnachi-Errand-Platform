@@ -1,14 +1,7 @@
 import type { Route } from 'next';
 import Link from 'next/link';
 import type { Database } from '@errand/db-types';
-import {
-  BanknoteIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  RouteIcon,
-  StarIcon,
-  XIcon,
-} from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon, RouteIcon, StarIcon, XIcon } from 'lucide-react';
 import { Money, RelativeTime } from '@/components/oso/display';
 import { EmptyState } from '@/components/oso/states';
 import { StatusPill } from '@/components/oso/status-pill';
@@ -32,7 +25,7 @@ export type OutcomeFilterKey = (typeof OUTCOME_FILTERS)[number]['key'];
 function OutcomeTabs({ active, buildHref }: { active: string; buildHref: (key: string) => Route }) {
   return (
     <div
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+      className="bleed-x flex gap-2 overflow-x-auto pb-1"
       role="tablist"
       aria-label="Filter trips"
     >
@@ -43,8 +36,8 @@ function OutcomeTabs({ active, buildHref }: { active: string; buildHref: (key: s
           role="tab"
           aria-selected={active === f.key}
           className={cn(
-            'rounded-pill inline-flex min-h-12 shrink-0 items-center whitespace-nowrap px-4 text-[13px] font-semibold transition-colors',
-            active === f.key ? 'bg-ink text-panel shadow-card' : 'bg-panel text-ink-2 shadow-card',
+            'rounded-pill inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3.5 text-[13px] font-semibold transition-colors',
+            active === f.key ? 'bg-ink text-panel' : 'bg-panel-2 text-ink-2',
           )}
         >
           {f.label}
@@ -60,27 +53,37 @@ function TripRowView({ row }: { row: TripRow }) {
   const failed = row.outcome === 'cancelled' || row.outcome === 'failed';
   return (
     <ListCard
-      icon={delivered ? BanknoteIcon : failed ? XIcon : RouteIcon}
-      tone={delivered ? 'go' : failed ? 'stop' : 'neutral'}
+      // No tile on a delivered trip: every row would carry the same green
+      // banknote, which is weight with no information. The exceptions get one,
+      // so the eye lands on them.
+      icon={delivered ? undefined : failed ? XIcon : RouteIcon}
+      tone={failed ? 'stop' : 'neutral'}
       title={
         <>
           {row.pickup_name ?? 'Pickup'} <span className="text-ink-3 font-normal">→</span>{' '}
           {destination}
         </>
       }
+      // Distance, rating and when, on one line: three short facts stacked over
+      // two lines made every card a line taller for no gain.
       subtitle={
         <>
           {formatDistance(row.distance_meters)}
           {row.rating != null && (
-            <span className="inline-flex items-center gap-0.5">
-              {' '}
-              · <StarIcon className="size-3 fill-current" strokeWidth={0} aria-hidden />
+            <>
+              {' · '}
+              <StarIcon
+                className="inline size-3 fill-current align-[-1px]"
+                strokeWidth={0}
+                aria-hidden
+              />
               {formatRating(row.rating)}
-            </span>
+            </>
           )}
+          {' · '}
+          <RelativeTime value={row.happened_at} />
         </>
       }
-      meta={<RelativeTime value={row.happened_at} />}
       amount={<Money kobo={row.earnings_kobo} size="inline" />}
       status={!delivered ? <StatusPill kind="order" value={row.status} /> : null}
     />
@@ -136,7 +139,7 @@ export function TripsList({
           <div className="flex flex-col gap-3">
             {groups.map((group) => (
               <div key={group.key}>
-                <div className="bg-road/90 text-label sticky top-14 z-10 -mx-4 mb-2.5 px-4 py-2 backdrop-blur-sm">
+                <div className="bg-road/90 text-label bleed-x sticky top-14 z-10 mb-2 py-2 backdrop-blur-sm">
                   {group.label}
                 </div>
                 <ListStack>

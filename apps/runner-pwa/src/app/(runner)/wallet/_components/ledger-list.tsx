@@ -62,7 +62,7 @@ function LedgerRowView({ row }: { row: LedgerRow }) {
 function FilterChips({ active, buildHref }: { active: string; buildHref: (key: string) => Route }) {
   return (
     <div
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+      className="bleed-x flex gap-2 overflow-x-auto pb-1"
       role="tablist"
       aria-label="Filter transactions"
     >
@@ -73,8 +73,8 @@ function FilterChips({ active, buildHref }: { active: string; buildHref: (key: s
           role="tab"
           aria-selected={active === f.key}
           className={cn(
-            'rounded-pill inline-flex min-h-12 shrink-0 items-center whitespace-nowrap px-4 text-[13px] font-semibold transition-colors',
-            active === f.key ? 'bg-ink text-panel shadow-card' : 'bg-panel text-ink-2 shadow-card',
+            'rounded-pill inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-3.5 text-[13px] font-semibold transition-colors',
+            active === f.key ? 'bg-ink text-panel' : 'bg-panel-2 text-ink-2',
           )}
         >
           {f.label}

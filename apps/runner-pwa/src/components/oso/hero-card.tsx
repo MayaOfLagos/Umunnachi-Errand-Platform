@@ -20,13 +20,13 @@ export interface HeroCardProps {
 }
 
 /**
- * The one premium object on a page: a deep ink surface, even in light mode,
- * with the figure in white at display scale and the actions as frosted glass.
+ * The one figure that matters on a page, on the signal amber itself.
  *
- * This is what a wallet balance or the day's status deserves and what a flat
- * white card could not give it. It deliberately stays a single dark surface
- * rather than a colour gradient — the amber arc in the corner is the only hue,
- * so the card reads as Ọsọ and not as a bank's blue. Use one per screen.
+ * v2 made this a deep navy surface with amber arcs floated over it. Those two
+ * mixed to a muddy brown and it became the heaviest thing in the app — the
+ * opposite of the intent. It is now amber with dark ink on top: *brighter*
+ * than the page rather than darker, which is what "one premium object" should
+ * have meant, and legible in direct sun. No decorative arcs. One per screen.
  */
 export function HeroCard({
   label,
@@ -41,43 +41,32 @@ export function HeroCard({
     <section
       data-slot="hero-card"
       className={cn(
-        'rounded-card shadow-hero text-hero-ink relative isolate overflow-hidden p-5',
-        'bg-[linear-gradient(160deg,var(--hero)_0%,var(--hero-2)_100%)]',
+        'rounded-card shadow-hero text-hero-ink relative isolate overflow-hidden p-4',
+        'bg-[linear-gradient(145deg,var(--hero)_0%,var(--hero-2)_100%)]',
         className,
       )}
     >
-      {/* The arc: one amber form bleeding off the corner, with a softer echo
-          behind it. Pure decoration, and the only decoration in the kit. */}
-      <span
-        aria-hidden
-        className="bg-signal/[0.16] pointer-events-none absolute -right-14 -top-16 size-48 rounded-full"
-      />
-      <span
-        aria-hidden
-        className="bg-signal/[0.09] pointer-events-none absolute -right-2 -top-24 size-56 rounded-full"
-      />
-
-      <div className="relative flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-hero-ink-2 text-[12px] font-semibold uppercase tracking-[0.09em]">
             {label}
           </p>
-          <div className="text-figure mt-2 text-[2.5rem] leading-none">{value}</div>
-          {sub && <p className="text-hero-ink-2 mt-2 text-[14px] font-medium">{sub}</p>}
+          <div className="text-figure mt-1.5 text-[2.25rem] leading-none">{value}</div>
+          {sub && <p className="text-hero-ink-2 mt-1.5 text-[13.5px] font-medium">{sub}</p>}
         </div>
         {Icon && (
           <span
             aria-hidden
-            className="bg-hero-glass border-hero-glass-edge grid size-11 shrink-0 place-items-center rounded-[13px] border"
+            className="bg-hero-glass border-hero-glass-edge grid size-10 shrink-0 place-items-center rounded-[11px] border"
           >
-            <Icon className="size-5" strokeWidth={2} />
+            <Icon className="size-[19px]" strokeWidth={2.25} />
           </span>
         )}
       </div>
 
-      {children && <div className="relative mt-4">{children}</div>}
+      {children && <div className="mt-3">{children}</div>}
 
-      {actions && <div className="relative mt-5 flex gap-2.5">{actions}</div>}
+      {actions && <div className="mt-4 flex gap-2">{actions}</div>}
     </section>
   );
 }
@@ -98,8 +87,8 @@ type HeroActionProps = {
 export function HeroAction({ icon: Icon, children, className, ...props }: HeroActionProps) {
   const shell = cn(
     'bg-hero-glass border-hero-glass-edge text-hero-ink hover:bg-hero-glass-edge',
-    'inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-control border',
-    'px-4 text-[15px] font-semibold transition-colors active:scale-[0.99]',
+    'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-control border',
+    'px-3 text-[14.5px] font-semibold transition-colors active:scale-[0.99]',
     className,
   );
   if ('href' in props && props.href) {
