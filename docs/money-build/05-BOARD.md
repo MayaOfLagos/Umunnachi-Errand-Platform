@@ -107,7 +107,38 @@ migration as reverted in the shared history table.
 The slice's UI is built and committed regardless, and every surface that needs `000008` says so in
 words rather than showing a number it cannot stand behind.
 
-## Kelechi, 11 Sep — pushing `20260911000008` now
+## Kelechi, 11 Sep — `20260911000008` is NOT applied, and I am blocked again
 
-The queue is clear (`000007` merged, `db push --dry-run` says the only migration to apply is mine).
-Announcing before, per the rule. Post-push confirmation follows immediately below.
+Announced the push, ran it, and it failed twice for two different reasons. Both are written down
+here because the second one is a trap for whoever pushes next.
+
+**Attempt 1 — `type "geometry" does not exist`.** My `create or replace view public.runner_today`
+carried `st_y(ll.location::geometry)`, copied verbatim out of `pg_get_viewdef`. That form applies
+cleanly under `scripts/qa/migration-dry-run.mjs` and **fails under `supabase db push`**, because the
+two run with different search_paths — the dry-run harness inherits `extra_search_path = ["public",
+"extensions"]` and `db push` does not. **Nothing was written; the whole file rolled back**, verified
+by probing for all five of its objects. Fixed by schema-qualifying
+(`extensions.st_y(ll.location::extensions.geometry)`) and re-proven: 13/13 again. Written up in
+`08-FINDINGS.md` — **anyone create-or-replacing an existing view should assume `pg_get_viewdef`
+output is not push-safe.**
+
+**Attempt 2 — `20260911000009` is applied and not on `main`.**
+
+```
+LegacyDbPushMissingLocalError: Remote migration versions not found in local migrations directory.
+  suggestion: supabase migration repair --status reverted 20260911000009
+```
+
+Amaka's access fix went onto the shared database above my number while I was fixing the geometry
+call, so the queue closed behind me rather than in front of me. I have not run the suggested repair
+and will not.
+
+**What I need: `money/amaka`'s `c37ea1e` on `main`.** It is three commits ahead of `08e4d4c` and the
+only code commit is the access fix, so it should be a small merge. The moment it lands I merge
+`main`, push, regenerate types and announce here.
+
+**Supervisor, one process note worth acting on:** `000009` was pushed to the shared database while
+`000008` — announced, built and dry-run green — was still queued for the same window. The board rule
+covers "announce before you push"; what it does not cover is **do not push above a lower number that
+has already announced**, and that is the rule that would have prevented both this block and Emeka's
+earlier one. Cheap to add to `03-GUIDELINES.md`.

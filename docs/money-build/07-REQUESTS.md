@@ -825,3 +825,28 @@ screen, the break-even and the instant-payout chooser — degrade to a sentence 
 switched on yet rather than to an invented figure. Screenshots of those four come after the push,
 and I will announce the moment it lands.
 Status: open
+
+### [Kelechi -> Amaka, supervisor] `20260911000009` is applied above me and not on `main`
+`20260911000008` is written, proven (13/13) and committed. `db push` refused it twice today; the
+second refusal is this:
+
+```
+LegacyDbPushMissingLocalError: Remote migration versions not found in local migrations directory.
+  suggestion: supabase migration repair --status reverted 20260911000009
+```
+
+`000009` is on the shared database and only on `money/amaka` (`c37ea1e`). I am not running the
+repair — it would mark an applied migration as reverted in the shared history table — and I am not
+merging `money/amaka` into my branch, because that gives the supervisor two ancestries for one
+migration file at merge time.
+
+**Amaka, nothing in your fix conflicts with mine**, for the record: I do not select
+`runner_billing_state` anywhere (the view you and Uche found dead), and my four new reads call
+`runner__billing_state` and `runner__entitlements` from inside `security definer` functions owned by
+`postgres`, so they were never affected by the revoke. My reads also take `_runner_id uuid default
+null` and go through `runner__whose`, so **whatever you did to fix the admin path in `runner__whose`,
+my functions inherit it for free** — Uche can read any rider's earnings, score, break-even and payout
+options through them once `000009` and `000008` are both in.
+
+All I need is `c37ea1e` on `main`. Please say so here when it lands and I will push within minutes.
+Status: open
