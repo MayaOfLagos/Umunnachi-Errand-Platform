@@ -31,11 +31,16 @@ export function PlanTiers({
   currentPlanId,
   cancelAtPeriodEnd,
   periodAt,
+  resolvedRatePct,
+  resolvedCapKobo,
 }: {
   tiers: PlanTier[];
   currentPlanId: string | null;
   cancelAtPeriodEnd: boolean;
   periodAt: string | null;
+  /** The rate the rider actually pays, from `runner_plan_state().fee_pct`. */
+  resolvedRatePct: number | null;
+  resolvedCapKobo: number | null;
 }) {
   const router = useRouter();
   const [chosen, setChosen] = React.useState<PlanTier | null>(null);
@@ -44,6 +49,25 @@ export function PlanTiers({
   const current = tiers.find((t) => t.isCurrent || t.id === currentPlanId) ?? null;
   const onPaidPlan = (current?.priceKobo ?? 0) > 0;
 
+  /**
+   * A rider with no subscription row is on the platform's default rate, which
+   * today is the free plan's rate — but only *today*. Offering them "Move to
+   * Runner" when they are already on exactly those terms is noise; claiming
+   * they are on the Runner plan when the default has been set to something else
+   * would be a lie. So the comparison is made against the rate they actually
+   * pay, and the tier is marked as theirs only when the two genuinely match.
+   */
+  function isEffectivelyCurrent(tier: PlanTier): boolean {
+    if (tier.isCurrent || tier.id === currentPlanId) return true;
+    if (currentPlanId !== null || tier.priceKobo !== 0) return false;
+    return (
+      resolvedRatePct != null &&
+      tier.ratePct != null &&
+      Number(resolvedRatePct) === Number(tier.ratePct) &&
+      (resolvedCapKobo ?? null) === (tier.capKobo ?? null)
+    );
+  }
+
   return (
     <>
       <div className="flex flex-col gap-3">
@@ -51,7 +75,7 @@ export function PlanTiers({
           <TierCard
             key={tier.id ?? tier.code}
             tier={tier}
-            isCurrent={tier.isCurrent || tier.id === currentPlanId}
+            isCurrent={isEffectivelyCurrent(tier)}
             endingSoon={cancelAtPeriodEnd && (tier.isCurrent || tier.id === currentPlanId)}
             onChoose={() => setChosen(tier)}
           />
@@ -153,10 +177,7 @@ export function PlanTiers({
               }
             />
             <DrawerLine label="Payouts" value={payoutSpeedLabel(chosen.payoutSpeed)} />
-            <DrawerLine
-              label="Tips"
-              value="100% yours, on every plan"
-            />
+            <DrawerLine label="Tips" value="100% yours, on every plan" />
           </div>
         )}
       </ConfirmDrawer>
@@ -212,7 +233,10 @@ function TierCard({
   return (
     <Card
       as="article"
-      className={cn('flex flex-col gap-3', isCurrent && 'ring-signal ring-2 ring-inset')}
+      // The plan you are on is marked by a stronger hairline and a pill, not by
+      // amber: `--signal` marks the online state, the primary action and the
+      // active nav tab, and is "never a card border" (01-DESIGN.md §4).
+      className={cn('flex flex-col gap-3', isCurrent && 'ring-ink/15 ring-2 ring-inset')}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -222,7 +246,7 @@ function TierCard({
           </p>
         </div>
         {isCurrent && (
-          <span className="bg-signal-wash text-signal-ink rounded-pill shrink-0 px-2.5 py-1 text-[12.5px] font-semibold">
+          <span className="bg-ink text-panel rounded-pill shrink-0 px-2.5 py-1 text-[12.5px] font-semibold">
             {endingSoon ? 'Ending' : 'Your plan'}
           </span>
         )}
@@ -255,14 +279,21 @@ function TierCard({
       <ul className="flex flex-col gap-1.5">
         {tier.features.map((key) => (
           <li key={key} className="text-ink-2 flex items-start gap-2 text-[14.5px]">
-            <CheckIcon className="text-go-ink mt-0.5 size-4 shrink-0" strokeWidth={2.5} aria-hidden />
+            <CheckIcon
+              className="text-go-ink mt-0.5 size-4 shrink-0"
+              strokeWidth={2.5}
+              aria-hidden
+            />
             <span>{featureLabel(key)}</span>
           </li>
         ))}
       </ul>
 
+      {/* Every tier button is quiet. This is a comparison screen with three
+          equal choices on it, and two amber buttons would be two loud things
+          fighting each other and the hero (§2). */}
       {!isCurrent && (
-        <Button variant={free ? 'outline' : 'default'} size="lg" block onClick={onChoose}>
+        <Button variant="outline" size="lg" block onClick={onChoose}>
           {free ? `Move to ${tier.name}` : `Get ${tier.name}`}
         </Button>
       )}

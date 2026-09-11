@@ -375,7 +375,11 @@ export interface ScoreState {
   windowDays: number;
   enoughData: boolean;
   components: ScoreComponent[];
-  nextGrade: { grade: string | null; scoreNeeded: number | null; tripsNeeded: number | null } | null;
+  nextGrade: {
+    grade: string | null;
+    scoreNeeded: number | null;
+    tripsNeeded: number | null;
+  } | null;
   grace: {
     applied: boolean;
     endsAt: string | null;

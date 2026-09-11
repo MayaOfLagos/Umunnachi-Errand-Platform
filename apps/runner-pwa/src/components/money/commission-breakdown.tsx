@@ -82,11 +82,7 @@ export function CommissionBreakdown({
         <>
           <BreakdownRow label="Delivery fee" value={<Money kobo={feeKobo} />} />
           <BreakdownRow
-            label={
-              <>
-                Errand{ratePct != null ? ` ${formatPercent(ratePct)}` : ''}
-              </>
-            }
+            label={<>Errand{ratePct != null ? ` ${formatPercent(ratePct)}` : ''}</>}
             value={<Money kobo={commissionKobo} tone="debit" sign />}
             muted
           />

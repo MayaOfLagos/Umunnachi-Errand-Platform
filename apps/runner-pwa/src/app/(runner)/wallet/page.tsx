@@ -100,7 +100,12 @@ export default async function WalletPage({
         <p className="text-label mb-2">Paid to you</p>
         <EarningRow
           label="This week"
-          value={<Money kobo={earnings?.week.payoutKobo ?? summary?.earnings_this_week_kobo} size="value" />}
+          value={
+            <Money
+              kobo={earnings?.week.payoutKobo ?? summary?.earnings_this_week_kobo}
+              size="value"
+            />
+          }
           hint={
             earnings
               ? `${formatNaira(earnings.prevWeek.payoutKobo)} last week`
@@ -112,7 +117,10 @@ export default async function WalletPage({
         <EarningRow
           label="This month"
           value={
-            <Money kobo={earnings?.month.payoutKobo ?? summary?.earnings_this_month_kobo} size="value" />
+            <Money
+              kobo={earnings?.month.payoutKobo ?? summary?.earnings_this_month_kobo}
+              size="value"
+            />
           }
           hint={
             earnings && earnings.month.trips > 0
@@ -123,7 +131,10 @@ export default async function WalletPage({
         <EarningRow
           label="All-time"
           value={
-            <Money kobo={earnings?.allTime.payoutKobo ?? summary?.earnings_all_time_kobo} size="value" />
+            <Money
+              kobo={earnings?.allTime.payoutKobo ?? summary?.earnings_all_time_kobo}
+              size="value"
+            />
           }
           hint={
             (earnings?.allTime.tipsKobo ?? summary?.tips_all_time_kobo)

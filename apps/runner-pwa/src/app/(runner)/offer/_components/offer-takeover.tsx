@@ -139,6 +139,10 @@ export function OfferTakeover({
               kobo={offer.payout_kobo ?? offer.earnings_kobo}
               size="figure"
               tone="credit"
+              // No leading "+": the label above already says this is what they
+              // earn, and a signed figure under "You'll earn" reads as a change
+              // to something rather than the thing itself.
+              sign={false}
               className="mt-0.5"
             />
           </div>

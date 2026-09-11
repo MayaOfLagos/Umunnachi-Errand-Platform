@@ -184,9 +184,7 @@ export function RequestPayoutDrawer({
                 checked={speed === 'instant'}
                 onSelect={() => setSpeed('instant')}
                 title="Instant"
-                note={
-                  instantFee > 0 ? `${formatNaira(instantFee)} fee` : 'Free on your plan'
-                }
+                note={instantFee > 0 ? `${formatNaira(instantFee)} fee` : 'Free on your plan'}
                 icon
               />
             </fieldset>

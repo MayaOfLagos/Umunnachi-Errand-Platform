@@ -48,10 +48,8 @@ export default async function PlanPage() {
   }
 
   const sb = await createServerClient();
-  const [{ data: planJson, error: planError }, { data: breakevenJson }] = await Promise.all([
-    sb.rpc('runner_plan_state'),
-    moneyRpc(sb, 'runner_plan_breakeven'),
-  ]);
+  const [{ data: planJson, error: planError }, { data: breakevenJson, error: breakevenError }] =
+    await Promise.all([sb.rpc('runner_plan_state'), moneyRpc(sb, 'runner_plan_breakeven')]);
 
   const plan = readPlanState(planJson);
   const breakeven = readBreakeven(breakevenJson);
@@ -108,7 +106,9 @@ export default async function PlanPage() {
                   ? CircleCheckIcon
                   : InfoIcon
             }
-            tone={plan.notice.tone === 'warn' ? 'stop' : plan.notice.tone === 'good' ? 'go' : 'neutral'}
+            tone={
+              plan.notice.tone === 'warn' ? 'stop' : plan.notice.tone === 'good' ? 'go' : 'neutral'
+            }
           />
           <div className="min-w-0 flex-1">
             {/* Amaka's sentence, as written. */}
@@ -131,7 +131,14 @@ export default async function PlanPage() {
         <Line label="Tips" value="100% yours, always" />
       </Card>
 
-      {breakeven && <BreakevenCard breakeven={breakeven} />}
+      {breakeven ? (
+        <BreakevenCard breakeven={breakeven} />
+      ) : isMoneyRpcMissing(breakevenError) ? (
+        <Card className="text-ink-2 text-[14.5px] leading-relaxed">
+          Working out which plan would have paid you most on your own trips is not switched on yet.
+          Everything above is your real rate and your real plan.
+        </Card>
+      ) : null}
 
       <section className="flex flex-col gap-3">
         <SectionLabel>The plans</SectionLabel>
@@ -140,6 +147,8 @@ export default async function PlanPage() {
           currentPlanId={plan.planId}
           cancelAtPeriodEnd={plan.cancelAtPeriodEnd}
           periodAt={plan.periodAt}
+          resolvedRatePct={plan.ratePct}
+          resolvedCapKobo={plan.capKobo}
         />
       </section>
 

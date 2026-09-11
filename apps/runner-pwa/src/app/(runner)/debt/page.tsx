@@ -115,8 +115,9 @@ export default async function DebtPage() {
         {blocked && (
           <p className="bg-stop-wash text-stop-ink rounded-control p-3.5 text-[14px] leading-snug">
             <span className="font-semibold">You cannot go online until some of this is paid.</span>{' '}
-            The limit is {formatNaira(debt?.max_debt_kobo)}. Nothing else about your account changes
-            — your wallet, your payouts, your rating and your trips are all untouched.
+            The most Errand lets a rider hold is {formatNaira(debt?.max_debt_kobo)}. Nothing else
+            about your account changes — your wallet, your payouts, your rating and your trips are
+            all untouched.
           </p>
         )}
 
@@ -147,8 +148,8 @@ export default async function DebtPage() {
 
       {debt?.auto_apply_earnings && (
         <p className="text-ink-3 px-1 text-[13.5px] leading-relaxed">
-          You do not have to do anything. What you earn goes against this first, automatically, until
-          it is clear.
+          You do not have to do anything. What you earn goes against this first, automatically,
+          until it is clear.
         </p>
       )}
 

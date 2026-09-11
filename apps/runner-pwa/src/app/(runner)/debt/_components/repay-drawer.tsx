@@ -53,8 +53,10 @@ export function RepayDrawer({
       <ConfirmDrawer
         open={open}
         onOpenChange={setOpen}
+        // `variant="default"` spends the amber deliberately: it is the one loud
+        // thing on this screen and the only action on it (01-DESIGN.md §2).
         trigger={
-          <Button size="lg" block disabled={!canRepay}>
+          <Button variant="default" size="lg" block disabled={!canRepay}>
             <HandCoinsIcon /> Pay some of it back
           </Button>
         }
@@ -66,7 +68,11 @@ export function RepayDrawer({
         cancelLabel="Not now"
         onConfirm={async () => {
           if (amountKobo == null || !Number.isFinite(amountKobo) || amountKobo <= 0) {
-            return { ok: false as const, error: 'Enter an amount.', code: 'invalid_input' as const };
+            return {
+              ok: false as const,
+              error: 'Enter an amount.',
+              code: 'invalid_input' as const,
+            };
           }
           if (amountKobo > debtKobo) {
             return {

@@ -46,7 +46,9 @@ export function EarningsCard({ summary }: { summary: EarningsSummary }) {
                     <InfoHint label="How Errand's share works">
                       Errand takes {formatPercent(summary.ratePct)} of the delivery fee on each
                       delivered trip
-                      {capped ? `, and never more than ${formatNaira(summary.capKobo)} from one trip` : ''}
+                      {capped
+                        ? `, and never more than ${formatNaira(summary.capKobo)} from one trip`
+                        : ''}
                       . It is taken from the fee only. Tips are never touched, and this is the whole
                       of it — there is nothing else deducted anywhere.
                     </InfoHint>
@@ -94,7 +96,7 @@ export function EarningsCard({ summary }: { summary: EarningsSummary }) {
 
       <Link
         href={'/plan' as Route}
-        className="bg-panel rounded-card shadow-[var(--ring-card),var(--shadow-card)] flex min-h-14 items-center gap-3 px-4 py-3 transition-transform active:scale-[0.99]"
+        className="bg-panel rounded-card flex min-h-14 items-center gap-3 px-4 py-3 shadow-[var(--ring-card),var(--shadow-card)] transition-transform active:scale-[0.99]"
       >
         <div className="min-w-0 flex-1">
           <p className="text-ink text-[15px] font-semibold">Your rate and plan</p>
