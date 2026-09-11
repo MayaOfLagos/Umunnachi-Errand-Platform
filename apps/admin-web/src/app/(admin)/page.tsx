@@ -1,15 +1,8 @@
 import Link from 'next/link';
 import type { Route } from 'next';
-import {
-  Activity,
-  Bike,
-  ClipboardList,
-  Receipt,
-  Timer,
-  TrendingUp,
-  ArrowRight,
-} from 'lucide-react';
+import { Activity, Bike, ClipboardList, Coins, Receipt, Timer, ArrowRight } from 'lucide-react';
 import { AdminHeader } from '@/components/admin-header';
+import { InfoHint } from '@/components/admin/info-hint';
 import { StatCard } from '@/components/stat-card';
 import { OrdersByHourChart } from '@/components/charts/orders-by-hour-chart';
 import { RevenueTrendChart } from '@/components/charts/revenue-trend-chart';
@@ -26,10 +19,12 @@ import {
 import { createServerClient } from '@errand/api-client/server';
 import type { Database } from '@errand/db-types';
 import { formatMinutes, formatNaira, formatNumber, formatRelativeTime } from '@/lib/format';
+import { formatPct } from '@/components/money/ledger-labels';
 import { eventLabel, eventTone } from '@/lib/order-events';
 
 type Views = Database['public']['Views'];
 type Kpis = Views['admin_dashboard_kpis']['Row'];
+type MoneyKpis = Views['admin_money_kpis']['Row'];
 type HourRow = Views['admin_orders_by_hour_today']['Row'];
 type RevenueRow = Views['admin_revenue_last_7_days']['Row'];
 type TxRow = Views['admin_recent_transactions']['Row'];
@@ -37,18 +32,20 @@ type ActivityRow = Views['admin_recent_activity']['Row'];
 
 async function loadDashboard() {
   const sb = await createServerClient();
-  const [kpis, hours, revenue, transactions, activity] = await Promise.all([
+  const [kpis, money, hours, revenue, transactions, activity] = await Promise.all([
     sb.from('admin_dashboard_kpis').select('*').single(),
+    sb.from('admin_money_kpis').select('*').maybeSingle(),
     sb.from('admin_orders_by_hour_today').select('*'),
     sb.from('admin_revenue_last_7_days').select('*'),
     sb.from('admin_recent_transactions').select('*').limit(8),
     sb.from('admin_recent_activity').select('*').limit(8),
   ]);
-  const errors = [kpis, hours, revenue, transactions, activity]
+  const errors = [kpis, money, hours, revenue, transactions, activity]
     .map((r) => r.error?.message)
     .filter(Boolean) as string[];
   return {
     kpis: (kpis.data ?? null) as Kpis | null,
+    money: (money.data ?? null) as MoneyKpis | null,
     hours: (hours.data ?? []) as HourRow[],
     revenue: (revenue.data ?? []) as RevenueRow[],
     transactions: (transactions.data ?? []) as TxRow[],
@@ -60,11 +57,18 @@ async function loadDashboard() {
 const CREDIT_TYPES = new Set(['fund', 'refund', 'referral_credit', 'tip']);
 
 export default async function DashboardPage() {
-  const { kpis, hours, revenue, transactions, activity, errors } = await loadDashboard();
+  const { kpis, money, hours, revenue, transactions, activity, errors } = await loadDashboard();
 
-  const today = kpis?.revenue_today_kobo ?? 0;
-  const yesterday = kpis?.revenue_yesterday_kobo ?? 0;
-  const delta = today - yesterday;
+  // `admin_dashboard_kpis.revenue_today_kobo` is sum(orders.total_kobo) and always
+  // was — gross order value, most of which belongs to a vendor and a rider. It is
+  // still read here, but it is labelled for what it is and Errand's own earnings
+  // sit beside it. The two are about six times apart on the seeded data.
+  const gmvToday = money?.gmv_today_kobo ?? kpis?.revenue_today_kobo ?? 0;
+  const gmvYesterday = money?.gmv_yesterday_kobo ?? kpis?.revenue_yesterday_kobo ?? 0;
+  const gmvDelta = gmvToday - gmvYesterday;
+  const earnToday = money?.earnings_today_kobo ?? 0;
+  const earnYesterday = money?.earnings_yesterday_kobo ?? 0;
+  const earnDelta = earnToday - earnYesterday;
   const ordersToday = hours.reduce((s, h) => s + (h.orders ?? 0), 0);
 
   return (
@@ -86,21 +90,46 @@ export default async function DashboardPage() {
           </Card>
         )}
 
+        {/* The money row — two figures that must never be confused ------- */}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-medium">Today&rsquo;s money</h2>
+            <InfoHint label="Gross value versus Errand earnings">
+              <strong>Gross value</strong> is what customers paid: the basket, the delivery and the
+              fee. Most of it belongs to the vendor and the rider and simply passes through.{' '}
+              <strong>Errand earnings</strong> is the platform ledger — commission, subscriptions
+              and fees, less refunds and incentives. Reading the first as revenue overstates the
+              business by the whole of its suppliers&rsquo; income.
+            </InfoHint>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <StatCard
+              title="Gross value today"
+              value={formatNaira(gmvToday)}
+              hint={`${gmvDelta >= 0 ? '+' : '−'}${formatNaira(Math.abs(gmvDelta))} vs yesterday · customers' money`}
+              trend={gmvDelta >= 0 ? 'up' : 'down'}
+              icon={Receipt}
+              href={'/orders-all' as Route}
+              hrefLabel="View orders"
+            />
+            <StatCard
+              title="Errand earnings today"
+              value={formatNaira(earnToday)}
+              hint={
+                money
+                  ? `${earnDelta >= 0 ? '+' : '−'}${formatNaira(Math.abs(earnDelta))} vs yesterday · ${formatPct(money.take_rate_30d_pct, 1)} of gross over 30 days`
+                  : 'Platform ledger'
+              }
+              trend={earnDelta >= 0 ? 'up' : 'down'}
+              icon={Coins}
+              href={'/revenue' as Route}
+              hrefLabel="Break it down"
+            />
+          </div>
+        </div>
+
         {/* Stat widgets ------------------------------------------------- */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard
-            title="Revenue today"
-            value={formatNaira(today)}
-            hint={
-              kpis
-                ? `${delta >= 0 ? '+' : '−'}${formatNaira(Math.abs(delta))} vs yesterday`
-                : undefined
-            }
-            trend={kpis ? (delta >= 0 ? 'up' : 'down') : undefined}
-            icon={TrendingUp}
-            href={'/payments' as Route}
-            hrefLabel="View payments"
-          />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <StatCard
             title="Active orders"
             value={formatNumber(kpis?.active_orders)}
@@ -147,7 +176,14 @@ export default async function DashboardPage() {
 
           <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle>Revenue · last 7 days</CardTitle>
+              <CardTitle className="flex flex-wrap items-center gap-2">
+                Gross value · last 7 days
+                <InfoHint label="About this chart">
+                  Delivered orders at what the customer paid, by delivery date. This is volume
+                  through the platform, not income — Errand&rsquo;s own earnings are on the Revenue
+                  page.
+                </InfoHint>
+              </CardTitle>
               <CardDescription>Delivered orders, by delivery date</CardDescription>
             </CardHeader>
             <CardContent>

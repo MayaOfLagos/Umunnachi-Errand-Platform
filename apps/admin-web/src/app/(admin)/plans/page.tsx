@@ -15,9 +15,21 @@ export default async function PlansPage() {
     <PageShell crumbs={[{ label: 'Money' }, { label: 'Subscription plans' }]}>
       <PageHeader
         title="Subscription plans"
-        description="What vendors can subscribe to."
-        info="Deactivating hides a plan from vendors who are not on it and leaves everyone already subscribed untouched. Plans are never deleted, so an old invoice always resolves to the plan that produced it."
-        meta={<span>{rows.length} plans</span>}
+        description="What vendors and runners can subscribe to."
+        info={
+          <>
+            A plan is sold to one audience and can never change sides once it has subscribers, so a
+            vendor plan is never offered to a rider and the reverse. Deactivating hides a plan from
+            anyone not already on it and leaves current subscribers untouched; plans are never
+            deleted, so an old invoice always resolves to the plan that produced it.
+          </>
+        }
+        meta={
+          <>
+            <span>{rows.filter((r) => r.audience === 'vendor').length} vendor plans</span>
+            <span>{rows.filter((r) => r.audience === 'runner').length} runner plans</span>
+          </>
+        }
         actions={<NewPlanButton />}
       />
 

@@ -52,6 +52,10 @@ function defaultsFor(plan: PlanRow | null | undefined): PlanFormValues {
       commissionPct: undefined,
       isActive: true,
       audience: 'vendor',
+      commissionMaxNaira: undefined,
+      payoutSpeed: 'next_day',
+      payoutFeeNaira: 0,
+      dispatchBoost: 0,
     };
   }
   return {
@@ -66,6 +70,11 @@ function defaultsFor(plan: PlanRow | null | undefined): PlanFormValues {
     commissionPct: plan.commission_pct ?? undefined,
     isActive: plan.is_active ?? true,
     audience: (plan.audience as 'vendor' | 'runner') ?? 'vendor',
+    commissionMaxNaira:
+      plan.commission_max_kobo != null ? plan.commission_max_kobo / 100 : undefined,
+    payoutSpeed: (plan.payout_speed as 'next_day' | 'same_day' | 'instant') ?? 'next_day',
+    payoutFeeNaira: (plan.payout_fee_kobo ?? 0) / 100,
+    dispatchBoost: plan.dispatch_boost ?? 0,
   };
 }
 
@@ -105,14 +114,43 @@ export function PlanDialog({ plan, open, onOpenChange }: PlanDialogProps) {
             {isEdit ? 'Edit plan' : 'New plan'}
           </ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
-            Plans are never deleted; deactivating hides a plan from vendors and keeps past invoices
-            intact.
+            Plans are never deleted; deactivating hides a plan from the people who can buy it and
+            keeps past invoices intact.
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
 
         <ResponsiveDialogBody>
           <form id="plan-form" onSubmit={onSubmit} noValidate>
             <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="plan-audience">Sold to</FieldLabel>
+                <Select
+                  value={watch('audience')}
+                  onValueChange={(v) => {
+                    const next = v as 'vendor' | 'runner';
+                    setValue('audience', next, { shouldDirty: true });
+                    // The two audiences do not share a single feature key, so
+                    // carrying a tick across would send `unknown_feature` and
+                    // lose the operator's work on save.
+                    setValue('features', [], { shouldDirty: true });
+                  }}
+                  disabled={isSubmitting || isEdit}
+                >
+                  <SelectTrigger id="plan-audience" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="vendor">Vendors</SelectItem>
+                    <SelectItem value="runner">Runners</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FieldDescription>
+                  {isEdit
+                    ? 'Fixed once a plan exists — a plan with subscribers cannot change sides, and one without would silently change what its features mean.'
+                    : 'Decides which feature keys the plan may list and which surfaces offer it.'}
+                </FieldDescription>
+              </Field>
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field data-invalid={errors.name ? true : undefined}>
                   <FieldLabel htmlFor="plan-name">Name</FieldLabel>
@@ -209,11 +247,99 @@ export function PlanDialog({ plan, open, onOpenChange }: PlanDialogProps) {
                   })}
                 />
                 <FieldDescription>
-                  The vendor&rsquo;s platform fee while subscribed and active. Leave blank to fall
-                  back to the platform default.
+                  {watch('audience') === 'runner'
+                    ? 'What Errand takes from each trip while this plan is live. Leave blank to fall back to the platform default.'
+                    : 'The vendor’s platform fee while subscribed and active. Leave blank to fall back to the platform default.'}
                 </FieldDescription>
                 <FieldError errors={[errors.commissionPct]} />
               </Field>
+
+              {watch('audience') === 'runner' && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field data-invalid={errors.commissionMaxNaira ? true : undefined}>
+                    <FieldLabel htmlFor="plan-cap">Commission cap (₦)</FieldLabel>
+                    <Input
+                      id="plan-cap"
+                      type="number"
+                      min={0}
+                      step="1"
+                      inputMode="decimal"
+                      disabled={isSubmitting}
+                      {...register('commissionMaxNaira', {
+                        setValueAs: (v) => (v === '' ? undefined : Number(v)),
+                      })}
+                    />
+                    <FieldDescription>
+                      The most Errand may take from one trip, however long it is. This is the number
+                      riders repeat to each other.
+                    </FieldDescription>
+                    <FieldError errors={[errors.commissionMaxNaira]} />
+                  </Field>
+
+                  <Field>
+                    <FieldLabel htmlFor="plan-payout-speed">Payout speed</FieldLabel>
+                    <Select
+                      value={watch('payoutSpeed') ?? 'next_day'}
+                      onValueChange={(v) =>
+                        setValue('payoutSpeed', v as 'next_day' | 'same_day' | 'instant', {
+                          shouldDirty: true,
+                        })
+                      }
+                      disabled={isSubmitting}
+                    >
+                      <SelectTrigger id="plan-payout-speed" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="next_day">Next day</SelectItem>
+                        <SelectItem value="same_day">Same day</SelectItem>
+                        <SelectItem value="instant">Instant</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FieldDescription>
+                      Next-day payouts are free at every tier — payouts are a basic, not a lever.
+                    </FieldDescription>
+                  </Field>
+
+                  <Field data-invalid={errors.payoutFeeNaira ? true : undefined}>
+                    <FieldLabel htmlFor="plan-payout-fee">Instant-payout fee (₦)</FieldLabel>
+                    <Input
+                      id="plan-payout-fee"
+                      type="number"
+                      min={0}
+                      step="1"
+                      inputMode="decimal"
+                      disabled={isSubmitting}
+                      {...register('payoutFeeNaira', {
+                        setValueAs: (v) => (v === '' ? 0 : Number(v)),
+                      })}
+                    />
+                    <FieldDescription>Charged only for same-minute withdrawal.</FieldDescription>
+                    <FieldError errors={[errors.payoutFeeNaira]} />
+                  </Field>
+
+                  <Field data-invalid={errors.dispatchBoost ? true : undefined}>
+                    <FieldLabel htmlFor="plan-boost">Dispatch boost</FieldLabel>
+                    <Input
+                      id="plan-boost"
+                      type="number"
+                      min={0}
+                      max={2}
+                      step="1"
+                      disabled={isSubmitting}
+                      {...register('dispatchBoost', {
+                        setValueAs: (v) => (v === '' ? 0 : Number(v)),
+                      })}
+                    />
+                    <FieldDescription>
+                      0, 1 or 2 — and no higher. A tie-break inside the same distance band{' '}
+                      <em>and</em> the same grade. The gap between two grades is 10, so money can
+                      never put a worse rider ahead of a better one.
+                    </FieldDescription>
+                    <FieldError errors={[errors.dispatchBoost]} />
+                  </Field>
+                </div>
+              )}
 
               <Field>
                 <FieldLabel>Features included</FieldLabel>
