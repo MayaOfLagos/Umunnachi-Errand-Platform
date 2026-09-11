@@ -4,7 +4,7 @@ One line per agent, kept current by that agent. Supervisor reconciles.
 
 | Agent | Slice | Branch | Migration | Status |
 | --- | --- | --- | --- | --- |
-| Obiora | Ledger & settlement core | `money/obiora` | `20260911000001` | not started |
+| Obiora | Ledger & settlement core | `money/obiora` | `20260911000001` | **done — `20260911000001` pushed, the queue is open.** 209/209 delivered orders balance; ₦196,714.00 of income now recorded. Evidence in `reports/obiora.md`. Three open items in `07-REQUESTS.md` (Emeka ×2, supervisor ×1). |
 | Nkiru | Pricing engine | `money/nkiru` | `20260911000002` | not started |
 | Chidi | Runner commission | `money/chidi` | `20260911000003` | not started |
 | Amaka | Runner plans | `money/amaka` | `20260911000004` | not started |
@@ -19,7 +19,7 @@ Migrations apply in numeric order against **one shared hosted database**. Announ
 
 | # | Agent | Pushed? |
 | --- | --- | --- |
-| `20260911000001` | Obiora | no |
+| `20260911000001` | Obiora | **yes** — applied 2026-09-11 |
 | `20260911000002` | Nkiru | no |
 | `20260911000003` | Chidi | no |
 | `20260911000004` | Amaka | no |
@@ -29,3 +29,9 @@ Migrations apply in numeric order against **one shared hosted database**. Announ
 | `20260911000008` | Kelechi | no |
 
 **You may not push until every lower number shows `yes`.** If you are blocked on this, keep building and testing locally against the current schema and push when the queue clears.
+
+## Notes on the queue
+
+`20260911000001` is applied. **Everyone else may push, in numeric order, as before.**
+
+One thing is deliberately *not* in `supabase/migrations/`: `reports/obiora-000001-fixup.sql`, two corrections to `000001` that cannot go in that file because it is already pushed. Leaving it in the migrations directory numbered above `000008` would put it one stray `db push` away from taking the head of the queue and forcing `--include-all` on everybody. It is already applied by hand to the linked project, so the shared database is correct — it only needs a permanent home. See `07-REQUESTS.md`.
