@@ -9,9 +9,13 @@ import { EmptyState } from '@/components/oso/states';
 import { StatusPill } from '@/components/oso/status-pill';
 import { Card, CardHeader, CardMeta, CardTitle, Rows } from '@/components/oso/surface';
 import { formatBankAccount } from '@/lib/providers/paystack';
+import { formatNaira } from '@/lib/format';
+import type { PayoutMoneyColumns } from '@/lib/money';
 import { cancelPayout } from '../_lib/actions';
 
-export type PayoutRow = Database['public']['Views']['runner_payouts']['Row'];
+/** The generated row plus the speed and fee `20260911000008` appends. */
+export type PayoutRow = Database['public']['Views']['runner_payouts']['Row'] &
+  Partial<PayoutMoneyColumns>;
 
 export function PayoutsHistory({ payouts }: { payouts: PayoutRow[] }) {
   return (
@@ -48,6 +52,14 @@ export function PayoutsHistory({ payouts }: { payouts: PayoutRow[] }) {
                   ) : null}
                   {p.failure_reason ? ` · ${p.failure_reason}` : ''}
                 </p>
+                {/* Only on a payout that actually cost something. A "Standard ·
+                    free" line on every row would be noise. */}
+                {p.speed === 'instant' && (
+                  <p className="text-ink-3 truncate text-[13px]">
+                    Instant
+                    {(p.fee_kobo ?? 0) > 0 ? ` · ${formatNaira(p.fee_kobo)} fee` : ' · no fee'}
+                  </p>
+                )}
               </div>
               {/* Full width on mobile so it wraps to its own line rather than
                   crushing the bank label above into an unreadable sliver. */}

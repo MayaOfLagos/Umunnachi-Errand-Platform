@@ -6,11 +6,14 @@ import { Money, RelativeTime } from '@/components/oso/display';
 import { EmptyState } from '@/components/oso/states';
 import { StatusPill } from '@/components/oso/status-pill';
 import { ListCard, ListStack } from '@/components/oso/list-card';
-import { formatDistance, formatRating } from '@/lib/format';
+import { formatDistance, formatNaira, formatRating } from '@/lib/format';
+import type { TripMoneyColumns } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { dayKey, dayLabel } from '../_lib/day-label';
 
-export type TripRow = Database['public']['Views']['runner_trips']['Row'];
+/** The generated row plus the money columns `20260911000008` appends. */
+export type TripRow = Database['public']['Views']['runner_trips']['Row'] &
+  Partial<TripMoneyColumns>;
 
 export const OUTCOME_FILTERS = [
   { key: 'all', label: 'All' },
@@ -84,7 +87,19 @@ function TripRowView({ row }: { row: TripRow }) {
           <RelativeTime value={row.happened_at} />
         </>
       }
-      amount={<Money kobo={row.earnings_kobo} size="inline" />}
+      // What was actually paid, not the gross fee plus tip. On a trip settled
+      // before commission existed the two are the same figure, which is the
+      // honest answer for that trip rather than a rate applied backwards.
+      amount={<Money kobo={row.payout_kobo ?? row.earnings_kobo} size="inline" />}
+      // Only on a trip where something was actually deducted. Every other row
+      // stays two lines.
+      meta={
+        row.show_commission ? (
+          <>
+            {formatNaira(row.runner_fee_kobo)} fee, {formatNaira(row.commission_kobo)} to Errand
+          </>
+        ) : undefined
+      }
       status={!delivered ? <StatusPill kind="order" value={row.status} /> : null}
     />
   );

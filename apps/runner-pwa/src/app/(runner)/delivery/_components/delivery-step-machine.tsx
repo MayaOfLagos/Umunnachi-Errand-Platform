@@ -32,12 +32,16 @@ import { StatusPill } from '@/components/oso/status-pill';
 import { Money, PhoneLink } from '@/components/oso/display';
 import { Field, FieldError, Input, Label } from '@/components/ui/input';
 import { toast } from '@/components/oso/toast';
+import { CommissionBreakdown } from '@/components/money/commission-breakdown';
 import { formatNaira } from '@/lib/format';
+import type { CommissionColumns } from '@/lib/money';
 import { confirmDelivery, confirmPickup } from '../../_lib/actions';
 import { PhotoCapture } from './photo-capture';
 import { ReportProblemDrawer } from './report-problem-drawer';
 
-type ActiveDelivery = Database['public']['Views']['runner_active_delivery']['Row'];
+/** The generated row plus the ten columns `20260911000003` appended to it. */
+type ActiveDelivery = Database['public']['Views']['runner_active_delivery']['Row'] &
+  Partial<CommissionColumns>;
 
 type Phase = 'go' | 'arrived' | 'confirm';
 
@@ -177,7 +181,18 @@ export function DeliveryStepMachine({
             </CardActions>
           </CardHeader>
           <Rows>
-            {destination.address && <Row label="Address" value={destination.address} />}
+            {/* Not a `<Row>`: its value is `shrink-0` and does not wrap, which is
+                right for a figure and wrong for "9 Afor Igwe Road, Beside Eke
+                market gate" — at 360px the address rode straight over its own
+                label. An address is a block, not a right-aligned value. */}
+            {destination.address && (
+              <div className="flex flex-col gap-0.5">
+                <span className="text-ink-2 text-[15px]">Address</span>
+                <span className="text-ink text-[15px] font-semibold leading-snug">
+                  {destination.address}
+                </span>
+              </div>
+            )}
             {destination.contactName && (
               <Row
                 label={leg === 'to_pickup' ? 'Stall' : 'Customer'}
@@ -186,11 +201,33 @@ export function DeliveryStepMachine({
                 }
               />
             )}
+            {/* `payout_kobo`, not `earnings_kobo`: the second is the gross fee
+                plus the tip, and a rider reading it here would be told ₦900 on
+                the ride and credited ₦810 at the door. */}
             <Row
               label="You'll earn"
-              value={<Money kobo={delivery.earnings_kobo} tone="credit" />}
+              value={
+                <Money
+                  kobo={delivery.payout_kobo ?? delivery.earnings_kobo}
+                  tone="credit"
+                  sign={false}
+                />
+              }
             />
           </Rows>
+
+          <CommissionBreakdown
+            className="mt-3"
+            feeKobo={delivery.runner_fee_kobo ?? delivery.delivery_fee_kobo}
+            commissionKobo={delivery.commission_kobo}
+            payoutKobo={delivery.payout_kobo}
+            ratePct={delivery.commission_rate_pct}
+            show={delivery.show_commission}
+            capKobo={delivery.commission_cap_kobo}
+            capped={delivery.commission_capped}
+            tipKobo={delivery.tip_kobo}
+            showTotal={false}
+          />
         </Card>
 
         {/* Never render the pickup form on the dropoff leg or vice versa —

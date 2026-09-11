@@ -14,14 +14,24 @@ import { Button } from '@/components/ui/button';
 import { PrimaryAction } from '@/components/oso/primary-action';
 import { Money } from '@/components/oso/display';
 import { EmptyState } from '@/components/oso/states';
+import { CommissionBreakdown } from '@/components/money/commission-breakdown';
 import { formatDistance } from '@/lib/format';
+import type { CommissionColumns } from '@/lib/money';
 import { respondToOffer } from '../../_lib/actions';
 import { CountdownRing } from './countdown-ring';
 import { DeclineDrawer, type DeclineReason } from './decline-drawer';
 
-type PendingOffer = Database['public']['Views']['runner_pending_offers']['Row'];
+/** The generated row plus the ten columns `20260911000003` appended to it. */
+type PendingOffer = Database['public']['Views']['runner_pending_offers']['Row'] &
+  Partial<CommissionColumns>;
 
-export function OfferTakeover({ offer }: { offer: PendingOffer }) {
+export function OfferTakeover({
+  offer,
+  uncappedKobo,
+}: {
+  offer: PendingOffer;
+  uncappedKobo?: number | null;
+}) {
   const router = useRouter();
   const [pending, startTransition] = React.useTransition();
   const [gone, setGone] = React.useState<string | null>(null);
@@ -118,10 +128,37 @@ export function OfferTakeover({ offer }: { offer: PendingOffer }) {
             {formatDistance(offer.trip_distance_meters)}
             {offer.items_summary ? ` · ${offer.items_summary}` : ''}
           </p>
+          {/* The figure is `payout_kobo` — the net fee plus the whole tip, which
+              is what will actually reach the wallet. `earnings_kobo` is still
+              on the view and is still the gross; rendering it here would show a
+              rider ₦900 and credit them ₦810 twenty minutes later, which is the
+              arithmetic-discovery problem pre-mortem 5.6 exists to prevent. */}
           <div>
             <p className="text-label">You&rsquo;ll earn</p>
-            <Money kobo={offer.earnings_kobo} size="figure" tone="credit" className="mt-0.5" />
+            <Money
+              kobo={offer.payout_kobo ?? offer.earnings_kobo}
+              size="figure"
+              tone="credit"
+              // No leading "+": the label above already says this is what they
+              // earn, and a signed figure under "You'll earn" reads as a change
+              // to something rather than the thing itself.
+              sign={false}
+              className="mt-0.5"
+            />
           </div>
+
+          <CommissionBreakdown
+            feeKobo={offer.runner_fee_kobo ?? offer.delivery_fee_kobo}
+            commissionKobo={offer.commission_kobo}
+            payoutKobo={offer.payout_kobo}
+            ratePct={offer.commission_rate_pct}
+            show={offer.show_commission}
+            capKobo={offer.commission_cap_kobo}
+            capped={offer.commission_capped}
+            uncappedKobo={uncappedKobo}
+            tipKobo={offer.tip_kobo}
+            showTotal={false}
+          />
         </div>
       </div>
 

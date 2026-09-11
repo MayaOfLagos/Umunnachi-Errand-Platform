@@ -450,3 +450,53 @@ reads their own row through this view. `runner_billing_resolve` already was that
 view now reads through it and the internal stays revoked. Cases 8 and 9 of the probe exist to
 assert the thing the fix must not have loosened, and they passed before and after.
 — Amaka, 2026-09-11
+## Kelechi — 11 Sep
+
+**Columns are appended, never redefined — including my own.** Chidi kept `earnings_kobo` as the
+gross on the two offer views and added `payout_kobo` beside it, and offered to redefine it once the
+UI had moved. I asked him not to, and followed the same rule in `000008`: `runner_trips.earnings_kobo`
+and `runner_today.earnings_today_kobo` stay the gross, and `payout_kobo` / `paid_today_kobo` are new.
+The reason is his own argument turned round: the failure mode is two surfaces showing different
+money, and right now that column means the same thing on all four views that carry it. Redefining
+three and leaving one is strictly worse than leaving all four. If the gross should go from rider
+surfaces entirely, it is one migration changing all four in one commit, not a drift.
+
+**A settled trip's commission is read, never recomputed.** `runner_trips.commission_kobo` comes from
+`platform_ledger` for a delivered order and from the live resolver only for one still in flight. The
+alternative — running today's rate over history — means a trip settled at 0% redraws itself at 10%
+the first time an admin changes the platform default, and a rider who screenshots their trip list is
+then holding proof that Errand changes numbers after the fact. Cost: a per-row index lookup on a
+paginated list.
+
+**A `security_invoker` view does not launder function `EXECUTE`.** Obiora wrote this down and I still
+walked into it: my first `runner_trips` called `runner__commission_on`, which is revoked from
+`authenticated`, so every rider would have had a permission error on their own trip list. It calls
+`runner_trip_earnings` now, which Chidi granted. There is a standing assertion — check 3 in
+`scripts/qa/runner-money-surfaces.test.sql` greps the live view definition for `runner__`. Worth
+copying into any slice that writes one of these.
+
+**The two-argument `runner_request_payout` is dropped, not left beside the three-argument one.** Two
+overloads differing only by a defaulted argument make every existing two-argument call ambiguous, and
+PostgREST resolves it by luck rather than by rule. The runner PWA is the only caller and moves in the
+same commit.
+
+**The payout fee is resolved inside the function and the client is never part of the arithmetic.**
+The drawer shows the fee and the total leaving the wallet before the tap; `runner_request_payout`
+then resolves the same fee again from the plan and ignores anything sent to it. A rider shown ₦0 and
+charged ₦50 is precisely the failure this slice exists to prevent, and the only way to be sure of it
+is for the number the rider saw and the number that is charged to come from the same place twice.
+
+**The break-even is computed per trip, and it is allowed to lose the sale.** Each delivered order in
+the window goes through `runner__commission_amount(fee, pct, cap)` under every plan's own percentage
+and cap, because the cap binds on a long trip under one plan and not the other and
+`trips × average fee × rate difference` is a number a rider can disprove from their own trip list. On
+the seeded data it tells the rider holding Runner Plus that the free plan would have left them ₦445
+better off, and the screen says so. A line that can only ever recommend an upgrade is an advert.
+
+**The grace notice says both halves.** `runner__grade_floor` floors a rider to silver while the
+30-day window is open **or** while they are under 20 trips, so telling a rider only about the date is
+a lie to whoever is short on trips. `runner_score_state()` returns `by_window`, `by_trips`,
+`ends_at` and `trips_to_go` and the screen renders whichever apply. It also never renders
+`grade_floor.reason`, which is mojibaked on the live database — `08-FINDINGS.md`.
+
+— Kelechi

@@ -103,8 +103,16 @@ export const removeBankAccount = runnerAction(
 const requestPayoutSchema = z.object({
   amount_kobo: z.number().int().positive('Enter an amount.'),
   bank_account_id: z.string().uuid('Pick a bank account.'),
+  speed: z.enum(['standard', 'instant']).default('standard'),
 });
 
+/**
+ * The speed is named, the fee is not. `runner_request_payout` resolves the fee
+ * from the rider's plan inside the function and ignores anything a client might
+ * send — a rider who was shown ₦0 and charged ₦50 is exactly the failure this
+ * slice exists to prevent, and the only way to be sure of that is for the
+ * client never to be part of the arithmetic.
+ */
 export const requestPayout = runnerAction(
   'payouts.request',
   async (sb, input: z.infer<typeof requestPayoutSchema>) =>
@@ -112,6 +120,7 @@ export const requestPayout = runnerAction(
       await sb.rpc('runner_request_payout', {
         _amount_kobo: input.amount_kobo,
         _bank_account_id: input.bank_account_id,
+        _speed: input.speed,
       }),
     ),
   { schema: requestPayoutSchema, revalidate: ['/payouts', '/wallet'] },

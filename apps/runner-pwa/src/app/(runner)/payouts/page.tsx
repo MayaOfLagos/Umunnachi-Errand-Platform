@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/oso/page-header';
 import { StatCard, StatGrid } from '@/components/oso/stat-card';
 import { ErrorState } from '@/components/oso/states';
 import { formatNaira } from '@/lib/format';
+import { readPayoutOptions } from '@/lib/money';
 import { getRunnerContext } from '@/lib/runner';
 import { BankAccountsCard } from './_components/bank-accounts-card';
 import { PayoutsHistory } from './_components/payouts-history';
@@ -53,6 +54,7 @@ export default async function PayoutsPage() {
     { data: summary },
     { data: accounts, error: accountsError },
     { data: payouts, error: payoutsError },
+    { data: optionsJson },
   ] = await Promise.all([
     sb.from('runner_wallet_summary').select('*').eq('runner_id', runnerId).maybeSingle(),
     sb
@@ -68,7 +70,12 @@ export default async function PayoutsPage() {
       .eq('runner_id', runnerId)
       .order('requested_at', { ascending: false })
       .limit(50),
+    // What each speed costs, resolved from the plan. The drawer states the fee
+    // before anything is confirmed, and the RPC resolves it again server-side
+    // so the client is never part of the arithmetic.
+    sb.rpc('runner_payout_options'),
   ]);
+  const payoutOptions = readPayoutOptions(optionsJson);
 
   const bankAccounts = accounts ?? [];
   const verifiedAccounts = bankAccounts.filter((a) => a.verified);
@@ -86,7 +93,7 @@ export default async function PayoutsPage() {
       <PageHeader
         title="Payouts"
         description="Move money from your wallet to your bank."
-        info="A payout goes to a bank account you have verified. It leaves your available balance the moment you request it — it does not sit there twice while it is on its way."
+        info="A payout goes to a bank account you have verified. It leaves your available balance the moment you request it — it does not sit there twice while it is on its way. Your normal payout is free, always, on every plan. Instant payout is the only one that costs anything, it is optional, and the fee is on screen before you confirm."
       />
 
       <StatGrid>
@@ -125,6 +132,7 @@ export default async function PayoutsPage() {
         canRequest={canRequest}
         disabledReason={disabledReason}
         verifiedAccounts={verifiedAccounts}
+        options={payoutOptions}
       />
 
       {accountsError ? (

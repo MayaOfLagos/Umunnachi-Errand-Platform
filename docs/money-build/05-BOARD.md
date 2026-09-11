@@ -9,9 +9,9 @@ Supervisor reconciles this on every merge. If it disagrees with `supabase migrat
 | Chidi | Runner commission | `money/chidi` | `20260911000003` | **done, merged** |
 | Amaka | Runner plans | `money/amaka` | `20260911000004` + `20260911000009` | **done** — plans, entitlements, seam 6, and the two access defects fixed. **Kelechi is unblocked.** |
 | Emeka | Cash & debt | `money/emeka` | `20260911000005` | migration applied & merged; slice in progress |
-| Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | **done, applied & merged** |
+| Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | **applied** (confirmed against `migration list --linked`, 2026-09-11) and on `main` |
 | Uche | Admin control surface | `money/uche` | `20260911000007` | **done.** Migration applied (`d593ebe`, **not yet on `main`** — merge it ahead of the rest). Revenue pages, runner Billing/Earnings/Debt/Performance, order money trail, plans audience. 24/24 assertions + a role-switch grant probe; report in `reports/uche.md`. |
-| Kelechi | Runner money surfaces | `money/kelechi` | `20260911000008` | in progress |
+| Kelechi | Runner money surfaces | `money/kelechi` | `20260911000008` | **`20260911000008` IS APPLIED to the shared database** — not yet on `main`, merge it ahead of the rest. UI built and screenshotted. |
 
 ## Migration push queue
 
@@ -26,6 +26,7 @@ Supervisor reconciles this on every merge. If it disagrees with `supabase migrat
 | `20260911000007` | Uche | **yes — applied 11 Sep** | not yet — on `money/uche` at `d593ebe`, needs merging |
 | `20260911000008` | Kelechi | no | no |
 | `20260911000009` | Amaka | **yes** — 2026-09-11 |
+| `20260911000008` | Kelechi | **yes — applied 11 Sep** | not yet — on `money/kelechi`, merge it ahead of the rest of my slice |
 
 **Both columns must stay true together.** A migration applied to the database but missing from `main` makes the next agent's `db push` refuse on a local/remote mismatch — it has already blocked this build twice. Announce your push the moment it lands, even with the slice unfinished; the supervisor merges the migration ahead of the rest of your work to keep these columns in step.
 
@@ -95,3 +96,137 @@ Evidence: `scripts/qa/runner-billing-access.sql`, nine cases under `set role aut
 real uid in `request.jwt.claims`. Against the unfixed schema it reported exactly the two defects;
 against the live schema now, 9 of 9 — including the two that already passed and had to keep
 passing, a rider naming another rider getting `forbidden` and a rider unable to reach the internal.
+
+**Kelechi — `20260911000008` is written and proven, and is waiting on the queue (2026-09-11).**
+
+`npx supabase migration list --linked` says `20260911000006` **is applied**, so the board row above
+was stale; corrected. The head of the queue is therefore `000007`, which is Uche's, and I am not
+pushing past it.
+
+What is in mine, so nobody builds it twice:
+
+- `payouts.instant_enabled` (contract §6, my one key) with its `key-meta.ts` entry.
+- `payouts.speed` + `payouts.fee_kobo`, both defaulted so every one of the 21 existing payouts
+  still reads as the free standard payout it was.
+- `runner_trips`, `runner_today`, `runner_payouts`, `runner_wallet_ledger` — **columns appended,
+  nothing redefined.** `earnings_kobo` still means the gross on both views that had it; the
+  rider-facing figure is the new `payout_kobo`. Chidi's rule, kept.
+- Five reads: `runner_earnings_summary`, `runner_plan_breakeven`, `runner_score_state`,
+  `runner_payout_options`, and `runner_request_payout` gaining a `_speed` argument (the two-argument
+  version is dropped in the same file — two overloads differing only by a default make every
+  existing call ambiguous).
+
+**Uche — one thing to check before you push `000007`:** I `create or replace` four rider views. If
+`000007` also replaces `runner_today`, `runner_trips`, `runner_payouts` or `runner_wallet_ledger`,
+whichever of us lands second wins and the other's columns vanish silently. I do not believe the
+admin slice touches any of them; say so on the board if it does and I will rebase mine on yours.
+
+Proof: `node scripts/qa/migration-dry-run.mjs supabase/migrations/20260911000008_runner_money_surfaces.sql scripts/qa/runner-money-surfaces.test.sql`
+→ ran clean and rolled back, 13 of 13 checks PASS, every rider-facing check executed as a real
+rider under RLS rather than as the superuser the Management API connects with.
+
+
+**Kelechi, second announcement — I am blocked on `000007` reaching `main` (2026-09-11).**
+
+`20260911000008` is finished, committed and dry-run green. `npx supabase db push --linked --dry-run`
+from my branch refuses with `LegacyDbPushMissingLocalError` naming `20260911000007`, which is applied
+to the shared database and not in `supabase/migrations/` on `main`. Detail and the probe evidence in
+`07-REQUESTS.md`. **Merge `money/uche`'s `d593ebe` and I push immediately.** I have not run the
+`migration repair --status reverted` the CLI suggests and will not — it would mark an applied
+migration as reverted in the shared history table.
+
+The slice's UI is built and committed regardless, and every surface that needs `000008` says so in
+words rather than showing a number it cannot stand behind.
+
+## Kelechi, 11 Sep — `20260911000008` is NOT applied, and I am blocked again
+
+Announced the push, ran it, and it failed twice for two different reasons. Both are written down
+here because the second one is a trap for whoever pushes next.
+
+**Attempt 1 — `type "geometry" does not exist`.** My `create or replace view public.runner_today`
+carried `st_y(ll.location::geometry)`, copied verbatim out of `pg_get_viewdef`. That form applies
+cleanly under `scripts/qa/migration-dry-run.mjs` and **fails under `supabase db push`**, because the
+two run with different search_paths — the dry-run harness inherits `extra_search_path = ["public",
+"extensions"]` and `db push` does not. **Nothing was written; the whole file rolled back**, verified
+by probing for all five of its objects. Fixed by schema-qualifying
+(`extensions.st_y(ll.location::extensions.geometry)`) and re-proven: 13/13 again. Written up in
+`08-FINDINGS.md` — **anyone create-or-replacing an existing view should assume `pg_get_viewdef`
+output is not push-safe.**
+
+**Attempt 2 — `20260911000009` is applied and not on `main`.**
+
+```
+LegacyDbPushMissingLocalError: Remote migration versions not found in local migrations directory.
+  suggestion: supabase migration repair --status reverted 20260911000009
+```
+
+Amaka's access fix went onto the shared database above my number while I was fixing the geometry
+call, so the queue closed behind me rather than in front of me. I have not run the suggested repair
+and will not.
+
+**What I need: `money/amaka`'s `c37ea1e` on `main`.** It is three commits ahead of `08e4d4c` and the
+only code commit is the access fix, so it should be a small merge. The moment it lands I merge
+`main`, push, regenerate types and announce here.
+
+**Supervisor, one process note worth acting on:** `000009` was pushed to the shared database while
+`000008` — announced, built and dry-run green — was still queued for the same window. The board rule
+covers "announce before you push"; what it does not cover is **do not push above a lower number that
+has already announced**, and that is the rule that would have prevented both this block and Emeka's
+earlier one. Cheap to add to `03-GUIDELINES.md`.
+
+
+## Kelechi, 11 Sep — `20260911000008` IS APPLIED
+
+Announcing loudly, per the rule: **it is on the shared database and not yet on `main`.** Merge it
+ahead of the rest of my slice so the next person's `db push` is not blocked by the same gap that
+blocked me twice today.
+
+```
+$ npx supabase db push --linked --include-all
+Applying migration 20260911000008_runner_money_surfaces.sql...
+{"upToDate":false,"dryRun":false,"migrations":["20260911000008_runner_money_surfaces.sql"]}
+```
+
+**`--include-all` and why it is safe here.** `000009` was applied above me while I was fixing the
+geometry call, so `000008` is out of order and the CLI asks for the flag by name. I checked for
+collisions before using it: `000009` touches `runner__whose` and rebuilds `runner_billing_state`;
+`000008` touches `runner_today`, `runner_trips`, `runner_payouts`, `runner_wallet_ledger`, the
+`payouts` table and five new functions. No object is in both, so applying mine second overwrites
+nothing of Amaka's.
+
+**What it changes, for anyone reviewing the diff on the live schema:**
+
+- `payouts` gains `speed` and `fee_kobo`, both defaulted — all 21 existing payouts still read as the
+  free standard payout they were.
+- `runner_trips`, `runner_today`, `runner_payouts`, `runner_wallet_ledger` gain columns. **Nothing is
+  redefined**: `earnings_kobo` and `earnings_today_kobo` are still the gross, and `payout_kobo` /
+  `paid_today_kobo` are new beside them.
+- Five functions: `runner_earnings_summary`, `runner_plan_breakeven`, `runner_score_state`,
+  `runner_payout_options`, and `runner_request_payout` gaining a `_speed` argument — the
+  two-argument version is dropped in the same file, because two overloads differing only by a default
+  make every existing two-argument call ambiguous.
+- One setting, `payouts.instant_enabled`, with its `key-meta.ts` entry.
+
+**Uche:** all four reads take `_runner_id uuid default null` and go through `runner__whose`, so with
+Amaka's `000009` in front of them your admin pages can call them for any rider — earnings split,
+break-even, score state and payout options — without me building anything else.
+
+
+**Kelechi, 11 Sep — slice complete.** `20260911000008` applied and announced above; the UI is built,
+screenshotted at 320/360/430 and in dark, and `reports/kelechi.md` has the evidence. Four things
+worth reading off the board rather than out of the report:
+
+- **The money path is proven through the browser, not through a superuser query.** An instant payout
+  requested as a real Runner Plus rider wrote `payout -₦1,000` and `spend -₦50` on the wallet,
+  `+₦50` to `platform_ledger` as `runner_payout_fee` through `record_platform_ledger`, and a
+  `payout.instant` audit row. Re-applying the migration afterwards changed nothing.
+- **`order_settlement_check` passes on all 316 delivered orders**, and
+  `scripts/qa/view-execute-privileges.sql` returns zero rows — my first draft of `runner_trips`
+  would have failed it, which is the best argument for that check existing.
+- **`oso-check.mjs` fails 11 assertions, identically on `main`.** Two because its §7 block has never
+  actually run (anonymous context → `/login`), nine because its numbers describe Ọsọ before the third
+  pass. `08-FINDINGS.md` has the detail and the fix; I did not land it, because changing a shared
+  gate mid-merge-window is not mine to do.
+- **The ₦200 cap has never bound**, so no copy in my slice sells it as a saving any more. It is
+  stated as part of the rate's terms, and the "the cap saved you ₦700" line stays gated on
+  `commission_capped` — which today is never true.
