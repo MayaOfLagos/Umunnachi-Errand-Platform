@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/oso/states';
 import { formatDistance } from '@/lib/format';
 import { respondToOffer } from '../../_lib/actions';
 import { CountdownRing } from './countdown-ring';
+import { DeclineDrawer, type DeclineReason } from './decline-drawer';
 
 type PendingOffer = Database['public']['Views']['runner_pending_offers']['Row'];
 
@@ -24,6 +25,7 @@ export function OfferTakeover({ offer }: { offer: PendingOffer }) {
   const router = useRouter();
   const [pending, startTransition] = React.useTransition();
   const [gone, setGone] = React.useState<string | null>(null);
+  const [askingWhy, setAskingWhy] = React.useState(false);
 
   if (!offer.id || !offer.expires_at) return null;
   const offerId = offer.id;
@@ -35,10 +37,18 @@ export function OfferTakeover({ offer }: { offer: PendingOffer }) {
     );
   }
 
-  function handleDecline() {
+  /**
+   * Decline opens the reason picker rather than sending straight away. That
+   * costs a tap, and it is worth it: a reason given inside five seconds does
+   * not count against the rider's acceptance rate, which is 25 of the 100
+   * points that decide how early jobs reach them (design §5.4). The drawer is
+   * two taps and no confirm step precisely so that five seconds is reachable.
+   */
+  function handleDecline(reason: DeclineReason | null) {
     if (pending) return;
     startTransition(async () => {
-      const result = await respondToOffer({ offerId, action: 'decline' });
+      const result = await respondToOffer({ offerId, action: 'decline', reason });
+      setAskingWhy(false);
       if (!result.ok) {
         // A decline losing the race to expiry is not a failure worth alarming
         // over — the job is gone either way, which is exactly the "gone" state.
@@ -126,7 +136,7 @@ export function OfferTakeover({ offer }: { offer: PendingOffer }) {
           type="button"
           variant="destructive-ghost"
           block
-          onClick={handleDecline}
+          onClick={() => setAskingWhy(true)}
           disabled={pending}
         >
           Decline
@@ -135,6 +145,13 @@ export function OfferTakeover({ offer }: { offer: PendingOffer }) {
           Accept
         </PrimaryAction>
       </div>
+
+      <DeclineDrawer
+        open={askingWhy}
+        onOpenChange={setAskingWhy}
+        onDecline={handleDecline}
+        pending={pending}
+      />
     </div>
   );
 }

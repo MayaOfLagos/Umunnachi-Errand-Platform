@@ -59,6 +59,9 @@ export const RAISE_MESSAGES: Record<string, string | ((e: PostgrestLike) => stri
   offer_taken: 'Another runner took that job first.',
   already_on_delivery: 'Finish the delivery you are on before taking another job.',
   invalid_action: 'That is not something you can do to an offer.',
+  // The rider never types a reason — it comes from the picker — so this only
+  // fires if the app and the database have drifted apart.
+  bad_reason: 'That is not a reason we recognise. Decline without one and tell support.',
 
   // -- Pickup (runner_confirm_pickup) ---------------------------------------
   wrong_pickup_code: 'That code does not match. Ask the stall to read it out again.',

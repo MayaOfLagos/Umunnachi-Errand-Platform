@@ -25,6 +25,15 @@ export const setStatus = runnerAction(
 const respondSchema = z.object({
   offerId: z.string().uuid(),
   action: z.enum(['accept', 'decline']),
+  /**
+   * Why, when the rider said. The vocabulary is checked again by the RPC —
+   * it lands in the rider's acceptance rate, so it is not a field the client
+   * gets to put anything in. A decline with a reason inside five seconds does
+   * not count against that rate; a timeout still does (design §5.4).
+   */
+  reason: z
+    .enum(['too_far', 'unsafe_area', 'vehicle_problem', 'load_too_big', 'wrong_direction', 'taking_a_break', 'other'])
+    .nullish(),
 });
 
 export const respondToOffer = runnerAction(
@@ -34,6 +43,7 @@ export const respondToOffer = runnerAction(
       await sb.rpc('runner_respond_to_offer', {
         _offer_id: input.offerId,
         _action: input.action,
+        _reason: input.reason ?? null,
       }),
     ),
   { schema: respondSchema, revalidate: ['/', '/offer'] },

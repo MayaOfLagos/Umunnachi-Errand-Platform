@@ -58,6 +58,16 @@
  *     proof-of-delivery paths on ~40 % of delivered orders and a delivery OTP on
  *     every diaspora order plus the live en-route one (the code is in the
  *     credentials file)
+ *   - MONEY BUILD (Ngozi): the ten riders are deliberately spread across the
+ *     dispatch grades — one platinum, two gold, two silver, one EARNED bronze
+ *     (20+ trips and poor numbers, not just "new"), and four inside new-rider
+ *     grace who therefore rank silver. No grade is written anywhere: the seed
+ *     builds the histories (offers taken and refused with reasons and response
+ *     times, jobs finished and handed back to support, ETAs met and missed,
+ *     stars, trips inside the rolling window) and then calls
+ *     runner_score_recompute_all() and prints what the RPC made of them. Order
+ *     volume inside the 30-day score window is roughly double what it is
+ *     outside it, because platinum asks one rider for 50 trips in 30 days.
  *   - DELIBERATE WALLET DRIFT on three wallets (see `nudgeDrift`): +₦250, −₦120
  *     and +₦180 written straight to wallets.balance_kobo so /wallet-recon has
  *     something to catch on a customer, a vendor and a runner. Everything else
@@ -291,6 +301,57 @@ const RUNNER_KYC = { 5: 'approved_by_rpc', 7: 'submitted', 8: 'changes_requested
 // Bank state per index: 'verified' (default), 'none', 'unverified', 'both'.
 const RUNNER_BANK = { 4: 'both', 6: 'none', 8: 'unverified' };
 
+/**
+ * How each rider actually rides (money build, Ngozi). A demo database where
+ * every runner is bronze proves nothing about a ranking whose whole point is
+ * telling riders apart, so the ten riders are deliberately spread across the
+ * grades — and by history, not by writing a grade into the column.
+ * `runner_score_recompute_all()` at the end of the seed reads those histories
+ * and arrives at the grade on its own; if these numbers stop producing the
+ * spread, the last thing the seed prints will say so.
+ *
+ *   want    the grade this history is aimed at, checked at the end
+ *   share   relative pull on orders — this rider's share of the trips
+ *   accept  how often they answer an offer yes
+ *   ontime  how often they beat the ETA they quoted going en route
+ *   stars   what customers leave them
+ *   bail    how often they accept a job and then hand it back to support
+ *
+ * The two worth opening the app for:
+ *   index 2  Ekene — platinum: the busiest rider in town, and it shows
+ *   index 6  Nnaemeka — the only EARNED bronze: 20+ trips, poor numbers. Every
+ *            other low-scoring rider here is inside new-rider grace and ranks
+ *            silver, which is the entire point of pre-mortem 5.3.
+ */
+const RUNNER_PROFILE = [
+  { want: 'gold',     share: 16, accept: 0.86, ontime: 0.72, stars: [5, 5, 4, 4, 4], bail: 0.01 },
+  { want: 'silver',   share: 12, accept: 0.58, ontime: 0.36, stars: [4, 4, 3, 3, 3], bail: 0.04 },
+  { want: 'platinum', share: 28, accept: 0.96, ontime: 0.94, stars: [5, 5, 5, 5, 4], bail: 0.0 },
+  { want: 'gold',     share: 18, accept: 0.88, ontime: 0.76, stars: [5, 5, 4, 4, 4], bail: 0.01 }, // DEMO_RUNNER
+  { want: 'silver',   share: 13, accept: 0.58, ontime: 0.44, stars: [4, 4, 3, 3, 3], bail: 0.04 },
+  { want: 'grace',    share: 5,  accept: 0.8,  ontime: 0.76, stars: [5, 4, 4], bail: 0.02 },
+  { want: 'bronze',   share: 15, accept: 0.32, ontime: 0.15, stars: [3, 2, 2, 2, 2], bail: 0.16 },
+  { want: 'new',      share: 2,  accept: 0.86, ontime: 0.8,  stars: [5, 4], bail: 0.0 },
+  { want: 'grace',    share: 3,  accept: 0.6,  ontime: 0.58, stars: [4, 3, 3], bail: 0.03 },
+  { want: 'grace',    share: 2,  accept: 0.5,  ontime: 0.5,  stars: [3, 3], bail: 0.05 },
+];
+// The rider who first went online six days ago. New-rider grace needs somebody
+// to protect, or nobody notices the day it stops working.
+const RUNNER_NEW = 7;
+// The offer takeover's reason picker. Mirrors runner_respond_to_offer exactly.
+const DECLINE_REASONS = ['too_far', 'unsafe_area', 'vehicle_problem', 'load_too_big', 'wrong_direction', 'taking_a_break', 'other'];
+// What a rider says when they accept a job and then hand it back. Completion
+// rate is the component that punishes this, and until now the seed had no such
+// order at all: every `disputed` order here was one delivered first and argued
+// about afterwards.
+const RUNNER_BAIL_REASONS = [
+  'Bike broke down at Nkwo junction, I cannot go further',
+  'I cannot find the compound and the number is switched off',
+  'Rain is too heavy, the road to Oyeagu is flooded',
+  'The load is bigger than what the order said',
+  'Family emergency, I have to stop for today',
+];
+
 const M = (name, price, section, extra = {}) => ({ name, price_kobo: price * 100, section, ...extra });
 const I = (name, price, unit, stock, tag, extra = {}) => ({ name, price_kobo: price * 100, unit, stock_qty: stock, category_tag: tag, ...extra });
 const VENDORS = [
@@ -484,9 +545,12 @@ async function main() {
     c.joined = NOW - between(2, 60) * DAY - between(0, 23) * HOUR;
     await patch('profiles', `id=eq.${c.id}`, { village_id: villageId[c.village], created_at: iso(c.joined) });
   }
-  for (const r of RUNNERS) {
+  for (const [i, r] of RUNNERS.entries()) {
     r.village = pick(Object.keys(VILLAGE_XY));
-    r.joined = NOW - between(30, 120) * DAY;
+    // The new rider signed up last week; everyone else has been here a while.
+    // first_online_at follows joined, and that is the clock the 30-day
+    // new-rider grace window runs on (pre-mortem 5.3).
+    r.joined = i === RUNNER_NEW ? NOW - 6 * DAY : NOW - between(30, 120) * DAY;
     await patch('profiles', `id=eq.${r.id}`, { village_id: villageId[r.village], created_at: iso(r.joined) });
   }
   console.log(`✓ ${CUSTOMERS.length + RUNNERS.length + VENDORS.length + 1} demo users`);
@@ -507,6 +571,9 @@ async function main() {
   await insert('runners', RUNNERS.map((r) => ({
     user_id: r.id, vehicle_type: r.vehicle, plate_number: r.plate, preferences: r.prefs,
     verified_at: r.verified ? iso(r.joined + 2 * DAY) : null, verified_by: null,
+    // The clock new-rider grace runs on. runner_set_status stamps this on a
+    // real first shift; seeded riders get it from the day they were approved.
+    first_online_at: iso(r.joined + (r.verified ? 2 * DAY : 0)),
     created_at: iso(r.joined), updated_at: iso(r.joined),
   })));
   const runnerState = (i) => (i <= 2 ? 'on_delivery' : i <= 6 ? 'online' : 'offline');
@@ -606,7 +673,70 @@ async function main() {
   const intents = []; // { _key, ...row }
   const paymentEvents = []; // { _intentKey, ... }
   const orderCustomers = CUSTOMERS.slice(0, 30);
-  const activeRunners = (placedAt) => (placedAt < NOW - 20 * DAY ? RUNNERS : RUNNERS.slice(0, 9));
+  const activeRunners = (placedAt) =>
+    (placedAt < NOW - 20 * DAY ? RUNNERS : RUNNERS.slice(0, 9)).filter((r) => r.joined <= placedAt);
+  const profileOf = (r) => RUNNER_PROFILE[RUNNERS.indexOf(r)] ?? RUNNER_PROFILE[0];
+
+  /**
+   * Who carries this job. Not `pick()`: a random draw over ~210 trips has a
+   * standard deviation of about six per rider, which is enough to push the
+   * busiest rider under the 50-trip platinum floor on one run and over it on
+   * the next. A demo that is platinum on Tuesday and gold on Wednesday teaches
+   * nobody anything, so this hands each order to whichever eligible rider is
+   * furthest below their intended share: deterministic, and the proportions
+   * come out exactly as `RUNNER_PROFILE.share` says.
+   */
+  const runnerTally = RUNNERS.map(() => 0);
+  let runnerDraws = 0;
+  function pickRunner(placedAt) {
+    const pool = activeRunners(placedAt).filter((r) => profileOf(r).share > 0);
+    if (pool.length === 0) return pick(activeRunners(placedAt));
+    const totalShare = pool.reduce((s, r) => s + profileOf(r).share, 0);
+    let best = pool[0], bestDeficit = -Infinity;
+    for (const r of pool) {
+      const i = RUNNERS.indexOf(r);
+      const deficit = (profileOf(r).share / totalShare) * (runnerDraws + 1) - runnerTally[i];
+      if (deficit > bestDeficit) { bestDeficit = deficit; best = r; }
+    }
+    runnerTally[RUNNERS.indexOf(best)] += 1;
+    runnerDraws += 1;
+    return best;
+  }
+
+  /**
+   * Who was offered a job and did not take it. Scheduled the same way and for
+   * the same reason: acceptance rate is 25 of the 100 score points, so the
+   * riders who turn work down have to be the riders whose profile says they
+   * turn work down, not whoever `shuffle()` happened to put first.
+   *
+   * The weight is the number of refusals each rider's target acceptance rate
+   * implies for their share of the trips: at 32 % acceptance you refuse two
+   * jobs for every one you take, at 96 % you refuse one in twenty-four.
+   */
+  const refusalWeight = RUNNER_PROFILE.map((p) => p.share * (1 / Math.max(p.accept, 0.05) - 1));
+  const refusalTally = RUNNERS.map(() => 0);
+  let refusalDraws = 0;
+  function pickRefusers(placedAt, n, skip) {
+    const skipIds = new Set(skip.filter(Boolean).map((r) => r.id));
+    const pool = activeRunners(placedAt)
+      .filter((r) => !skipIds.has(r.id) && refusalWeight[RUNNERS.indexOf(r)] > 0);
+    const out = [];
+    for (let k = 0; k < n && out.length < pool.length; k++) {
+      const totalW = pool.reduce((s, r) => s + refusalWeight[RUNNERS.indexOf(r)], 0);
+      let best = null, bestDeficit = -Infinity;
+      for (const r of pool) {
+        if (out.includes(r)) continue;
+        const i = RUNNERS.indexOf(r);
+        const deficit = (refusalWeight[i] / totalW) * (refusalDraws + 1) - refusalTally[i];
+        if (deficit > bestDeficit) { bestDeficit = deficit; best = r; }
+      }
+      if (!best) break;
+      refusalTally[RUNNERS.indexOf(best)] += 1;
+      refusalDraws += 1;
+      out.push(best);
+    }
+    return out;
+  }
   const TERMINAL = ['delivered', 'cancelled_by_customer', 'cancelled_by_vendor', 'cancelled_by_admin', 'failed_no_runner'];
   let intentSeq = 1000;
 
@@ -627,8 +757,9 @@ async function main() {
     const dropXY = jitter(VILLAGE_XY[customer.village], 500);
     const pickupXY = isErrand ? jitter(VILLAGE_XY[MARKET_VILLAGE[pick(Object.keys(MARKET_VILLAGE))]], 200) : vendor.xy;
     const distance = Math.max(300, distanceM(pickupXY, dropXY) + between(100, 900));
-    const needsRunner = ['delivered', 'runner_accepted', 'picked_up', 'en_route', 'disputed'].includes(status);
-    runner ??= needsRunner ? pick(activeRunners(placedAt)) : null;
+    const needsRunner = ['delivered', 'runner_accepted', 'picked_up', 'en_route', 'disputed', 'runner_abandoned'].includes(status);
+    runner ??= needsRunner ? pickRunner(placedAt) : null;
+    const prof = runner ? profileOf(runner) : RUNNER_PROFILE[0];
 
     // lines
     const lines = [];
@@ -675,14 +806,26 @@ async function main() {
     function buildDispatch(readyMin, outcome) {
       // outcome: 'accepted' | 'failed' | 'stuck' | 'offered'
       const pendingIds = new Set((offeredPending ?? []).map((r) => r.id));
-      const others = shuffle(activeRunners(placedAt).filter((r) => r.id !== runner?.id && !pendingIds.has(r.id)));
+      const refusers = (n) => pickRefusers(placedAt, n, [runner, ...(offeredPending ?? [])]).filter((r) => !pendingIds.has(r.id));
       let attempt = 1, m = readyMin + 0.3;
+      /**
+       * `st` may be 'refuse', in which case the rider's own profile decides
+       * whether they said no or simply never answered. A rider who answers
+       * their phone declines; a rider who does not, times out — and only the
+       * timeout costs them, which is the whole point of design §5.4.
+       */
       const offer = (r, st, attemptNo, radius, offeredMin) => {
+        const p = profileOf(r);
+        if (st === 'refuse') st = chance(0.3 + p.accept * 0.6) ? 'declined' : 'expired';
         // a still-pending offer is one made seconds ago that expires seconds from now
         const offeredAt = st === 'pending' ? NOW - between(3, 7) * SEC : T(offeredMin);
         const expires = st === 'pending' ? NOW + between(8, 12) * SEC : offeredAt + 15 * SEC;
-        const responded = st === 'pending' ? null : st === 'expired' ? expires : offeredAt + between(3, 14) * SEC;
-        dispatch.offers.push({ runner_id: r.id, status: st, attempt_number: attemptNo, radius_km: radius, distance_meters: between(300, radius * 1000), offered_at: iso(offeredAt), responded_at: responded ? iso(responded) : null, expires_at: iso(expires) });
+        // A conscientious rider says why, and says it fast. Under five seconds
+        // with a reason and the decline leaves their acceptance rate alone.
+        const quick = st === 'declined' && chance(p.accept);
+        const ms = st === 'pending' || st === 'expired' ? null : quick ? between(1400, 4600) : between(6000, 14000);
+        const responded = st === 'pending' ? null : st === 'expired' ? expires : offeredAt + (ms ?? 0);
+        dispatch.offers.push({ runner_id: r.id, status: st, attempt_number: attemptNo, radius_km: radius, distance_meters: between(300, radius * 1000), offered_at: iso(offeredAt), responded_at: responded ? iso(responded) : null, expires_at: iso(expires), decline_reason: quick ? pick(DECLINE_REASONS) : null, responded_within_ms: ms });
         return (responded ?? expires) - placedAt;
       };
       // One row per attempt, stamped at the attempt's START (like dispatch-order);
@@ -690,18 +833,18 @@ async function main() {
       const attemptRow = (attemptNo, radius, candidates, out, winner, mStart, mEnd) =>
         dispatch.attempts.push({ attempt_number: attemptNo, radius_km: radius, candidates_count: candidates, outcome: out, winner_runner_id: winner ?? null, duration_ms: Math.round((mEnd - mStart) * MIN), created_at: iso(T(mStart)) });
       if (outcome === 'accepted' || outcome === 'offered') {
-        const twoAttempts = outcome === 'accepted' && chance(0.2);
+        const twoAttempts = outcome === 'accepted' && chance(0.12);
         if (twoAttempts) {
-          const decliners = others.slice(0, 2);
+          const decliners = refusers(2);
           const a1 = m;
-          for (const d of decliners) m = offer(d, pick(['declined', 'expired']), 1, 3, m) / MIN + 0.05;
+          for (const d of decliners) m = offer(d, 'refuse', 1, 3, m) / MIN + 0.05;
           attemptRow(1, 3, decliners.length, 'all_declined', null, a1, m);
           attempt = 2;
         }
         const radius = attempt === 1 ? 3 : 5;
         const aStart = m;
-        const pre = others.slice(twoAttempts ? 2 : 0, (twoAttempts ? 2 : 0) + between(0, 2));
-        for (const d of pre) m = offer(d, pick(['declined', 'expired', 'declined']), attempt, radius, m) / MIN + 0.05;
+        const pre = refusers(chance(0.45) ? 1 : 0);
+        for (const d of pre) m = offer(d, 'refuse', attempt, radius, m) / MIN + 0.05;
         if (outcome === 'accepted') {
           m = offer(runner, 'accepted', attempt, radius, m) / MIN;
           attemptRow(attempt, radius, pre.length + 1, 'accepted', runner.id, aStart, m);
@@ -720,7 +863,7 @@ async function main() {
       const withOffers = chance(0.5);
       if (withOffers) {
         const f1 = m;
-        for (const d of others.slice(0, 2)) m = offer(d, 'expired', 1, 3, m) / MIN + 0.05;
+        for (const d of refusers(2)) m = offer(d, 'expired', 1, 3, m) / MIN + 0.05;
         attemptRow(1, 3, 2, 'all_expired', null, f1, m);
       } else { attemptRow(1, 3, 0, 'no_candidates', null, m, m + 0.2); m += 0.2; }
       attemptRow(2, 5, 0, 'no_candidates', null, m, m + 0.3); m += 0.3;
@@ -745,7 +888,14 @@ async function main() {
       push('runner_offered', Math.max(fromMin - 0.25, 0.1), null, { attempt: dispatch.attempts.length || 1 });
       if (upTo >= 1) { push('runner_accepted', acc, runner.id, { runner_id: runner.id }); row.accepted_at ??= iso(T(acc)); }
       if (upTo >= 2) { push('picked_up', pk, runner.id, { pickup_code_ok: true }); row.picked_up_at = iso(T(pk)); }
-      if (upTo >= 3) { push('en_route', rt, runner.id, { eta_minutes: between(5, 18) }); row.eta_minutes = between(4, 12); }
+      // The ETA the rider quotes setting off is what on-time is measured
+      // against — orders.eta_minutes is cleared on delivery, so the en_route
+      // event is the only surviving record of the promise. Quoting against the
+      // ride they are actually about to have is how each rider's on-time rate
+      // comes out where their profile says it should.
+      const ride = dl - rt;
+      const quoted = chance(prof.ontime) ? Math.ceil(ride) + between(1, 5) : Math.max(3, Math.floor(ride) - between(2, 7));
+      if (upTo >= 3) { push('en_route', rt, runner.id, { eta_minutes: quoted }); row.eta_minutes = quoted; }
       if (upTo >= 4) {
         // ~40 % carry a proof-of-delivery path, shaped exactly as
         // runner_confirm_delivery writes it (<runner_id>/…). DB rows only — no
@@ -768,6 +918,18 @@ async function main() {
         const m = buildDispatch(ready, 'accepted');
         const t = runnerSteps(4, m);
         finalBy(t.dl);
+        break;
+      }
+      // Accepted, picked up, then handed to support. Never delivered, so nobody
+      // is credited — which is exactly what runner_report_problem does today.
+      case 'runner_abandoned': {
+        const ready = vendorSteps(3);
+        const m = buildDispatch(ready, 'accepted');
+        const t = runnerSteps(2, m);
+        const mBail = t.pk + between(3, 16);
+        push('disputed', mBail, runner.id, { by: 'runner', note: pick(RUNNER_BAIL_REASONS), previous_status: 'picked_up' });
+        row.status = 'disputed';
+        finalBy(mBail);
         break;
       }
       case 'cancelled_by_customer': {
@@ -867,7 +1029,12 @@ async function main() {
   const specials = { admin: 3, failed: 3, errand: 8, diaspora: 4 };
   const DIASPORA_PAYERS = CUSTOMERS.slice(0, 4).map((c, i) => ({ customer: c, country: ['GB', 'US', 'GB', 'US'][i], currency: ['GBP', 'USD', 'GBP', 'USD'][i], fx: [1450, 1120, 1450, 1120][i] }));
   for (let d = 45; d >= 1; d--) {
-    const n = between(4, 7);
+    // Busier inside the score window than outside it. Two reasons, and the
+    // second is the honest one: a platform three weeks further along should
+    // look busier than it did, and the grades only mean anything if there are
+    // enough trips inside the rolling 30 days for the trip floors to bite —
+    // platinum asks one rider for 50 of them.
+    const n = d <= 30 ? between(8, 11) : between(4, 7);
     for (let i = 0; i < n; i++) {
       const hour = pick([8, 9, 10, 11, 12, 12, 13, 13, 14, 16, 17, 18, 18, 19, 19, 20, 21]);
       const placedAt = at(d, hour, between(0, 59));
@@ -885,7 +1052,15 @@ async function main() {
       }
       if (wantDiaspora) specials.diaspora--;
       const dia = wantDiaspora ? DIASPORA_PAYERS[3 - specials.diaspora] : undefined;
-      makeOrder({ placedAt, status, type: wantErrand ? 'custom_errand' : wantDiaspora ? 'diaspora' : 'vendor_order', customer: dia?.customer, diaspora: dia });
+      // Pick the rider before the status, so a rider who bails on jobs can be
+      // seen bailing on one. Completion rate is 25 of the 100 score points and
+      // nothing in the seed used to exercise it.
+      let assigned;
+      if (status === 'delivered' && !wantDiaspora) {
+        assigned = pickRunner(placedAt);
+        if (chance(profileOf(assigned).bail)) status = 'runner_abandoned';
+      }
+      makeOrder({ placedAt, status, runner: assigned, type: wantErrand ? 'custom_errand' : wantDiaspora ? 'diaspora' : 'vendor_order', customer: dia?.customer, diaspora: dia });
     }
   }
   // the fraud-chain invitee's first (and only) order: cancelled 4 days ago
@@ -940,7 +1115,7 @@ async function main() {
     if (o._diaspora) diasporaRows.push({ order_id: o._id, payer_id: o._customer.id, payer_country: o._diaspora.country, payer_currency: o._diaspora.currency, payer_amount_minor: Math.round((o.total_kobo / 100 / o._diaspora.fx) * 100), fx_rate_snapshot: o._diaspora.fx, fx_source: 'wise', recipient_name: `${pick(FIRST)} ${pick(LAST)}`, recipient_phone: phone(), recipient_relationship: pick(['Mother', 'Brother', 'Aunt', 'Friend']), recipient_message: pick(['From London with love', 'Enjoy, call me later', 'For the weekend']), otp_delivered_at: o.delivered_at, created_at: o.placed_at });
     if (o.status === 'delivered' && chance(0.6)) {
       const t = new Date(o.delivered_at).getTime() + between(5, 240) * MIN;
-      ratings.push({ order_id: o._id, rater_id: o._customer.id, rated_user_id: o._runner.id, rated_vendor_id: null, stars: pick([5, 5, 5, 4, 4, 3]), tags: shuffle(RATING_TAGS.runner).slice(0, between(0, 2)), comment: pick(RATING_COMMENTS), created_at: iso(t) });
+      ratings.push({ order_id: o._id, rater_id: o._customer.id, rated_user_id: o._runner.id, rated_vendor_id: null, stars: pick(RUNNER_PROFILE[RUNNERS.indexOf(o._runner)]?.stars ?? [5, 4, 4]), tags: shuffle(RATING_TAGS.runner).slice(0, between(0, 2)), comment: pick(RATING_COMMENTS), created_at: iso(t) });
       if (o._vendor) ratings.push({ order_id: o._id, rater_id: o._customer.id, rated_user_id: null, rated_vendor_id: o._vendor.id, stars: pick([5, 5, 4, 4, 4, 3, 2]), tags: shuffle(RATING_TAGS.vendor).slice(0, between(0, 2)), comment: pick(RATING_COMMENTS), created_at: iso(t + 5 * SEC) });
     }
     if (o._tip > 0) tips.push({ order_id: o._id, from_user_id: o._customer.id, to_runner_id: o._runner.id, amount_kobo: o._tip, created_at: iso(new Date(o.delivered_at).getTime() + 2 * MIN) });
@@ -1577,6 +1752,35 @@ async function main() {
     })),
   }, null, 2) + '\n');
   console.log(`✓ wrote .qa/runner-credentials.json (demo runner ${demoRunner.name}, ${demoRunner.phone}, ${demoRunner.email}; ${RUNNERS.length - 1} others)`);
+
+  // ---- 10h. runner scores and grades (money build, Ngozi) -------------------
+  // Nothing above writes a grade. Every rider's history goes in first — offers
+  // taken and refused with reasons and response times, jobs finished and handed
+  // back, ETAs met and missed, stars, trips inside the window — and then the
+  // real RPC is asked what it adds up to. A seeded grade would prove the seed
+  // works; this proves the score does.
+  const scoreRun = await rest('rpc/runner_score_recompute_all', { method: 'POST', body: '{}' });
+  const scored = await get('runners?select=user_id,score,grade,trips_count,score_breakdown&order=score.desc');
+  const runnerName = Object.fromEntries(RUNNERS.map((r) => [r.id, r.name]));
+  const gradeMix = {};
+  console.log(`\n✓ runner_score_recompute_all: ${scoreRun?.runners ?? 0} riders in ${scoreRun?.took_ms ?? '?'} ms`);
+  for (const r of scored) {
+    const i = RUNNERS.findIndex((x) => x.id === r.user_id);
+    const b = r.score_breakdown ?? {};
+    const eff = b.grade_floor?.applied ? `${b.effective_grade} (grace)` : r.grade;
+    gradeMix[eff] = (gradeMix[eff] ?? 0) + 1;
+    const want = RUNNER_PROFILE[i]?.want ?? '?';
+    const ok = want === 'grace' || want === 'new' ? b.grade_floor?.applied === true : r.grade === want;
+    console.log(`  ${ok ? ' ' : '!'} ${String(runnerName[r.user_id] ?? r.user_id).padEnd(18)} score ${String(r.score).padStart(3)} · ${String(eff).padEnd(16)} · ${String(b.trips_in_window ?? 0).padStart(2)} trips in window · wanted ${want}`);
+  }
+  console.log('Grade mix:', JSON.stringify(gradeMix));
+  const gradeSpread = new Set(scored.map((r) => r.grade));
+  if (!['bronze', 'silver', 'gold', 'platinum'].every((g) => gradeSpread.has(g))) {
+    console.warn(`! the demo riders no longer cover every grade (${[...gradeSpread].join(', ')}).
+  A database where everyone is the same grade proves nothing about a ranking whose job is
+  telling riders apart. Adjust RUNNER_PROFILE (share / accept / ontime / stars / bail) until
+  the spread comes back; the thresholds are in docs/money-build/01-DESIGN.md §4.2.`);
+  }
 
   // ---- summary --------------------------------------------------------------------------
   const tables = ['orders', 'order_events', 'dispatch_events', 'runner_offers', 'vendors', 'menu_items', 'inventory_items', 'runners', 'payment_intents', 'payouts', 'wallet_transactions', 'referrals', 'notification_log', 'audit_log', 'announcements', 'admin_settings_pending', 'ratings', 'tips',
