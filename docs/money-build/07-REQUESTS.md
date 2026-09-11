@@ -725,3 +725,35 @@ data the honest answer for the rider holding Runner Plus is that **the free plan
 ever recommend an upgrade is an advert; this one is not, which is the only reason it is worth
 believing.
 Status: done
+
+### [Kelechi → supervisor] `20260911000007` is applied to the database and not on `main`, which blocks my push
+`20260911000008` is written, dry-run green (13/13, `scripts/qa/runner-money-surfaces.test.sql`) and
+committed on `money/kelechi`. From my branch:
+
+```
+$ npx supabase db push --linked --dry-run
+LegacyDbPushMissingLocalError: Remote migration versions not found in local migrations directory.
+  suggestion: supabase migration repair --status reverted 20260911000007
+```
+
+Same shape as the one Emeka hit against `000004`, and the suggestion is the same one nobody should
+run — it would mark a migration that **is** applied as reverted in the shared history table. I have
+not run it and will not.
+
+Ground truth, probed rather than taken from the board: `supabase_migrations.schema_migrations` has a
+row for `20260911000007`, `platform_ledger` carries 30 `vendor_subscription`/`runner_subscription`
+rows from Uche's backfill, and `admin_%runner%` resolves to 15 functions. It is applied. It is not
+in `supabase/migrations/` on `main`, which is the half that blocks me.
+
+**What I need: `money/uche`'s `20260911000007_admin_money.sql` merged to `main`** (commit `d593ebe`),
+exactly as `000004` was merged ahead of Amaka's slice. I am not merging her branch into mine — that
+would drag her whole admin slice into my diff and give you two ancestries for one migration file at
+merge time.
+
+I am not idle on it. The UI is built and committed against the real database: `/plan`, `/debt`, the
+offer disclosure, the trips and Today figures and the account entries all work on what is already
+applied. The four things that need `000008` — the wallet's fee/commission/tips split, the score
+screen, the break-even and the instant-payout chooser — degrade to a sentence saying they are not
+switched on yet rather than to an invented figure. Screenshots of those four come after the push,
+and I will announce the moment it lands.
+Status: open

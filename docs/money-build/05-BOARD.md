@@ -23,7 +23,7 @@ Supervisor reconciles this on every merge. If it disagrees with `supabase migrat
 | `20260911000004` | Amaka | yes | yes |
 | `20260911000005` | Emeka | yes | yes |
 | `20260911000006` | Ngozi | yes | yes |
-| `20260911000007` | Uche | no | no |
+| `20260911000007` | Uche | **yes — applied, probed 2026-09-11** | not yet — on `money/uche` at `d593ebe` |
 | `20260911000008` | Kelechi | no — **built, dry-run green, queued behind `000007`** | no |
 
 **Both columns must stay true together.** A migration applied to the database but missing from `main` makes the next agent's `db push` refuse on a local/remote mismatch — it has already blocked this build twice. Announce your push the moment it lands, even with the slice unfinished; the supervisor merges the migration ahead of the rest of your work to keep these columns in step.
@@ -81,3 +81,16 @@ admin slice touches any of them; say so on the board if it does and I will rebas
 Proof: `node scripts/qa/migration-dry-run.mjs supabase/migrations/20260911000008_runner_money_surfaces.sql scripts/qa/runner-money-surfaces.test.sql`
 → ran clean and rolled back, 13 of 13 checks PASS, every rider-facing check executed as a real
 rider under RLS rather than as the superuser the Management API connects with.
+
+
+**Kelechi, second announcement — I am blocked on `000007` reaching `main` (2026-09-11).**
+
+`20260911000008` is finished, committed and dry-run green. `npx supabase db push --linked --dry-run`
+from my branch refuses with `LegacyDbPushMissingLocalError` naming `20260911000007`, which is applied
+to the shared database and not in `supabase/migrations/` on `main`. Detail and the probe evidence in
+`07-REQUESTS.md`. **Merge `money/uche`'s `d593ebe` and I push immediately.** I have not run the
+`migration repair --status reverted` the CLI suggests and will not — it would mark an applied
+migration as reverted in the shared history table.
+
+The slice's UI is built and committed regardless, and every surface that needs `000008` says so in
+words rather than showing a number it cannot stand behind.
