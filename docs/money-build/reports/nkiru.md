@@ -47,7 +47,7 @@ runner_fee   = round( delivery_fee × runner_fee_pct_of_delivery / 100 )
 total        = subtotal + delivery_fee + service_fee
 ```
 
-The four multipliers are multiplied together and applied in **one** rounding. Example 6 below is
+The four multipliers are multiplied together and applied in **one** rounding. Row 5 below is
 the case where that matters: chained rounding gives 216290 kobo, a single rounding gives 216289.
 
 Distance is `ST_Distance(vendors.location, _dropoff)` — PostGIS, server-side. A client-supplied
