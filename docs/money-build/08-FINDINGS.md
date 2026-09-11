@@ -165,3 +165,88 @@ command` — the package declares `"lint": "eslint src"` and has no eslint depen
 Identical on `main`, so it predates the money build, but it means one package in the monorepo has
 never actually been linted and `pnpm lint` has a guaranteed non-zero exit for everyone. Either add
 the dependency or drop the script.
+
+### [Emeka] `on conflict (idempotency_key) do nothing` on a wallet write silently corrupts the balance
+`apply_wallet_transaction` (`20260907000001_admin_views_batch1.sql:237`) is a **before** insert trigger, and it
+updates `wallets.balance_kobo` itself. With `on conflict do nothing`, Postgres fires the before-trigger, the
+trigger moves the balance, and *then* the row is discarded as a duplicate — so the money moves and there is no
+row to show for it. Reconciliation would report drift on a wallet whose ledger looks perfect.
+
+Nothing in the codebase does this today: Obiora's settlement uses plain inserts with unique keys, so a replay
+aborts the transaction instead (`00-BRIEF`'s "idempotency, twice over"). But it is the obvious thing to reach for
+the first time somebody makes a money write idempotent, and it looks *more* careful than the plain insert.
+**Amaka and Kelechi are both about to write wallet rows** — a subscription charge and an instant-payout fee.
+What to do instead: pre-check the key inside the transaction and skip the insert entirely (`debt__write` and
+seam 5 in `20260911000005` both do this), or keep the plain insert and let a duplicate abort. Confidence: certain,
+reproduced.
+
+### [Emeka] A rider can withdraw their whole wallet while owing Errand cash
+`runner_request_payout` (`20260909000003_runner_money.sql:541`) checks the balance and nothing else. A rider who
+has collected ₦11,275 of Errand's money at the door can, the same minute, withdraw every kobo in their wallet to
+their bank and stop answering the phone. The debt ceiling I built stops them going *online* and stops them taking
+another cash order; it does not stop them taking the money out.
+
+That is deliberate on my side — payouts are a basic, not a lever (`01-DESIGN.md` §4.3 "never gate the basics"),
+and a rider who cannot withdraw their legitimate earnings because of a debt Errand asked them to carry is a rider
+who leaves. But "deliberate" is not the same as "safe", and the honest options are worth a product decision:
+cap a payout at `balance − debt` while debt is outstanding (my preference: it takes nothing they have earned, it
+only stops them withdrawing money that is not theirs); or leave payouts alone and accept the exposure, bounded by
+`runner.max_debt_kobo`, which is what ships today. It is one condition in `runner_request_payout` either way.
+I did not make it: that function is not my slice and the answer is a policy choice, not a patch. Confidence:
+certain that the hole exists; medium on which way to close it.
+
+### [Emeka] A refund on a cash order would pay the customer twice over
+`admin__refund_to_wallet` credits the customer's **wallet**. On a cash order the customer never paid into a
+wallet — they handed notes to a rider — so a refund would put money into an account they may never use, while
+the rider still owes Errand the full collection and the vendor has already been credited. Errand pays for the
+refund twice: once out of the rider's debt it is trying to collect, once into a wallet balance it now owes.
+
+This is the cash-shaped version of Obiora's refund finding above, and it has the same fix shape: a refund needs to
+know `orders.payment_method` (which now exists) and, for a cash order, reduce the rider's debt rather than credit
+a wallet — or pay out to a bank account. Not urgent, because `runner.cash_enabled` is false and no cash order can
+exist. It must be closed before it is ever turned on, and it belongs with whoever owns refunds. Confidence: high.
+
+### [Emeka] The checkout mock, and what has to be true before it is wired
+The supervisor's note above stands: `apps/customer-pwa/src/app/(customer)/checkout/page.tsx:46` offers
+"Cash on delivery — Pay runner in cash" on seeded arrays with no order-creating RPC behind it. **It remains
+unwired and must not ship enabled.** I deliberately did not touch it — rewiring checkout is its own slice and
+editing it now would conflict with nobody.
+
+What changed underneath it: writing `payment_method = 'cash'` is now refused by a trigger on `orders` while
+`runner.cash_enabled` is false, from every path including the service role. So the day checkout is wired, a cash
+order fails **loudly** (`cash_disabled`, with a hint naming the setting) instead of quietly settling as a wallet
+order and paying everybody twice. Wiring it properly needs four things beyond the switch: the customer's chosen
+method carried into the order row, the rider's `cash_eligible` and debt checked *before* the order is offered
+(`runner__can_take_order` does this in dispatch, but checkout should not offer cash at all when no eligible rider
+is nearby), the refund path above, and a `payment_intents` row with `provider = 'cash'` — the enum value now
+exists and nothing writes it — so cash collections appear in payment reporting rather than only in the debt
+ledger.
+
+### [Emeka] Cash on a Zipu m errand is arithmetically safe but the underlying reimbursement bug is not
+Seam 5 derives the cash claim from what settlement says is owed rather than reading `orders.total_kobo` literally,
+so on a custom errand the customer's shopping budget is excluded and the rider is never billed for groceries they
+bought on the customer's behalf (06-LOG). `order_settlement_check` balances either way — I ran it.
+
+What is *not* fixed, and is not mine, is the finding Obiora records above: `custom_errand_details.reimbursement_kobo`
+is never credited to anybody, so the rider is out of pocket for the goods whether the customer paid by card or in
+cash. Cash does not make that worse (the rider is at least holding the customer's money), which is why I left it
+alone rather than blocking cash errands. But if cash is ever enabled *before* reimbursement is fixed, a rider doing
+a ₦4,000 shopping errand is fronting ₦4,000 and settling against a debt ledger that has never heard of it.
+Sequence the two: reimbursement first, then cash. Confidence: high.
+
+### [Emeka] `runner_wallet_summary` counts an earning that went straight to debt as earnings
+The view sums `direction = '+'` rows only (`20260909000003_runner_money.sql:193`), so a rider whose ₦769 fee was
+applied against what they owe still sees ₦769 in "earned today" while their balance did not move. I think that is
+the right answer — they *did* earn it, and hiding it would make the auto-apply feel like a deduction — but it
+means the Wallet screen can show earnings that the balance does not reflect, and nobody has written the sentence
+that explains why. **Kelechi:** `runner_debt_summary.applied_kobo` is that sentence's number, and
+`runner_wallet_ledger` now labels the paired row "Applied to what you owe". A line under the earnings figure —
+"₦769 of this went to what you owe" — costs nothing and pre-empts the support call. Not a bug; a gap between two
+true numbers.
+
+### [Emeka] `debt_blocked_at` answers "since when", and nothing reads it yet
+The balance trigger sets `runners.debt_blocked_at` the moment a rider crosses `runner.max_debt_kobo` and clears it
+when they fall back under, so "blocked since Tuesday" is answerable without scanning the ledger. I exposed it on
+`runner_debt_summary` and `admin_runner_debt` and use it nowhere else. **Uche:** a rider blocked for eleven days is
+a rider who is not coming back, and that is the column that finds them — it is the one number in this slice that
+predicts an uncollectable debt before it becomes one.
