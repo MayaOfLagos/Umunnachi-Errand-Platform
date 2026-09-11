@@ -468,6 +468,15 @@ async function main() {
     .catch(() => false);
   if (!hasRunnerFee) console.log('· orders.runner_fee_kobo not present yet — skipping the runner fee column');
 
+  // runners.commission_* arrives with 20260911000003. Same treatment: seed the
+  // three billing states when the columns are there, stay silent when they are
+  // not. Without this every demo rider resolves to the platform default and
+  // there is nothing on screen to show an override or an exemption working.
+  const hasRunnerCommission = await get('runners?select=commission_pct&limit=1')
+    .then(() => true)
+    .catch(() => false);
+  if (!hasRunnerCommission) console.log('· runners.commission_* not present yet — every demo rider will resolve to the platform default');
+
   // ---- 1. users ------------------------------------------------------------
   // The demo admin exists so a second admin can propose dual-approval settings
   // and author announcements. Its password is generated per run (never stored
@@ -522,10 +531,23 @@ async function main() {
       : i === 1 ? { theme: 'dark', offer_sound: true }
       : i === 6 ? { theme: 'light' } : {};
   });
-  await insert('runners', RUNNERS.map((r) => ({
+  // Commission (20260911000003): three states, so every branch of
+  // runner_commission_resolve is reachable in the demo data and the admin has
+  // something to look at. Index 4 (Kingsley Agu) is the rider whose settled
+  // trip the money-build audit follows; index 3 is the QA rider, deliberately
+  // left on the platform default so the offer card shows the standard line.
+  //   · everyone else  — no override: 10% capped ₦200 from admin_settings
+  //   · index 5        — a custom rate: 5% capped ₦100
+  //   · index 8        — exempt: charged nothing at all
+  const RUNNER_COMMISSION = {
+    5: { commission_pct: 5.0, commission_max_kobo: 10000, commission_note: 'Founding rider — half rate through their first year', commission_set_at: iso(NOW - 40 * DAY) },
+    8: { commission_exempt: true, commission_note: 'Delivers on foot inside Umunnachi; exempt while the walking pilot runs', commission_set_at: iso(NOW - 12 * DAY) },
+  };
+  await insert('runners', RUNNERS.map((r, i) => ({
     user_id: r.id, vehicle_type: r.vehicle, plate_number: r.plate, preferences: r.prefs,
     verified_at: r.verified ? iso(r.joined + 2 * DAY) : null, verified_by: null,
     created_at: iso(r.joined), updated_at: iso(r.joined),
+    ...(hasRunnerCommission ? (RUNNER_COMMISSION[i] ?? {}) : {}),
   })));
   const runnerState = (i) => (i <= 2 ? 'on_delivery' : i <= 6 ? 'online' : 'offline');
   await insert('runner_status', RUNNERS.map((r, i) => ({
@@ -544,6 +566,7 @@ async function main() {
   });
   await insert('runner_locations', locations);
   console.log(`✓ ${RUNNERS.length} runners (4 online, 3 on delivery, 2 offline, 1 to be suspended), ${locations.length} location pings`);
+  if (hasRunnerCommission) console.log(`  commission: 8 on the platform default, ${RUNNERS[5].name} on a 5% override, ${RUNNERS[8].name} exempt`);
 
   // ---- 2b. runner bank accounts (8 verified; one rider has none, one only an unverified account) ----
   const RUNNER_BANK_CODES = { 'Access Bank': '044', GTBank: '058', 'Zenith Bank': '057', 'First Bank': '011', UBA: '033', OPay: '999992', Moniepoint: '50515', Kuda: '50211' };

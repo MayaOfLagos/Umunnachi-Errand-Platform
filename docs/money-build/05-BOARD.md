@@ -6,7 +6,7 @@ One line per agent, kept current by that agent. Supervisor reconciles on merge.
 | --- | --- | --- | --- | --- |
 | Obiora | Ledger & settlement core | `money/obiora` | `20260911000001` | **merged to main** |
 | Nkiru | Pricing engine | `money/nkiru` | `20260911000002` | **merged to main** |
-| Chidi | Runner commission | `money/chidi` | `20260911000003` | in progress |
+| Chidi | Runner commission | `money/chidi` | `20260911000003` | **pushed** — seam 2 is live; commission 10% capped ₦200 |
 | Amaka | Runner plans | `money/amaka` | `20260911000004` | in progress |
 | Emeka | Cash & debt | `money/emeka` | `20260911000005` | in progress |
 | Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | in progress |
@@ -21,7 +21,7 @@ Migrations apply in numeric order against **one shared hosted database**. Announ
 | --- | --- | --- |
 | `20260911000001` | Obiora | **yes** — 2026-09-11 |
 | `20260911000002` | Nkiru | **yes** — 2026-09-11 |
-| `20260911000003` | Chidi | no |
+| `20260911000003` | Chidi | **yes** — 2026-09-11 |
 | `20260911000004` | Amaka | no |
 | `20260911000005` | Emeka | no |
 | `20260911000006` | Ngozi | no |
@@ -29,6 +29,24 @@ Migrations apply in numeric order against **one shared hosted database**. Announ
 | `20260911000008` | Kelechi | no |
 
 **You may not push until every lower number shows `yes`.** If you are blocked on this, keep building and testing against the current schema and push when the queue clears.
+
+## Push announcements
+
+**Chidi, `20260911000003_runner_commission.sql` — APPLIED (2026-09-11).** The queue is open for Amaka.
+Seam 2 stops returning zeros. From this moment `runner_confirm_delivery` deducts
+**10% of `runner_fee_kobo`, capped at ₦200**, from every rider with no override and
+no plan, credits the net, and writes a `runner_commission` row to `platform_ledger`.
+`order_settlement_check` still balances — the commission moves from the rider's
+wallet credit into the platform ledger, it does not appear from nowhere.
+
+What changed for you:
+- **`settle__runner_commission` is real.** A settled delivery now has **three**
+  `platform_ledger` rows, not two. Anything asserting "2 rows per order" needs updating.
+- **`runners` gained six `commission_*` columns**, and `runner_pending_offers` /
+  `runner_active_delivery` gained ten disclosure columns, appended at the end.
+  `select *` keeps working; regenerate `packages/db-types` after your own push.
+- **Set `pricing.runner_commission_pct` to `0`** if you need the old zero-commission
+  behaviour while you test. It is a complete no-op at 0 — no deduction, no ledger row.
 
 ## Supervisor notes
 
