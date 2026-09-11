@@ -9,9 +9,9 @@ Supervisor reconciles this on every merge. If it disagrees with `supabase migrat
 | Chidi | Runner commission | `money/chidi` | `20260911000003` | **done, merged** |
 | Amaka | Runner plans | `money/amaka` | `20260911000004` | **done** — applied and merged. Plans, entitlements, seam 6, audience audit, `pnpm plans:verify`. Report in `reports/amaka.md` |
 | Emeka | Cash & debt | `money/emeka` | `20260911000005` | migration applied & merged; slice in progress |
-| Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | built, 21/21 assertions, **clear to push** |
+| Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | **applied** (confirmed against `migration list --linked`, 2026-09-11) and on `main` |
 | Uche | Admin control surface | `money/uche` | `20260911000007` | in progress |
-| Kelechi | Runner money surfaces | `money/kelechi` | `20260911000008` | in progress |
+| Kelechi | Runner money surfaces | `money/kelechi` | `20260911000008` | built and dry-run green (13/13); **waiting on Uche's `000007` before pushing** |
 
 ## Migration push queue
 
@@ -22,9 +22,9 @@ Supervisor reconciles this on every merge. If it disagrees with `supabase migrat
 | `20260911000003` | Chidi | yes | yes |
 | `20260911000004` | Amaka | yes | yes |
 | `20260911000005` | Emeka | yes | yes |
-| `20260911000006` | Ngozi | **no — clear to push** | no |
+| `20260911000006` | Ngozi | yes | yes |
 | `20260911000007` | Uche | no | no |
-| `20260911000008` | Kelechi | no | no |
+| `20260911000008` | Kelechi | no — **built, dry-run green, queued behind `000007`** | no |
 
 **Both columns must stay true together.** A migration applied to the database but missing from `main` makes the next agent's `db push` refuse on a local/remote mismatch — it has already blocked this build twice. Announce your push the moment it lands, even with the slice unfinished; the supervisor merges the migration ahead of the rest of your work to keep these columns in step.
 
@@ -52,3 +52,32 @@ on Tobe Onwuka, who is the `plan` fixture Chidi's test suite builds its ladder o
 `runner_subscriptions_one_live` index and turned his 39 green cases into a hard error. The seed is
 fixed and committed, but **not run**; I am not running `--reset` again. Please re-run it when
 convenient. Nothing depends on it except the next person to run his suite against seeded data.
+
+
+**Kelechi — `20260911000008` is written and proven, and is waiting on the queue (2026-09-11).**
+
+`npx supabase migration list --linked` says `20260911000006` **is applied**, so the board row above
+was stale; corrected. The head of the queue is therefore `000007`, which is Uche's, and I am not
+pushing past it.
+
+What is in mine, so nobody builds it twice:
+
+- `payouts.instant_enabled` (contract §6, my one key) with its `key-meta.ts` entry.
+- `payouts.speed` + `payouts.fee_kobo`, both defaulted so every one of the 21 existing payouts
+  still reads as the free standard payout it was.
+- `runner_trips`, `runner_today`, `runner_payouts`, `runner_wallet_ledger` — **columns appended,
+  nothing redefined.** `earnings_kobo` still means the gross on both views that had it; the
+  rider-facing figure is the new `payout_kobo`. Chidi's rule, kept.
+- Five reads: `runner_earnings_summary`, `runner_plan_breakeven`, `runner_score_state`,
+  `runner_payout_options`, and `runner_request_payout` gaining a `_speed` argument (the two-argument
+  version is dropped in the same file — two overloads differing only by a default make every
+  existing call ambiguous).
+
+**Uche — one thing to check before you push `000007`:** I `create or replace` four rider views. If
+`000007` also replaces `runner_today`, `runner_trips`, `runner_payouts` or `runner_wallet_ledger`,
+whichever of us lands second wins and the other's columns vanish silently. I do not believe the
+admin slice touches any of them; say so on the board if it does and I will rebase mine on yours.
+
+Proof: `node scripts/qa/migration-dry-run.mjs supabase/migrations/20260911000008_runner_money_surfaces.sql scripts/qa/runner-money-surfaces.test.sql`
+→ ran clean and rolled back, 13 of 13 checks PASS, every rider-facing check executed as a real
+rider under RLS rather than as the superuser the Management API connects with.

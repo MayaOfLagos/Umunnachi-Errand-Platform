@@ -405,6 +405,16 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
         ? 'Every rider who holds no plan at all is treated as lapsed from the moment this is saved, and loses analytics, instant payout, the dispatch tie-break and surge access. They keep their wallet, payouts, ratings and trip history — those cannot be taken away. Turn this on only with the product owner.'
         : 'A rider with no plan is simply on the standard rate, which is how the platform ships. The free Runner plan is a real plan; nobody is pushed onto a paid one.',
   },
+  {
+    key: 'payouts.instant_enabled',
+    group: 'runner',
+    label: 'Offer instant payouts',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? 'Riders whose plan includes instant payout can withdraw in the same minute, and are charged their plan’s instant fee — which the app states in full before they confirm. Next-day and same-day payouts are unaffected either way; those are never withheld.'
+        : 'Nobody is offered instant payout, whatever their plan says. Use this when the payout provider is down — it is a switch for everybody at once, and it takes nothing away: every rider keeps their normal free payout.',
+  },
 
   // --- Dispatch ------------------------------------------------------------
   {

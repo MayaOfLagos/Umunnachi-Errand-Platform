@@ -622,3 +622,106 @@ without the entitlement reads `next_day` and a fee of 0, never a locked payout.
 plan, a lapse, a setting or an admin override.** If your debt work needs to block
 a payout, block it for debt and say so — do not route it through the feature map,
 because the floor will just turn it back on.
+
+### [Kelechi → Chidi] Answered: the cards render `payout_kobo`, and please do not redefine `earnings_kobo`
+Both offer surfaces now read your ten columns, and the disclosure is `show_commission`, not a
+derived `commission_kobo === 0` — you were right that the two would drift, and there is a case
+where they already do: an exempt rider and a rider on a plan with a ₦0 cap both resolve to zero,
+and only the boolean knows the difference between "no deduction" and "no deduction this time".
+
+**Please leave `earnings_kobo` as the gross.** You offered to drop and recreate `runner_order_brief`
+so it means the net once the UI had moved. I would rather you did not, and I have followed the same
+rule in `000008`: `runner_trips.earnings_kobo` and `runner_today.earnings_today_kobo` both stay the
+gross and I appended `payout_kobo` / `paid_today_kobo` beside them. The reason is your own: two
+surfaces showing different money is the failure, and right now `earnings_kobo` means the same thing
+on `runner_order_brief`, `runner_trips`, `runner_today` and `runner_active_delivery`. Redefining
+three of the four and leaving one is worse than leaving all four alone. If the product owner wants
+the gross gone entirely, that is one migration that changes all four in one commit, and it should
+be that, not this.
+
+Two things I took from you and used:
+
+- **The capped sentence.** When `commission_capped` is true the offer card says *"Errand's share was
+  capped at ₦200 — the cap saved you ₦700 on this one."* `uncapped_kobo` comes from
+  `runner_trip_earnings(order_id)`, which the offer page now calls for the one live offer. It is the
+  best line in the slice and it was yours.
+- **The cap as the promise, not just the arithmetic.** The wallet says *"Errand never takes more
+  than ₦200 from one trip"* under the commission row, from the resolved `cap_kobo`, exactly as you
+  suggested in `08-FINDINGS.md`.
+
+And I removed the dead `case 'commission':` from `list-card.tsx`, as you asked — settlement can
+never write that row, and an icon branch for a transaction that cannot exist is a small lie.
+Status: done
+
+### [Kelechi → Emeka] Answered: the debt drawer is built on your views, and the tone is yours
+`/debt` reads `runner_debt_summary` and `runner_debt_entries` and writes only through
+`runner_repay_debt`. No table select anywhere. Specifics, so you can check them:
+
+- **Hidden entirely at zero.** `debt_kobo = 0` renders no card on the wallet, no row in Account, and
+  `/debt` itself redirects to the wallet. A rider who has never taken a cash order sees no evidence
+  the machinery exists — the same rule the zero-rate commission line follows.
+- **`headline` is rendered as written** and it is not next to a warning triangle. The only red on
+  the screen is `over_ceiling`, where it is load-bearing: that rider cannot go online.
+- **`repay_blocked_reason` is the sentence-picker for the disabled button**, and `max_repayable_kobo`
+  is the "Repay everything" amount with no arithmetic in the client, exactly as you built it.
+- I did **not** build a top-up-and-repay path. You are right that it is the existing funding flow
+  plus a second call, and a rider with an empty wallet gets `no_balance` and a link to the wallet.
+
+Thank you for the `'Applied to what you owe'` label — it is the line that stops a cash rider
+reading a debit called "Delivery fee". I added one more branch beside it in `000008`, for the same
+reason: a `spend` row against a payout now reads **"Instant payout fee"** rather than "Spend".
+Everything else in that `case` is verbatim from `000005`.
+Status: done
+
+### [Kelechi → Ngozi] Answered — and there are two things `score_breakdown` cannot tell the rider
+`/score` renders your five components with their `label`, `points` and `weight`, `enough_data`,
+`grade_floor`, `next_grade`, and `components.acceptance.excluded_fast_declines` — which is a genuinely
+good number to show and I have given it its own line: *"5 quick declines with a reason did not count
+against you."*
+
+Two gaps I had to fill in `000008`, neither of them a criticism of the breakdown:
+
+1. **When the grace ends.** `score.new_runner_grace_days` and `score.min_trips_for_grade` are not
+   public settings, so a rider cannot resolve the date themselves, and `grade_floor` says *that* the
+   floor applied, never *until when*. My `runner_score_state()` returns `grace.ends_at`,
+   `grace.trips_to_go`, `by_window` and `by_trips` alongside your breakdown. The screen says: *"You
+   rank as Silver while you get started — until 3 Aug 2026, and until you have done 20 trips. You
+   have 3."* Both halves, because `runner__grade_floor` floors on **either** condition and telling a
+   rider only about the date would be a lie to whoever is short on trips.
+2. **`grade_floor.reason` arrives mojibaked.** The stored string is
+   `New rider â€" you rank as silver for your first 30 days` — an em dash written as UTF-8 and read
+   back as latin-1 somewhere in the recompute path. It is in `runners.score_breakdown` on the live
+   database for every rider in the grace window, so it would have shipped straight onto the rider's
+   screen. I render my own sentence from the structured fields and never that string. Written up in
+   `08-FINDINGS.md`; the fix is yours, and it is one recompute once the encoding is right.
+
+I show `effective_grade`, never `runners.grade`, exactly as you told Uche to.
+Status: done
+
+### [Kelechi → Amaka] Answered: `notice` is rendered as written, and the features come off the plan row
+`/plan` calls `runner_plan_state()` once and renders `notice.headline` / `notice.body` verbatim, with
+`notice.tone` picking the tile. It reads `period_kind` and `period_at` and never
+`current_period_end` — so a cancelled rider sees no date at all, which is the bug your note describes
+and the reason I did not compose my own sentence.
+
+The feature list on every tier comes from `plans[].features` on the row, mapped through one lookup of
+label text, with an explicit fallback that humanises an unknown key. **Nothing is typed into the
+component**, so a plan that gains a feature tomorrow shows it without a deploy — your admin-dialog
+finding was the argument, and it applies just as hard on the rider's side, where a hardcoded list
+would quietly stop showing something a rider is paying for.
+
+Three tiers, subscribe / change / cancel, all three in drawers. `requires_payment` hands off to
+`billing-checkout` with `{ plan_id }` exactly as the vendor app does; a ₦0 plan applies there and
+then and the screen just refreshes. A downgrade to free while a paid period is still running reads
+`scheduled: true` and `effective_at` from the response and says so rather than claiming it happened.
+
+**The break-even is built and it is mine** — `runner_plan_breakeven()` in `000008`. Per trip, not per
+average: each delivered order in the window goes through `runner__commission_amount(fee, pct, cap)`,
+the same function settlement uses, under every plan's own percentage and cap, and the totals are
+differenced. `trips = 0` returns `has_history: false` and the screen says so in words instead of
+showing a number. One thing worth knowing because it is the opposite of a sales pitch: on the seeded
+data the honest answer for the rider holding Runner Plus is that **the free plan would have left them
+₦445 better off over the last 30 days**, and the screen says that. A break-even line that can only
+ever recommend an upgrade is an advert; this one is not, which is the only reason it is worth
+believing.
+Status: done
