@@ -31,7 +31,7 @@ A paying rider one band further away can never beat a closer one. A paying rider
 
 ## Evidence
 
-### 1. ADR-004 and the acceptance criteria — 15/15
+### 1. ADR-004 and the acceptance criteria — 16/16
 
 `node scripts/qa/dispatch-adr004.mjs` (SQL in `scripts/qa/dispatch-adr004.sql`). Real riders moved to exact distances from a real pickup with `ST_Project`, real grades, a real plan-boost function standing in for Amaka's, and the real `find_dispatch_candidates`. One transaction, `rollback` at the end — safe against the shared project.
 
@@ -60,12 +60,27 @@ PASS 14 The dispatch-order Edge Function (service_role) can still call dispatch
           10 candidates returned
 PASS 15 A signed-in user cannot ask where every rider is standing
           permission denied, as it should be
+PASS 16 dispatch__plan_boost is Amaka's implementation, not the stub
+          no runner plans yet — nothing to check
 ```
 
 14 and 15 exist because everything above them runs as the migration role, which is a
 superuser and therefore proves nothing about grants. They `set local role` to the two
 roles that actually reach this function and check both directions. See "Two defects I
 found in my own migration" below for why that turned out to matter.
+
+16 is the standing guard on seam 6, and it reports "nothing to check" until Amaka's
+migration lands — at which point a rider on a boosted plan had better get their boost out
+of the seam. Separately, the guard itself was tested by replaying the two migrations in
+their real order in a rolled-back transaction: build Amaka's implementation the way
+`000004` will, run `000006` on top, ask for the boost again.
+
+```
+after Amaka 000004 | boost 2 | setup
+after Ngozi 000006 | boost 2 | PASS - Amaka survived
+```
+
+With a plain `create or replace` in `000006` that second line is 0.
 
 Assertions 10 and 11 are the ones worth keeping. The scenarios prove the ranking works for the cases in the task; 10 and 11 prove it for **every** combination of band, grade and boost by exhausting them, which is the property ADR-004 actually claims. Assertion 2 is the guard against the failure mode pre-mortem 5.7 names — a well-meaning tweak widening the boost — by feeding in a boost of 99 and checking the gap is still exactly 28.
 
@@ -241,7 +256,7 @@ Seam 6 is the only stub whose implementation lives at a **lower** migration numb
 
 ## Definition of done
 
-- [ ] Migration applies with `supabase db push --linked` — **blocked**: queue is at `000002`, mine is `000006`. Applies cleanly inside a rolled-back transaction against the live post-`000002` schema, 15/15 assertions passing.
+- [ ] Migration applies with `supabase db push --linked` — **blocked**: queue is at `000002`, mine is `000006`. Applies cleanly inside a rolled-back transaction against the live post-`000002` schema, 16/16 assertions passing.
 - [ ] `pnpm db:types` — after the push.
 - [x] `pnpm typecheck` — 9/9 packages.
 - [x] `pnpm lint` — clean on every package that can lint. `@errand/ui` fails with `'eslint' is not recognized`; pre-existing on main and already in `08-FINDINGS.md` (Obiora). One pre-existing unused-var warning in `oso/hero-card.tsx`, also on main.

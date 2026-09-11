@@ -501,6 +501,61 @@ select 15,
        (select detail from public.ng_qa_priv where label = 'authenticated');
 
 -- ---------------------------------------------------------------------------
+-- 16. Seam 6 is still Amaka's, not the stub.
+--
+--     `dispatch__plan_boost` is the only seam whose implementation lives at a
+--     LOWER migration number than its stub (Amaka is 000004, this slice is
+--     000006), so a plain `create or replace` in 000006 would overwrite her
+--     work with `select 0` on any replay from scratch. The stub is guarded, but
+--     the guard is exactly the kind of thing a later edit removes without
+--     understanding, and the symptom — paying riders quietly stopped getting
+--     the tie-break — would surface months later. So: if a runner holds a plan
+--     with a boost, the seam had better return it.
+--
+--     Vacuously true and reported as such until Amaka's migration lands.
+-- ---------------------------------------------------------------------------
+
+do $$
+declare
+  v_runner uuid;
+  v_want   int;
+  v_got    int;
+begin
+  if to_regclass('public.runner_subscriptions') is null
+     or to_regclass('public.subscription_plans') is null then
+    insert into public.ng_qa_priv values ('seam6', true, 'no runner plans yet — nothing to check');
+    return;
+  end if;
+
+  execute $q$
+    select s.runner_id, p.dispatch_boost
+    from public.runner_subscriptions s
+    join public.subscription_plans p on p.id = s.plan_id
+    where s.status in ('active', 'trialing')
+      and s.current_period_end > now()
+      and coalesce(p.dispatch_boost, 0) > 0
+    order by p.dispatch_boost desc
+    limit 1
+  $q$ into v_runner, v_want;
+
+  if v_runner is null then
+    insert into public.ng_qa_priv values ('seam6', true, 'no rider on a boosted plan — nothing to check');
+    return;
+  end if;
+
+  v_got := public.dispatch__plan_boost(v_runner);
+  insert into public.ng_qa_priv
+  values ('seam6', v_got = v_want,
+          format('plan boost %s, seam returned %s', v_want, v_got));
+end $$;
+
+insert into ng_result
+select 16,
+       'dispatch__plan_boost is Amaka''s implementation, not the stub',
+       (select ok from public.ng_qa_priv where label = 'seam6'),
+       (select detail from public.ng_qa_priv where label = 'seam6');
+
+-- ---------------------------------------------------------------------------
 -- Result
 -- ---------------------------------------------------------------------------
 
