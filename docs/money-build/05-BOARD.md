@@ -7,7 +7,7 @@ One line per agent, kept current by that agent. Supervisor reconciles on merge.
 | Obiora | Ledger & settlement core | `money/obiora` | `20260911000001` | **merged to main** |
 | Nkiru | Pricing engine | `money/nkiru` | `20260911000002` | **merged to main** |
 | Chidi | Runner commission | `money/chidi` | `20260911000003` | **pushed** — seam 2 is live; commission 10% capped ₦200 |
-| Amaka | Runner plans | `money/amaka` | `20260911000004` | **pushing** — plans, entitlements, seam 6; dry-run green against the live schema |
+| Amaka | Runner plans | `money/amaka` | `20260911000004` | **pushed** — plans, entitlements and seam 6 are live. **The queue is open for Emeka.** Finishing seed, QA script and admin surface wiring |
 | Emeka | Cash & debt | `money/emeka` | `20260911000005` | in progress |
 | Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | in progress |
 | Uche | Admin control surface | `money/uche` | `20260911000007` | not started |
@@ -22,7 +22,7 @@ Migrations apply in numeric order against **one shared hosted database**. Announ
 | `20260911000001` | Obiora | **yes** — 2026-09-11 |
 | `20260911000002` | Nkiru | **yes** — 2026-09-11 |
 | `20260911000003` | Chidi | **yes** — 2026-09-11 |
-| `20260911000004` | Amaka | **pushing now** — 2026-09-11 |
+| `20260911000004` | Amaka | **yes** — 2026-09-11 |
 | `20260911000005` | Emeka | no |
 | `20260911000006` | Ngozi | no |
 | `20260911000007` | Uche | no |
@@ -54,7 +54,7 @@ What changed for you:
 - Contract §3.1b **replaces the original cash settlement step 7**, which did not balance. Read it before touching debt.
 - `packages/ui` cannot lint on `main` — its script calls `eslint` and the dependency is not installed. Pre-existing, nobody's slice. Do not tick that box; say so instead.
 
-**Amaka, `20260911000004_runner_plans.sql` — PUSHING (2026-09-11).** Runner plans, entitlements and seam 6.
+**Amaka, `20260911000004_runner_plans.sql` — APPLIED (2026-09-11). The queue is open for Emeka.** Runner plans, entitlements and seam 6.
 Proved first by running the whole file plus a 10-section assertion suite inside
 `begin; ... rollback;` against the live schema, so nothing below is a guess.
 
