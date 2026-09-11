@@ -27,6 +27,7 @@ import {
   Bike,
   ClipboardList,
   ClipboardCheck,
+  Coins,
   Flag,
   Gauge,
   Gift,
@@ -91,6 +92,7 @@ const nav: NavGroup[] = [
   {
     label: 'Money',
     items: [
+      { title: 'Revenue', url: '/revenue', icon: Coins },
       { title: 'Payments', url: '/payments', icon: WalletCards },
       { title: 'Payouts', url: '/payouts', icon: Wallet },
       { title: 'Refunds', url: '/refunds', icon: RefreshCcw },

@@ -217,3 +217,181 @@ export async function loadRunnerAuditLog(id: string): Promise<RunnerAuditLogRow[
     };
   });
 }
+
+// ---------------------------------------------------------------------------
+// Money control (Billing · Earnings · Debt · Performance tabs) — 20260911000007
+// ---------------------------------------------------------------------------
+// Every one of these reads a view another agent built, or the one this slice
+// added to join them. Nothing re-derives a rate, a grade or a debt balance in
+// TypeScript: the console must show exactly what settlement and dispatch will
+// use, and the only way to guarantee that is to ask the same function they do.
+
+export type RunnerMoneyRow = Database['public']['Views']['admin_runner_money']['Row'];
+
+export async function loadRunnerMoney(id: string): Promise<RunnerMoneyRow | null> {
+  const sb = await createServerClient();
+  const { data, error } = await sb
+    .from('admin_runner_money')
+    .select('*')
+    .eq('runner_id', id)
+    .maybeSingle();
+  if (error) return null;
+  return (data as RunnerMoneyRow | null) ?? null;
+}
+
+export type RunnerDebtRow = Database['public']['Views']['admin_runner_debt']['Row'];
+
+/** Emeka's view. It only lists riders who owe, have owed, or may take cash — a
+ * rider with a clean slate is legitimately absent, and the tab says so. */
+export async function loadRunnerDebt(id: string): Promise<RunnerDebtRow | null> {
+  const sb = await createServerClient();
+  const { data, error } = await sb
+    .from('admin_runner_debt')
+    .select('*')
+    .eq('runner_id', id)
+    .maybeSingle();
+  if (error) return null;
+  return (data as RunnerDebtRow | null) ?? null;
+}
+
+export type RunnerDebtEntry = Database['public']['Tables']['runner_debt_ledger']['Row'] & {
+  order_ref?: string | null;
+};
+
+export async function loadRunnerDebtLedger(id: string): Promise<RunnerDebtEntry[]> {
+  const sb = await createServerClient();
+  const { data, error } = await sb
+    .from('runner_debt_ledger')
+    .select('*, order:orders(ref)')
+    .eq('runner_id', id)
+    .order('created_at', { ascending: false })
+    .limit(200);
+  if (error) return [];
+  return (data ?? []).map((r) => {
+    const { order, ...rest } = r as typeof r & { order: { ref: string | null } | null };
+    return { ...rest, order_ref: order?.ref ?? null } as RunnerDebtEntry;
+  });
+}
+
+export type RunnerSubscriptionPayment =
+  Database['public']['Views']['runner_subscription_history']['Row'];
+
+export async function loadRunnerSubscriptionHistory(
+  id: string,
+): Promise<RunnerSubscriptionPayment[]> {
+  const sb = await createServerClient();
+  const { data, error } = await sb
+    .from('runner_subscription_history')
+    .select('*')
+    .eq('runner_id', id)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) return [];
+  return (data ?? []) as RunnerSubscriptionPayment[];
+}
+
+export type RunnerPlanOption = {
+  id: string;
+  code: string;
+  name: string;
+  price_kobo: number;
+  interval: string;
+  commission_pct: number | null;
+  commission_max_kobo: number | null;
+  payout_speed: string | null;
+  dispatch_boost: number | null;
+};
+
+/**
+ * Runner plans only. A vendor plan must never appear in a runner context — the
+ * database refuses it three ways (`billing__assert_plan_audience`, and the two
+ * admin RPCs raise `wrong_audience`), and this filter means an admin never sees
+ * an option that would fail on save.
+ */
+export async function loadRunnerPlans(): Promise<RunnerPlanOption[]> {
+  const sb = await createServerClient();
+  const { data, error } = await sb
+    .from('admin_subscription_plans')
+    .select(
+      'id, code, name, price_kobo, interval, commission_pct, commission_max_kobo, payout_speed, dispatch_boost, is_active',
+    )
+    .eq('audience', 'runner')
+    .eq('is_active', true)
+    .order('sort_order', { ascending: true });
+  if (error) return [];
+  return (data ?? [])
+    .filter((p): p is typeof p & { id: string; code: string; name: string } =>
+      Boolean(p.id && p.code && p.name),
+    )
+    .map((p) => ({
+      id: p.id,
+      code: p.code,
+      name: p.name,
+      price_kobo: p.price_kobo ?? 0,
+      interval: p.interval ?? 'month',
+      commission_pct: p.commission_pct,
+      commission_max_kobo: p.commission_max_kobo,
+      payout_speed: p.payout_speed,
+      dispatch_boost: p.dispatch_boost,
+    }));
+}
+
+/**
+ * The plan's own feature list, for the Features control.
+ *
+ * NOT `runner_entitlements(_runner_id)`, which is the obvious call and does not
+ * work for an admin: `runner__whose` calls `runner__resolve()` before it checks
+ * `has_role`, and `runner__resolve()` raises `no_runner` for anybody who is not
+ * a rider — so the admin branch below it is unreachable and the function answers
+ * `no_runner` to every admin. Reproduced against the linked project; raised with
+ * Amaka in `07-REQUESTS.md`.
+ *
+ * Rather than re-implement her resolution ladder in TypeScript (it reads two
+ * admin settings and has a separate no-plan branch — it would drift), the tab
+ * shows only what can be read exactly: what the plan includes, and what an admin
+ * has overridden. When `runner_entitlements` is admin-callable, the resolved
+ * state can go back beside them.
+ */
+export interface RunnerPlanFeatures {
+  plan_id: string | null;
+  plan_name: string | null;
+  plan_features: string[];
+  lapsed: boolean;
+}
+
+export async function loadRunnerPlanFeatures(id: string): Promise<RunnerPlanFeatures | null> {
+  const sb = await createServerClient();
+  const { data, error } = await sb.rpc('admin__runner_billing_state', { _runner_id: id });
+  if (error || !data) return null;
+  const row = data as {
+    plan_id: string | null;
+    plan_name: string | null;
+    plan_features: string[] | null;
+    lapsed: boolean | null;
+  };
+  return {
+    plan_id: row.plan_id ?? null,
+    plan_name: row.plan_name ?? null,
+    plan_features: row.plan_features ?? [],
+    lapsed: Boolean(row.lapsed),
+  };
+}
+
+/** Per-rider feature overrides an admin has set, so the tab can show which
+ * switches are deliberate rather than inherited from the plan. */
+export interface RunnerFeatureOverride {
+  feature: string;
+  enabled: boolean;
+  note: string | null;
+  set_at: string;
+}
+
+export async function loadRunnerFeatureOverrides(id: string): Promise<RunnerFeatureOverride[]> {
+  const sb = await createServerClient();
+  const { data, error } = await sb
+    .from('runner_feature_overrides')
+    .select('feature, enabled, note, set_at')
+    .eq('runner_id', id);
+  if (error) return [];
+  return (data ?? []) as RunnerFeatureOverride[];
+}

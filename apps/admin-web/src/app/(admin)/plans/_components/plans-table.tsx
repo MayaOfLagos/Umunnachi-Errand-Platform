@@ -18,7 +18,7 @@ import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { EmptyState } from '@/components/admin/empty-state';
 import { Money } from '@/components/admin/money';
 import { featureLabel, PLAN_AUDIENCE_LABELS } from '@/components/vendor-admin/_lib/labels';
-import { formatNumber } from '@/lib/format';
+import { formatNaira, formatNumber } from '@/lib/format';
 import { setPlanActive } from '../_lib/actions';
 import type { PlanRow } from '../_lib/queries';
 import { PlanDialog } from './plan-dialog';
@@ -32,7 +32,7 @@ export function PlansTable({ rows }: { rows: PlanRow[] }) {
       <EmptyState
         icon={PackageIcon}
         title="No plans yet"
-        description="Create the first subscription plan vendors can be put on."
+        description="Create the first subscription plan a vendor or a rider can be put on."
       />
     );
   }
@@ -48,6 +48,7 @@ export function PlansTable({ rows }: { rows: PlanRow[] }) {
               <TableHead className="bg-muted/40 text-right">Price</TableHead>
               <TableHead className="bg-muted/40">Features</TableHead>
               <TableHead className="bg-muted/40 text-right">Commission</TableHead>
+              <TableHead className="bg-muted/40">Runner terms</TableHead>
               <TableHead className="bg-muted/40 text-right">Subscribers</TableHead>
               <TableHead className="bg-muted/40">Active</TableHead>
               <TableHead className="bg-muted/40 w-10" />
@@ -86,6 +87,26 @@ export function PlansTable({ rows }: { rows: PlanRow[] }) {
                 </TableCell>
                 <TableCell className="text-right font-mono text-xs tabular-nums">
                   {row.commission_pct != null ? `${row.commission_pct}%` : '—'}
+                  {row.audience === 'runner' && row.commission_max_kobo != null && (
+                    <div className="text-muted-foreground">
+                      capped {formatNaira(row.commission_max_kobo)}
+                    </div>
+                  )}
+                </TableCell>
+                <TableCell className="text-xs">
+                  {row.audience === 'runner' ? (
+                    <div className="text-muted-foreground flex flex-col">
+                      <span>{(row.payout_speed ?? 'next_day').replace('_', ' ')} payouts</span>
+                      <span>
+                        {(row.payout_fee_kobo ?? 0) > 0
+                          ? `${formatNaira(row.payout_fee_kobo)} instant fee`
+                          : 'no instant fee'}{' '}
+                        · boost {row.dispatch_boost ?? 0}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-muted-foreground">&mdash;</span>
+                  )}
                 </TableCell>
                 <TableCell className="text-right font-mono text-xs tabular-nums">
                   {formatNumber(row.subscribers_live)}
@@ -125,7 +146,7 @@ export function PlansTable({ rows }: { rows: PlanRow[] }) {
         title={deactivating ? `Deactivate ${deactivating.name}?` : 'Deactivate plan?'}
         description={
           deactivating
-            ? `${formatNumber(deactivating.subscribers_live)} vendor${deactivating.subscribers_live === 1 ? '' : 's'} currently on this plan stay on it until they change plans or it lapses. It just disappears from what new vendors can be assigned.`
+            ? `${formatNumber(deactivating.subscribers_live)} ${deactivating.audience === 'runner' ? 'rider' : 'vendor'}${deactivating.subscribers_live === 1 ? '' : 's'} currently on this plan stay on it until they change plans or it lapses. It just disappears from what new ${deactivating.audience === 'runner' ? 'riders' : 'vendors'} can be assigned.`
             : undefined
         }
         confirmLabel="Deactivate"
