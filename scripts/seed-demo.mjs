@@ -1260,7 +1260,9 @@ async function main() {
   }
 
   // ---- 9. vendor app: KYC, billing, attendance, vendor audit log, notifications, QA credentials ----
-  const plans = Object.fromEntries((await get('subscription_plans?select=id,code,price_kobo,interval,trial_days')).map((p) => [p.code, p]));
+  // Two audiences live in subscription_plans from 20260911000004. Vendor plans
+  // only here; the runner plans are read in 10h, where the riders are.
+  const plans = Object.fromEntries((await get('subscription_plans?select=id,code,price_kobo,interval,trial_days&audience=eq.vendor')).map((p) => [p.code, p]));
   const requirements = await get('kyc_requirements?select=key,type,required,options&order=sort_order');
   const marketOption = (v) => ((requirements.find((r) => r.key === 'market')?.options ?? []).find((o) => o.label === v.market)?.value ?? null);
   const UAS_V = ['Mozilla/5.0 (Linux; Android 13; SM-A145F) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1', 'Mozilla/5.0 (Linux; Android 12; TECNO KI5q) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36', 'Mozilla/5.0 (Linux; Android 14; Infinix X6716) AppleWebKit/537.36 Chrome/127.0 Mobile Safari/537.36'];
@@ -1568,6 +1570,75 @@ async function main() {
     }
   }
   rNotify(RUNNERS[DEMO_RUNNER], 'announcement', 'Runner safety briefing — Thursday 7am', 'Reflective vests at the Nkwo park. Attendance counts toward the weekly bonus.', NOW - 5 * HOUR, {}, false);
+  // 10h. runner subscription plans (20260911000004). Five states so every branch
+  // of runner_billing_resolve has something on screen: the free plan, both paid
+  // plans, one that lapsed after its grace ran out, and one cancelled at period
+  // end with days still on it. Riders 3, 4, 5, 8 and 9 stay off plans on
+  // purpose — 3 is the QA rider on the platform default, 5 carries Chidi's
+  // custom rate, 8 is exempt, 9 is suspended.
+  const runnerPlans = Object.fromEntries(
+    (await get('subscription_plans?select=id,code,price_kobo,interval&audience=eq.runner')).map((p) => [p.code, p]),
+  );
+  if (Object.keys(runnerPlans).length === 0) {
+    console.log('· no runner plans yet (20260911000004 not applied) — skipping runner subscriptions');
+  } else {
+    const RUNNER_PLANS = [
+      { i: 0, plan: 'runner_plus', status: 'active', startedDaysAgo: 12, paid: 3 },
+      { i: 1, plan: 'runner_pro', status: 'active', startedDaysAgo: 4, paid: 2 },
+      { i: 2, plan: 'runner_free', status: 'active', startedDaysAgo: 18, paid: 1 },
+      { i: 6, plan: 'runner_pro', status: 'expired', endedDaysAgo: 6, paid: 2 },
+      { i: 7, plan: 'runner_plus', status: 'active', startedDaysAgo: 21, paid: 2, cancelAtPeriodEnd: true },
+    ];
+    const rSubs = [], rSubPayments = [];
+    for (const b of RUNNER_PLANS) {
+      const r = RUNNERS[b.i];
+      const plan = runnerPlans[b.plan];
+      if (!r || !plan) continue;
+      const periodEnd = b.status === 'expired'
+        ? todayStart - b.endedDaysAgo * DAY + 9 * HOUR
+        : todayStart - b.startedDaysAgo * DAY + 9 * HOUR + 30 * DAY;
+      const periodStart = periodEnd - 30 * DAY;
+      const firstStart = periodStart - Math.max((b.paid ?? 1) - 1, 0) * 30 * DAY;
+      rSubs.push({
+        runner_id: r.id, plan_id: plan.id, status: b.status,
+        current_period_start: iso(periodStart), current_period_end: iso(periodEnd),
+        cancel_at_period_end: !!b.cancelAtPeriodEnd, source: 'self',
+        created_at: iso(firstStart), updated_at: iso(periodStart),
+      });
+      // A free plan is never charged, so it gets no payment rows at all.
+      for (let k = (plan.price_kobo > 0 ? (b.paid ?? 0) : 0) - 1; k >= 0; k--) {
+        const ps = periodStart - k * 30 * DAY, pe = periodEnd - k * 30 * DAY;
+        const ref = `sub_${r.id.slice(0, 8)}_${plan.code}_${ps}`;
+        rSubPayments.push({
+          runner_id: r.id, plan_id: plan.id, amount_kobo: plan.price_kobo, currency: 'NGN',
+          provider: 'paystack', provider_ref: ref, status: 'paid',
+          period_start: iso(ps), period_end: iso(pe), paid_at: iso(ps),
+          raw: { provider: 'paystack', channel: pick(['card', 'bank_transfer', 'ussd']), via: k === 0 ? 'billing-verify' : 'paystack-webhook' },
+          created_at: iso(ps), _runner: r.id,
+        });
+        rAudit(r, 'plan.checkout_started', ps - 3 * MIN, { plan_code: plan.code, amount_kobo: plan.price_kobo, reference: ref }, { entity_type: 'subscription_plan', entity_id: plan.id });
+        rAudit(r, 'plan.subscribed', ps, { reference: ref, plan_code: plan.code, amount_kobo: plan.price_kobo, period_start: iso(ps), period_end: iso(pe) }, { actor: null, entity_type: 'subscription', entity_id: null });
+        rNotify(r, 'plan_active', `${plan.code === 'runner_pro' ? 'Runner Pro' : 'Runner Plus'} is active`, `Payment received. Your plan runs until ${new Date(pe).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' })}.`, ps + 2 * SEC, {}, k > 0 ? true : null);
+      }
+      if (b.status === 'expired') {
+        rAudit(r, 'plan.past_due', periodEnd + HOUR, { grace_days: 3 }, { actor: null, entity_type: 'subscription', entity_id: null });
+        rAudit(r, 'plan.expired', periodEnd + 3 * DAY + HOUR, { grace_days: 3 }, { actor: null, entity_type: 'subscription', entity_id: null });
+        rNotify(r, 'plan_past_due', 'Payment due', 'Your plan period ended. Pay within 3 days to keep your rate. Nothing has changed yet.', periodEnd + HOUR, {}, true);
+        // The lapse copy names nothing the rider has lost that they have not
+        // actually lost: the basics are never gated (runner__never_gated).
+        rNotify(r, 'plan_expired', 'Plan lapsed', 'Your plan ended and you are back on the standard rate. Your wallet, payouts, ratings and trip history are not affected. Renew in Money to get your rate back.', periodEnd + 3 * DAY + HOUR, {}, true);
+      }
+      if (b.cancelAtPeriodEnd) {
+        rAudit(r, 'plan.cancelled', NOW - 2 * DAY, { plan_id: plan.id, plan_code: plan.code, scheduled: true, ends_at: iso(periodEnd) }, { entity_type: 'subscription', entity_id: null });
+        rNotify(r, 'plan_cancel_scheduled', `Plan ends ${new Date(periodEnd).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' })}`, `It will not renew. You keep your ${plan.code === 'runner_pro' ? 'Runner Pro' : 'Runner Plus'} rate and every plan feature until then.`, NOW - 2 * DAY, {}, false);
+      }
+    }
+    const insertedRSubs = await insert('runner_subscriptions', rSubs, { returning: true, select: 'id,runner_id' });
+    const rSubIdByRunner = Object.fromEntries(insertedRSubs.map((x) => [x.runner_id, x.id]));
+    await insert('subscription_payments', rSubPayments.map(({ _runner, ...x }) => ({ ...x, runner_subscription_id: rSubIdByRunner[_runner] ?? null })));
+    console.log(`\u2713 runner plans: ${insertedRSubs.length} subscriptions (free, plus, pro, lapsed, cancelled-at-period-end), ${rSubPayments.length} payments`);
+  }
+
   runnerAudit.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
   await insert('runner_audit_log', runnerAudit);
   await insert('notification_log', runnerNotifs);
