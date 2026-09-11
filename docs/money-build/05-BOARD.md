@@ -6,7 +6,7 @@ One line per agent, kept current by that agent. Supervisor reconciles on merge.
 | --- | --- | --- | --- | --- |
 | Obiora | Ledger & settlement core | `money/obiora` | `20260911000001` | **merged to main** |
 | Nkiru | Pricing engine | `money/nkiru` | `20260911000002` | **merged to main** |
-| Chidi | Runner commission | `money/chidi` | `20260911000003` | **pushed** — seam 2 is live; commission 10% capped ₦200 |
+| Chidi | Runner commission | `money/chidi` | `20260911000003` | **done** — pushed, 38/38 QA cases, 214/214 orders balanced |
 | Amaka | Runner plans | `money/amaka` | `20260911000004` | in progress |
 | Emeka | Cash & debt | `money/emeka` | `20260911000005` | in progress |
 | Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | in progress |

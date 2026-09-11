@@ -453,6 +453,37 @@ begin
 end $$;
 
 -- ----------------------------------------------------------------------------
+-- 5b. Contract §4 — Chidi's resolver and Amaka's read model must agree
+-- ----------------------------------------------------------------------------
+-- "Amaka's runner_billing_resolve is the richer read model for UI; it must agree
+-- with Chidi's resolver on fee_pct and cap_kobo for every runner, and a QA
+-- assertion checks exactly that." This is that assertion. It runs against the
+-- REAL seeded riders (the overrides set above have been rolled into this
+-- transaction, which is the point — they must agree in every state, not just
+-- the default one). Skipped, not failed, before 20260911000004 lands.
+
+do $$
+begin
+  if to_regprocedure('public.runner_billing_resolve(uuid)') is null then
+    insert into _t (scenario, expected, got)
+    values ('Chidi and Amaka agree on fee_pct and cap_kobo for every runner',
+            'skipped', 'skipped');
+    return;
+  end if;
+
+  insert into _t (scenario, expected, got)
+  select 'Chidi and Amaka agree on fee_pct and cap_kobo for every runner',
+         count(*)::text || ' of ' || count(*)::text,
+         count(*) filter (
+           where c.rate_pct = a.fee_pct
+             and c.cap_kobo is not distinct from a.cap_kobo
+         )::text || ' of ' || count(*)::text
+  from public.runners r
+  cross join lateral public.runner_commission_resolve(r.user_id) c
+  cross join lateral public.runner_billing_resolve(r.user_id)    a;
+end $$;
+
+-- ----------------------------------------------------------------------------
 -- 6. Results
 -- ----------------------------------------------------------------------------
 

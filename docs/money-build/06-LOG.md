@@ -63,3 +63,94 @@ is in the enum), but nothing writes it yet, so an order priced that way would fa
 `order_settlement_check`. The engine clamps to 100 until settlement can record the subsidy.
 Raising the clamp is a one-line change once that row exists.
 — Nkiru, 2026-09-11
+
+### The commission resolver has one owner, and it is the migration that ships first
+Settled with Amaka in `07-REQUESTS.md`: `runner_commission_resolve` stays in `20260911000003` and
+`20260911000004` does not `create or replace` it. It reads `runner_billing_overrides` and
+`runner_subscriptions` through `to_regclass` and dynamic SQL, and pulls every column out of
+`to_jsonb(row)` rather than naming it in the query text — so a column that does not exist yet
+reads as null instead of failing to parse, and the plan branch simply starts working when the
+tables arrive.
+
+A resolver defined by two migrations has a last-writer-wins bug in it from the moment either
+owner edits, and this is the function that decides what every rider is paid. The `to_jsonb`
+trick is what made one owner cheap enough to be obviously right: it is the same shape as
+Obiora's `settle__debt_applied`, which answers 0 before Emeka's debt ledger exists and tells the
+truth afterwards with no edit.
+
+Cost of the choice: the dynamic reads are wrapped in `exception when others then <no override> /
+<no subscription>`, so a table shaped differently from contract §2.3 reads as "no plan" rather
+than taking a delivery down. That is the safe direction — it falls back to the platform default,
+never to 0 — but it means a genuine schema mismatch is silent. The four object shapes I depend
+on are tabulated in `07-REQUESTS.md` so the mismatch gets caught by reading rather than by a
+rider being quietly overcharged.
+— Chidi, 2026-09-11
+
+### An exemption outranks a plan; a per-rider rate does not
+Both are "an override" and the contract's frozen `source` list has one value for them, but they
+sit on opposite sides of the plan in the ladder:
+
+```
+overrides.mode = 'exempt'  OR  runners.commission_exempt   -> exempt     ABOVE the plan
+overrides.custom_fee_pct                                    -> override   ABOVE the plan
+an active (or admin-forced) plan                            -> plan
+runners.commission_pct                                      -> override   BELOW the plan
+pricing.runner_commission_pct                               -> default
+```
+
+`runners.commission_pct` is the mirror of `vendors.commission_pct` and sits exactly where the
+vendor column sits in `vendor_billing_resolve` — below the plan. The exemption does not, and the
+reason is the failure it prevents: a rider buys Runner Pro at ₦5,000/month for a 0% rate, and a
+`commission_pct = 10` somebody set on their row in March silently keeps charging them 10%. A
+monthly payment is a newer and more specific statement than a stale column, so the plan wins on
+rates. An exemption is not a rate — it is a decision an admin made about a person, usually with a
+reason in `commission_note` — and a rider buying a plan is not a reason to start charging them.
+So exempt wins, wherever it is written.
+
+The practical consequence for Uche's admin page: toggling "exempt" on a rider always works, and
+setting a per-rider percentage on a rider who holds a plan does nothing until the plan lapses.
+The page should say so rather than letting an admin discover it.
+— Chidi, 2026-09-11
+
+### The offer card asks seam 1 for the fee, not `orders.runner_fee_kobo`
+`runner_trip_earnings` calls `settle__resolve_runner_fee(_order_id)` — Obiora's seam, the
+function settlement itself calls — rather than reading the column with its own copy of the
+`> 0` fallback. Two lines saved is not the point; pre-mortem 5.6 is. The disclosure exists so the
+number on the card before acceptance is the number that reaches the wallet, and the only way to
+guarantee that is for both to be the same function call. If Obiora ever changes what a rider is
+paid (and Nkiru has already raised one reason he should — the `> 0` guard cannot tell "not set"
+from "deliberately zero"), the offer card changes in the same commit, with nothing for me to
+remember.
+
+Same reasoning one level down: the arithmetic lives only in `runner__commission_amount`, and
+both the seam and every disclosure go through `runner__commission_on`. There is exactly one
+`round()` in the commission path.
+— Chidi, 2026-09-11
+
+### "Zero is invisible" is a boolean, not a convention
+`show_commission` is false whenever the deduction is zero, and it is carried on every disclosure:
+the two views, `runner_trip_earnings`, `runner_commission_preview`. The alternative — letting
+each surface decide with `commission_kobo === 0` — is the kind of rule that holds on three
+screens and fails on the fourth, and the fourth screen is where a rider on a zero-rate platform
+learns that Errand has commission machinery it has not switched on yet.
+
+Underneath it, zero was already a no-op in three independent places and I did not have to build
+any of them: `platform__write` returns null without inserting when the amount is 0, Obiora's
+`commission.charged` audit row is gated on `> 0`, and `runner_confirm_delivery` credits
+`v_fee - v_comm`, which is the whole fee. Verified rather than assumed — the exempt trip E12751
+settled with **two** `platform_ledger` rows where the others have three, and no audit row.
+— Chidi, 2026-09-11
+
+### A view does not launder function EXECUTE, so the disclosure is one granted function
+Obiora's finding, applied. The commission line needs `settle__resolve_runner_fee` and
+`runner__commission_on`, both internal and both revoked from `authenticated`, and a
+`security_invoker` view calling either would fail for the rider it is for. So the two views call
+exactly one function — `runner_trip_earnings`, `security definer`, granted to `authenticated`,
+with a self-or-admin guard inside — and it calls the internal pair as its definer.
+
+That shape also keeps the admin case working. `runner_pending_offers` is readable by admins as
+well as by the rider, so the disclosure could not be a `runner_*` RPC that resolves the caller
+with `runner__resolve()`: an admin is not a runner, `runner__resolve()` would raise, and the
+whole view would fail for them rather than returning a row without a commission line.
+`runner_commission_preview` is the caller-resolving version, for surfaces that have no order.
+— Chidi, 2026-09-11
