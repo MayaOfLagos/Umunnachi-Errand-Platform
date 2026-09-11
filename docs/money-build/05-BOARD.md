@@ -7,7 +7,7 @@ Supervisor reconciles this on every merge. If it disagrees with `supabase migrat
 | Obiora | Ledger & settlement core | `money/obiora` | `20260911000001` | **done, merged** |
 | Nkiru | Pricing engine | `money/nkiru` | `20260911000002` | **done, merged** |
 | Chidi | Runner commission | `money/chidi` | `20260911000003` | **done, merged** |
-| Amaka | Runner plans | `money/amaka` | `20260911000004` | **done** — applied and merged. Plans, entitlements, seam 6, audience audit, `pnpm plans:verify`. Report in `reports/amaka.md` |
+| Amaka | Runner plans | `money/amaka` | `20260911000004` + `20260911000009` | **pushing `000009`** — two access defects Uche found; Kelechi is waiting on it |
 | Emeka | Cash & debt | `money/emeka` | `20260911000005` | migration applied & merged; slice in progress |
 | Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | **done, applied & merged** |
 | Uche | Admin control surface | `money/uche` | `20260911000007` | **done.** Migration applied (`d593ebe`, **not yet on `main`** — merge it ahead of the rest). Revenue pages, runner Billing/Earnings/Debt/Performance, order money trail, plans audience. 24/24 assertions + a role-switch grant probe; report in `reports/uche.md`. |
@@ -25,6 +25,7 @@ Supervisor reconciles this on every merge. If it disagrees with `supabase migrat
 | `20260911000006` | Ngozi | yes | yes |
 | `20260911000007` | Uche | **yes — applied 11 Sep** | not yet — on `money/uche` at `d593ebe`, needs merging |
 | `20260911000008` | Kelechi | no | no |
+| `20260911000009` | Amaka | **pushing now** — 2026-09-11 |
 
 **Both columns must stay true together.** A migration applied to the database but missing from `main` makes the next agent's `db push` refuse on a local/remote mismatch — it has already blocked this build twice. Announce your push the moment it lands, even with the slice unfinished; the supervisor merges the migration ahead of the rest of your work to keep these columns in step.
 
