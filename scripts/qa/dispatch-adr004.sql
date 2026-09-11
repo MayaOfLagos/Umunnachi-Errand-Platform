@@ -80,7 +80,12 @@ create table public.ng_qa_plan (
   boost       int  not null default 0,
   online_mins int  not null default 60,
   first_online_days int not null default 400,
-  trips       int  not null default 500
+  trips       int  not null default 500,
+  -- minutes ago this rider finished their last job (null = not since they came on)
+  last_job_mins int,
+  -- minutes from now that a live offer they are already holding expires
+  -- (null = they are holding none)
+  holding_mins  int
 );
 
 -- Apply the scenario to the world.
@@ -128,6 +133,50 @@ begin
     from public.ng_qa_plan p
     join public.ng_qa_runner n on n.slot = p.slot
    where p.boost <> 0;
+
+  -- Queue age counts from the LATER of going online and finishing the last job,
+  -- so every scenario has to start from a rider with no job inside their shift.
+  -- The seeded riders have real delivery history; detaching them from anything
+  -- recent is what stops a real delivery from three hours ago deciding a test
+  -- about who has been waiting longest.
+  update public.orders o
+     set runner_id = null
+   where o.runner_id in (select user_id from public.ng_qa_runner)
+     and o.placed_at > now() - interval '3 days';
+
+  -- ...and then give back exactly the job the scenario asked for.
+  insert into public.orders (
+    type, status, customer_id, runner_id, dropoff_location, dropoff_address_line1,
+    placed_at, accepted_at, delivered_at)
+  select 'custom_errand', 'delivered', o.customer_id, n.user_id, o.dropoff, 'QA last job',
+         now() - make_interval(mins => p.last_job_mins + 40),
+         now() - make_interval(mins => p.last_job_mins + 30),
+         now() - make_interval(mins => p.last_job_mins)
+    from public.ng_qa_plan p
+    join public.ng_qa_runner n on n.slot = p.slot
+   cross join (select customer_id, dropoff_location as dropoff from public.orders
+                where customer_id is not null and dropoff_location is not null limit 1) o
+   where p.last_job_mins is not null;
+
+  -- Offers this rider is already holding, on somebody else's order.
+  update public.runner_offers set status = 'expired', responded_at = now()
+   where status = 'pending' and runner_id in (select user_id from public.ng_qa_runner);
+
+  insert into public.runner_offers (order_id, runner_id, status, offered_at, expires_at, radius_km)
+  select o.id, n.user_id, 'pending', now() - interval '3 seconds',
+         now() + make_interval(mins => p.holding_mins), 3
+    from public.ng_qa_plan p
+    join public.ng_qa_runner n on n.slot = p.slot
+   cross join lateral (
+     -- any order that is not the one under test, so `declined`/`holding` are
+     -- two different exclusions and the test cannot pass by accident
+     select x.id from public.orders x
+     where x.id <> (select id from public.ng_qa_order)
+       and not exists (select 1 from public.runner_offers f
+                        where f.order_id = x.id and f.runner_id = n.user_id)
+     limit 1
+   ) o
+   where p.holding_mins is not null;
 end;
 $$;
 
@@ -336,14 +385,14 @@ select 10,
        'No grade and no boost can move a rider out of their distance band',
        not exists (
          select 1
-         from generate_series(0, 2) band,
+         from generate_series(0, 4) band,
               unnest(enum_range(null::public.runner_grade)) near_grade,
               unnest(enum_range(null::public.runner_grade)) far_grade,
               generate_series(0, 2) near_boost,
               generate_series(0, 2) far_boost
          where (band + 1) * 1000 - public.dispatch__grade_points(far_grade) - far_boost
                <= band * 1000 - public.dispatch__grade_points(near_grade) - near_boost),
-       'bands 0-3 x 4 grades x boosts 0-2, both sides';
+       'bands 0-5 (500 m / 1.5 / 3 / 5 / 8 km) x 4 grades x boosts 0-2, both sides';
 
 -- 11. ...and inside a band, a plan can only ever break a tie between equals.
 
@@ -554,6 +603,100 @@ select 16,
        'dispatch__plan_boost is Amaka''s implementation, not the stub',
        (select ok from public.ng_qa_priv where label = 'seam6'),
        (select detail from public.ng_qa_priv where label = 'seam6');
+
+-- ---------------------------------------------------------------------------
+-- 17. Queue age counts from when you were last busy, not from when you logged
+--     on. Contract §5 correction 1 — the rule every motor park runs on, and the
+--     one that would have made the fairest-looking layer the most resented if
+--     it had shipped backwards.
+-- ---------------------------------------------------------------------------
+
+truncate public.ng_qa_plan;
+insert into public.ng_qa_plan (slot, dist_m, azimuth, grade, boost, online_mins, last_job_mins) values
+  (1, 300,  0, 'silver', 0, 400, 2),      -- on shift since dawn, dropped a job two minutes ago
+  (2, 300, 90, 'silver', 0,  40, null);   -- came on forty minutes ago and has waited all of it
+
+select public.ng_qa_setup();
+
+insert into ng_result
+select 17,
+       'A rider two minutes off a delivery loses the tie to one who has waited forty',
+       (select slot from public.ng_qa_rank() where pos = 1) = 2,
+       (select string_agg(format('%s:%s', slot, grade), ' > ' order by pos) from public.ng_qa_rank());
+
+-- 18. ...and the rider who has been on shift longest still wins when neither of
+--     them has had a job, which is the half of the rule the correction keeps.
+
+truncate public.ng_qa_plan;
+insert into public.ng_qa_plan (slot, dist_m, azimuth, grade, boost, online_mins, last_job_mins) values
+  (1, 300,  0, 'silver', 0, 400, null),
+  (2, 300, 90, 'silver', 0,  40, null);
+
+select public.ng_qa_setup();
+
+insert into ng_result
+select 18,
+       'With nobody freshly off a job, the longest shift still wins the tie',
+       (select slot from public.ng_qa_rank() where pos = 1) = 1,
+       (select string_agg(slot::text, ' > ' order by pos) from public.ng_qa_rank());
+
+-- ---------------------------------------------------------------------------
+-- 19. The bands reach 8 km. Contract §5 correction 2: they stopped at 3 km, so
+--     on the third dispatch attempt — the one where delivery time is already
+--     bad — 3.1 km and 7.9 km ranked as equidistant and grade decided it.
+-- ---------------------------------------------------------------------------
+
+truncate public.ng_qa_plan;
+insert into public.ng_qa_plan (slot, dist_m, azimuth, grade, boost) values
+  (1, 7900,  0, 'gold',   2),   -- better rider, paying, and four kilometres further out
+  (2, 3100, 90, 'bronze', 0);
+
+select public.ng_qa_setup();
+
+insert into ng_result
+select 19,
+       'A bronze rider at 3.1 km beats a gold rider on a plan at 7.9 km',
+       (select slot from public.ng_qa_rank() where pos = 1) = 2
+       and (select dispatch_rank from public.ng_qa_rank() where slot = 1)
+           - (select dispatch_rank from public.ng_qa_rank() where slot = 2) = 978,
+       (select string_agg(format('%s:%s %sm rank %s', slot, grade, distance_meters, dispatch_rank), ' | ' order by pos)
+          from public.ng_qa_rank());
+
+-- ---------------------------------------------------------------------------
+-- 20. A rider already holding a live offer is not a candidate. Contract §5
+--     correction 3: two orders leaving one pickup point inside a 15-second TTL
+--     is routine at lunchtime, and the same rider can only accept one.
+-- ---------------------------------------------------------------------------
+
+truncate public.ng_qa_plan;
+insert into public.ng_qa_plan (slot, dist_m, azimuth, grade, boost, holding_mins) values
+  (1, 200,  0, 'platinum', 2, 5),      -- closest, best, paying — and already deciding
+  (2, 400, 90, 'bronze',   0, null);
+
+select public.ng_qa_setup();
+
+insert into ng_result
+select 20,
+       'A rider already holding an unexpired offer is not offered a second job',
+       not exists (select 1 from public.ng_qa_rank() where slot = 1)
+       and exists (select 1 from public.ng_qa_rank() where slot = 2),
+       coalesce((select string_agg(slot::text, ', ' order by pos) from public.ng_qa_rank()), 'nobody')
+         || ' offered (slot 1 is holding one, slot 2 is not)';
+
+-- 21. ...and the exclusion lifts the moment that offer expires, or dispatch
+--     would strand a rider who was simply never answered.
+
+update public.runner_offers
+   set expires_at = now() - interval '1 second'
+ where status = 'pending'
+   and runner_id = (select user_id from public.ng_qa_runner where slot = 1);
+
+insert into ng_result
+select 21,
+       'The exclusion lifts as soon as the offer they were holding expires',
+       exists (select 1 from public.ng_qa_rank() where slot = 1)
+       and (select slot from public.ng_qa_rank() where pos = 1) = 1,
+       coalesce((select string_agg(slot::text, ', ' order by pos) from public.ng_qa_rank()), 'nobody') || ' offered';
 
 -- ---------------------------------------------------------------------------
 -- Result

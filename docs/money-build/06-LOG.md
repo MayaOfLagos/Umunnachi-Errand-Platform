@@ -84,3 +84,11 @@ Contract §5 says grace applies to a rider with "fewer than 20 trips" without sa
 ### A migration can be tested against the shared project without being pushed
 `supabase db query --linked` runs a file as one implicit transaction, so `begin; <migration>; <assertions>; rollback;` exercises the real schema and the real data and leaves nothing behind. That is what `scripts/qa/migration-dry-run.mjs` does, and it is how this slice was built and measured while the queue was still at `000002`. It does **not** see grants — the Management API connects as a superuser — so a slice that passes it can still be wrong about privileges. Probe those with `set local role` inside your own assertions. It also cannot run `alter type … add value`, which Postgres forbids inside a transaction.
 — Ngozi, 2026-09-11
+
+### Contract §5 corrected: queue age, the bands and the pending-offer exclusion
+Three findings off the first build of this slice came back as a §5 correction, and all three are implemented in `20260911000006` with their own assertions rather than a note claiming they were done.
+
+`idle_since` is computed, not stored. A `runner_status.idle_since` column would be faster and would need maintaining in `runner_set_status`, in the delivery trigger, in `runner_report_problem`, and in whatever admin path frees a rider next year — four places to forget, and a queue that silently favours whoever was freed by the path nobody updated. The lateral costs 3 µs per rider because it is bounded by `placed_at > online_since - 1 day`, not by the rider's history, so it does not get slower as the platform ages.
+
+The pending-offer exclusion is bounded by `expires_at > now()` on purpose. An unbounded one — "has any pending offer" — would remove a rider from dispatch permanently the first time an offer was never answered, which is a worse bug than the one being fixed. Assertion 21 is what holds that.
+— Ngozi, 2026-09-11

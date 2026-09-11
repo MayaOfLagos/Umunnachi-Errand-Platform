@@ -20,12 +20,20 @@ dispatch_rank := (band * 1000) - grade_points - plan_boost      -- lower wins
 
 | Layer | Worth | Why it cannot be crossed |
 | --- | --- | --- |
-| Distance band | 1,000 per band | The most a rider can subtract is 32. A band is unreachable. |
+| Distance band | 1,000 per band — 500 m / 1.5 / 3 / 5 / 8 km | The most a rider can subtract is 32. A band is unreachable. |
 | Grade | 0 / 10 / 20 / 30 | Earned. 10 between grades against a boost capped at 2. |
 | Plan boost | 0 / 1 / 2 | Checked by a constraint, by the seam, and again at the call site. |
-| Queue age | tie-break | Longest wait wins, which is the rule at every motor park. |
+| Queue age | tie-break | Time since you were last **busy**, not since you logged on. |
 
 A paying rider one band further away can never beat a closer one. A paying rider can never beat a better rider in the same band. Both are asserted, not asserted about.
+
+### Contract §5 was corrected after the first version of this, and all three corrections are in
+
+The supervisor took three findings off the first build and rewrote §5 around them. They are implemented here, and each has its own assertion rather than a note saying it was done.
+
+1. **Queue age counts from `idle_since` — the later of going online and finishing the last job.** `online_since` alone meant a rider twelve hours into a shift won every tie all day, including two minutes after dropping a delivery, against someone who had genuinely been waiting forty. Finish a run, go to the back of the queue: the rule every motor park already runs on, and the one thing riders would have checked first. Computed in SQL rather than maintained as a column, so there is no call site anywhere to forget — a lateral bounded by `placed_at` so it costs 3 µs per rider however long their history is. It also counts the rider who handed a job back to support, whom `runner_report_problem` leaves with no timestamp of its own.
+2. **The bands run to 8 km**, matching `dispatch.radius_expansion_km` of `[3, 5, 8]`. They stopped at 3 km, so on the third attempt — the one where delivery time is already bad — 3.1 km and 7.9 km ranked as equidistant and grade decided between them.
+3. **A rider already holding a live offer is not a candidate.** Two orders leaving one pickup point inside a 15-second TTL is routine at lunchtime, and the same rider can only accept one, so the other expires against them. The old arbitrary ordering made that a lottery; this ranking made it systematic, handing the best rider in a band the most simultaneous offers and therefore the most expiries — the thing acceptance rate punishes hardest. The exclusion lifts the moment the offer expires (assertion 21), or dispatch would strand a rider nobody answered for.
 
 ---
 
@@ -37,7 +45,7 @@ and left behind for the four agents still queued: it wraps a migration and your 
 against the real Postgres, the real schema and the real seeded data and leaves nothing behind.
 Its two blind spots are in `08-FINDINGS.md`, and one of them cost me a defect.
 
-### 1. ADR-004 and the acceptance criteria — 16/16
+### 1. ADR-004 and the acceptance criteria — 21/21
 
 `node scripts/qa/dispatch-adr004.mjs` (SQL in `scripts/qa/dispatch-adr004.sql`). Real riders moved to exact distances from a real pickup with `ST_Project`, real grades, a real plan-boost function standing in for Amaka's, and the real `find_dispatch_candidates`. One transaction, `rollback` at the end — safe against the shared project.
 
@@ -68,7 +76,23 @@ PASS 15 A signed-in user cannot ask where every rider is standing
           permission denied, as it should be
 PASS 16 dispatch__plan_boost is Amaka's implementation, not the stub
           no runner plans yet — nothing to check
+PASS 17 A rider two minutes off a delivery loses the tie to one who has waited forty
+          2:silver > 1:silver          (slot 1 on shift 400 min, job 2 min ago; slot 2 on 40 min, no job)
+PASS 18 With nobody freshly off a job, the longest shift still wins the tie
+          1 > 2
+PASS 19 A bronze rider at 3.1 km beats a gold rider on a plan at 7.9 km
+          2:bronze 3100m rank 3000 | 1:gold 7900m rank 3978
+PASS 20 A rider already holding an unexpired offer is not offered a second job
+          2 offered (slot 1 is holding one, slot 2 is not)
+PASS 21 The exclusion lifts as soon as the offer they were holding expires
+          1, 2 offered
 ```
+
+17 through 21 are the supervisor's three §5 corrections. 18 and 21 are the other halves
+nobody asked for and both matter: queue age must still reward the longest shift when
+nobody has had a job, or the correction just moves the unfairness, and the pending-offer
+exclusion must lift on expiry, or a rider nobody answers for is quietly removed from
+dispatch until they take a job they are no longer being offered.
 
 14 and 15 exist because everything above them runs as the migration role, which is a
 superuser and therefore proves nothing about grants. They `set local role` to the two
@@ -94,14 +118,21 @@ Assertions 10 and 11 are the ones worth keeping. The scenarios prove the ranking
 
 Dispatch runs on every order, so it was measured against a hotspot far busier than Umunnachi is: **200 online riders** with fresh pings inside a 3 km radius, four location rows each so `distinct on` has work to do, and a `dispatch__plan_boost` that reads a table rather than the `select 0` stub (measuring the stub and calling it fast would be measuring nothing).
 
-| | v1 (distance, rating, trips) | v2 as first written | v2 shipped |
-| --- | --- | --- | --- |
-| Execution | **1.6 ms** | 14.2 ms | **6.8 ms** |
-| Function call | — | 14.6 ms | **6.0 ms** |
-| Buffers | 794 | 2,431 | 1,198 |
+| | v1 (distance, rating, trips) | v2 as first written | v2 before §5 correction | v2 shipped |
+| --- | --- | --- | --- | --- |
+| Function call | 1.6 ms* | 14.6 ms | 6.0 ms | **8.2 ms** |
+| Buffers | 794 | 2,431 | 1,198 | 1,607 |
 
-(The function call is faster than the query body because dropping the `security definer`
-I should never have added also dropped a security-context switch per call.)
+\* v1 measured as the query body; it is not a `security definer` call.
+
+The 14.6 → 6.0 step is two words of CTE materialisation, below. The 6.0 → 8.2 step is the
+§5 correction: `idle_since` needs the rider's last finished job, which is a lateral per
+candidate. Measured on its own that lateral is **0.94 ms for 206 riders** — 3 µs each,
+through the existing `(runner_id, placed_at)` index, because the subquery is bounded by
+`placed_at > online_since - 1 day` rather than by the rider's whole history. A rider with
+ten thousand deliveries behind them costs the same as one with ten.
+
+8.2 ms, once per dispatch attempt, against a 15-second offer TTL.
 
 The difference between the two v2 columns is two words. Without `as materialized`, the planner flattens the `settings` and `candidates` CTEs and evaluates the settings lookups and the grade expression **once per candidate**, inside the sort key:
 
@@ -262,7 +293,7 @@ Seam 6 is the only stub whose implementation lives at a **lower** migration numb
 
 ## Definition of done
 
-- [ ] Migration applies with `supabase db push --linked` — **blocked**: queue is at `000002`, mine is `000006`. Applies cleanly inside a rolled-back transaction against the live post-`000002` schema, 16/16 assertions passing.
+- [ ] Migration applies with `supabase db push --linked` — **blocked**: queue is at `000002`, mine is `000006`. Applies cleanly inside a rolled-back transaction against the live post-`000002` schema, 21/21 assertions passing.
 - [ ] `pnpm db:types` — after the push.
 - [x] `pnpm typecheck` — 9/9 packages.
 - [x] `pnpm lint` — clean on every package that can lint. `@errand/ui` fails with `'eslint' is not recognized`; pre-existing on main and already in `08-FINDINGS.md` (Obiora). One pre-existing unused-var warning in `oso/hero-card.tsx`, also on main.
@@ -281,4 +312,4 @@ Seam 6 is the only stub whose implementation lives at a **lower** migration numb
 3. `pnpm db:seed:demo --reset`, confirm the printed grade spread, and take one more screenshot of the offer takeover with a live decline going through end to end. Today it correctly fails with "This is not switched on yet" — PostgREST cannot find a three-argument `runner_respond_to_offer`, which is itself proof the client is sending `_reason`.
 4. `node scripts/qa/dispatch-adr004.mjs` against the applied schema.
 
-**Note for whoever pushes next:** `20260911000002` is applied on the linked project but its migration file is not on `main` yet. `supabase db push` will refuse a local/remote mismatch, so Nkiru's file needs to be merged before anyone above her in the queue can push.
+`main` is merged in as of the §5 correction, so Obiora's and Nkiru's migration files are both local and the local/remote mismatch that would have refused a push is gone.

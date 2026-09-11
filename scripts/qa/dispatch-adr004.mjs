@@ -91,9 +91,9 @@ if (failures.length) {
   process.exit(2);
 }
 
-if (rows.length < 16) {
+if (rows.length < 21) {
   console.error(
-    `\n✗ expected at least 16 assertions, saw ${rows.length}. Did the SQL get truncated?`,
+    `\n✗ expected at least 21 assertions, saw ${rows.length}. Did the SQL get truncated?`,
   );
   process.exit(2);
 }

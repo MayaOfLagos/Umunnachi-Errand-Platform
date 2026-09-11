@@ -24,6 +24,22 @@
 --
 --     dispatch_rank := (band * 1000) - grade_points - plan_boost   -- lower wins
 --
+-- Contract §5 was corrected on 2026-09-11, after the first version of this file
+-- was built and three findings came back off it. All three are in here:
+--
+--   * **Queue age is time since you were last busy, not since you logged on.**
+--     `online_since` alone means a rider twelve hours into a shift wins every
+--     tie all day — including two minutes after finishing a delivery, against
+--     someone who has genuinely been waiting forty. Riders already know the
+--     opposite rule from the motor park, and getting it backwards would make
+--     the fairest-looking layer the most resented one.
+--   * **The bands run to 8 km**, matching `dispatch.radius_expansion_km`. They
+--     stopped at 3 km, so on the third attempt — exactly when delivery time is
+--     already bad — 3.1 km and 7.9 km ranked as equidistant.
+--   * **A rider already holding a live offer is not a candidate.** Two offers
+--     to one rider means one expires against them, and this ranking hands the
+--     best riders the most simultaneous offers.
+--
 -- `band * 1000` against a maximum of 30 grade points and 2 boost points is the
 -- arithmetic that makes layer 1 absolute. A paying rider one band further away
 -- can never beat a closer one; a paying rider can never beat a better rider in
@@ -904,6 +920,22 @@ as $$
     from public.runner_offers
     where order_id = _order_id and status in ('declined', 'expired')
   ),
+  holding as (
+    -- Runners already deciding on another job (contract §5, correction 3).
+    -- `active` above catches a rider carrying an order; this catches the
+    -- fifteen seconds before that, which nothing did. Two orders leaving the
+    -- same pickup point inside one offer TTL is routine at lunchtime, and
+    -- without this they go to the same rider — who can only accept one, so the
+    -- other expires against them. Under the old arbitrary ordering that was a
+    -- lottery. Under this one the highest-graded rider in a band is
+    -- deterministically first for every order from that point, so the best
+    -- riders would collect the most simultaneous offers and the most expiries,
+    -- and expiries are what acceptance rate punishes hardest. The ranking
+    -- would have penalised exactly the riders it exists to reward.
+    select distinct runner_id
+    from public.runner_offers
+    where status = 'pending' and expires_at > now()
+  ),
   candidates as materialized (
     select
       r.user_id,
@@ -922,13 +954,35 @@ as $$
       -- Clamped at the call site as well as inside the seam: this is the number
       -- that decides whether Errand is pay-to-play (ADR-004).
       least(2, greatest(0, coalesce(public.dispatch__plan_boost(r.user_id), 0))) as boost,
-      -- Queue age. The rider who has been waiting longest wins the tie — the
-      -- rule everyone at a motor park already understands.
-      coalesce(extract(epoch from (now() - rs.online_since)), 0)::bigint as queue_secs,
+      -- Queue age, from `idle_since` — the LATER of going online and finishing
+      -- the last job (contract §5, correction 1). Two minutes off a delivery is
+      -- not forty minutes of waiting, and a rider who has been on shift since
+      -- six must not keep winning ties against everyone who arrived after them.
+      -- Finish a run, go to the back of the queue: the rule every motor park
+      -- already runs on.
+      coalesce(extract(epoch from (now() - greatest(rs.online_since, lj.at))), 0)::bigint as queue_secs,
       s.grade_points
     from public.runners r
     join public.runner_status rs on rs.user_id = r.user_id
     join latest_location ll on ll.user_id = r.user_id
+    -- When this rider last stopped being busy, within the current shift.
+    -- `placed_at` bounds the scan through the existing (runner_id, placed_at)
+    -- index no matter how long the rider's history is — an order lives about an
+    -- hour, so nothing placed a day before the shift finishes inside it.
+    -- The third branch is the rider who handed a job back to support:
+    -- runner_report_problem stamps no timestamp of its own, and for a terminal
+    -- order `updated_at` is when it became terminal.
+    left join lateral (
+      select max(x.at) as at
+      from (
+        select coalesce(o.delivered_at, o.cancelled_at,
+                        case when o.status = 'disputed' then o.updated_at end) as at
+        from public.orders o
+        where o.runner_id = r.user_id
+          and o.placed_at > rs.online_since - interval '1 day'
+      ) x
+      where x.at > rs.online_since
+    ) lj on true
     cross join order_pickup op
     cross join settings s
     where rs.status = 'online'
@@ -936,11 +990,16 @@ as $$
       and r.user_id != all (coalesce(_exclude_runners, array[]::uuid[]))
       and r.user_id not in (select runner_id from active)
       and r.user_id not in (select runner_id from declined)
+      and r.user_id not in (select runner_id from holding)
   ),
   ranked as (
     select
       c.*,
-      (width_bucket(c.distance_meters, array[500, 1500, 3000]) * 1000
+      -- Bands to 8 km (contract §5, correction 2), matching
+      -- dispatch.radius_expansion_km of [3, 5, 8]. Stopping at 3,000 put every
+      -- rider from 3.1 km to 7.9 km in one band on the third attempt, which is
+      -- precisely the attempt where delivery time is already bad.
+      (width_bucket(c.distance_meters, array[500, 1500, 3000, 5000, 8000]) * 1000
         - coalesce((c.grade_points ->> c.grade::text)::int, 0)
         - c.boost)::int as rank_value
     from candidates c
@@ -966,7 +1025,7 @@ as $$
 $$;
 
 comment on function public.find_dispatch_candidates(uuid, int, int, uuid[], int) is
-  'Nearby online runners eligible for this order, ranked by ADR-004: distance band, then earned grade, then the plan tie-break, then queue age. dispatch_rank is (band * 1000) - grade_points - plan_boost and lower is better. Signature frozen — the dispatch-order Edge Function calls it.';
+  'Nearby online runners eligible for this order, ranked by ADR-004: distance band (500 m / 1.5 / 3 / 5 / 8 km), then earned grade, then the plan tie-break, then queue age since the rider was last busy. dispatch_rank is (band * 1000) - grade_points - plan_boost and lower is better. Excludes riders on a job, riders who already refused this one, and riders holding an unexpired offer for any other. Signature frozen — the dispatch-order Edge Function calls it.';
 
 -- Service role only. v1 was left on the default PUBLIC grant, which was
 -- survivable because it is security invoker and RLS answered anyone who tried;
