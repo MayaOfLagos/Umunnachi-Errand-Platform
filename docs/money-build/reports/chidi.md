@@ -349,6 +349,24 @@ are written in a migration file and the neighbouring pricing keys (Nkiru's `pric
 visible in the same screenshot) do the same. Matching the sibling key beat matching the prose
 style, and changing it now would put the file and the database out of step for a hyphen.
 
+### Rebuild order, audited
+
+The contract's new note about seam 6 (`dispatch__plan_boost` implemented at a *lower* number than
+its stub, so an unguarded `create or replace` higher up silently reverts it on a rebuild) is a
+trap worth checking for rather than assuming away, so I checked mine. Every object this slice
+owns, and the last migration that defines it:
+
+| Object | Defined in |
+| --- | --- |
+| `runner_pending_offers`, `runner_active_delivery` | `20260909000001`, then `20260911000003` ✓ |
+| `settle__runner_commission` | `20260911000001` (stub), then `20260911000003` ✓ |
+| `runner_commission_resolve`, `runner__commission_on`, `runner__commission_amount`, `runner_trip_earnings`, `runner_commission_preview` | `20260911000003` only |
+
+Mine is always last, so a replay from scratch produces the same schema as the live database.
+The one way that stops being true is Kelechi recreating either view in `000008` from the
+`20260909000001` definition — which would drop the disclosure on a rebuild **and** on the live
+database. Flagged to him in `07-REQUESTS.md` in bold.
+
 ---
 
 ## Checklist
