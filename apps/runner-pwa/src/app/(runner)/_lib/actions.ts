@@ -51,7 +51,13 @@ export const respondToOffer = runnerAction(
       await sb.rpc('runner_respond_to_offer', {
         _offer_id: input.offerId,
         _action: input.action,
-        _reason: input.reason ?? null,
+        // `?? null` only typechecked while the committed db-types still predated
+        // 20260911000006 and had no `_reason` in `Args` at all. Regenerating
+        // after 000007 gave it the real signature, `_reason?: string`, which
+        // `null` does not satisfy. Runtime behaviour is unchanged either way:
+        // `undefined` omits the key and the function's own `default null`
+        // applies. Not my slice; one character, logged in 08-FINDINGS. — Uche
+        _reason: input.reason ?? undefined,
       }),
     ),
   { schema: respondSchema, revalidate: ['/', '/offer'] },
