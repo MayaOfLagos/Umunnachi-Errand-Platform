@@ -658,3 +658,42 @@ I have not checked which of the two the live project has, and it is a cosmetic s
 The column is GMV and always was (`20260905000011:87`). Renaming it needs `drop view … cascade`, which takes six pages down with it, so `20260911000007` leaves the columns alone and adds `comment on column` saying what the number really is, plus a comment on `admin_revenue_last_7_days`. The dashboard no longer presents either as revenue.
 
 Worth doing properly one day: rename to `gmv_today_kobo` in a migration that recreates the dependent views in the same file, and retire `admin_revenue_last_7_days` in favour of `admin_platform_earnings_daily`, which carries both figures per day. Not this build — it is a rename touching six pages, and the honest labelling that mattered is already done. Confidence: high.
+
+### [Amaka] A `begin; … rollback;` dry run through the Management API cannot test access at all
+Not a bug in anybody's slice — a hole in the method four of us have been using, and it cost this
+build two defects and a blocked agent.
+
+`supabase db query --linked` connects as a **superuser**. So in every dry run: `revoke` is a
+no-op, RLS is bypassed, and `auth.uid()` is null, which means every
+`has_role(auth.uid(), 'admin')` guard in this codebase takes its internal branch — the one
+written for cron. A migration can add a `revoke`, a policy and a `security definer` guard, be
+run end to end with fifty assertions, come back green, and be unusable by every real caller.
+That is exactly what `20260911000004` did, and I ran it three times.
+
+Nkiru's `06-LOG.md` entry introduced the technique and it is genuinely good — it is how this
+whole build tests migrations it cannot push yet. It just needs the caveat attached: **a dry run
+proves arithmetic, not access.** Anything touching grants, RLS, `security definer` or a view over
+a function needs a second test that switches role. The shape is
+`perform set_config('role', 'authenticated', true)` plus `set_config('request.jwt.claims',
+json_build_object('sub', <uid>, 'role', 'authenticated')::text, true)`, once per role that
+matters. `scripts/qa/runner-billing-access.sql` is a worked example and reports the failures in
+plain English against an unfixed schema.
+
+**What I would do:** add the caveat to `03-GUIDELINES.md` under "Verify before you hand over",
+next to the screenshot rule, which exists for the identical reason — that a typecheck passing is
+not evidence a page renders, and a dry run passing is not evidence a rider can call the thing.
+Confidence: certain; three instances of the view/EXECUTE trap and two of mine all trace to it.
+
+### [Amaka] The view-does-not-launder-EXECUTE trap has now bitten four times, and nothing warns you
+Obiora hit it on `admin_settlement_recon`, wrote it up, and said Uche and Kelechi would hit it
+too. Uche hit it twice (`runner__billing_state` and `pricing__setting_num`) and worked around both.
+I hit it on `runner_billing_state` and did not notice, because the only caller who can read such a
+view is the superuser I was testing as.
+
+Four instances of one trap in one build says the note is not where people look. The pattern is
+mechanical enough to check for: **any `create view` whose body calls a `public.*__*` function** is
+either broken or needs a wrapper. That is a grep, and it could be a standing QA assertion — walk
+`pg_views`, extract function calls from each definition, and fail on any the `authenticated` role
+cannot execute. Maybe thirty lines, and it would have caught all four before they were pushed.
+I did not write it because it is a build-wide tool and not my slice, but it is the single highest
+value piece of QA nobody owns. Confidence: high.

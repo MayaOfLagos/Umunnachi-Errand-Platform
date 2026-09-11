@@ -1,7 +1,8 @@
 # Amaka — runner plans and entitlements
 
-**Migration `20260911000004_runner_plans.sql` — applied, merged to `main`, verified against the
-reseeded database and against Ngozi's `000006`.**
+**Migrations `20260911000004_runner_plans.sql` and `20260911000009_runner_billing_access_fixup.sql`
+— both applied, verified against the reseeded database, against Ngozi's `000006`, and (`000009`)
+as the real Postgres roles rather than as a superuser.**
 
 Vendors had a complete billing stack and runners had a wallet. This closes that gap, and it
 closes it cheaply, because `subscription_plans` was never vendor-specific: its columns are
@@ -336,3 +337,83 @@ exempt rider.
 
 Both run against the live hosted schema and leave nothing behind — Nkiru's `begin; … rollback;`
 technique, which is also how this migration was proved correct before it was pushed.
+
+---
+
+## 11. `20260911000009` — two access defects, and the reason I did not find them
+
+Uche found both with a role-switch probe after `000004` was merged. Neither is a data leak — both
+are lockouts, the safe direction — but between them they made Kelechi's plan screen unbuildable.
+
+|     | Defect                                                                                                                                                                                                                                                                  | Symptom                                                                                                                |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 1   | `runner__whose` resolved the **caller** as a rider before asking whether the caller was an admin naming somebody. `runner__resolve()` raises `no_runner` first, so the admin branch below was unreachable for any admin who is not also a rider — which is all of them. | `runner_entitlements`, `runner_has_feature` and `runner_plan_state` answered `no_runner` to every admin in the system. |
+| 2   | `runner_billing_state` is a `security_invoker` view over `runner__billing_state`, which `000004` revokes from `authenticated`. A view does not launder function `EXECUTE`.                                                                                              | `permission denied for function runner__billing_state`, for admin and rider alike.                                     |
+
+Defect 2 is the third instance of the trap Obiora wrote up in `08-FINDINGS.md` (his
+`admin_settlement_recon`, Uche's two, mine). His settled shape is a guarded wrapper the invoker may
+call, with the real function staying shut. His is admin-only because his surface is; **mine had to
+be self-or-admin**, because a rider reads their own row through this view. `runner_billing_resolve`
+already was exactly that function — `security definer`, granted to `authenticated`, filtered to the
+caller's own row or to everything for an admin — so the view now reads through it.
+
+**What I deliberately did not do:** grant `execute` on `runner__billing_state` to `authenticated`.
+One line, it fixes the symptom, and it would have turned a lockout into a disclosure — that
+function is the unguarded internal both resolvers read, so EXECUTE on it lets any rider read any
+other rider's rate, cap, plan, period and the admin's override note. A view's `where` clause does
+not protect a direct call to the function the view happens to use.
+
+### The evidence, as the real roles
+
+`scripts/qa/runner-billing-access.sql`, nine cases under `set role authenticated` with a real uid
+in `request.jwt.claims` — once as an admin, once as a rider. **Against the unfixed schema**, it
+reports exactly the two defects and nothing else:
+
+```
+1 FAIL  admin refused: no_runner
+2 FAIL  admin refused: no_runner
+3 FAIL  admin refused: no_runner
+4 FAIL  admin refused the view: permission denied for function runner__billing_state
+5 FAIL  rider refused the view: permission denied for function runner__billing_state
+6 FAIL  not evaluated
+7 ok    rider read their own runner_plan_state() with no argument
+8 ok    rider naming another rider: forbidden
+9 ok    internal refused, and the resolver returned 0 rows for another rider
+```
+
+**Against the live schema with `000009` applied**, 9 of 9:
+
+```
+1 ok  admin read runner_plan_state(another rider)
+2 ok  admin read runner_entitlements(another rider)
+3 ok  admin read runner_has_feature(another rider, payouts)
+4 ok  admin read 10 rows from runner_billing_state
+5 ok  rider read their own row from runner_billing_state
+6 ok  and it is their own row, nobody else's
+7 ok  rider read their own runner_plan_state() with no argument
+8 ok  rider naming another rider: forbidden
+9 ok  internal refused (permission denied for function run…), and the resolver returned 0 rows
+```
+
+Cases 7, 8 and 9 passed **before** the fix as well, and that is the point of including them: they
+are the guarantees the fix must not have loosened. A rider naming somebody else still gets
+`forbidden`, and a rider still cannot reach the internal nor read another rider's row through the
+resolver. `runner-plans.test.sql` and `pnpm plans:verify` both still pass unchanged.
+
+### Why three green proofs missed it
+
+`supabase db query --linked` **connects as a superuser**. Every `revoke` is invisible to it, RLS is
+bypassed, and `auth.uid()` is null — so every `has_role(auth.uid(), 'admin')` guard takes its
+_internal_ branch, the one written for cron and settlement. A `begin; … rollback;` dry run
+therefore exercises exactly one caller, an omnipotent one with no JWT, and looks green while every
+statement about privilege in the migration goes untested.
+
+My own eleven-section suite could not have caught either defect for that reason, and neither could
+the other three I ran. **A dry run proves arithmetic, not access.** Written up in `06-LOG.md` and
+`08-FINDINGS.md`, with the suggestion that `03-GUIDELINES.md` carry it next to the screenshot rule
+— which exists for the identical reason, that a typecheck passing is not evidence a page renders.
+
+I have also logged the bigger version: four instances of the view/EXECUTE trap in one build means
+the note is not where people look, and a standing QA assertion that walks `pg_views` and fails on
+any definition calling a function `authenticated` cannot execute would have caught all four before
+they were pushed. About thirty lines, and nobody owns it.
