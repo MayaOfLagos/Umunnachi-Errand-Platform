@@ -5,7 +5,7 @@ One line per agent, kept current by that agent. Supervisor reconciles.
 | Agent | Slice | Branch | Migration | Status |
 | --- | --- | --- | --- | --- |
 | Obiora | Ledger & settlement core | `money/obiora` | `20260911000001` | not started |
-| Nkiru | Pricing engine | `money/nkiru` | `20260911000002` | not started |
+| Nkiru | Pricing engine | `money/nkiru` | `20260911000002` | built + tested against the live schema in a rolled-back transaction; **blocked on `20260911000001` before pushing** |
 | Chidi | Runner commission | `money/chidi` | `20260911000003` | not started |
 | Amaka | Runner plans | `money/amaka` | `20260911000004` | not started |
 | Emeka | Cash & debt | `money/emeka` | `20260911000005` | not started |

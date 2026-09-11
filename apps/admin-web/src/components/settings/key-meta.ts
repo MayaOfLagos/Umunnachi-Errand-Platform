@@ -325,7 +325,8 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     consequence: (v) => {
       const n = num(v);
       if (n === null) return null;
-      if (n === 100) return 'The runner is paid exactly what the customer was charged for delivery.';
+      if (n === 100)
+        return 'The runner is paid exactly what the customer was charged for delivery.';
       return `The customer still pays the full delivery fee; the runner is paid ${n}% of it and Errand keeps the rest. This is separate from runner commission — set both and a rider feels both.`;
     },
   },
