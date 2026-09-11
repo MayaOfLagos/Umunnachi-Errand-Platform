@@ -26,6 +26,8 @@ There is **one hosted Supabase project** and every agent is pointed at it. This 
 
 - `supabase db push --linked` applies migrations. Applying yours affects everyone.
 - **Announce in `05-BOARD.md` before you push a migration**, and again after.
+- **The moment your migration is applied, say so loudly in `05-BOARD.md` and in your report, even if the rest of your slice is unfinished.** `main` must contain every migration that is applied to the shared database, or the next agent's `db push` refuses on a local/remote mismatch. The supervisor merges your migration ahead of the rest of your slice to keep that true — so a push you have not announced blocks everybody behind you.
+- **Before you push, merge `main` into your branch.** Someone has almost certainly landed since you branched.
 - Never `db reset`. Never drop a table another agent owns. Never edit a migration that has already been pushed — write a new one inside your own file if it has not been pushed yet, or raise a request if it has.
 - `pnpm db:seed:demo` is idempotent. Extend it for your slice's data rather than writing one-off inserts.
 

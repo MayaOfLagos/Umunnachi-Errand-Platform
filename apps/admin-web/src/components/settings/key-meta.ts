@@ -36,6 +36,7 @@ export function isSecretShapedKey(key: string): boolean {
 export const SETTING_GROUPS = [
   'pricing',
   'dispatch',
+  'runner',
   'timings',
   'cancellation',
   'referrals',
@@ -65,6 +66,11 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
     label: 'Dispatch',
     description:
       'How far and how hard we look for a runner before an order fails, and which of the riders standing at the pickup point is asked first.',
+  },
+  runner: {
+    id: 'runner',
+    label: 'Runner & cash',
+    description: 'What riders may do, and what happens to money they collect at the door.',
   },
   timings: {
     id: 'timings',
@@ -331,6 +337,74 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
       return `The customer still pays the full delivery fee; the runner is paid ${n}% of it and Errand keeps the rest. This is separate from runner commission — set both and a rider feels both.`;
     },
   },
+  {
+    key: 'pricing.runner_commission_pct',
+    group: 'pricing',
+    label: 'Runner commission',
+    type: { kind: 'percent', min: 0, max: 100 },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 0)
+        return 'No commission is taken, and the rider app shows no sign that commission exists — no line on the offer card, no ledger row, no badge. This is how the platform ships until you decide otherwise.';
+      if (n > 20)
+        return `Riders keep ${100 - n}% of every fee. Above 20% they do the arithmetic and start declining. Check with the product owner first.`;
+      return `Every rider without an override and without a plan starts keeping ${100 - n}% of their fee, on their very next delivery. The cap below is what stops this biting hardest on the longest trips, and the deduction is shown on the offer card before they accept.`;
+    },
+  },
+  {
+    key: 'pricing.runner_commission_max_kobo',
+    group: 'pricing',
+    label: 'Runner commission cap (per trip)',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 20000 },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 0)
+        return 'A cap of ₦0 means no commission is ever taken, whatever the percentage says.';
+      return `Errand never takes more than ${NAIRA(n)} from one trip. This is the number riders repeat to each other: at 10% it is what turns a 10 km run from a ₦900 deduction into a ${NAIRA(n)} one, and long trips are the hardest to fill anyway.`;
+    },
+  },
+  {
+    key: 'billing.runner_default_mode',
+    group: 'pricing',
+    label: 'Runner billing mode',
+    // Two values, and only two: `platform_pct` or `subscription`. There is no
+    // choice-list editor on this page yet, so this is a text field with the
+    // values named in the consequence rather than a new input kind invented for
+    // one setting. Flagged in 08-FINDINGS.md.
+    type: { kind: 'text', maxLength: 20, placeholder: 'platform_pct' },
+    consequence: (v) => {
+      if (v === 'subscription')
+        return 'Every rider without a plan and without an override counts as lapsed, and loses the sellable features. Nobody is charged more by this on its own — it is a switch for a business that expects riders to hold a plan. Errand does not, so this should stay on platform_pct.';
+      if (v === 'platform_pct')
+        return 'A rider with no plan and no override pays the runner commission above. This is how the platform ships.';
+      return 'Only "platform_pct" and "subscription" mean anything here. Anything else reads as neither and riders fall through to the platform percentage.';
+    },
+  },
+  {
+    key: 'billing.runner_grace_days',
+    group: 'pricing',
+    label: 'Runner plan grace period',
+    type: { kind: 'integer', min: 0, max: 30, unit: 'days' },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 0)
+        return 'A rider whose payment fails loses their plan rate the same day, with no window to fix it. Payment failures in Umunnachi are usually a network, not a decision.';
+      return `A rider whose plan period ends keeps their rate and every plan feature for ${n} ${n === 1 ? 'day' : 'days'} before it lapses. Their wallet, payouts, ratings and trip history are never affected, at any point — those are not sellable.`;
+    },
+  },
+  {
+    key: 'billing.runner_subscription_required',
+    group: 'pricing',
+    label: 'Require a runner plan',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? 'Every rider who holds no plan at all is treated as lapsed from the moment this is saved, and loses analytics, instant payout, the dispatch tie-break and surge access. They keep their wallet, payouts, ratings and trip history — those cannot be taken away. Turn this on only with the product owner.'
+        : 'A rider with no plan is simply on the standard rate, which is how the platform ships. The free Runner plan is a real plan; nobody is pushed onto a paid one.',
+  },
 
   // --- Dispatch ------------------------------------------------------------
   {
@@ -494,6 +568,41 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
         ? 'Every rider is rescored on the next delivery and overnight. A component with no data in the window is left out rather than scored as zero.'
         : `These add up to ${total}, not 100. The score is scaled by the total, so it still lands between 0 and 100 — but the percentages riders are shown will not match what they were told.`;
     },
+  },
+
+  // --- Runner & cash -------------------------------------------------------
+  {
+    key: 'runner.cash_enabled',
+    group: 'runner',
+    label: 'Cash on delivery',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? 'Riders can be sent orders the customer pays for in cash. The rider then holds money that belongs to Errand and the vendor, and only pays it back by riding it off or paying it in. Nothing else in this build can lose money this fast — the audit recommends leaving it off at launch. This change needs a second admin to approve it.'
+        : 'No order can be created as cash on delivery. Existing debt is unaffected and riders can still pay off what they already owe.',
+  },
+  {
+    key: 'runner.max_debt_kobo',
+    group: 'runner',
+    label: 'Most a rider may owe',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 100000 },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 0)
+        return 'Zero blocks every rider who owes anything at all from going online, including one kobo of rounding. Almost certainly not what you want.';
+      return `A rider holding ${NAIRA(n)} of Errand's cash cannot go online or take another cash order until they pay some of it in. Raising this raises how much one rider can walk away with.`;
+    },
+  },
+  {
+    key: 'runner.debt_auto_apply_earnings',
+    group: 'runner',
+    label: 'Clear debt from earnings automatically',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? null
+        : 'Debt is then only cleared when a rider deliberately pays it in. Riders who owe money will keep owing it while they keep earning, and it is the ceiling rather than the ledger that stops them.',
   },
 
   // --- Timings -------------------------------------------------------------
@@ -712,6 +821,8 @@ const BY_KEY = new Map(REGISTRY.map((m) => [m.key, m]));
 const PREFIX_GROUP: Record<string, SettingGroup> = {
   pricing: 'pricing',
   dispatch: 'dispatch',
+  runner: 'runner',
+  payouts: 'runner',
   orders: 'timings',
   cancellation: 'cancellation',
   referral: 'referrals',

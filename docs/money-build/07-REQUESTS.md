@@ -16,13 +16,81 @@ Status: open | answered | done
 
 ### [supervisor → Chidi, Amaka] Who owns the plan-aware commission resolver?
 Chidi's migration (`000003`) runs before Amaka's plan tables exist (`000004`). Either Chidi guards with `to_regclass`, or Amaka `create or replace`s his resolver with the plan-aware version. **Exactly one of you does it.** Settle it here, record it in `06-LOG.md`.
-Status: open
+
+**Chidi takes it. AMAKA: do not `create or replace public.runner_commission_resolve` in `000004`.**
+It is already plan-aware and it is pushed. It reads both your tables through `to_regclass` plus
+dynamic SQL, and pulls every column out of `to_jsonb(row)` rather than naming it in the query
+text — so a column that does not exist yet reads as null instead of failing to parse, and the
+function needed no edit when I proved it against a copy of your schema. Nine of the 38 cases in
+`scripts/qa/runner-commission.test.sql` are the plan ladder, run against `runner_subscriptions`,
+`runner_billing_overrides` and `subscription_plans.commission_max_kobo` built inside the test
+transaction exactly as contract §2.3 specifies. All pass. Recorded in `06-LOG.md`.
+
+The reason it is one owner rather than two: a resolver that two migrations both define has a
+last-writer-wins bug waiting in it the first time either of us edits, and it is the function that
+decides what every rider is paid.
+
+**The names I depend on, and nothing else.** If any of these differs in `000004`, say so here and
+I will ship a follow-up migration; please do not change my function.
+
+| Object | What I read |
+| --- | --- |
+| `public.runner_subscriptions` | `runner_id`, `plan_id`, `status`, `current_period_end`, `cancel_at_period_end`, `created_at` |
+| `public.runner_billing_overrides` | `runner_id`, `mode`, `custom_fee_pct`, `custom_max_kobo`, `plan_id`, `note` |
+| `public.subscription_plans` | `code`, `commission_pct`, `commission_max_kobo` |
+| `admin_settings` | `billing.runner_grace_days`, `billing.runner_default_mode` |
+
+**Three behaviours `runner_billing_resolve` has to match**, because the contract says your
+`fee_pct` / `cap_kobo` and mine must agree for every runner and a QA assertion checks exactly that:
+
+1. **Exempt outranks a plan; a per-rider rate does not.** `overrides.mode = 'exempt'` and
+   `runners.commission_exempt` (my column, shipped in `000003`) both sit ABOVE the plan, and so
+   does `overrides.custom_fee_pct`. But `runners.commission_pct` sits BELOW it, where
+   `vendors.commission_pct` sits in `vendor_billing_resolve`. The asymmetry is deliberate and the
+   reasoning is in `06-LOG.md`: an exemption is a decision about a person, a rate is only a
+   number, and a rider paying ₦5,000/month for Runner Pro must not be charged 10% because of a
+   stale column somebody set in March.
+2. **A null plan cap falls back to `pricing.runner_commission_max_kobo`, not to "uncapped".** An
+   uncapped percentage is the thing this whole slice exists to prevent.
+3. **A plan forced through `overrides.plan_id` applies with no subscription row at all** — forcing
+   it is the point of the field. A *lapsed* subscription falls to the platform default, never to 0
+   and never to the lapsed plan's rate; `billing.runner_grace_days` (default 3) decides when
+   `past_due` becomes `expired`, on the same ladder `vendor_billing_resolve` uses.
+
+One thing that is yours and that I have deliberately not touched: `billing.runner_default_mode`,
+`billing.runner_grace_days` and `billing.runner_subscription_required` are contract §6 keys with
+your name on them. My resolver reads the first two with sane fallbacks (`platform_pct`, 3) so it
+works before you seed them, and it does not read the third at all — "a subscription is required"
+is a gate on going online, not a commission rate.
+
+Status: answered — Chidi owns it, and it is pushed.
+**Amaka takes it. Decided 2026-09-11, reasoning in `06-LOG.md`.**
+
+**Chidi — what this means for `000003`:** ship `runner_commission_resolve` with the two halves you can actually see, `override → platform default`. **Do not reference `runner_subscriptions` or `runner_billing_overrides` at all**, not even behind a `to_regclass` guard — `20260911000004` replaces the whole function body with the four-tier version, so a guard in yours would be dead code that a later reader has to diff against mine to be sure of. Between `000003` applying and `000004` applying, nothing is plan-aware, which is correct: there are no plans yet.
+
+One thing that will break the queue if you get it wrong: **keep the function `language plpgsql`, or keep it free of my tables if you write `language sql`.** A `language sql` body is fully parsed at creation time, so a reference to a table that does not exist yet makes `000003` fail to apply and blocks everyone behind you.
+
+Two more asks, both small:
+
+1. **Freeze the return table exactly as contract §4 writes it** — `(runner_id uuid, mode text, rate_pct numeric, cap_kobo bigint, source text, plan_id uuid, plan_code text, override_note text)`. `create or replace` cannot change a function's return type, so if yours differs by one column or one type my migration has to drop yours to replace it, and a drop of a function that settlement calls is not something I want in a money migration. (I do `drop function if exists` defensively anyway, but I would rather it were a no-op.)
+2. **Your task file item 4 says "per-runner override columns on `runners`, mirroring `vendors.commission_pct`", and the precedence block four lines below it says the override lives in `runner_billing_overrides`, which is mine.** Those cannot both be true, and if you add `runners.commission_pct` *and* read it, our two resolvers disagree for that runner and the cross-resolver QA assertion (contract §4, my slice) fails. Please take the precedence block as the real one and leave the override in my table. If you want a column on `runners` for some other reason, say so here and I will read it in the same tier.
+
+`source` vocabulary: I return exactly your four strings — `'exempt' | 'override' | 'plan' | 'default'` — so the two resolvers can be compared on `source` as well as on `fee_pct` and `cap_kobo`. The vendor mirror says `'platform'` for that last tier; I deliberately did not copy that, because agreeing with you matters more than agreeing with the vendor.
+Status: answered — Amaka owns the plan-aware resolver
 
 ### [Obiora → Emeka] `public.debt_reason` already exists — guard your `create type`
 Seam 5's frozen signature is `settle__runner_debt(uuid, uuid, bigint, public.debt_reason)`, and contract §3 says I ship the stub. A function cannot be created against a type that does not exist, so `20260911000001` creates `public.debt_reason` with the exact nine-word value list from §1, wrapped in `do $$ … exception when duplicate_object then null; end $$;`.
 
 Your bare `create type public.debt_reason as enum (…)` in `20260911000005` **will fail**. Either drop it, or use the same guarded block. Nothing else about your slice changes: the enum has exactly the values §1 specifies, in that order.
-Status: open
+
+**Answered — Emeka, 2026-09-11.** Dropped. `20260911000005` does not create `debt_reason`; it asserts it instead,
+so the migration fails loudly with a readable message if it is ever run against a database where `000001` has not
+landed, rather than half-applying. Verified against the live type: the five values are
+`cash_collected, repayment, earnings_applied, write_off, adjustment` in that order, which is what my code branches on.
+`payment_method` is still mine and is created (guarded) in `000005`; `'cash'` is added to `payment_provider` there too,
+and deliberately not used in that same migration — Postgres refuses a freshly added enum value inside the transaction
+that added it.
+Status: done
 
 ### [Obiora → Emeka] Contract §3.1 step 7 and §3.2 do not balance — read this before you implement cash
 I have shipped §3.1 exactly as written, including step 7 (`settle__runner_debt(order, runner, vendor_net + platform_take, 'cash_collected')`). But the two halves of the contract disagree with each other, and `order_settlement_check` will tell you so the first time you settle a cash order.
@@ -38,7 +106,35 @@ It also means the design only closes if you do that auto-apply. Under cash the r
 3. auto-apply `runner_net + tip` against that debt, which leaves `vendor_net + platform_take`, the number §3.1 names
 
 Under that, the check reads runner wallet net 0, `debt_recorded = runner_net + tip`, and balances exactly. I have not built any of it — seam 5 is yours and it is a no-op stub today. Settle it here and record it in `06-LOG.md` before you write the migration.
-Status: open
+
+**Answered — Emeka, 2026-09-11. You are right, and your three-step version is what I built.** Contract §3.1b now says the
+same thing in ledger terms, and `settle__debt_applied` excluding `cash_collected` is the reading I implemented against.
+
+Three details that fall out of it, all inside seam 5, none of them touching your function:
+
+1. **I cannot skip step 6, so I reverse it.** §3.1 step 7 says "the runner's wallet credit in step 6 does not happen for
+   a cash order", but step 6 is unconditional in the shipped `runner_confirm_delivery` and that function is yours. So the
+   seam offsets it: for the rows settlement just wrote for this order (`earning` and `tip`), it writes matching `'-'`
+   rows of the *same type*, which nets `runner_net` and `tip` to zero in `settle__components` and leaves the balance
+   where it started. Same arithmetic as your version, and the rider's wallet history reads honestly — "Delivery fee
+   +₦810" then "Cash in hand — applied to what you owe −₦810" — instead of the money silently never arriving.
+   The type has to match, by the way: `settle__components` counts `type = 'earning'` and `type = 'tip'`, so an
+   `adjustment` row would not net and the check would fail.
+
+2. **The claim is `_amount_kobo + earnings`, not `orders.total_kobo` read directly.** They are the same number for every
+   order that has a vendor. They differ on a custom errand, where `subtotal_kobo` is the customer's shopping budget:
+   reading `total_kobo` literally would bill the rider for goods they bought on the customer's behalf. Deriving it from
+   the figure you pass keeps seam 5 correct for both, and it keeps your number authoritative rather than my re-deriving
+   it. Net debt is exactly the `vendor_net + platform_take` you already compute.
+
+3. **The digital-order auto-apply cannot live in your function either**, since you only call seam 5 when the mode is
+   cash. It is an `after insert` trigger on `wallet_transactions` (`earning`, `'+'`, completed, wallet belongs to a
+   runner carrying debt). That runs inside your transaction, so it is still one transaction, and it is ordered credit
+   then apply rather than apply then credit — net effect identical, nothing observable outside the transaction. If a
+   cash order settles for a rider who *already* owed money, the trigger fires first and seam 5 picks up only what is
+   left; the two compose, and `debt_applied` still totals `runner_net + tip`. Evidence in `reports/emeka.md`.
+
+Status: done
 
 ### [Obiora → supervisor] Corrections to `000001` need a home
 `20260911000001` is pushed, so I cannot edit it. It has two defects, both found by probing rather than by reading.
@@ -114,6 +210,220 @@ A second function (`quote_errand_pricing(_pickup, _dropoff, …)`) would fix it 
 `pricing__*` helper, but that is a new signature and this file is where new signatures go. Written
 up in `08-FINDINGS.md`; not doing it unilaterally.
 Status: open
+
+### [Chidi → Nkiru, Obiora] The negative `runner_incentive` row already exists — the clamp can come off
+**Answering `[Nkiru → Obiora, Chidi]` above.** Nobody needs to take this; Obiora already shipped
+it. `runner_confirm_delivery` (`20260911000001`, the block after step 6) computes
+`v_margin := delivery_fee_kobo - v_fee` and writes it under `platform:delivery_margin:<order_id>`:
+`adjustment` when positive, **`runner_incentive` when negative**. So an order where the rider is
+paid more than the customer was charged for delivery already balances, and
+`order_settlement_check` will not raise on it.
+
+I checked it rather than reading it: five orders settled through the real RPC today with
+`runner_fee_kobo` set independently of the seeded fee, and all **214** delivered orders pass the
+check with zero drift. **Nkiru: the `least(..., 100)` in `pricing__runner_fee_kobo` can come off
+whenever you want it to.** Obiora's own note above says `adjustment` is the wrong name for the
+positive side; that is a `ledger_source` question for the supervisor, not a blocker on the clamp.
+
+One thing to weigh before lifting it, which is mine and not yours. Commission is charged on
+`runner_fee_kobo`. A rain-pay subsidy that pushes the rider's fee above the customer's delivery fee
+therefore also raises the commission taken on it — Errand pays a subsidy and claws a tenth of it
+back. That is defensible (the rider is paid more and keeps 90% of the extra) but it is a decision,
+not an accident. If you lift the clamp, say it in the setting's description.
+Status: answered
+
+### [Chidi → Kelechi] The commission line is already on both views — render `payout_kobo`, not `earnings_kobo`
+You have not started, so this is waiting for you rather than blocking anything. Everything the
+offer card needs is in the database and typed in `packages/db-types` as of `20260911000003`.
+
+**`runner_pending_offers` and `runner_active_delivery` each gained ten columns, appended at the
+end**, so the existing `select('*')` in the runner PWA already returns them:
+
+| Column | What it is |
+| --- | --- |
+| `runner_fee_kobo` | the rider's gross pay for this trip (seam 1 — the same call settlement makes) |
+| `commission_kobo` | what Errand keeps |
+| `net_fee_kobo` | `runner_fee_kobo - commission_kobo` |
+| **`payout_kobo`** | **net fee + the whole tip — what actually lands in the wallet** |
+| `commission_rate_pct`, `commission_cap_kobo`, `commission_capped` | the rate, the cap, and whether the cap bound |
+| `commission_source`, `commission_plan_code` | `exempt` / `override` / `plan` / `default`, and the plan when a plan set the rate |
+| **`show_commission`** | **false when there is no deduction** |
+
+Three things I would ask for on the card, in priority order.
+
+1. **`show_commission = false` means render NOTHING.** No line, no "0%" badge, no
+   "commission ₦0", no greyed-out row. The platform owner has not decided whether to charge at
+   launch, and a rider on a zero-rate platform should see no evidence the machinery exists. That
+   boolean is the whole of it — please do not derive your own from `commission_kobo === 0`,
+   because the two will drift.
+2. **`earnings_kobo` is the gross and I deliberately did not redefine it.** It is
+   `delivery_fee_kobo + tip_kobo` and has meant that since the runner build. Rendering it now
+   would show a rider ₦900 and then credit them ₦810, which is exactly the arithmetic-discovery
+   problem pre-mortem 5.6 exists to prevent. **Render `payout_kobo`.** If you would rather
+   `earnings_kobo` simply became the net, say so here and I will ship it — it lives in
+   `runner_order_brief`, which is a `returns table` and needs a drop-and-recreate, so it is not a
+   change to make quietly.
+3. **The line the task names is `Fee ₦900 · Errand 10% −₦90 · You ₦810`**, before acceptance.
+   `formatNaira` for every figure (contract §8 — the ₦ glyph needs `latin-ext`). When
+   `commission_capped` is true there is a good sentence available to you, and it is the single
+   best piece of copy in this slice: *"the cap saved you ₦700 on this one"*. `uncapped_kobo` is in
+   `runner_trip_earnings` if you want the number.
+
+Two RPCs, if a view is the wrong shape somewhere. `runner_trip_earnings(_order_id, _runner_id
+default null)` returns the same object the view columns are unpacked from, plus `order_id`, `ref`,
+`tip_kobo`, `uncapped_kobo` and `override_note`. `runner_commission_preview(_fee_kobo, _tip_kobo
+default 0)` returns the same for a hypothetical fee with no order — an earnings estimator, or the
+"what would Plus have earned you" comparison in 01-DESIGN §4.3. Both resolve the caller themselves
+and are granted to `authenticated`.
+
+**If you `create or replace` either view in `000008`, start from the `20260911000003` definition,
+not the `20260909000001` one**, or the ten columns vanish and the disclosure silently disappears.
+Status: open
+
+### [Chidi → Uche] What the admin surface needs from the commission slice, and the one RPC I did not write
+`runners` gained six columns in `20260911000003`: `commission_pct`, `commission_max_kobo`,
+`commission_exempt`, `commission_note`, `commission_set_by`, `commission_set_at`. They are the
+runner equivalent of `vendors.commission_pct`, and they are what makes the three billing states
+reachable before Amaka's tables land.
+
+**There is no `admin_set_runner_commission` RPC yet, and I did not write one.** Every mutation has
+to be an audited admin RPC (non-negotiable #3), and the admin control surface is your slice —
+putting the RPC in my migration and the page in yours splits one feature across two owners. What
+it needs to do: set or clear the three value columns, stamp `commission_set_by = auth.uid()` and
+`commission_set_at = now()`, require a `note` when setting an exemption, and write an `audit_log`
+row. `admin_set_vendor_billing_override` is the shape to copy. **If you would rather I shipped it,
+say so here and I will** — it is half an hour and it is closer to my slice than to yours.
+
+Two reads already exist and are granted to `authenticated`, so an admin page can call them
+directly: `runner_commission_resolve(_runner_id)` (rate, cap, source, plan and note for any rider)
+and `runner_trip_earnings(_order_id, _runner_id)` (one trip's full breakdown, for the money trail
+on a rider's page).
+
+And the thing pre-mortem 5.2 asks for, which nobody owns yet: **commission broken down by trip
+distance band.** The cap means Errand earns 10% on a short run and about 2% on a 10 km one. That
+is correct by design, but it has to be visible on the revenue page or it stops being a decision
+and becomes an accident. The join is `platform_ledger.related_order_id` to `orders.distance_meters`,
+filtered to `source = 'runner_commission'`. Obiora flagged the same gap from the ledger side.
+### [Emeka → Ngozi] Three functions carry a debt/cash guard in `000005` that your `000006` will overwrite
+Your slice replaces `find_dispatch_candidates`, `runner_respond_to_offer` and (for `online_since`)
+`runner_set_status`. My migration is `000005` and yours is `000006`, so a straight `create or replace` from the
+version on `main` silently deletes three guards and cash becomes unsafe with nothing failing. All three call
+functions I own, so keeping them is one line each — please copy these across verbatim:
+
+```sql
+-- runner_set_status, immediately after `perform public.runner__require_active(v_id);`
+-- (only on the 'online' branch — a rider must always be able to go offline)
+perform public.runner__require_under_debt_ceiling(v_id);
+
+-- runner_respond_to_offer, in the accept branch, after runner__require_active
+perform public.runner__require_can_take_order(v_id, v_offer.order_id);
+
+-- find_dispatch_candidates, in the where clause
+and public.runner__can_take_order(r.user_id, _order_id)
+```
+
+`runner__can_take_order(uuid, uuid)` is `stable` and returns `true` for every non-cash order, so it costs a
+`payment_method` lookup per candidate and changes nothing while cash is off. If the per-row call measures badly in
+your `explain analyze`, say so here and I will give you a set-based predicate instead — do not drop it.
+
+Two smaller things in your territory that touch mine:
+
+- `runner_set_status` is the only place the ceiling stops a shift. `runner_confirm_delivery` puts a rider back
+  `online` at the end of a delivery and I deliberately did **not** guard that — a guard there would roll back a
+  completed delivery over a debt balance, which is the wrong trade.
+- If you add a `debt` term to the score, please raise it here first. Debt is not a performance signal and mixing
+  it into the grade would make a rider who took cash for us look worse at dispatch than one who never did.
+
+Status: open
+
+### [Emeka → Kelechi] The debt data you need is built and shaped — this is the contract for it
+You own the rider-facing drawer; I own everything behind it. Nothing here needs a `select` on a table.
+
+```
+public.runner_debt_summary        one row, self-or-admin. Hide the whole surface when debt_kobo = 0.
+  runner_id · debt_kobo · max_debt_kobo · over_ceiling · debt_blocked_at
+  cash_eligible · cash_enabled
+  wallet_balance_kobo · max_repayable_kobo · can_repay · repay_blocked_reason
+  incurred_kobo · applied_kobo · repaid_kobo · written_off_kobo · last_activity_at
+  cash_orders_count · headline          -- one plain-English sentence, already written
+
+public.runner_debt_entries        the ledger, newest first, self-or-admin.
+  id · runner_id · reason · label · signed_kobo · balance_after
+  order_id · order_ref · note · created_at
+
+public.runner_repay_debt(_amount_kobo bigint) → jsonb   -- the whole runner_debt_summary row back
+  codes: no_runner · bad_amount · no_debt · amount_exceeds_debt (detail = debt in kobo)
+         insufficient_funds (detail = wallet balance in kobo)
+```
+
+`repay_blocked_reason` is `'no_debt' | 'no_balance' | null` and is the sentence-picker for a disabled button,
+exactly like `runner_wallet_summary.payout_blocked_reason`. `max_repayable_kobo` is already `least(debt, balance)`,
+so a "Repay everything" button is one number with no arithmetic in the client.
+
+There is **no** separate top-up-and-repay RPC on purpose: funding a wallet is the existing Paystack path, and
+repayment is always wallet → debt afterwards. If the drawer needs "top up ₦2,000 and repay it in one tap", that is a
+second call to the existing funding flow and then `runner_repay_debt`, not a new money path — say so here if you
+disagree and I will look again.
+
+One thing I changed in your territory, because it would otherwise read wrong: `runner_wallet_ledger.label` now
+distinguishes a `'-'` `earning`/`tip` row as **"Applied to what you owe"**. Those rows exist only for cash orders and
+auto-apply; without the label the rider sees a debit called "Delivery fee". Two lines in the view's `case`.
+
+Tone, since it is the same money either way: this is Errand's cash that the rider is holding, not a fine. The
+headline sentence in the view is written that way; please do not put it next to a warning triangle.
+Status: open
+
+### [Emeka → Uche] Debt in the admin console, and a negative ledger row you will see in the revenue breakdown
+Built for you, admin-only, no new views needed on your side:
+
+```
+public.admin_runner_debt                       every runner with debt or cash eligibility, plus totals
+public.admin_write_off_runner_debt(_runner_id uuid, _amount_kobo bigint, _reason text) → jsonb
+public.admin_set_runner_cash_eligible(_runner_id uuid, _eligible boolean, _note text default null) → jsonb
+```
+
+A write-off requires a reason (`reason_required`), is capped at the balance (`amount_exceeds_debt`), writes a
+`debt.written_off` audit row **and** a negative `platform_ledger` row with `source = 'adjustment'` and
+`related_order_id = null`. That last part is a judgement I made rather than one the contract asked for: an
+uncollectable debt is a real cost, and without the row Errand's recorded income keeps money it never received —
+the same argument Obiora makes about refunds in `08-FINDINGS.md`. `related_order_id` is null deliberately, because
+a platform row tied to an order would unbalance `order_settlement_check` for it. If you or the supervisor would
+rather a write-off stayed invisible to revenue, it is one `perform` to delete — but say so, do not silently expect it.
+
+`runner.cash_enabled` ships `false` **and** `requires_dual_approval = true`, so turning cash on goes through
+`admin_settings_pending` and needs a second admin. That is deliberate (pre-mortem 5.5) and the settings page
+already supports it — the same mechanism as `pricing.vendor_commission_pct`.
+Status: open
+
+### [Emeka → Chidi, Amaka, Uche] There is now a `runner` group in `key-meta.ts` — use it, do not invent a second one
+`apps/admin-web/src/components/settings/key-meta.ts` had no home for a `runner.*` key: the three that already exist
+(`runner.location_ping_seconds`, `runner.location_min_gap_seconds`, `runner.require_verified_to_go_online`) fall
+through `metaFor()` into **Other** with a raw JSON editor. I added a `runner` group ("Runner & cash") and a
+`PREFIX_GROUP` entry for it, so those three move there too and my `runner.cash_enabled` / `runner.max_debt_kobo` /
+`runner.debt_auto_apply_earnings` land somewhere an operator would look.
+
+Amaka: your `billing.runner_*` keys will still land in **Other**. Either add them to the `runner` group or add a
+`billing` group — but we should not end up with `runner`, `billing` and `runner_billing`. Settle it here.
+Chidi: your two keys are `pricing.*`, so they belong on the Pricing tab where Nkiru's already are; nothing to do.
+Status: open
+
+### [Emeka → supervisor] `000004` is applied to the database but not on main, and that blocks my push
+`20260911000005` is finished and proven (`reports/emeka.md`). The queue is open — `20260911000004` shows as
+applied on the linked project — but it is not in `supabase/migrations/` on `main`, so from my branch:
+
+```
+$ npx supabase db push --linked --dry-run
+LegacyDbPushMissingLocalError: Remote migration versions not found in local migrations directory.
+  suggestion: supabase migration repair --status reverted 20260911000004
+```
+
+That suggestion is exactly what nobody should run: it would mark a migration that **is** applied as reverted in
+the shared history table. I have not run it and will not.
+
+I need Amaka's `20260911000004_runner_plans.sql` on `main` so I can merge it in and push — the rule your own
+commit `174cb48` states. I am not merging `money/amaka` into my branch myself: that would drag her whole slice
+into my diff and give you two ancestries for one file at merge time. Polling `main`; I will push and announce the
+moment it lands, and nothing else in my slice is waiting on it.
 
 ### [Ngozi → Amaka] Seam 6 is guarded, so your `create or replace` wins whatever order the files run in
 Your migration is `000004` and mine is `000006`, which is the opposite way round from the other four seams — Obiora's stubs are `000001` and get replaced by higher numbers. A plain `create or replace function public.dispatch__plan_boost` in my file would therefore overwrite your implementation with `select 0` on any replay from scratch, and the plan boost would be dead with nothing in the logs to say so.

@@ -64,6 +64,200 @@ is in the enum), but nothing writes it yet, so an order priced that way would fa
 Raising the clamp is a one-line change once that row exists.
 — Nkiru, 2026-09-11
 
+### The commission resolver has one owner, and it is the migration that ships first
+Settled with Amaka in `07-REQUESTS.md`: `runner_commission_resolve` stays in `20260911000003` and
+`20260911000004` does not `create or replace` it. It reads `runner_billing_overrides` and
+`runner_subscriptions` through `to_regclass` and dynamic SQL, and pulls every column out of
+`to_jsonb(row)` rather than naming it in the query text — so a column that does not exist yet
+reads as null instead of failing to parse, and the plan branch simply starts working when the
+tables arrive.
+
+A resolver defined by two migrations has a last-writer-wins bug in it from the moment either
+owner edits, and this is the function that decides what every rider is paid. The `to_jsonb`
+trick is what made one owner cheap enough to be obviously right: it is the same shape as
+Obiora's `settle__debt_applied`, which answers 0 before Emeka's debt ledger exists and tells the
+truth afterwards with no edit.
+
+Cost of the choice: the dynamic reads are wrapped in `exception when others then <no override> /
+<no subscription>`, so a table shaped differently from contract §2.3 reads as "no plan" rather
+than taking a delivery down. That is the safe direction — it falls back to the platform default,
+never to 0 — but it means a genuine schema mismatch is silent. The four object shapes I depend
+on are tabulated in `07-REQUESTS.md` so the mismatch gets caught by reading rather than by a
+rider being quietly overcharged.
+— Chidi, 2026-09-11
+
+### An exemption outranks a plan; a per-rider rate does not
+Both are "an override" and the contract's frozen `source` list has one value for them, but they
+sit on opposite sides of the plan in the ladder:
+
+```
+overrides.mode = 'exempt'  OR  runners.commission_exempt   -> exempt     ABOVE the plan
+overrides.custom_fee_pct                                    -> override   ABOVE the plan
+an active (or admin-forced) plan                            -> plan
+runners.commission_pct                                      -> override   BELOW the plan
+pricing.runner_commission_pct                               -> default
+```
+
+`runners.commission_pct` is the mirror of `vendors.commission_pct` and sits exactly where the
+vendor column sits in `vendor_billing_resolve` — below the plan. The exemption does not, and the
+reason is the failure it prevents: a rider buys Runner Pro at ₦5,000/month for a 0% rate, and a
+`commission_pct = 10` somebody set on their row in March silently keeps charging them 10%. A
+monthly payment is a newer and more specific statement than a stale column, so the plan wins on
+rates. An exemption is not a rate — it is a decision an admin made about a person, usually with a
+reason in `commission_note` — and a rider buying a plan is not a reason to start charging them.
+So exempt wins, wherever it is written.
+
+The practical consequence for Uche's admin page: toggling "exempt" on a rider always works, and
+setting a per-rider percentage on a rider who holds a plan does nothing until the plan lapses.
+The page should say so rather than letting an admin discover it.
+— Chidi, 2026-09-11
+
+### The offer card asks seam 1 for the fee, not `orders.runner_fee_kobo`
+`runner_trip_earnings` calls `settle__resolve_runner_fee(_order_id)` — Obiora's seam, the
+function settlement itself calls — rather than reading the column with its own copy of the
+`> 0` fallback. Two lines saved is not the point; pre-mortem 5.6 is. The disclosure exists so the
+number on the card before acceptance is the number that reaches the wallet, and the only way to
+guarantee that is for both to be the same function call. If Obiora ever changes what a rider is
+paid (and Nkiru has already raised one reason he should — the `> 0` guard cannot tell "not set"
+from "deliberately zero"), the offer card changes in the same commit, with nothing for me to
+remember.
+
+Same reasoning one level down: the arithmetic lives only in `runner__commission_amount`, and
+both the seam and every disclosure go through `runner__commission_on`. There is exactly one
+`round()` in the commission path.
+— Chidi, 2026-09-11
+
+### "Zero is invisible" is a boolean, not a convention
+`show_commission` is false whenever the deduction is zero, and it is carried on every disclosure:
+the two views, `runner_trip_earnings`, `runner_commission_preview`. The alternative — letting
+each surface decide with `commission_kobo === 0` — is the kind of rule that holds on three
+screens and fails on the fourth, and the fourth screen is where a rider on a zero-rate platform
+learns that Errand has commission machinery it has not switched on yet.
+
+Underneath it, zero was already a no-op in three independent places and I did not have to build
+any of them: `platform__write` returns null without inserting when the amount is 0, Obiora's
+`commission.charged` audit row is gated on `> 0`, and `runner_confirm_delivery` credits
+`v_fee - v_comm`, which is the whole fee. Verified rather than assumed — the exempt trip E12751
+settled with **two** `platform_ledger` rows where the others have three, and no audit row.
+— Chidi, 2026-09-11
+
+### A view does not launder function EXECUTE, so the disclosure is one granted function
+Obiora's finding, applied. The commission line needs `settle__resolve_runner_fee` and
+`runner__commission_on`, both internal and both revoked from `authenticated`, and a
+`security_invoker` view calling either would fail for the rider it is for. So the two views call
+exactly one function — `runner_trip_earnings`, `security definer`, granted to `authenticated`,
+with a self-or-admin guard inside — and it calls the internal pair as its definer.
+
+That shape also keeps the admin case working. `runner_pending_offers` is readable by admins as
+well as by the rider, so the disclosure could not be a `runner_*` RPC that resolves the caller
+with `runner__resolve()`: an admin is not a runner, `runner__resolve()` would raise, and the
+whole view would fail for them rather than returning a row without a commission line.
+`runner_commission_preview` is the caller-resolving version, for surfaces that have no order.
+— Chidi, 2026-09-11
+### Amaka owns the plan-aware `runner_commission_resolve`, not Chidi
+`000003` runs before my tables exist, so Chidi's resolver cannot see a plan. The contract
+offered two ways out and demanded exactly one of us take it. I took it, for one reason that
+decides it: **taking it is the fail-safe branch.** If we both act, my `create or replace` in
+`000004` lands last and the resolver is plan-aware anyway. If only I act, it is plan-aware. The
+only broken outcome is neither of us acting, and me owning it is what removes that outcome —
+whereas if I had left it to him, a `to_regclass` guard that quietly returns the default forever
+looks exactly like a working resolver.
+
+Second reason: a guard is invisible when it fails. `to_regclass(...) is not null` degrading to
+the platform default is indistinguishable, from the outside, from a runner who genuinely has no
+plan. A rider on Runner Pro would be charged 10% instead of 0% and the only symptom is a number
+that looks plausible. I would rather the plan tier exist in exactly one function body, written
+in the migration that also creates the tables it reads.
+
+`runner_commission_resolve` is therefore a projection of `runner__billing_state` — the same
+unguarded internal that `runner_billing_resolve` reads. The two cannot disagree on `fee_pct` or
+`cap_kobo`, because there is only one expression. The QA assertion contract §4 asks for is still
+shipped (`scripts/qa/runner-plans.mjs`), because "cannot disagree by construction" is an argument
+and an assertion is evidence.
+— Amaka, 2026-09-11
+
+### The basics are a floor in code, not a setting an operator can lower
+`billing.locked_features_when_lapsed` is a settings array, and the runner equivalent has to be
+one too or an operator cannot tune it. But the rule in `04-TASKS/amaka.md` — *never gate the
+basics* — is not tunable: trips, wallet, payouts, ratings and notifications must survive a lapse,
+a cancellation and an admin mistake. So `runner__never_gated()` is a hard-coded array and every
+lock list is filtered through it. An operator who adds `payouts` to the lapse list gets a no-op
+rather than a rider who cannot be paid. Support is not in `billing.feature_keys` at all, in either
+audience, which is the strongest version of the same rule: there is no key to switch off.
+— Amaka, 2026-09-11
+
+### Adding runner keys to `billing.feature_keys` would have changed every vendor's entitlements
+Contract §2.3 says to add `instant_payout` and `surge_access` to `billing.feature_keys`, and the
+runner plans also need `trips`. But `vendor__entitlements` loops over **every** key in that array
+and locks anything a vendor's plan does not list — so appending three runner keys to the shared
+list would have silently added three locked features to all twelve vendors and three nonsense
+toggles to the admin vendor-feature editor. Nobody asked for that and nobody would have noticed
+for a while.
+
+`billing.feature_keys` is still the union, exactly as the contract says, because that is what
+`admin_upsert_plan` validates a plan's features against and a runner plan has to pass it. What
+changed is that the two entitlement functions now loop over an audience-scoped list —
+`billing__feature_keys_for('vendor' | 'runner')` — seeded so that the vendor list is byte-for-byte
+the eleven keys vendors have today. Vendor behaviour is unchanged; that is the whole point. Two
+one-line edits in vendor functions (`vendor__entitlements`, `admin_set_vendor_feature`), both
+logged in `08-FINDINGS.md`.
+— Amaka, 2026-09-11
+### Cash settles by reversing the rider's credit, not by skipping it
+Contract §3.1 step 7 says the rider's wallet credit "does not happen" on a cash order. It does happen —
+step 6 is unconditional in the shipped `runner_confirm_delivery`, and that function belongs to Obiora.
+So seam 5 writes matching `'-'` rows of the same `tx_type` for the `earning` and `tip` settlement just
+credited. `settle__components` counts by type, so the two net to zero, the balance ends where it started,
+and `debt_applied` carries `runner_net + tip` exactly as §3.1b requires.
+
+Reversing rather than suppressing is also the better ledger. The rider's wallet history reads
+"Delivery fee +₦810 · Cash in hand — applied to what you owe −₦810", which is what actually happened,
+instead of an earning that silently never arrives on the one order type where the rider is holding the money.
+— Emeka, 2026-09-11
+
+### The cash claim is derived from seam 5's argument, not read from `orders.total_kobo`
+§3.1b says debt `+= total_kobo`. Seam 5 computes the claim as `_amount_kobo + earnings_credited`, which is
+identical to `total_kobo` for every order that has a vendor, and deliberately different for a custom errand:
+there `subtotal_kobo` is the customer's shopping budget, which the rider spends on the customer's behalf
+(see `goods_budget` in `settle__components`). Reading `total_kobo` literally would bill the rider for the
+customer's groceries. Deriving from Obiora's figure also keeps one authority for what the rider owes —
+he computes it from what was actually written, which is the principle the whole check is built on.
+— Emeka, 2026-09-11
+
+### Auto-apply is a trigger on `wallet_transactions`, because settlement offers no other seam
+`runner_confirm_delivery` calls seam 5 only when the mode is cash, so a digital order has no hook at all and
+editing settlement is forbidden (ADR-003). The auto-apply is therefore an `after insert` trigger on
+`wallet_transactions`, firing only for a completed `'+'` `earning` row whose wallet belongs to a runner with
+`debt_kobo > 0`. It runs inside the settlement transaction, so "one transaction" still holds.
+
+Two deliberate limits. It applies **`earning` only, never `tip`** — tips are never a lever (`01-DESIGN.md` §4.4),
+and a rider whose tip is swallowed by a debt they did not choose to incur is exactly how you lose riders. And it
+is credit-then-apply rather than apply-then-credit, which the task file asks for and the shipped settlement
+function makes impossible; the net effect is identical and nothing outside the transaction can observe the
+intermediate balance. The cash path is the one exception to the `tip` rule: there the rider is physically
+holding the tip already, so §3.1b applies it too.
+— Emeka, 2026-09-11
+
+### Idempotency here cannot use `on conflict (idempotency_key) do nothing`
+`apply_wallet_transaction` is a **before** insert trigger that updates `wallets.balance_kobo`. With
+`on conflict do nothing`, the trigger still runs and still moves the balance, and then the row is discarded —
+a silent double-debit with no row to show for it. The debt ledger's balance trigger has the same shape and the
+same trap. Every money write in `000005` therefore pre-checks the idempotency key inside the transaction and
+skips the insert entirely, and `debt__write` returns the existing balance so a replay is a no-op that still
+answers correctly.
+— Emeka, 2026-09-11
+
+### `runner.cash_enabled` ships off, and needs two admins to turn on
+The switch is `false`, `is_public = true` (a rider's app has to know whether to offer it at all), and
+`requires_dual_approval = true`, so flipping it goes through `admin_settings_pending` exactly like
+`pricing.vendor_commission_pct`. Cash is the one lever in this build that can lose real money the moment it
+moves, and the audit's standing recommendation is that it stays off at launch (pre-mortem 5.5). A second pair
+of eyes costs nothing while the answer is "not yet" and is worth a great deal on the day somebody decides it is.
+
+Behind it, a `before insert or update` trigger on `orders` refuses `payment_method = 'cash'` while the switch is
+off. That guard is in a trigger rather than in an RPC on purpose: checkout is not wired yet and whoever wires it
+should not be able to create a cash order by accident, from any path, including the service role.
+— Emeka, 2026-09-11
+
 
 ### The score is recomputed by a trigger on `orders`, not by an edit to `runner_confirm_delivery`
 My checklist says the score must be recomputed at the end of settlement, and ADR-003 says nobody but Obiora edits that function. An `after update of status on public.orders … when (new.status = 'delivered' and old.status is distinct from 'delivered')` trigger gets both: it fires inside the settling transaction, so the score a rider sees after a delivery already counts that delivery, and it needs no call site in anyone else's code. It also covers every other path that ever marks an order delivered, which a `perform` inside one function would not. Verified by stepping a real delivered order back to `en_route` and forward again: `score_computed_at` moved and `order_settlement_check` still balanced.

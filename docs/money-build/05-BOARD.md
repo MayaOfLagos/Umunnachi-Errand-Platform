@@ -1,37 +1,35 @@
 # Money build — board
 
-One line per agent, kept current by that agent. Supervisor reconciles on merge.
+Supervisor reconciles this on every merge. If it disagrees with `supabase migration list --linked`, the database is right and this file is stale.
 
 | Agent | Slice | Branch | Migration | Status |
 | --- | --- | --- | --- | --- |
-| Obiora | Ledger & settlement core | `money/obiora` | `20260911000001` | **merged to main** |
-| Nkiru | Pricing engine | `money/nkiru` | `20260911000002` | **merged to main** |
-| Chidi | Runner commission | `money/chidi` | `20260911000003` | in progress |
-| Amaka | Runner plans | `money/amaka` | `20260911000004` | in progress |
-| Emeka | Cash & debt | `money/emeka` | `20260911000005` | in progress |
-| Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | **built and tested, waiting on the queue.** Applies clean against the live post-`000002` schema inside a rolled-back transaction; 19/19 ADR-004 assertions pass, including the three the supervisor asked for after the §5 correction (idle-since, the 8 km bands, and excluding a rider who already holds a live offer). Dispatch measured at a 200-rider hotspot. Owes only `db push`, `db:types` and a live reseed. `scripts/qa/migration-dry-run.mjs` is how that was done without pushing — **useful to Chidi, Amaka, Emeka, Uche and Kelechi**. Evidence in `reports/ngozi.md`. Open items in `07-REQUESTS.md` (Amaka, Uche, Kelechi, supervisor). |
-| Uche | Admin control surface | `money/uche` | `20260911000007` | not started |
-| Kelechi | Runner money surfaces | `money/kelechi` | `20260911000008` | not started |
+| Obiora | Ledger & settlement core | `money/obiora` | `20260911000001` | **done, merged** |
+| Nkiru | Pricing engine | `money/nkiru` | `20260911000002` | **done, merged** |
+| Chidi | Runner commission | `money/chidi` | `20260911000003` | **done, merged** |
+| Amaka | Runner plans | `money/amaka` | `20260911000004` | migration applied & merged; slice in progress |
+| Emeka | Cash & debt | `money/emeka` | `20260911000005` | migration applied & merged; slice in progress |
+| Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | built, 21/21 assertions, **clear to push** |
+| Uche | Admin control surface | `money/uche` | `20260911000007` | in progress |
+| Kelechi | Runner money surfaces | `money/kelechi` | `20260911000008` | in progress |
 
 ## Migration push queue
 
-Migrations apply in numeric order against **one shared hosted database**. Announce here before and after you push.
+| # | Agent | Applied to the shared DB | On `main` |
+| --- | --- | --- | --- |
+| `20260911000001` | Obiora | yes | yes |
+| `20260911000002` | Nkiru | yes | yes |
+| `20260911000003` | Chidi | yes | yes |
+| `20260911000004` | Amaka | yes | yes |
+| `20260911000005` | Emeka | yes | yes |
+| `20260911000006` | Ngozi | **no — clear to push** | no |
+| `20260911000007` | Uche | no | no |
+| `20260911000008` | Kelechi | no | no |
 
-| # | Agent | Pushed? |
-| --- | --- | --- |
-| `20260911000001` | Obiora | **yes** — 2026-09-11 |
-| `20260911000002` | Nkiru | **yes** — 2026-09-11 |
-| `20260911000003` | Chidi | **yes** — 2026-09-11 (seen on the linked project by Ngozi; file not on `main` yet) |
-| `20260911000004` | Amaka | no |
-| `20260911000005` | Emeka | no |
-| `20260911000006` | Ngozi | no |
-| `20260911000007` | Uche | no |
-| `20260911000008` | Kelechi | no |
-
-**You may not push until every lower number shows `yes`.** If you are blocked on this, keep building and testing against the current schema and push when the queue clears.
+**Both columns must stay true together.** A migration applied to the database but missing from `main` makes the next agent's `db push` refuse on a local/remote mismatch — it has already blocked this build twice. Announce your push the moment it lands, even with the slice unfinished; the supervisor merges the migration ahead of the rest of your work to keep these columns in step.
 
 ## Supervisor notes
 
-- `20260911000001` had two privilege defects found by probing after it was pushed — the revoke never named `service_role`, and a view does not launder function `EXECUTE`. Both are fixed, applied to the linked project, and **folded into the migration file itself** rather than shipped as a later migration, so the repo and the database agree.
-- Contract §3.1b **replaces the original cash settlement step 7**, which did not balance. Read it before touching debt.
-- `packages/ui` cannot lint on `main` — its script calls `eslint` and the dependency is not installed. Pre-existing, nobody's slice. Do not tick that box; say so instead.
+- `20260911000001` had two privilege defects found by probing after it was pushed. Both are fixed and **folded into the migration file itself**, so the repo and the database agree.
+- **Contract §3.1b replaces the original cash settlement model**, which double-counted. **Contract §5 was corrected** for queue age, distance bands and live-offer exclusion. Both are on `main`.
+- `packages/ui` cannot lint on `main` — its script calls `eslint`, the dependency is not installed. `prettier --check scripts/seed-demo.mjs` also fails on `main`. Both pre-existing, neither is anyone's slice. Do not tick those boxes; say so instead.

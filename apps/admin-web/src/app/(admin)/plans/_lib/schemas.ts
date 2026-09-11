@@ -18,6 +18,11 @@ export const planFormSchema = z.object({
   features: z.array(z.string()),
   commissionPct: z.number().min(0).max(100).optional(),
   isActive: z.boolean(),
+  // Carried through the form rather than editable here: a plan with subscribers
+  // cannot change sides at all (billing__freeze_plan_audience), and the features
+  // checklist is scoped by it. Creating a runner plan from this dialog is Uche's
+  // slice; this is what stops an edit of one silently turning it into a vendor plan.
+  audience: z.enum(['vendor', 'runner']),
 });
 
 export type PlanFormValues = z.infer<typeof planFormSchema>;
@@ -35,5 +40,6 @@ export function toPlanPayload(v: PlanFormValues) {
     features: v.features,
     commission_pct: v.commissionPct ?? null,
     is_active: v.isActive,
+    audience: v.audience,
   };
 }

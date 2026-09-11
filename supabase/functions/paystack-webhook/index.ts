@@ -28,7 +28,7 @@ interface ChargeEvent {
     paid_at?: string | null;
     channel?: string;
     gateway_response?: string;
-    metadata?: { kind?: string; vendor_id?: string; plan_id?: string } | string;
+    metadata?: { kind?: string; audience?: string; vendor_id?: string; runner_id?: string; plan_id?: string } | string;
     customer?: { email?: string };
   };
 }
@@ -50,12 +50,14 @@ Deno.serve(handle(async (req) => {
   }
   const data = event.data ?? ({} as ChargeEvent['data']);
   const meta = typeof data.metadata === 'string' ? (JSON.parse(data.metadata) as ChargeEvent['data']['metadata']) : data.metadata;
-  const m = (meta ?? {}) as { kind?: string; vendor_id?: string; plan_id?: string };
+  const m = (meta ?? {}) as { kind?: string; audience?: string; vendor_id?: string; runner_id?: string; plan_id?: string };
   const sb = adminClient();
 
-  if (event.event === 'charge.success' && m.kind === 'subscription' && m.vendor_id && m.plan_id && data.reference) {
+  // A runner subscription arrives on the same event with `runner_id` in the
+  // metadata instead of `vendor_id` (20260911000004). Exactly one of them is set.
+  if (event.event === 'charge.success' && m.kind === 'subscription' && (m.vendor_id || m.runner_id) && m.plan_id && data.reference) {
     const { data: state, error } = await sb.rpc('billing_apply_payment', {
-      _reference: data.reference, _vendor_id: m.vendor_id, _plan_id: m.plan_id, _amount_kobo: data.amount,
+      _reference: data.reference, _vendor_id: m.vendor_id ?? null, _runner_id: m.runner_id ?? null, _plan_id: m.plan_id, _amount_kobo: data.amount,
       _paid_at: data.paid_at ?? new Date().toISOString(),
       _raw: { provider: 'paystack', channel: data.channel ?? null, currency: data.currency ?? 'NGN', gateway_response: data.gateway_response ?? null, customer_email: data.customer?.email ?? null, via: 'paystack-webhook', event: event.event },
     });

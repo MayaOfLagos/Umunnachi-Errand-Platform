@@ -529,6 +529,15 @@ async function main() {
     .catch(() => false);
   if (!hasRunnerFee) console.log('· orders.runner_fee_kobo not present yet — skipping the runner fee column');
 
+  // runners.commission_* arrives with 20260911000003. Same treatment: seed the
+  // three billing states when the columns are there, stay silent when they are
+  // not. Without this every demo rider resolves to the platform default and
+  // there is nothing on screen to show an override or an exemption working.
+  const hasRunnerCommission = await get('runners?select=commission_pct&limit=1')
+    .then(() => true)
+    .catch(() => false);
+  if (!hasRunnerCommission) console.log('· runners.commission_* not present yet — every demo rider will resolve to the platform default');
+
   // ---- 1. users ------------------------------------------------------------
   // The demo admin exists so a second admin can propose dual-approval settings
   // and author announcements. Its password is generated per run (never stored
@@ -586,13 +595,26 @@ async function main() {
       : i === 1 ? { theme: 'dark', offer_sound: true }
       : i === 6 ? { theme: 'light' } : {};
   });
-  await insert('runners', RUNNERS.map((r) => ({
+  // Commission (20260911000003): three states, so every branch of
+  // runner_commission_resolve is reachable in the demo data and the admin has
+  // something to look at. Index 4 (Kingsley Agu) is the rider whose settled
+  // trip the money-build audit follows; index 3 is the QA rider, deliberately
+  // left on the platform default so the offer card shows the standard line.
+  //   · everyone else  — no override: 10% capped ₦200 from admin_settings
+  //   · index 5        — a custom rate: 5% capped ₦100
+  //   · index 8        — exempt: charged nothing at all
+  const RUNNER_COMMISSION = {
+    5: { commission_pct: 5.0, commission_max_kobo: 10000, commission_note: 'Founding rider — half rate through their first year', commission_set_at: iso(NOW - 40 * DAY) },
+    8: { commission_exempt: true, commission_note: 'Delivers on foot inside Umunnachi; exempt while the walking pilot runs', commission_set_at: iso(NOW - 12 * DAY) },
+  };
+  await insert('runners', RUNNERS.map((r, i) => ({
     user_id: r.id, vehicle_type: r.vehicle, plate_number: r.plate, preferences: r.prefs,
     verified_at: r.verified ? iso(r.joined + 2 * DAY) : null, verified_by: null,
     // The clock new-rider grace runs on. runner_set_status stamps this on a
     // real first shift; seeded riders get it from the day they were approved.
     first_online_at: iso(r.joined + (r.verified ? 2 * DAY : 0)),
     created_at: iso(r.joined), updated_at: iso(r.joined),
+    ...(hasRunnerCommission ? (RUNNER_COMMISSION[i] ?? {}) : {}),
   })));
   const runnerState = (i) => (i <= 2 ? 'on_delivery' : i <= 6 ? 'online' : 'offline');
   await insert('runner_status', RUNNERS.map((r, i) => ({
@@ -611,6 +633,7 @@ async function main() {
   });
   await insert('runner_locations', locations);
   console.log(`✓ ${RUNNERS.length} runners (4 online, 3 on delivery, 2 offline, 1 to be suspended), ${locations.length} location pings`);
+  if (hasRunnerCommission) console.log(`  commission: 8 on the platform default, ${RUNNERS[5].name} on a 5% override, ${RUNNERS[8].name} exempt`);
 
   // ---- 2b. runner bank accounts (8 verified; one rider has none, one only an unverified account) ----
   const RUNNER_BANK_CODES = { 'Access Bank': '044', GTBank: '058', 'Zenith Bank': '057', 'First Bank': '011', UBA: '033', OPay: '999992', Moniepoint: '50515', Kuda: '50211' };
@@ -1809,7 +1832,41 @@ async function main() {
   }, null, 2) + '\n');
   console.log(`✓ wrote .qa/runner-credentials.json (demo runner ${demoRunner.name}, ${demoRunner.phone}, ${demoRunner.email}; ${RUNNERS.length - 1} others)`);
 
-  // ---- 10h. runner scores and grades (money build, Ngozi) -------------------
+  // ---- 10h. cash on delivery and the debt ledger (20260911000005) ----------
+  // One rider carrying real debt, one blocked at the ceiling, one switched on
+  // for cash with a clean slate — so the rider app has a debt surface to show
+  // and the admin has a cash page that is not empty.
+  //
+  // The work is `debt__seed_demo()`, in the migration, because it replays real
+  // settled orders through seam 5 (turning runner.cash_enabled on inside its
+  // own transaction and back off before it commits) rather than writing ledger
+  // rows by hand. Demo data manufactured by a different code path from the real
+  // one proves nothing about the real one. Idempotent, and silent on a database
+  // where the migration has not landed yet.
+  const hasDebtLedger = await get('runners?select=debt_kobo&limit=1')
+    .then(() => true)
+    .catch(() => false);
+  if (!hasDebtLedger) {
+    console.log('· runners.debt_kobo not present yet — skipping the cash/debt demo data');
+  } else {
+    const seeded = await rest('rpc/debt__seed_demo', { method: 'POST', body: '{}' });
+    if (seeded?.skipped) {
+      console.log(`· cash/debt demo data skipped (${seeded.reason})`);
+    } else {
+      const riders = seeded?.riders ?? [];
+      console.log(
+        `✓ cash & debt: ${seeded?.cash_orders ?? 0} settled orders retold as cash across ${riders.length} riders — ` +
+          riders
+            .map((r) => `${r.role} ₦${(Number(r.debt_kobo) / 100).toLocaleString('en-NG')}`)
+            .join(', '),
+      );
+      console.log(
+        `  runner.cash_enabled is ${seeded?.cash_enabled_after} — cash is built, seeded and tested, and ships switched off`,
+      );
+    }
+  }
+
+  // ---- 10i. runner scores and grades (money build, Ngozi) -------------------
   // Nothing above writes a grade. Every rider's history goes in first — offers
   // taken and refused with reasons and response times, jobs finished and handed
   // back, ETAs met and missed, stars, trips inside the window — and then the
@@ -1841,7 +1898,9 @@ async function main() {
   // ---- summary --------------------------------------------------------------------------
   const tables = ['orders', 'order_events', 'dispatch_events', 'runner_offers', 'vendors', 'menu_items', 'inventory_items', 'runners', 'payment_intents', 'payouts', 'wallet_transactions', 'referrals', 'notification_log', 'audit_log', 'announcements', 'admin_settings_pending', 'ratings', 'tips',
     'vendor_audit_log', 'vendor_attendance_events', 'vendor_kyc', 'vendor_kyc_answers', 'vendor_subscriptions', 'subscription_payments', 'vendor_billing_overrides', 'vendor_feature_overrides', 'vendor_bank_accounts',
-    'runner_audit_log', 'runner_kyc', 'runner_kyc_answers', 'runner_bank_accounts', 'runner_locations', 'platform_ledger'];
+    'runner_audit_log', 'runner_kyc', 'runner_kyc_answers', 'runner_bank_accounts', 'runner_locations', 'platform_ledger',
+    ...(hasDebtLedger ? ['runner_debt_ledger'] : []),
+  ];
   const counts = {};
   for (const t of tables) counts[t] = await count(t);
   const byStatus = await get('orders?select=status');
