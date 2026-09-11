@@ -1,0 +1,83 @@
+# Money build — working guidelines
+
+## Your workspace
+
+You work in a git worktree of your own. Never in the main checkout.
+
+```
+C:\Users\DELL\errand_app-wt\<your-name>     branch: money/<your-name>
+```
+
+Absolute paths, always — this is Windows and relative paths across worktrees bite.
+
+```bash
+git -C "C:/Users/DELL/errand_app" worktree add "C:/Users/DELL/errand_app-wt/<name>" -b money/<name> main
+```
+
+Commit often, in small logical commits with real messages. **Never merge to `main` yourself.** The supervisor merges, with `--no-ff`, after reviewing your slice. Never rebase another agent's branch, never force-push.
+
+## The one dev server rule
+
+Ports 3000–3004 belong to the human. **Do not start a dev server on them.** If you need to render something, use a spare port (`pnpm --filter runner-pwa dev -- -p 39xx`) and stop it when you are done. Port 3000 is the user's own MCP server — leave it entirely alone.
+
+## The database is shared and live
+
+There is **one hosted Supabase project** and every agent is pointed at it. This is not a local Docker stack you can reset.
+
+- `supabase db push --linked` applies migrations. Applying yours affects everyone.
+- **Announce in `05-BOARD.md` before you push a migration**, and again after.
+- Never `db reset`. Never drop a table another agent owns. Never edit a migration that has already been pushed — write a new one inside your own file if it has not been pushed yet, or raise a request if it has.
+- `pnpm db:seed:demo` is idempotent. Extend it for your slice's data rather than writing one-off inserts.
+
+## Talking to each other
+
+You are not working alone and you are expected to coordinate.
+
+| File | What goes in it |
+| --- | --- |
+| `05-BOARD.md` | Your current status, one line, kept current. Migration push announcements. |
+| `06-LOG.md` | Decisions worth remembering, with the reasoning. Append-only, sign your entries. |
+| `07-REQUESTS.md` | Anything you need from another agent's territory. Tag them by name. Check it before each work session and answer anything addressed to you. |
+| `08-FINDINGS.md` | **Anything you discover that is not your job.** |
+| `reports/<name>.md` | Your running report. The supervisor reads this before merging. |
+
+**`08-FINDINGS.md` matters and is not optional.** The platform owner asked for it specifically. Write down:
+
+- a bug you noticed in code you were not sent to fix
+- an improvement you made that nobody asked for, and why
+- an idea about the product that occurred to you while reading the code
+- something in the contract that is wrong, dangerous or will not work
+- something another agent is about to get wrong
+
+Format: `### [your-name] <one-line title>` then what you saw, where (`file:line`), and what you would do. **Do not fix things outside your slice** — write them down and keep moving. The one exception is a change so small and so obviously correct that describing it takes longer than doing it; make it, and log it anyway.
+
+If something blocks you, put it in `07-REQUESTS.md`, tell the supervisor, and **work on another part of your slice rather than waiting.** Never sit idle, and never invent a workaround that contradicts the contract.
+
+## Correctness rules for a money system
+
+These are not style preferences.
+
+1. **One transaction.** Anything that moves money in more than one place happens in a single transaction. If part fails, all of it fails.
+2. **Idempotency keys on every money row**, using the exact strings in the contract §3.1. A retried settlement must be a no-op, not a double credit.
+3. **Integer kobo.** Never a float in a money path. `round()` on percentages, and round **once**, at the point the money is written.
+4. **Never trust a client-supplied id** for whose money is moving. Resolve the actor from the JWT.
+5. **`order_settlement_check` runs inside settlement.** If your change makes it fail, your change is wrong. Do not weaken it, do not move it outside the transaction, do not wrap it in an exception handler.
+6. **Read the function before you change it.** Two agents have been wrong about existing billing behaviour this month by assuming.
+
+## Verify before you hand over
+
+Typecheck passing is not evidence that a page renders. For any UI:
+
+- Screenshot at **360px** — not 390 — and look at it. Playwright on a spare port.
+- Then 320px and 430px.
+- Put the screenshots in `reports/` and reference them in your report.
+
+For any money path, before you report done:
+
+- Run the flow end to end against real seeded data and paste the resulting ledger rows into your report.
+- Run it **twice** and show that the second run changed nothing.
+- Show `order_settlement_check` passing on the order you just settled.
+
+## Definition of done
+
+The checklist in `00-BRIEF.md`. Every box, honestly. If something is not done, say so in your report and say why — an accurate partial hand-over is worth far more than an optimistic complete one, and the supervisor will find the gap anyway.
