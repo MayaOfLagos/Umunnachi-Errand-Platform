@@ -70,8 +70,11 @@ Learn this sentence. Every reviewer will check it against your work.
 Concretely, for order `O`:
 
 ```
-O.total_kobo  ==  vendor_net + runner_net + platform_take + runner_debt_recorded
+O.total_kobo  ==  vendor_net + runner_net + tip + platform_take
+                  + debt_applied + goods_budget
 ```
+
+Two of those are not what you would guess, so read `settle__components` in `20260911000001` rather than assuming: **`debt_applied`** is earnings redirected to debt, not the cash a rider collected (contract §3.1b), and **`goods_budget`** covers custom errands, where there is no vendor and the subtotal is a shopping budget that is currently charged to the customer and credited to nobody.
 
 `public.order_settlement_check(_order_id)` enforces it and is called at the end of settlement. If your slice moves money and that function starts failing, **your slice is wrong** — do not weaken the check.
 
@@ -99,7 +102,7 @@ You own exactly one migration file. **You never edit another agent's migration, 
 - [ ] Your migration applies cleanly against the hosted project with `supabase db push --linked`
 - [ ] `pnpm db:types` regenerated and committed
 - [ ] `pnpm typecheck` passes across all 9 packages
-- [ ] `pnpm lint` clean
+- [ ] `pnpm lint` clean **for the packages you touched**. `packages/ui` cannot lint on `main` either — its script calls `eslint` and the dependency is not installed. That is pre-existing, is nobody's slice, and is not yours to fix; say so rather than ticking a box you cannot honestly tick.
 - [ ] Every new RPC is `security definer`, sets `search_path`, resolves the caller itself, and writes an audit row
 - [ ] Every new table has RLS enabled with policies written, not `using (true)`
 - [ ] `order_settlement_check` still passes on every seeded delivered order

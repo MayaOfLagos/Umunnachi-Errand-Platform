@@ -517,6 +517,13 @@ export type Database = {
             foreignKeyName: "custom_errand_details_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: true
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "custom_errand_details_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -644,6 +651,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: true
             referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "diaspora_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "admin_settlement_recon"
             referencedColumns: ["order_id"]
           },
           {
@@ -786,6 +800,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "dispatch_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
             referencedColumns: ["order_id"]
           },
           {
@@ -1050,6 +1071,13 @@ export type Database = {
             columns: ["related_order"]
             isOneToOne: false
             referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "inventory_events_related_order_fkey"
+            columns: ["related_order"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
             referencedColumns: ["order_id"]
           },
           {
@@ -1580,6 +1608,13 @@ export type Database = {
             foreignKeyName: "notification_log_related_order_id_fkey"
             columns: ["related_order_id"]
             isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -1734,6 +1769,13 @@ export type Database = {
             foreignKeyName: "order_events_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -1861,6 +1903,13 @@ export type Database = {
             foreignKeyName: "order_items_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -1929,6 +1978,7 @@ export type Database = {
           placed_at: string
           ready_at: string | null
           ref: string
+          runner_fee_kobo: number
           runner_id: string | null
           service_fee_kobo: number
           status: Database["public"]["Enums"]["order_status"]
@@ -1966,6 +2016,7 @@ export type Database = {
           placed_at?: string
           ready_at?: string | null
           ref: string
+          runner_fee_kobo?: number
           runner_id?: string | null
           service_fee_kobo?: number
           status?: Database["public"]["Enums"]["order_status"]
@@ -2003,6 +2054,7 @@ export type Database = {
           placed_at?: string
           ready_at?: string | null
           ref?: string
+          runner_fee_kobo?: number
           runner_id?: string | null
           service_fee_kobo?: number
           status?: Database["public"]["Enums"]["order_status"]
@@ -2375,6 +2427,13 @@ export type Database = {
             foreignKeyName: "payment_intents_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "payment_intents_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -2534,6 +2593,252 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_ledger: {
+        Row: {
+          created_at: string
+          currency: Database["public"]["Enums"]["currency"]
+          id: string
+          idempotency_key: string | null
+          metadata: Json
+          note: string | null
+          related_order_id: string | null
+          related_user_id: string | null
+          related_vendor_id: string | null
+          signed_kobo: number
+          source: Database["public"]["Enums"]["ledger_source"]
+        }
+        Insert: {
+          created_at?: string
+          currency?: Database["public"]["Enums"]["currency"]
+          id?: string
+          idempotency_key?: string | null
+          metadata?: Json
+          note?: string | null
+          related_order_id?: string | null
+          related_user_id?: string | null
+          related_vendor_id?: string | null
+          signed_kobo: number
+          source: Database["public"]["Enums"]["ledger_source"]
+        }
+        Update: {
+          created_at?: string
+          currency?: Database["public"]["Enums"]["currency"]
+          id?: string
+          idempotency_key?: string | null
+          metadata?: Json
+          note?: string | null
+          related_order_id?: string | null
+          related_user_id?: string | null
+          related_vendor_id?: string | null
+          signed_kobo?: number
+          source?: Database["public"]["Enums"]["ledger_source"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_ledger_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_directory"
+            referencedColumns: ["active_order_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_fleet"
+            referencedColumns: ["active_order_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "runner_active_delivery"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "runner_today"
+            referencedColumns: ["active_order_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_order_detail"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_orders_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_user_id_fkey"
+            columns: ["related_user_id"]
+            isOneToOne: false
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_user_id_fkey"
+            columns: ["related_user_id"]
+            isOneToOne: false
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_user_id_fkey"
+            columns: ["related_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_vendor_id_fkey"
+            columns: ["related_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_vendor_id_fkey"
+            columns: ["related_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_vendor_id_fkey"
+            columns: ["related_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_vendor_id_fkey"
+            columns: ["related_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_vendor_id_fkey"
+            columns: ["related_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_vendor_id_fkey"
+            columns: ["related_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_vendor_id_fkey"
+            columns: ["related_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_payouts"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_vendor_id_fkey"
+            columns: ["related_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_ratings_summary"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_vendor_id_fkey"
+            columns: ["related_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_revenue_last_7_days"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_vendor_id_fkey"
+            columns: ["related_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_store"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_vendor_id_fkey"
+            columns: ["related_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_wallet_ledger"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_vendor_id_fkey"
+            columns: ["related_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_wallet_summary"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_vendor_id_fkey"
+            columns: ["related_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
             referencedColumns: ["id"]
           },
         ]
@@ -2719,6 +3024,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "ratings_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
             referencedColumns: ["order_id"]
           },
           {
@@ -3057,6 +3369,13 @@ export type Database = {
             columns: ["invitee_first_order_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "referrals_invitee_first_order_id_fkey"
+            columns: ["invitee_first_order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
             referencedColumns: ["order_id"]
           },
           {
@@ -3990,6 +4309,13 @@ export type Database = {
             foreignKeyName: "runner_offers_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "runner_offers_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -4283,6 +4609,135 @@ export type Database = {
             columns: ["verified_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      settlement_recon_results: {
+        Row: {
+          accounted_kobo: number
+          checked_at: string
+          components: Json
+          drift_kobo: number
+          order_id: string
+          run_id: string
+          total_kobo: number
+        }
+        Insert: {
+          accounted_kobo: number
+          checked_at?: string
+          components?: Json
+          drift_kobo: number
+          order_id: string
+          run_id: string
+          total_kobo: number
+        }
+        Update: {
+          accounted_kobo?: number
+          checked_at?: string
+          components?: Json
+          drift_kobo?: number
+          order_id?: string
+          run_id?: string
+          total_kobo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "settlement_recon_results_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "settlement_recon_results_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "settlement_recon_results_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "settlement_recon_results_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_directory"
+            referencedColumns: ["active_order_id"]
+          },
+          {
+            foreignKeyName: "settlement_recon_results_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_fleet"
+            referencedColumns: ["active_order_id"]
+          },
+          {
+            foreignKeyName: "settlement_recon_results_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "settlement_recon_results_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "settlement_recon_results_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "settlement_recon_results_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "runner_active_delivery"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "settlement_recon_results_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "runner_today"
+            referencedColumns: ["active_order_id"]
+          },
+          {
+            foreignKeyName: "settlement_recon_results_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "settlement_recon_results_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_order_detail"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "settlement_recon_results_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_orders_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "settlement_recon_results_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_recon_runs"
             referencedColumns: ["id"]
           },
         ]
@@ -4586,6 +5041,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "tips_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
             referencedColumns: ["order_id"]
           },
           {
@@ -6146,6 +6608,10 @@ export type Database = {
       wallet_recon_runs: {
         Row: {
           id: string
+          orders_checked: number
+          orders_unbalanced: number
+          platform_net_kobo: number
+          platform_rows: number
           ran_at: string
           ran_by: string | null
           scope: string
@@ -6155,6 +6621,10 @@ export type Database = {
         }
         Insert: {
           id?: string
+          orders_checked?: number
+          orders_unbalanced?: number
+          platform_net_kobo?: number
+          platform_rows?: number
           ran_at?: string
           ran_by?: string | null
           scope: string
@@ -6164,6 +6634,10 @@ export type Database = {
         }
         Update: {
           id?: string
+          orders_checked?: number
+          orders_unbalanced?: number
+          platform_net_kobo?: number
+          platform_rows?: number
           ran_at?: string
           ran_by?: string | null
           scope?: string
@@ -6309,6 +6783,13 @@ export type Database = {
             columns: ["related_order_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
             referencedColumns: ["order_id"]
           },
           {
@@ -6759,6 +7240,13 @@ export type Database = {
             foreignKeyName: "dispatch_events_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "dispatch_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -6925,6 +7413,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "runner_offers_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
             referencedColumns: ["order_id"]
           },
           {
@@ -7264,6 +7759,13 @@ export type Database = {
             foreignKeyName: "notification_log_related_order_id_fkey"
             columns: ["related_order_id"]
             isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -7398,6 +7900,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
             referencedColumns: ["order_id"]
           },
           {
@@ -7780,6 +8289,13 @@ export type Database = {
             foreignKeyName: "payment_intents_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "payment_intents_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -7888,6 +8404,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      admin_platform_ledger_recon: {
+        Row: {
+          earned_kobo: number | null
+          first_at: string | null
+          last_at: string | null
+          net_kobo: number | null
+          paid_out_kobo: number | null
+          rows_count: number | null
+          source: string | null
+        }
+        Relationships: []
       }
       admin_recent_activity: {
         Row: {
@@ -8026,6 +8554,13 @@ export type Database = {
             columns: ["invitee_first_order_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "referrals_invitee_first_order_id_fkey"
+            columns: ["invitee_first_order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
             referencedColumns: ["order_id"]
           },
           {
@@ -8198,6 +8733,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
             referencedColumns: ["order_id"]
           },
           {
@@ -8797,6 +9339,183 @@ export type Database = {
           },
         ]
       }
+      admin_settlement_recon: {
+        Row: {
+          accounted_kobo: number | null
+          balanced: boolean | null
+          components: Json | null
+          debt_recorded_kobo: number | null
+          delivered_at: string | null
+          drift_kobo: number | null
+          goods_budget_kobo: number | null
+          order_id: string | null
+          order_type: string | null
+          platform_take_kobo: number | null
+          ref: string | null
+          runner_id: string | null
+          runner_net_kobo: number | null
+          tip_kobo: number | null
+          total_kobo: number | null
+          vendor_id: string | null
+          vendor_net_kobo: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_directory"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_fleet"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_top_runners_today"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "runner_kyc_progress"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "runner_today"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "runner_wallet_summary"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "runner_wallet_summary"
+            referencedColumns: ["wallet_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "runners"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_answers"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendor_billing"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_dashboard_today"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_kyc_progress"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_payouts"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_ratings_summary"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_revenue_last_7_days"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_store"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_wallet_ledger"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_wallet_summary"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_subscription_plans: {
         Row: {
           code: string | null
@@ -9251,6 +9970,13 @@ export type Database = {
             columns: ["related_order_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_related_order_id_fkey"
+            columns: ["related_order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
             referencedColumns: ["order_id"]
           },
           {
@@ -9741,6 +10467,13 @@ export type Database = {
             foreignKeyName: "runner_offers_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "runner_offers_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -10096,6 +10829,13 @@ export type Database = {
             foreignKeyName: "wallet_transactions_related_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -10214,13 +10954,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["runner_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -10230,8 +10963,8 @@ export type Database = {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
@@ -10243,13 +10976,20 @@ export type Database = {
           {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["wallet_id"]
+            columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -10420,6 +11160,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "inventory_events_related_order_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
             referencedColumns: ["order_id"]
           },
           {
@@ -10664,6 +11411,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
             referencedColumns: ["order_id"]
           },
           {
@@ -11354,6 +12108,13 @@ export type Database = {
             foreignKeyName: "ratings_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "ratings_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -11815,6 +12576,13 @@ export type Database = {
             foreignKeyName: "wallet_transactions_related_order_id_fkey"
             columns: ["order_id"]
             isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "wallet_transactions_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
@@ -11971,6 +12739,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin__settlement_components: {
+        Args: { _order_id: string }
+        Returns: Json
+      }
       admin__slugify: { Args: { _text: string }; Returns: string }
       admin_add_order_note: {
         Args: { _note: string; _order_id: string }
@@ -12053,6 +12825,11 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_order_settlement_check: {
+        Args: { _order_id: string }
+        Returns: Json
+      }
+      admin_platform_ledger_backfill: { Args: never; Returns: Json }
       admin_reassign_runner: {
         Args: { _order_id: string; _runner_id: string }
         Returns: Json
@@ -12247,7 +13024,74 @@ export type Database = {
           refunded_kobo: number
         }[]
       }
+      order_settlement_check: { Args: { _order_id: string }; Returns: Json }
       orders_auto_decline_stale: { Args: never; Returns: number }
+      platform__backfill_ledger: { Args: { _limit?: number }; Returns: Json }
+      platform__write: {
+        Args: {
+          _created_at?: string
+          _idempotency_key: string
+          _metadata?: Json
+          _note: string
+          _order_id: string
+          _signed_kobo: number
+          _source: Database["public"]["Enums"]["ledger_source"]
+          _user_id: string
+          _vendor_id: string
+        }
+        Returns: string
+      }
+      pricing__clean_multiplier: { Args: { _value: number }; Returns: number }
+      pricing__market_day_at: { Args: { _at?: string }; Returns: string }
+      pricing__market_day_multiplier: {
+        Args: { _at?: string }
+        Returns: number
+      }
+      pricing__night_multiplier: { Args: { _at?: string }; Returns: number }
+      pricing__rain_multiplier: { Args: never; Returns: number }
+      pricing__runner_fee_kobo: {
+        Args: { _delivery_fee_kobo: number }
+        Returns: number
+      }
+      pricing__setting_bool: {
+        Args: { _default: boolean; _key: string }
+        Returns: boolean
+      }
+      pricing__setting_num: {
+        Args: { _default: number; _key: string }
+        Returns: number
+      }
+      pricing__setting_obj: { Args: { _key: string }; Returns: Json }
+      pricing__setting_time: {
+        Args: { _default: string; _key: string }
+        Returns: string
+      }
+      pricing__surge_multiplier: {
+        Args: { _village_id: string }
+        Returns: number
+      }
+      quote_order_pricing: {
+        Args: {
+          _at?: string
+          _dropoff: unknown
+          _subtotal_kobo: number
+          _vendor_id: string
+          _village_id?: string
+        }
+        Returns: Json
+      }
+      record_platform_ledger: {
+        Args: {
+          _idempotency_key: string
+          _note: string
+          _order_id: string
+          _signed_kobo: number
+          _source: Database["public"]["Enums"]["ledger_source"]
+          _user_id: string
+          _vendor_id: string
+        }
+        Returns: string
+      }
       runner__active_order: {
         Args: { _runner_id: string }
         Returns: {
@@ -12277,6 +13121,7 @@ export type Database = {
           placed_at: string
           ready_at: string | null
           ref: string
+          runner_fee_kobo: number
           runner_id: string | null
           service_fee_kobo: number
           status: Database["public"]["Enums"]["order_status"]
@@ -12342,6 +13187,7 @@ export type Database = {
           placed_at: string
           ready_at: string | null
           ref: string
+          runner_fee_kobo: number
           runner_id: string | null
           service_fee_kobo: number
           status: Database["public"]["Enums"]["order_status"]
@@ -12473,6 +13319,30 @@ export type Database = {
           _provider_raw?: Json
         }
         Returns: Json
+      }
+      settle__components: { Args: { _order_id: string }; Returns: Json }
+      settle__debt_applied: { Args: { _order_id: string }; Returns: number }
+      settle__payment_mode: { Args: { _order_id: string }; Returns: string }
+      settle__resolve_runner_fee: {
+        Args: { _order_id: string }
+        Returns: number
+      }
+      settle__runner_commission: {
+        Args: {
+          _order_id: string
+          _runner_fee_kobo: number
+          _runner_id: string
+        }
+        Returns: Json
+      }
+      settle__runner_debt: {
+        Args: {
+          _amount_kobo: number
+          _order_id: string
+          _reason: Database["public"]["Enums"]["debt_reason"]
+          _runner_id: string
+        }
+        Returns: number
       }
       vendor__audit: {
         Args: {
@@ -12670,6 +13540,12 @@ export type Database = {
     Enums: {
       app_role: "customer" | "runner" | "vendor_owner" | "admin"
       currency: "NGN" | "GBP" | "USD" | "EUR"
+      debt_reason:
+        | "cash_collected"
+        | "repayment"
+        | "earnings_applied"
+        | "write_off"
+        | "adjustment"
       inventory_event_type:
         | "restock"
         | "sale"
@@ -12699,6 +13575,16 @@ export type Database = {
         | "changes_requested"
         | "approved"
         | "rejected"
+      ledger_source:
+        | "vendor_commission"
+        | "service_fee"
+        | "runner_commission"
+        | "runner_subscription"
+        | "vendor_subscription"
+        | "runner_payout_fee"
+        | "runner_incentive"
+        | "refund"
+        | "adjustment"
       locale: "en" | "ig"
       menu_section:
         | "starter"
@@ -12795,468 +13681,6 @@ export type Database = {
       vehicle_type: "motorcycle" | "bicycle" | "car" | "foot"
       vendor_category: "food" | "groceries" | "pharmacy" | "other"
       vendor_status: "open" | "closed" | "suspended" | "pending_review"
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
-  storage: {
-    Tables: {
-      buckets: {
-        Row: {
-          allowed_mime_types: string[] | null
-          avif_autodetection: boolean | null
-          created_at: string | null
-          file_size_limit: number | null
-          id: string
-          name: string
-          owner: string | null
-          owner_id: string | null
-          public: boolean | null
-          type: Database["storage"]["Enums"]["buckettype"]
-          updated_at: string | null
-          versioning_status: string
-        }
-        Insert: {
-          allowed_mime_types?: string[] | null
-          avif_autodetection?: boolean | null
-          created_at?: string | null
-          file_size_limit?: number | null
-          id: string
-          name: string
-          owner?: string | null
-          owner_id?: string | null
-          public?: boolean | null
-          type?: Database["storage"]["Enums"]["buckettype"]
-          updated_at?: string | null
-          versioning_status?: string
-        }
-        Update: {
-          allowed_mime_types?: string[] | null
-          avif_autodetection?: boolean | null
-          created_at?: string | null
-          file_size_limit?: number | null
-          id?: string
-          name?: string
-          owner?: string | null
-          owner_id?: string | null
-          public?: boolean | null
-          type?: Database["storage"]["Enums"]["buckettype"]
-          updated_at?: string | null
-          versioning_status?: string
-        }
-        Relationships: []
-      }
-      buckets_analytics: {
-        Row: {
-          created_at: string
-          deleted_at: string | null
-          format: string
-          id: string
-          name: string
-          type: Database["storage"]["Enums"]["buckettype"]
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          deleted_at?: string | null
-          format?: string
-          id?: string
-          name: string
-          type?: Database["storage"]["Enums"]["buckettype"]
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          deleted_at?: string | null
-          format?: string
-          id?: string
-          name?: string
-          type?: Database["storage"]["Enums"]["buckettype"]
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      buckets_vectors: {
-        Row: {
-          created_at: string
-          id: string
-          type: Database["storage"]["Enums"]["buckettype"]
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          id: string
-          type?: Database["storage"]["Enums"]["buckettype"]
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          type?: Database["storage"]["Enums"]["buckettype"]
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      migrations: {
-        Row: {
-          executed_at: string | null
-          hash: string
-          id: number
-          name: string
-        }
-        Insert: {
-          executed_at?: string | null
-          hash: string
-          id: number
-          name: string
-        }
-        Update: {
-          executed_at?: string | null
-          hash?: string
-          id?: number
-          name?: string
-        }
-        Relationships: []
-      }
-      objects: {
-        Row: {
-          archived_at: string | null
-          bucket_id: string | null
-          created_at: string | null
-          id: string
-          is_delete_marker: boolean
-          is_versioned: boolean
-          last_accessed_at: string | null
-          metadata: Json | null
-          name: string | null
-          owner: string | null
-          owner_id: string | null
-          path_tokens: string[] | null
-          updated_at: string | null
-          user_metadata: Json | null
-          version: string | null
-        }
-        Insert: {
-          archived_at?: string | null
-          bucket_id?: string | null
-          created_at?: string | null
-          id?: string
-          is_delete_marker?: boolean
-          is_versioned?: boolean
-          last_accessed_at?: string | null
-          metadata?: Json | null
-          name?: string | null
-          owner?: string | null
-          owner_id?: string | null
-          path_tokens?: string[] | null
-          updated_at?: string | null
-          user_metadata?: Json | null
-          version?: string | null
-        }
-        Update: {
-          archived_at?: string | null
-          bucket_id?: string | null
-          created_at?: string | null
-          id?: string
-          is_delete_marker?: boolean
-          is_versioned?: boolean
-          last_accessed_at?: string | null
-          metadata?: Json | null
-          name?: string | null
-          owner?: string | null
-          owner_id?: string | null
-          path_tokens?: string[] | null
-          updated_at?: string | null
-          user_metadata?: Json | null
-          version?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "objects_bucketId_fkey"
-            columns: ["bucket_id"]
-            isOneToOne: false
-            referencedRelation: "buckets"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      s3_multipart_uploads: {
-        Row: {
-          bucket_id: string
-          created_at: string
-          id: string
-          in_progress_size: number
-          key: string
-          metadata: Json | null
-          owner_id: string | null
-          upload_signature: string
-          user_metadata: Json | null
-          version: string
-        }
-        Insert: {
-          bucket_id: string
-          created_at?: string
-          id: string
-          in_progress_size?: number
-          key: string
-          metadata?: Json | null
-          owner_id?: string | null
-          upload_signature: string
-          user_metadata?: Json | null
-          version: string
-        }
-        Update: {
-          bucket_id?: string
-          created_at?: string
-          id?: string
-          in_progress_size?: number
-          key?: string
-          metadata?: Json | null
-          owner_id?: string | null
-          upload_signature?: string
-          user_metadata?: Json | null
-          version?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "s3_multipart_uploads_bucket_id_fkey"
-            columns: ["bucket_id"]
-            isOneToOne: false
-            referencedRelation: "buckets"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      s3_multipart_uploads_parts: {
-        Row: {
-          bucket_id: string
-          created_at: string
-          etag: string
-          id: string
-          key: string
-          owner_id: string | null
-          part_number: number
-          size: number
-          upload_id: string
-          version: string
-        }
-        Insert: {
-          bucket_id: string
-          created_at?: string
-          etag: string
-          id?: string
-          key: string
-          owner_id?: string | null
-          part_number: number
-          size?: number
-          upload_id: string
-          version: string
-        }
-        Update: {
-          bucket_id?: string
-          created_at?: string
-          etag?: string
-          id?: string
-          key?: string
-          owner_id?: string | null
-          part_number?: number
-          size?: number
-          upload_id?: string
-          version?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "s3_multipart_uploads_parts_bucket_id_fkey"
-            columns: ["bucket_id"]
-            isOneToOne: false
-            referencedRelation: "buckets"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "s3_multipart_uploads_parts_upload_id_fkey"
-            columns: ["upload_id"]
-            isOneToOne: false
-            referencedRelation: "s3_multipart_uploads"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      vector_indexes: {
-        Row: {
-          bucket_id: string
-          created_at: string
-          data_type: string
-          dimension: number
-          distance_metric: string
-          id: string
-          metadata_configuration: Json | null
-          name: string
-          updated_at: string
-        }
-        Insert: {
-          bucket_id: string
-          created_at?: string
-          data_type: string
-          dimension: number
-          distance_metric: string
-          id?: string
-          metadata_configuration?: Json | null
-          name: string
-          updated_at?: string
-        }
-        Update: {
-          bucket_id?: string
-          created_at?: string
-          data_type?: string
-          dimension?: number
-          distance_metric?: string
-          id?: string
-          metadata_configuration?: Json | null
-          name?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "vector_indexes_bucket_id_fkey"
-            columns: ["bucket_id"]
-            isOneToOne: false
-            referencedRelation: "buckets_vectors"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      allow_any_operation: {
-        Args: { expected_operations: string[] }
-        Returns: boolean
-      }
-      allow_only_operation: {
-        Args: { expected_operation: string }
-        Returns: boolean
-      }
-      can_insert_object: {
-        Args: { bucketid: string; metadata: Json; name: string; owner: string }
-        Returns: undefined
-      }
-      extension: { Args: { name: string }; Returns: string }
-      filename: { Args: { name: string }; Returns: string }
-      foldername: { Args: { name: string }; Returns: string[] }
-      get_common_prefix: {
-        Args: { p_delimiter: string; p_key: string; p_prefix: string }
-        Returns: string
-      }
-      get_size_by_bucket: {
-        Args: never
-        Returns: {
-          bucket_id: string
-          size: number
-        }[]
-      }
-      list_multipart_uploads_with_delimiter: {
-        Args: {
-          bucket_id: string
-          delimiter_param: string
-          max_keys?: number
-          next_key_token?: string
-          next_upload_token?: string
-          prefix_param: string
-        }
-        Returns: {
-          created_at: string
-          id: string
-          key: string
-        }[]
-      }
-      list_objects_with_delimiter: {
-        Args: {
-          _bucket_id: string
-          delimiter_param: string
-          max_keys?: number
-          next_token?: string
-          prefix_param: string
-          sort_order?: string
-          start_after?: string
-        }
-        Returns: {
-          created_at: string
-          id: string
-          last_accessed_at: string
-          metadata: Json
-          name: string
-          updated_at: string
-        }[]
-      }
-      operation: { Args: never; Returns: string }
-      search: {
-        Args: {
-          bucketname: string
-          levels?: number
-          limits?: number
-          offsets?: number
-          prefix: string
-          search?: string
-          sortcolumn?: string
-          sortorder?: string
-        }
-        Returns: {
-          created_at: string
-          id: string
-          last_accessed_at: string
-          metadata: Json
-          name: string
-          updated_at: string
-        }[]
-      }
-      search_by_timestamp: {
-        Args: {
-          p_bucket_id: string
-          p_level: number
-          p_limit: number
-          p_prefix: string
-          p_sort_column: string
-          p_sort_column_after: string
-          p_sort_order: string
-          p_start_after: string
-        }
-        Returns: {
-          created_at: string
-          id: string
-          key: string
-          last_accessed_at: string
-          metadata: Json
-          name: string
-          updated_at: string
-        }[]
-      }
-      search_v2: {
-        Args: {
-          bucket_name: string
-          levels?: number
-          limits?: number
-          prefix: string
-          sort_column?: string
-          sort_column_after?: string
-          sort_order?: string
-          start_after?: string
-        }
-        Returns: {
-          created_at: string
-          id: string
-          key: string
-          last_accessed_at: string
-          metadata: Json
-          name: string
-          updated_at: string
-        }[]
-      }
-    }
-    Enums: {
-      buckettype: "STANDARD" | "ANALYTICS" | "VECTOR"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -13389,6 +13813,13 @@ export const Constants = {
     Enums: {
       app_role: ["customer", "runner", "vendor_owner", "admin"],
       currency: ["NGN", "GBP", "USD", "EUR"],
+      debt_reason: [
+        "cash_collected",
+        "repayment",
+        "earnings_applied",
+        "write_off",
+        "adjustment",
+      ],
       inventory_event_type: [
         "restock",
         "sale",
@@ -13420,6 +13851,17 @@ export const Constants = {
         "changes_requested",
         "approved",
         "rejected",
+      ],
+      ledger_source: [
+        "vendor_commission",
+        "service_fee",
+        "runner_commission",
+        "runner_subscription",
+        "vendor_subscription",
+        "runner_payout_fee",
+        "runner_incentive",
+        "refund",
+        "adjustment",
       ],
       locale: ["en", "ig"],
       menu_section: [
@@ -13525,11 +13967,6 @@ export const Constants = {
       vehicle_type: ["motorcycle", "bicycle", "car", "foot"],
       vendor_category: ["food", "groceries", "pharmacy", "other"],
       vendor_status: ["open", "closed", "suspended", "pending_review"],
-    },
-  },
-  storage: {
-    Enums: {
-      buckettype: ["STANDARD", "ANALYTICS", "VECTOR"],
     },
   },
 } as const
