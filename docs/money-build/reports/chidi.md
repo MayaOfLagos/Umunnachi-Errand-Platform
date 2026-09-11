@@ -10,6 +10,11 @@ regenerated, and verified against real seeded data. Five deliveries settled thro
 
 Errand now takes something from a runner, and the rider is told what before they accept it.
 
+**Re-verified after Amaka's `20260911000004` landed.** The `to_regclass` path in the resolver
+needed no edit against her real tables — all 38 cases still pass — and the contract §4
+cross-agent invariant holds: `runner_billing_resolve` and `runner_commission_resolve` agree on
+`fee_pct` and `cap_kobo` for **10 of 10** riders, in all three billing states.
+
 ---
 
 ## What shipped
@@ -280,6 +285,23 @@ it is rolled back.
 The four object shapes I depend on are tabulated in `07-REQUESTS.md` for Amaka. Recorded in
 `06-LOG.md`.
 
+**And then `20260911000004` actually landed, mid-verification.** So the `to_regclass` path stopped
+being a simulation. Re-running the suite against Amaka's real tables: **38 of 38, no edit to my
+migration.** That is the whole argument for one owner, demonstrated rather than asserted.
+
+The contract's cross-agent assertion — *"it must agree with Chidi's resolver on `fee_pct` and
+`cap_kobo` for every runner, and a QA assertion checks exactly that"* — is now case 39 in the
+suite, and it passes **10 of 10** across all three seeded states:
+
+| Runner | `runner_commission_resolve` | `runner_billing_resolve` | agree |
+| --- | --- | --- | --- |
+| Chisom Mbah | override 5.00% cap ₦100 | override 5.00% cap ₦100 | ✓ |
+| Uchenna Nnaji | exempt 0% no cap | exempt 0% no cap | ✓ |
+| the other eight | default 10.0% cap ₦200 | default 10.0% cap ₦200 | ✓ |
+
+They agree on the `source` label too, which the contract did not require. Amaka honoured the
+precedence decision in `06-LOG.md` without either of us editing the other's file.
+
 ---
 
 ## How to re-run any of this
@@ -288,8 +310,9 @@ The four object shapes I depend on are tabulated in `07-REQUESTS.md` for Amaka. 
 npx supabase db query --linked -f scripts/qa/runner-commission.test.sql
 ```
 
-38 asserted cases, one row per case with `ok = true/false`, everything rolled back at the end —
-including a real settlement run twice. Last run: **38 passed, 0 failed.**
+39 asserted cases, one row per case with `ok = true/false`, everything rolled back at the end —
+including a real settlement run twice. Last run: **39 passed, 0 failed**, against the live schema
+with Amaka's `20260911000004` applied.
 
 | Group | Cases |
 | --- | --- |
@@ -298,9 +321,33 @@ including a real settlement run twice. Last run: **38 passed, 0 failed.**
 | zero is a no-op | 2 |
 | Amaka's plans | 9 — built inside the transaction, see above |
 | settlement | 9 — the disclosure before acceptance, the three ledger rows, the untouched tip, `order_settlement_check`, and the second run changing nothing |
+| cross-agent | 1 — contract §4: Chidi's resolver and Amaka's read model agree on `fee_pct` and `cap_kobo` for every runner. Skipped, not failed, before `000004` exists. |
 
 It changes settings, sets overrides, invents two tables and settles a delivery. Nothing survives
 the rollback.
+
+---
+
+## Looked at, not just typechecked
+
+`key-meta.ts` is the only UI I touched. Screenshots in `reports/chidi/`, captured against a dev
+server on port **3921** (ports 3000–3004 left alone), signed in as the QA admin. **No console
+errors and no page errors** on any of them.
+
+| Shot | What it shows |
+| --- | --- |
+| `settings-pricing-tab.png` | Both rows at the foot of the Pricing tab: **Runner commission `10%`** and **Runner commission cap (per trip) `₦200`** — rendered as a percentage and a naira amount, not raw JSON, and correctly **not** badged `Public`. |
+| `edit-runner-commission.png` | The editor: title, the full description from the migration, the key, `Current value 10%`, a `%`-suffixed input, and the consequence line — *"Every rider without an override and without a plan starts keeping 90% of their fee, on their very next delivery…"* |
+| `edit-runner-commission-zero.png` | Typing `0`: *"No commission is taken, and the rider app shows no sign that commission exists — no line on the offer card, no ledger row, no badge. This is how the platform ships until you decide otherwise."* The most important sentence on the page, and the one I most wanted to see rendered rather than inferred. |
+| `edit-commission-cap.png` | The cap editor at `₦500`: `Saves as ₦500` (the kobo↔naira conversion) and *"Errand never takes more than ₦500 from one trip… at 10% it is what turns a 10 km run from a ₦900 deduction into a ₦500 one."* |
+
+Nothing was saved — the values on the live database are still `10.0` and `20000`, checked
+afterwards. The ₦ glyph renders in all four, which is the `latin-ext` subset doing its job.
+
+One cosmetic note I left alone: both descriptions use `--` rather than an em dash, because they
+are written in a migration file and the neighbouring pricing keys (Nkiru's `pricing.rain_active`,
+visible in the same screenshot) do the same. Matching the sibling key beat matching the prose
+style, and changing it now would put the file and the database out of step for a hyphen.
 
 ---
 
@@ -326,9 +373,11 @@ the rollback.
       applied to the live demo data.
 - [x] Board entry current, push announced before and after
 - [x] `08-FINDINGS.md` — eight entries
-- [ ] Screenshots at 360px — **not applicable.** This slice ships no UI. The rider-facing surfaces
-      that render the commission line are Kelechi's `000008`; what I built is the data behind
-      them, and `07-REQUESTS.md` tells him exactly which columns to render and which one not to.
+- [x] Screenshots — four, in `reports/chidi/`, with the console clean. **360px does not apply:**
+      this slice ships no *runner* UI. The rider surfaces that render the commission line are
+      Kelechi's `000008`; what I built is the data behind them, and `07-REQUESTS.md` tells him
+      exactly which columns to render and which one not to. The admin settings rows are the only
+      pixels I own and they are captured at desktop width, where that page lives.
 
 ### No new tables
 
