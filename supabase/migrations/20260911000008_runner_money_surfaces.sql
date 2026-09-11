@@ -212,8 +212,14 @@ with (security_invoker = true) as
     COALESCE(po.pending_offers, 0) AS pending_offers_count,
     po.next_offer_id,
     po.next_offer_expires_at,
-    st_y(ll.location::geometry) AS last_lat,
-    st_x(ll.location::geometry) AS last_lng,
+    -- Schema-qualified, and this is not pedantry: `pg_get_viewdef` prints these
+    -- bare because the session that read them had `extensions` on its
+    -- search_path, and so does `migration-dry-run.mjs`. `supabase db push` does
+    -- not, so the unqualified form applies cleanly in the dry run and fails the
+    -- real push with `type "geometry" does not exist`. Written up in
+    -- 08-FINDINGS.md.
+    extensions.st_y(ll.location::extensions.geometry) AS last_lat,
+    extensions.st_x(ll.location::extensions.geometry) AS last_lng,
     ll.recorded_at AS location_recorded_at,
     p.village_id,
     vil.name AS village_name,
