@@ -132,9 +132,31 @@ bands                          Under 500 m 6 trips 10.00% | 500 m – 1.5 km 112
                                5 – 8 km 0 trips | Over 8 km 0 trips
 ```
 
+### One mutation driven end to end through the real UI
+
+The assertions prove the SQL. This proves the whole chain — server action, RPC, audit, notification, revalidation, re-render — by driving a browser:
+
+Tobe Onwuka (computed grade **bronze**, score 44) → Performance → *Override grade* → gold, reason, expiry → **Set grade**. Afterwards, read straight from the database:
+
+```
+grade            bronze          -- what the score earned, unchanged
+grade_override   gold
+until            2026-10-11
+note             QA E2E: proving the admin control chain end to end. Cleared immediately.
+set_by           QA Admin
+effective        gold            -- runner_effective_grade: what dispatch now ranks on
+admin_audit      audit_log row written
+runner_audit     runner_audit_log 'grade.overridden' row written
+notified         notification_log 'grade_changed' row written
+```
+
+Then *Clear override* → our own confirm dialog (`runner-clear-confirm.png`, with the override alert visible behind it) → effective grade back to `bronze`, override null. **The shared database is exactly as I found it.** No console errors on either pass.
+
+A route sweep of all eighteen affected pages reports 200 and zero console errors. `/orders/[id]` never reaches Playwright's `networkidle` because it holds a realtime subscription — checked separately on `domcontentloaded`: 200, no errors, the *Money trail* button present.
+
 ### Screenshots — `docs/money-build/reports/uche/`
 
-`dashboard.png` · `revenue-overview.png` · `revenue-distance-bands.png` · `revenue-by-runner.png` · `revenue-mobile.png` (390px) · `runner-billing.png` · `runner-earnings.png` · `runner-debt.png` · `runner-performance.png` · `runner-override-dialog.png` · `runner-grade-dialog.png` · `order-money-trail.png` · `plans.png`
+`dashboard.png` · `revenue-overview.png` · `revenue-distance-bands.png` · `revenue-by-runner.png` · `revenue-mobile.png` (390px) · `runner-billing.png` · `runner-earnings.png` · `runner-debt.png` · `runner-performance.png` · `runner-override-dialog.png` · `runner-grade-dialog.png` · `order-money-trail.png` · `plans.png` · `runner-grade-applied.png` · `runner-clear-confirm.png`
 
 All taken against the live database through `scripts/qa/shot.mjs` on port 3921, and looked at — the first pass of the revenue chart came back as an empty pair of axes and the first pass of the runner Billing tab showed every feature switch off. Both were real defects, both are fixed, and both are written up.
 
