@@ -354,7 +354,8 @@ declare
   v_rain          numeric;
   v_market        numeric;
   v_market_day    text;
-  v_raw_fee       bigint;
+  v_raw_fee       numeric;   -- stays numeric until after the clamp, so a wild
+                             -- multiplier cannot overflow bigint mid-quote
   v_min_fee       bigint;
   v_max_fee       bigint;
   v_fee           bigint;
@@ -434,7 +435,7 @@ begin
   v_market     := public.pricing__market_day_multiplier(v_at);
   v_market_day := public.pricing__market_day_at(v_at);
 
-  v_raw_fee := round(v_pre_kobo * v_night * v_surge * v_rain * v_market)::bigint;
+  v_raw_fee := round(v_pre_kobo * v_night * v_surge * v_rain * v_market);
 
   -- 5. clamp ----------------------------------------------------------------
   v_min_fee := greatest(round(public.pricing__setting_num('pricing.min_delivery_fee_kobo', 60000))::bigint, 0);
@@ -446,13 +447,13 @@ begin
   elsif v_raw_fee > v_max_fee then
     v_fee := v_max_fee; v_clamped := 'max';
   else
-    v_fee := v_raw_fee; v_clamped := null;
+    v_fee := v_raw_fee::bigint; v_clamped := null;
   end if;
 
   -- 6. service fee ----------------------------------------------------------
   v_service_pct := greatest(public.pricing__setting_num('pricing.service_fee_pct', 2.5), 0);
   v_service_cap := greatest(round(public.pricing__setting_num('pricing.service_fee_max_kobo', 30000))::bigint, 0);
-  v_service     := least(round(v_subtotal * v_service_pct / 100.0)::bigint, v_service_cap);
+  v_service     := least(round(v_subtotal * v_service_pct / 100.0), v_service_cap)::bigint;
 
   -- 7. the runner's fee -----------------------------------------------------
   v_runner_pct := least(greatest(public.pricing__setting_num('pricing.runner_fee_pct_of_delivery', 100), 0), 100);
