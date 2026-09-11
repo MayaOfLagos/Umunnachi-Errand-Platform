@@ -359,14 +359,23 @@ lapsed subscription             → fall back to the default, never to 0
 `find_dispatch_candidates` keeps its **existing signature** — the `dispatch-order` Edge Function calls it and is not being redeployed in this build. Add two columns to the returned table, appended at the end: `grade public.runner_grade`, `dispatch_rank int`.
 
 ```
-band        := width_bucket(distance_meters, array[500, 1500, 3000])
+band        := width_bucket(distance_meters, array[500, 1500, 3000, 5000, 8000])
 grade_pts   := bronze 0 · silver 10 · gold 20 · platinum 30
 boost       := plan.dispatch_boost        -- 0..2, constrained (ADR-004)
-queue_secs  := extract(epoch from now() - runner_status.online_since)
+idle_since  := greatest(runner_status.online_since, last job completed_at)
+queue_secs  := extract(epoch from now() - idle_since)
 
 dispatch_rank := (band * 1000) - grade_pts - boost      -- lower is better
 order by dispatch_rank asc, queue_secs desc, rating_avg desc
 ```
+
+**Corrected 2026-09-11, after Ngozi built the first version.** Three changes, all from her findings:
+
+1. **Queue age is time since you were last busy, not since you logged on.** The original read `online_since` alone, which means a rider twelve hours into a shift wins every tie all day — including two minutes after finishing a delivery, against someone who has genuinely been waiting forty. Riders already know the opposite rule from the motor park, and getting it backwards would make the fairest-looking layer the most resented. `idle_since` is the later of going online and finishing the last job.
+2. **Bands now run to 8 km**, matching `dispatch.radius_expansion_km` of `[3,5,8]`. They previously stopped at 3 km, so on the third attempt — exactly when delivery time is already bad — a rider at 3.1 km and one at 7.9 km ranked as equidistant.
+3. **A runner holding a live pending offer is excluded from candidacy.** `find_dispatch_candidates` excludes runners on an active order but not runners who already have an unexpired offer in hand, so the same rider can be offered two jobs at once. The new ranking makes that systematically worse for exactly the riders it rewards.
+
+**Seam 6 has a migration-order trap.** `dispatch__plan_boost` is the only stub whose implementation sits at a *lower* number than its stub (Amaka `000004`, Ngozi `000006`), so an unguarded `create or replace` in `000006` overwrites her work with `select 0` — surviving her push and dying on a rebuild, silently. Ngozi's migration guards it and carries a standing assertion. **Amaka: do not assume your body survives; check it after `000006` lands.**
 
 `band * 1000` guarantees no combination of grade and boost crosses a band. **A QA assertion asserts a Platinum free rider outranks a Bronze Pro rider in the same band.** If that fails, ADR-004 is broken.
 

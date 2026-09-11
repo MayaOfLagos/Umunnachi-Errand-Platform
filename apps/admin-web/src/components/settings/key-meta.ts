@@ -242,7 +242,17 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     label: 'Rain multiplier',
     type: { kind: 'multiplier', min: 1, max: 5 },
     consequence: () =>
-      'This only applies while the "Rain multiplier active" feature flag is on. Turn it on from Feature flags when the weather calls for it.',
+      'This only applies while "Rain pricing active" (below) is on. There is no weather feed — somebody turns it on when it rains.',
+  },
+  {
+    key: 'pricing.rain_active',
+    group: 'pricing',
+    label: 'Rain pricing active',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? 'Every delivery fee is multiplied by the rain multiplier from the moment this is saved, and stays there until somebody turns it off. Nothing turns it off on its own.'
+        : 'Delivery fees go back to normal straight away.',
   },
   {
     key: 'pricing.surge_zones',
@@ -286,6 +296,40 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     group: 'pricing',
     label: 'Custom errand fee (Zipu m)',
     type: { kind: 'kobo', minNaira: 0, maxNaira: 20000 },
+  },
+  {
+    key: 'pricing.market_day_multipliers',
+    group: 'pricing',
+    label: 'Market day multiplier',
+    // The four day names come from the stored value, not from this file: the
+    // migration seeds them from `public.market_day()`, which counts the week
+    // from a settings-driven epoch. Naming them here would be a second copy
+    // that could disagree with it.
+    type: { kind: 'map', entryType: 'weight', entries: [] },
+    consequence: (v) => {
+      const raised =
+        v && typeof v === 'object' && !Array.isArray(v)
+          ? Object.entries(v as Record<string, unknown>).filter(
+              ([, n]) => typeof n === 'number' && n !== 1,
+            )
+          : [];
+      return raised.length > 0
+        ? `${raised.map(([day, n]) => `${day} ×${n}`).join(', ')} — the delivery fee moves on ${raised.length === 1 ? 'that day' : 'those days'} of every four-day week, not just this one.`
+        : null;
+    },
+  },
+  {
+    key: 'pricing.runner_fee_pct_of_delivery',
+    group: 'pricing',
+    label: "Runner's share of the delivery fee",
+    type: { kind: 'percent', min: 0, max: 100 },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 100)
+        return 'The runner is paid exactly what the customer was charged for delivery.';
+      return `The customer still pays the full delivery fee; the runner is paid ${n}% of it and Errand keeps the rest. This is separate from runner commission — set both and a rider feels both.`;
+    },
   },
 
   // --- Dispatch ------------------------------------------------------------
@@ -649,8 +693,10 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
   {
     key: 'features.rain_multiplier_active',
     group: 'features',
-    label: 'Rain multiplier active',
+    label: 'Rain multiplier active (superseded)',
     type: { kind: 'boolean' },
+    consequence: () =>
+      'Superseded by "Rain pricing active" on the Pricing tab, which is what the pricing engine reads. This flag no longer changes any price.',
     readOnlyHere: true,
   },
 ];

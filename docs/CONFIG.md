@@ -72,13 +72,21 @@ CREATE TABLE public.admin_settings (
 | `pricing.service_fee_pct` | number | 2.5 | Percentage on order total |
 | `pricing.service_fee_max_kobo` | int | 30000 | Cap service fee at ₦300 |
 | `pricing.night_multiplier` | number | 1.3 | 22:00 → 06:00 uplift |
-| `pricing.rain_multiplier` | number | 1.15 | Optional weather-based (manual toggle) |
+| `pricing.rain_multiplier` | number | 1.15 | Uplift applied while `pricing.rain_active` is on |
+| `pricing.rain_active` | bool | false | The manual weather switch. There is no weather feed — somebody turns it on when it rains |
 | `pricing.surge_zones` | object | `{}` | `{ "Ozzuh": 1.5, ... }` — per-village multipliers |
 | `pricing.min_order_kobo.food` | int | 100000 | Category-specific minimums |
 | `pricing.min_order_kobo.groceries` | int | 200000 | |
 | `pricing.min_order_kobo.pharmacy` | int | 100000 | |
 | `pricing.vendor_commission_pct` | number | 10.0 | Platform take from vendor payouts |
 | `pricing.custom_errand_service_fee_kobo` | int | 50000 | Flat ₦500 on Zipu m |
+| `pricing.market_day_multipliers` | object | `{"Eke":1.0,"Orie":1.0,"Afọ":1.0,"Nkwọ":1.0}` | Per-market-day uplift, keyed by `market_day()`. 1.0 everywhere means no effect |
+| `pricing.runner_fee_pct_of_delivery` | number | 100 | The runner's share of the customer's delivery fee. 100 means they are paid exactly what was charged. Clamped to 0–100 |
+
+Every one of these is read by **`public.quote_order_pricing`**, and only by it. The fee is
+`clamp(round((base + round(km × per_km)) × night × surge × rain × market_day), min, max)` — the
+multipliers are combined and rounded **once**. The night window comes from `hours.night_surge_start`
+/ `hours.night_surge_end` in `hours.timezone`, not from the description of `pricing.night_multiplier`.
 
 ### Dispatch
 
@@ -158,7 +166,7 @@ CREATE TABLE public.admin_settings (
 | `features.pharmacy_category` | bool | true | Hide category if false |
 | `features.fuel_category` | bool | false | Coming soon flag |
 | `features.parcels_category` | bool | false | Coming soon flag |
-| `features.rain_multiplier_active` | bool | false | Manual weather trigger |
+| `features.rain_multiplier_active` | bool | false | **Superseded by `pricing.rain_active`.** Never drove anything; kept only so nothing that reads the key breaks |
 
 ## Access control
 

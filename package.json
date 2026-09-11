@@ -21,7 +21,8 @@
     "db:diff": "supabase db diff",
     "db:push": "supabase db push",
     "admin:create": "node scripts/create-admin.mjs",
-    "db:seed:demo": "node scripts/seed-demo.mjs"
+    "db:seed:demo": "node scripts/seed-demo.mjs",
+    "pricing:verify": "node scripts/verify-pricing.mjs"
   },
   "devDependencies": {
     "playwright": "^1.63.0",

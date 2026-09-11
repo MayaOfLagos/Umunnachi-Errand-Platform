@@ -515,6 +515,19 @@ async function main() {
   const refundPolicy = settings['cancellation.refund_pct'] ?? {};
   const platformCommission = Number(settings['pricing.vendor_commission_pct'] ?? 10);
   const referralReward = Number(settings['referral.reward_referrer_kobo'] ?? 50000);
+  /** A pricing setting as a number, with the same default the SQL engine uses. */
+  const priced = (key, fallback) => {
+    const v = Number(settings[key]);
+    return Number.isFinite(v) ? v : fallback;
+  };
+  // orders.runner_fee_kobo arrives with the money build (20260911000001). Seed
+  // it when it is there so the demo data is consistent with the pricing engine,
+  // and stay silent when it is not, so this script still runs against an older
+  // database.
+  const hasRunnerFee = await get('orders?select=runner_fee_kobo&limit=1')
+    .then(() => true)
+    .catch(() => false);
+  if (!hasRunnerFee) console.log('· orders.runner_fee_kobo not present yet — skipping the runner fee column');
 
   // ---- 1. users ------------------------------------------------------------
   // The demo admin exists so a second admin can propose dual-approval settings
@@ -745,10 +758,38 @@ async function main() {
   const TERMINAL = ['delivered', 'cancelled_by_customer', 'cancelled_by_vendor', 'cancelled_by_admin', 'failed_no_runner'];
   let intentSeq = 1000;
 
+  // Pricing follows the server engine (public.quote_order_pricing) and reads
+  // the same admin_settings keys rather than repeating its constants here.
+  //
+  // Two deliberate differences, both demo-only:
+  //   * the seed prices from a jittered *road* distance, while the engine
+  //     measures crow-flies with PostGIS, so a re-quote of a seeded order comes
+  //     out slightly lower. `pnpm pricing:verify` reports that gap.
+  //   * seeded fees are rounded to the nearest naira hundred so the demo reads
+  //     like a price list rather than a calculator.
+  // The runner's share is not an approximation: it is the engine's own policy
+  // (round(delivery_fee x pricing.runner_fee_pct_of_delivery / 100)) applied to
+  // the fee actually stored on the order, and `pnpm pricing:verify` checks every row.
   function deliveryFee(distance) {
-    const raw = 60000 + Math.round((distance / 1000) * 15000);
-    return Math.round(Math.min(Math.max(raw, 60000), 350000) / 10000) * 10000;
+    const raw =
+      priced('pricing.base_delivery_fee_kobo', 60000) +
+      Math.round((distance / 1000) * priced('pricing.per_km_kobo', 15000));
+    const clamped = Math.min(
+      priced('pricing.max_delivery_fee_kobo', 350000),
+      Math.max(priced('pricing.min_delivery_fee_kobo', 60000), raw),
+    );
+    return Math.round(clamped / 10000) * 10000;
   }
+  const runnerFee = (deliveryKobo) =>
+    Math.round(
+      (deliveryKobo * Math.min(Math.max(priced('pricing.runner_fee_pct_of_delivery', 100), 0), 100)) /
+        100,
+    );
+  const serviceFee = (subtotal) =>
+    Math.min(
+      Math.round((subtotal * priced('pricing.service_fee_pct', 2.5)) / 100),
+      priced('pricing.service_fee_max_kobo', 30000),
+    );
 
   /**
    * Build one order with a coherent trail. `status` is the final status;
@@ -782,7 +823,7 @@ async function main() {
       }
     }
     const delivery = deliveryFee(distance);
-    const service = isErrand ? Number(settings['pricing.custom_errand_service_fee_kobo'] ?? 50000) : Math.min(Math.round(subtotal * 0.025), 30000);
+    const service = isErrand ? priced('pricing.custom_errand_service_fee_kobo', 50000) : serviceFee(subtotal);
     const tip = status === 'delivered' && chance(0.22) ? pick([20000, 30000, 50000, 100000]) : 0;
     const total = subtotal + delivery + service + tip;
 
@@ -799,6 +840,7 @@ async function main() {
       dropoff_address_line1: `${between(2, 48)} ${pick(STREETS)}`, dropoff_address_line2: chance(0.3) ? pick(['Opposite the church', 'Beside Eke market gate', 'Blue gate', 'Behind the filling station']) : null,
       dropoff_label: pick(DROPOFF_LABELS), distance_meters: distance,
       subtotal_kobo: subtotal, delivery_fee_kobo: delivery, service_fee_kobo: service, tip_kobo: tip, total_kobo: total, currency: 'NGN',
+      ...(hasRunnerFee ? { runner_fee_kobo: runnerFee(delivery) } : {}),
       pickup_code: String(between(1000, 9999)),
       notes_for_runner: chance(0.2) ? pick(['Call when you reach the gate', 'Dogs in the compound, wait outside', 'Ask for Mama Nkechi']) : null,
       notes_for_vendor: !isErrand && chance(0.2) ? pick(['Less pepper please', 'Pack the soup separately', 'No onions']) : null,
