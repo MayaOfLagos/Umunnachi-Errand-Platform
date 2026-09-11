@@ -14,23 +14,23 @@ grace ladder are all reused.
 
 ## 1. What is live
 
-| | |
-| --- | --- |
-| **Schema** | `plan_audience` enum; `subscription_plans.audience` + `commission_max_kobo`, `payout_speed`, `payout_fee_kobo`, `dispatch_boost`; three seeded runner plans; `runner_subscriptions`, `runner_billing_overrides`, `runner_feature_overrides`, all with RLS |
-| **Read model** | `runner__billing_state` (internal), `runner_billing_resolve` (contract §4, all 37 columns), `runner_entitlements`, `runner_has_feature`, `runner_plan_state()`, views `runner_billing_state` and `runner_subscription_history` |
-| **Seam 6** | `dispatch__plan_boost`, clamped 0–2 |
-| **Runner RPCs** | `runner_subscribe_to_plan`, `runner_change_plan`, `runner_cancel_subscription`, `runner_plan_state` — all audited |
+|                          |                                                                                                                                                                                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Schema**               | `plan_audience` enum; `subscription_plans.audience` + `commission_max_kobo`, `payout_speed`, `payout_fee_kobo`, `dispatch_boost`; three seeded runner plans; `runner_subscriptions`, `runner_billing_overrides`, `runner_feature_overrides`, all with RLS                                               |
+| **Read model**           | `runner__billing_state` (internal), `runner_billing_resolve` (contract §4, all 37 columns), `runner_entitlements`, `runner_has_feature`, `runner_plan_state()`, views `runner_billing_state` and `runner_subscription_history`                                                                          |
+| **Seam 6**               | `dispatch__plan_boost`, clamped 0–2                                                                                                                                                                                                                                                                     |
+| **Runner RPCs**          | `runner_subscribe_to_plan`, `runner_change_plan`, `runner_cancel_subscription`, `runner_plan_state` — all audited                                                                                                                                                                                       |
 | **Extended, not forked** | `billing_apply_payment` (+`_runner_id`), `billing_expire_due` (runner loop), `admin_upsert_plan` (audience + four columns), `admin_subscription_plans` (five columns, both audiences counted), `billing__feature_keys` (audience parameter), `billing-checkout` / `billing-verify` / `paystack-webhook` |
-| **Settings** | `billing.runner_default_mode`, `billing.runner_grace_days`, `billing.runner_subscription_required`, plus `key-meta.ts` entries on the **Runner & cash** tab |
-| **QA** | `scripts/qa/runner-plans.mjs` (`pnpm plans:verify`), six checks |
+| **Settings**             | `billing.runner_default_mode`, `billing.runner_grace_days`, `billing.runner_subscription_required`, plus `key-meta.ts` entries on the **Runner & cash** tab                                                                                                                                             |
+| **QA**                   | `scripts/qa/runner-plans.test.sql` (11 sections, the acceptance suite) and `scripts/qa/runner-plans.mjs` (`pnpm plans:verify`, six standing checks)                                                                                                                                                     |
 
 The three plans, exactly as contract §2.3 specifies:
 
-| code | price | commission | cap | payout | payout fee | boost |
-| --- | --- | --- | --- | --- | --- | --- |
-| `runner_free` | ₦0 | 10% | ₦200 | next day | — | 0 |
-| `runner_plus` | ₦2,000/mo | 5% | ₦150 | same day | ₦50 | 1 |
-| `runner_pro` | ₦5,000/mo | 0% | ₦0 | instant | ₦0 | 2 |
+| code          | price     | commission | cap  | payout   | payout fee | boost |
+| ------------- | --------- | ---------- | ---- | -------- | ---------- | ----- |
+| `runner_free` | ₦0        | 10%        | ₦200 | next day | —          | 0     |
+| `runner_plus` | ₦2,000/mo | 5%         | ₦150 | same day | ₦50        | 1     |
+| `runner_pro`  | ₦5,000/mo | 0%         | ₦0   | instant  | ₦0         | 2     |
 
 ---
 
@@ -56,9 +56,9 @@ What caught it was reading the applied schema rather than the notes: `05-BOARD.m
 
 **So the decision is reversed and Chidi owns the ladder.** `runner__billing_state` reads `fee_pct`,
 `cap_kobo` and `fee_source` straight out of `runner_commission_resolve` instead of computing a
-second one that has to agree. That is contract §4 read literally — *"runner_commission_resolve is
+second one that has to agree. That is contract §4 read literally — _"runner_commission_resolve is
 the single source of truth for the rate ... Amaka's runner_billing_resolve is the richer read
-model"* — and it is how I should have read it first. One ladder, read twice, plus the assertion
+model"_ — and it is how I should have read it first. One ladder, read twice, plus the assertion
 anyway. Reasoning in `06-LOG.md`; the general lesson is there too, because it generalises:
 last-writer-wins is a safety property only while the thing you are overwriting is known to be a
 stub.
@@ -84,12 +84,12 @@ Ten riders, the reseeded database, `pnpm plans:verify`:
 
 Through seam 2 (`settle__runner_commission`), on a **₦4,000 runner fee**:
 
-| plan | rate | commission | why |
-| --- | --- | --- | --- |
-| no plan | 10%, ₦200 cap | **₦200** | the cap binds, not ₦400 |
-| Runner Plus | 5%, ₦150 cap | **₦150** | the cap binds, not ₦200 — the acceptance criterion |
-| Runner Pro | 0% | **₦0** | a genuine zero |
-| Runner Plus, ₦810 fee | 5% | **₦40.50** | the percentage binds, the cap does not |
+| plan                  | rate          | commission | why                                                |
+| --------------------- | ------------- | ---------- | -------------------------------------------------- |
+| no plan               | 10%, ₦200 cap | **₦200**   | the cap binds, not ₦400                            |
+| Runner Plus           | 5%, ₦150 cap  | **₦150**   | the cap binds, not ₦200 — the acceptance criterion |
+| Runner Pro            | 0%            | **₦0**     | a genuine zero                                     |
+| Runner Plus, ₦810 fee | 5%            | **₦40.50** | the percentage binds, the cap does not             |
 
 ### 3.2 A lapse falls back to the default and keeps the basics
 
@@ -104,7 +104,7 @@ locked   analytics instant_payout priority_dispatch surge_access
 period_at  null                                                  ← no date promised
 ```
 
-The floor is not a setting. Asserted in `.qa/plans-test.sql`: setting
+The floor is not a setting. Asserted in `scripts/qa/runner-plans.test.sql`: setting
 `billing.runner_locked_features_when_lapsed` to `["…","payouts","wallet","ratings","trips"]` and
 re-resolving still returns all five, and an admin `runner_feature_overrides` row switching
 `payouts` off is likewise a no-op. `support` is not a feature key in either audience, which is the
@@ -123,7 +123,7 @@ entitlements … analytics instant_payout          boost 1
 ```
 
 And the two that must **not** name a date — a lapsed plan and a cancelled one — return
-`period_at: null` and copy that says what is *not* affected:
+`period_at: null` and copy that says what is _not_ affected:
 
 ```
 "Your plan ended and you are back on the standard rate. Your wallet, payouts,
@@ -139,7 +139,7 @@ what the date means when there is one. A screen rendering those two cannot repea
 Mine, `pnpm plans:verify` check 1 — **10 riders, identical rate, cap and source.**
 
 Chidi's, case 39 of `scripts/qa/runner-commission.test.sql` — **39 cases, 0 failing**, including
-*"Chidi and Amaka agree on fee_pct and cap_kobo for every runner → 10 of 10"*.
+_"Chidi and Amaka agree on fee_pct and cap_kobo for every runner → 10 of 10"_.
 
 ### 3.5 ADR-004
 
@@ -169,32 +169,32 @@ The highest-risk part of this slice, and not the schema. Every site that reads
 
 ### Fixed
 
-| Site | What would have happened |
-| --- | --- |
-| `apps/vendor-pwa/…/billing/page.tsx:41` | Listed every active plan. The three runner plans would have appeared in a **vendor's** picker, priced for a rider. Now `.eq('audience','vendor')`. |
-| `apps/admin-web/…/vendors/[id]/_lib/queries.ts:141` (`loadActivePlans`) | The plan picker on a vendor's billing tab. Same leak, and worse now that the database refuses the pairing — it would have been a list of options that fail on save. Now `.eq('audience','vendor')`. Feeds both `assign-subscription-dialog` and `billing-override-dialog`, so those are covered. |
-| `apps/admin-web/…/plans/_lib/queries.ts:17` | Lists both audiences, which is right for a management page, but they interleaved by sort order. Now ordered by audience first, with a "Sold to" column in the table. |
+| Site                                                                    | What would have happened                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/vendor-pwa/…/billing/page.tsx:41`                                 | Listed every active plan. The three runner plans would have appeared in a **vendor's** picker, priced for a rider. Now `.eq('audience','vendor')`.                                                                                                                                                                                                                                                                                                                              |
+| `apps/admin-web/…/vendors/[id]/_lib/queries.ts:141` (`loadActivePlans`) | The plan picker on a vendor's billing tab. Same leak, and worse now that the database refuses the pairing — it would have been a list of options that fail on save. Now `.eq('audience','vendor')`. Feeds both `assign-subscription-dialog` and `billing-override-dialog`, so those are covered.                                                                                                                                                                                |
+| `apps/admin-web/…/plans/_lib/queries.ts:17`                             | Lists both audiences, which is right for a management page, but they interleaved by sort order. Now ordered by audience first, with a "Sold to" column in the table.                                                                                                                                                                                                                                                                                                            |
 | **`plans/_components/plan-dialog.tsx` + `vendor-admin/_lib/labels.ts`** | **The one that would have cost data.** The feature checklist is a hardcoded eleven-key vendor list and the form submits whatever is ticked. Opening `runner_pro` and pressing Save would have written back a features array with `trips`, `instant_payout` and `surge_access` missing — legal, so no constraint catches it. The checklist is audience-scoped now, `audience` round-trips through the form, and the never-gated keys render "always on" rather than as a choice. |
-| `admin_upsert_plan` | Validated features against the union, so a vendor plan could be given `surge_access`. Now validates against the plan's **own** audience, takes `audience` and the four new columns, and refuses `dispatch_boost > 2` with ADR-004 in the error detail. |
-| `billing_apply_payment` | Took any plan for any vendor. Now takes exactly one of `_vendor_id` / `_runner_id` and refuses a plan sold to the other one. |
-| `billing-checkout` | Resolved the vendor from the request. Now resolves the party from **the plan's audience**, so passing a `vendor_id` cannot buy a runner plan. `audience` and `runner_id` ride in the Paystack metadata; `billing-verify` and `paystack-webhook` apply whichever party the metadata names, cross-checked against the recorded attempt. One set of references, one webhook, one idempotency-key space. |
-| `scripts/seed-demo.mjs:1483` | The vendor billing block keyed plans by code from an unfiltered read. Now `&audience=eq.vendor`, with the runner plans read separately where the riders are. |
+| `admin_upsert_plan`                                                     | Validated features against the union, so a vendor plan could be given `surge_access`. Now validates against the plan's **own** audience, takes `audience` and the four new columns, and refuses `dispatch_boost > 2` with ADR-004 in the error detail.                                                                                                                                                                                                                          |
+| `billing_apply_payment`                                                 | Took any plan for any vendor. Now takes exactly one of `_vendor_id` / `_runner_id` and refuses a plan sold to the other one.                                                                                                                                                                                                                                                                                                                                                    |
+| `billing-checkout`                                                      | Resolved the vendor from the request. Now resolves the party from **the plan's audience**, so passing a `vendor_id` cannot buy a runner plan. `audience` and `runner_id` ride in the Paystack metadata; `billing-verify` and `paystack-webhook` apply whichever party the metadata names, cross-checked against the recorded attempt. One set of references, one webhook, one idempotency-key space.                                                                            |
+| `scripts/seed-demo.mjs:1483`                                            | The vendor billing block keyed plans by code from an unfiltered read. Now `&audience=eq.vendor`, with the runner plans read separately where the riders are.                                                                                                                                                                                                                                                                                                                    |
 
 ### Checked and deliberately not changed
 
-| Site | Why it is safe |
-| --- | --- |
-| `admin_set_plan_active` | Flips `is_active` by id. It means the same thing in both audiences; an audience filter there would be decoration. **This is the one the brief named that genuinely needs nothing.** |
-| `vendor_billing_resolve:522`, `runner_commission_resolve:352` | Join a plan by an id that came from a subscription or an override row — and all four of those tables now carry a `before insert or update of plan_id` trigger, so the id cannot be a plan of the wrong audience. Safe by construction rather than by filter. |
+| Site                                                                           | Why it is safe                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin_set_plan_active`                                                        | Flips `is_active` by id. It means the same thing in both audiences; an audience filter there would be decoration. **This is the one the brief named that genuinely needs nothing.**                                                                                                                                                               |
+| `vendor_billing_resolve:522`, `runner_commission_resolve:352`                  | Join a plan by an id that came from a subscription or an override row — and all four of those tables now carry a `before insert or update of plan_id` trigger, so the id cannot be a plan of the wrong audience. Safe by construction rather than by filter.                                                                                      |
 | `admin_set_vendor_billing_override:1315`, `admin_set_vendor_subscription:1360` | Check `plan_not_found` by id with no audience filter. A runner plan id passed here is refused by the trigger with `wrong_audience` and a detail naming both sides, and the admin UI's picker is filtered, so it is unreachable through the app. I did not copy 100 lines of vendor RPC to turn a good error into a slightly different good error. |
-| `vendor_subscription_history:692` | Inner-joins `vendors`, so runner payments cannot appear in it. |
-| `subscription_plans_read` RLS policy | Lets any authenticated user read both audiences. A plan list is a price list, not a secret, and scoping it by audience would mean a role lookup on every read. The riders' own screen goes through `runner_plan_state()` anyway. Deliberate. |
+| `vendor_subscription_history:692`                                              | Inner-joins `vendors`, so runner payments cannot appear in it.                                                                                                                                                                                                                                                                                    |
+| `subscription_plans_read` RLS policy                                           | Lets any authenticated user read both audiences. A plan list is a price list, not a secret, and scoping it by audience would mean a role lookup on every read. The riders' own screen goes through `runner_plan_state()` anyway. Deliberate.                                                                                                      |
 
 **And the part I trust more than any of the above:** filtering read sites is the half that rots,
 because it is a thing the next person has to remember. Four triggers make the wrong pairing
 impossible from any direction — the admin RPCs, the seed, a service-role script, anything written
 next year — and a fifth stops a plan changing sides once anybody is on it. Both directions are
-asserted in `.qa/plans-test.sql`.
+asserted in `scripts/qa/runner-plans.test.sql`.
 
 ---
 
@@ -203,8 +203,8 @@ asserted in `.qa/plans-test.sql`.
 **Exemption is a concession on the rate, not a bag of features.** Mirroring `vendor__entitlements`
 gave an exempt rider everything, and the QA run against real data caught it: the walking-pilot
 rider came back holding `surge_access` and the priority-dispatch badge. A vendor exemption is an
-admin-declared special case; `runners.commission_exempt` means the narrower *we charge this rider
-nothing*, and reading that as *give this rider everything* hands out the two features this build
+admin-declared special case; `runners.commission_exempt` means the narrower _we charge this rider
+nothing_, and reading that as _give this rider everything_ hands out the two features this build
 exists to sell. An admin who wants that has two explicit ways to say so. Two corrections fell out
 of it, both because a runner's `mode` can be `'exempt'` while they hold a plan and a vendor's
 never can: `lapsed` and the entitlement plan branch key off **the subscription**, not the mode.
@@ -266,8 +266,8 @@ admin RPC that writes it is Uche's, flagged to him.
 2. **The /plans audience UI** — a selector for creating a runner plan, editors for
    `commission_max_kobo`, `payout_speed`, `payout_fee_kobo`, `dispatch_boost`. I did the minimum
    to stop the page corrupting data and left the design to Uche.
-3. **The break-even line** — `01-DESIGN.md` §4.3 promises *"You did 41 trips last month — Plus
-   would have earned you ₦1,640 more"* and calls it the thing that converts. Everything needed is
+3. **The break-even line** — `01-DESIGN.md` §4.3 promises _"You did 41 trips last month — Plus
+   would have earned you ₦1,640 more"_ and calls it the thing that converts. Everything needed is
    in the database and **nobody owns it** — not me, not Kelechi, not Uche. Written up in
    `08-FINDINGS.md` with the shape of the function.
 4. **Subscription revenue never reaches `platform_ledger`.** `runner_subscription` is in
@@ -320,12 +320,19 @@ next person to run Chidi's suite.**
 ## 10. How to check this yourself
 
 ```bash
-pnpm plans:verify                                              # six standing checks
-supabase db query --linked -f scripts/qa/runner-commission.test.sql   # Chidi's 39, case 39 is ours
-supabase db query --linked -f .qa/plans-test.sql               # 11 sections, needs begin/rollback
+pnpm plans:verify                                                     # six standing checks
+supabase db query --linked -f scripts/qa/runner-plans.test.sql        # 11 sections, the acceptance suite
+supabase db query --linked -f scripts/qa/runner-commission.test.sql   # Chidi's 39; case 39 is ours
 ```
 
-`.qa/plans-test.sql` is the full acceptance suite and is gitignored with the rest of `.qa/`. It
-runs the whole migration plus every assertion inside one transaction and rolls back, so it can be
-run against the live schema without leaving anything behind — Nkiru's technique, and the reason
-this slice was provably correct before it was pushed.
+The two are different tools and both are worth keeping. `runner-plans.test.sql` **constructs**
+five exact plan states on real riders, asserts every acceptance criterion against them and rolls
+back, so it proves the behaviour without depending on what the seed happens to hold — it clears
+the seeded subscriptions inside its own transaction for exactly that reason, after an earlier
+version broke the moment the seed grew a plan block. `plans:verify` asserts the standing
+invariants against whatever is really in the database right now, which is what caught the
+exemption bug: the constructed test could not find it, because I had not thought to construct an
+exempt rider.
+
+Both run against the live hosted schema and leave nothing behind — Nkiru's `begin; … rollback;`
+technique, which is also how this migration was proved correct before it was pushed.
