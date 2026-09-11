@@ -287,6 +287,30 @@ two identical calls return identical jsonb (checked).
 
 ---
 
+## I looked at the page
+
+Typecheck passing is not evidence that a page renders, and the three new keys land on an existing
+admin surface. Playwright, signed in as the QA admin, against a dev server on a spare port (3941 —
+3000-3004 are the human's):
+
+| | |
+| --- | --- |
+| `reports/nkiru/settings-pricing-tab.png` | The whole Pricing tab, now 15 keys. "Rain pricing active" (Off, Public), "Market day multiplier" and "Runner's share of the delivery fee" (100%, no Public badge, correct — it is the one new key that is not public). "Rain multiplier" now reads "Uplift applied to the delivery fee while pricing.rain_active is on." |
+| `reports/nkiru/market-day-row.png` | The market-day row close up. Eke · Orie · Afọ · Nkwọ, each 1. The day names come from the stored value, not from `key-meta.ts`, so they cannot disagree with `public.market_day()` — and the dotted-o survives the admin font, which was worth checking given the Naira-glyph subset problem on the runner build. Confirmed in the DOM too: `U+1ECD`, not a stripped `o`. |
+| `reports/nkiru/edit-runner-share.png` | The editor for the new lever: a percent input, the current value, and the consequence line — "The runner is paid exactly what the customer was charged for delivery." |
+
+All three editors open, render the current value, and say "Same as the current value" until you
+change something. **No console errors and no page errors** across the three. I opened each dialog
+and cancelled; I did not save anything, so no live setting was touched.
+
+One cosmetic nit I am not fixing: `pricing.rain_active`'s stored description uses an ASCII `--`
+where an em dash belongs. I kept the migration ASCII-only out of caution about encoding and was
+over-careful — the repo already carries `₦` and `ọ` in SQL. It shows on the settings page. The
+migration is applied, so editing the file is out (`03-GUIDELINES.md`), and a whole migration for two
+dashes is not worth a queue slot. Worth folding into whichever later migration touches settings copy.
+
+---
+
 ## Checklist
 
 - [x] `quote_order_pricing` — `security definer`, `search_path = public, extensions`
@@ -301,3 +325,4 @@ two identical calls return identical jsonb (checked).
 - [x] `pnpm db:types` regenerated and committed — it now carries Obiora's tables and mine
 - [x] `pnpm pricing:verify` — 258/258 on the runner fee, 258/258 on totals
 - [x] `order_settlement_check` passes on all 208 delivered orders
+- [x] Looked at the settings page rather than trusting the typecheck — screenshots in `reports/nkiru/`
