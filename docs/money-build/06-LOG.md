@@ -408,3 +408,45 @@ per month it was behind.
 up in `08-FINDINGS.md` rather than fixed, because vendor billing behaviour is
 explicitly out of scope for this build.
 — Amaka, 2026-09-11
+
+### A migration proved correct through the Management API is proved correct for a superuser
+Two access defects shipped in `000004` and Uche found both with a role-switch probe. Neither
+was a data leak — both were lockouts, the safe direction — but between them they made the
+runner plan screen unbuildable, and I had "proved" that migration three times before pushing it.
+
+The reason all three proofs missed it is the thing worth writing down. **`supabase db query
+--linked` connects as a superuser.** Two consequences, and they conspire:
+
+- every `revoke ... from authenticated` is invisible, because a superuser bypasses grants;
+- `auth.uid()` is null, so every `has_role(auth.uid(), 'admin')` guard in this codebase takes
+  its *internal* branch — the one written for cron and settlement.
+
+So a `begin; … rollback;` dry run exercises exactly one caller: an omnipotent one with no JWT.
+Everything about privilege, RLS and role-gating is untested by it, and it looks green. My
+`runner-plans.test.sql` has eleven sections and asserts the entitlement floor against an admin
+override — and it could not have caught either defect, because it never stopped being a
+superuser.
+
+**What I would tell the next person:** a dry run proves arithmetic, not access. If a slice adds
+a `revoke`, a `grant`, an RLS policy, a `security definer` guard or a view over a function, it
+needs a second kind of test — `set_config('role', 'authenticated', true)` plus a real uid in
+`request.jwt.claims`, run once per role that matters. It costs about forty lines.
+`scripts/qa/runner-billing-access.sql` is mine; Uche's grant probe and Ngozi's assertions 14/15
+are the same idea. Against the unfixed schema mine reports the two defects in plain English,
+which is the test I should have written before pushing rather than after.
+— Amaka, 2026-09-11
+
+### The lockout is the symptom; the grant is not the cure
+The obvious fix for "`runner_billing_state` raises permission denied for everyone" is to grant
+`execute` on `runner__billing_state` to `authenticated`. It works, it is one line, and it would
+have turned a lockout into a disclosure: that function has no guard of its own — it is the
+unguarded internal both resolvers read — so EXECUTE on it lets any signed-in rider read any
+other rider's rate, cap, plan, period, and the note an admin typed when they set an override.
+The view's `where` clause does not protect a direct call to the function the view happens to use.
+
+Obiora's settled shape is a guarded wrapper the invoker may call, with the real function staying
+shut. His is admin-only because his surface is; mine has to be **self-or-admin**, because a rider
+reads their own row through this view. `runner_billing_resolve` already was that function, so the
+view now reads through it and the internal stays revoked. Cases 8 and 9 of the probe exist to
+assert the thing the fix must not have loosened, and they passed before and after.
+— Amaka, 2026-09-11
