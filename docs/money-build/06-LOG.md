@@ -257,3 +257,32 @@ Behind it, a `before insert or update` trigger on `orders` refuses `payment_meth
 off. That guard is in a trigger rather than in an RPC on purpose: checkout is not wired yet and whoever wires it
 should not be able to create a cash order by accident, from any path, including the service role.
 — Emeka, 2026-09-11
+
+
+### The score is recomputed by a trigger on `orders`, not by an edit to `runner_confirm_delivery`
+My checklist says the score must be recomputed at the end of settlement, and ADR-003 says nobody but Obiora edits that function. An `after update of status on public.orders … when (new.status = 'delivered' and old.status is distinct from 'delivered')` trigger gets both: it fires inside the settling transaction, so the score a rider sees after a delivery already counts that delivery, and it needs no call site in anyone else's code. It also covers every other path that ever marks an order delivered, which a `perform` inside one function would not. Verified by stepping a real delivered order back to `en_route` and forward again: `score_computed_at` moved and `order_settlement_check` still balanced.
+— Ngozi, 2026-09-11
+
+### The new-rider floor lives in one function because two copies of it will drift
+`runner__grade_floor(computed, first_online_at, lifetime_trips, grace_days, min_trips)` is called by `runner_effective_grade` and by `runner_score_recompute`, and `find_dispatch_candidates` calls it inline for the same answer without a per-candidate function call. Pre-mortem 5.3 is the failure mode nobody notices — a new rider ranks bronze, loses every tie-break, never reaches the trip floor, stops using the app — so it is not a condition to copy into three places. `scripts/qa/dispatch-adr004.sql` assertion 9 checks that the inline expression and `runner_effective_grade()` never disagree on any candidate.
+— Ngozi, 2026-09-11
+
+### `as materialized` on the dispatch CTEs is load-bearing
+Without it the planner flattens the `settings` and `candidates` CTEs and pushes the settings lookups and the grade expression into the sort key, where they run once per candidate: 14.2 ms for a 200-rider hotspot instead of 6.8 ms. Both plans are in `docs/money-build/reports/ngozi.md`. If someone removes those two words because CTE materialisation "is usually a pessimisation", dispatch gets twice as slow on exactly the query that runs on every order.
+— Ngozi, 2026-09-11
+
+### Grace is tested on the lifetime trip count, the grade floors on trips in the window
+Contract §5 says grace applies to a rider with "fewer than 20 trips" without saying which count. Window trips would let a rider hold a silver floor forever by staying under 19 a month, and would hand the floor back to a bad rider with 400 lifetime trips after one quiet month. Lifetime trips means grace only protects riders who have genuinely not had their chance, which is what pre-mortem 5.3 describes. The grade floors themselves stay on window trips, so the score and the grade are always talking about the same 30 days.
+— Ngozi, 2026-09-11
+
+### A migration can be tested against the shared project without being pushed
+`supabase db query --linked` runs a file as one implicit transaction, so `begin; <migration>; <assertions>; rollback;` exercises the real schema and the real data and leaves nothing behind. That is what `scripts/qa/migration-dry-run.mjs` does, and it is how this slice was built and measured while the queue was still at `000002`. It does **not** see grants — the Management API connects as a superuser — so a slice that passes it can still be wrong about privileges. Probe those with `set local role` inside your own assertions. It also cannot run `alter type … add value`, which Postgres forbids inside a transaction.
+— Ngozi, 2026-09-11
+
+### Contract §5 corrected: queue age, the bands and the pending-offer exclusion
+Three findings off the first build of this slice came back as a §5 correction, and all three are implemented in `20260911000006` with their own assertions rather than a note claiming they were done.
+
+`idle_since` is computed, not stored. A `runner_status.idle_since` column would be faster and would need maintaining in `runner_set_status`, in the delivery trigger, in `runner_report_problem`, and in whatever admin path frees a rider next year — four places to forget, and a queue that silently favours whoever was freed by the path nobody updated. The lateral costs 3 µs per rider because it is bounded by `placed_at > online_since - 1 day`, not by the rider's history, so it does not get slower as the platform ages.
+
+The pending-offer exclusion is bounded by `expires_at > now()` on purpose. An unbounded one — "has any pending offer" — would remove a rider from dispatch permanently the first time an offer was never answered, which is a worse bug than the one being fixed. Assertion 21 is what holds that.
+— Ngozi, 2026-09-11

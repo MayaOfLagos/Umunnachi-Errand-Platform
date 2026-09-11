@@ -64,7 +64,8 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
   dispatch: {
     id: 'dispatch',
     label: 'Dispatch',
-    description: 'How far and how hard we look for a runner before an order fails.',
+    description:
+      'How far and how hard we look for a runner before an order fails, and which of the riders standing at the pickup point is asked first.',
   },
   runner: {
     id: 'runner',
@@ -468,6 +469,105 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
       v === true
         ? 'Parallel offers are post-MVP and untested in production. Only turn this on with the engineer who built dispatch.'
         : null,
+  },
+  {
+    key: 'dispatch.grade_points',
+    group: 'dispatch',
+    label: 'What each grade is worth in dispatch',
+    type: {
+      kind: 'map',
+      entryType: 'weight',
+      entries: ['bronze', 'silver', 'gold', 'platinum'],
+      entryLabels: { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', platinum: 'Platinum' },
+    },
+    consequence: (v) => {
+      const points =
+        v && typeof v === 'object' && !Array.isArray(v)
+          ? ['bronze', 'silver', 'gold', 'platinum']
+              .map((g) => num((v as Record<string, unknown>)[g]))
+              .filter((n): n is number => n !== null)
+          : [];
+      if (points.length < 4) return null;
+      const gaps = points.slice(1).map((p, i) => p - (points[i] ?? 0));
+      const smallest = Math.min(...gaps);
+      if (gaps.some((g) => g <= 0))
+        return 'Grades must increase in order. A higher grade worth fewer points than a lower one inverts the ranking.';
+      if (Math.max(...points) > 900)
+        return 'Above 900 points a grade starts to cross a distance band, which sends orders to riders who are further away. Do not.';
+      return smallest <= 2
+        ? `The smallest gap between grades is now ${smallest} points, which a paid plan's dispatch boost (up to 2) can cross. That makes dispatch pay-to-play and breaks ADR-004.`
+        : 'These points rank riders inside a distance band. They can never move a rider out of one — that is what the band multiplier of 1,000 is for.';
+    },
+  },
+  {
+    key: 'score.window_days',
+    group: 'dispatch',
+    label: 'Score window',
+    type: { kind: 'integer', min: 7, max: 180, unit: 'days' },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n < 14)
+        return 'Under two weeks a single bad day swings a rider between grades, and riders stop believing the number.';
+      return n > 60
+        ? 'Over two months a rider who has improved keeps carrying an old bad month, which is the complaint this window exists to avoid.'
+        : 'Every runner score is recomputed over this window nightly and on every delivery.';
+    },
+  },
+  {
+    key: 'score.new_runner_grace_days',
+    group: 'dispatch',
+    label: 'New-rider grace',
+    type: { kind: 'integer', min: 0, max: 120, unit: 'days' },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      return n === 0
+        ? 'With no grace a new rider starts at bronze, loses every tie-break at a busy pickup point, never reaches the trip floor, and quietly stops using the app. This is how a dispatch scheme strangles its own supply.'
+        : `For their first ${n} days a new rider ranks as silver rather than bronze, so they get enough trips to earn a real grade.`;
+    },
+  },
+  {
+    key: 'score.min_trips_for_grade',
+    group: 'dispatch',
+    label: 'Trips before a grade is earned',
+    type: { kind: 'integer', min: 1, max: 200, unit: 'trips' },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      return n < 5
+        ? 'Below five trips one good first delivery can mint a high grade, which is exactly what the floor is here to prevent.'
+        : `A rider needs ${n} trips inside the score window before they can hold anything above bronze, and ranks as silver until they get there.`;
+    },
+  },
+  {
+    key: 'score.weights',
+    group: 'dispatch',
+    label: 'What the runner score is made of',
+    type: {
+      kind: 'map',
+      entryType: 'weight',
+      entries: ['acceptance', 'completion', 'on_time', 'rating', 'activity'],
+      entryLabels: {
+        acceptance: 'Offers accepted',
+        completion: 'Jobs finished',
+        on_time: 'On time',
+        rating: 'Customer rating',
+        activity: 'Trips in the window',
+      },
+    },
+    consequence: (v) => {
+      const total =
+        v && typeof v === 'object' && !Array.isArray(v)
+          ? Object.values(v as Record<string, unknown>).reduce(
+              (sum: number, x) => sum + (num(x) ?? 0),
+              0,
+            )
+          : 0;
+      return total === 100
+        ? 'Every rider is rescored on the next delivery and overnight. A component with no data in the window is left out rather than scored as zero.'
+        : `These add up to ${total}, not 100. The score is scaled by the total, so it still lands between 0 and 100 — but the percentages riders are shown will not match what they were told.`;
+    },
   },
 
   // --- Runner & cash -------------------------------------------------------
