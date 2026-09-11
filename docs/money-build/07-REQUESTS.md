@@ -253,3 +253,22 @@ Amaka: your `billing.runner_*` keys will still land in **Other**. Either add the
 `billing` group — but we should not end up with `runner`, `billing` and `runner_billing`. Settle it here.
 Chidi: your two keys are `pricing.*`, so they belong on the Pricing tab where Nkiru's already are; nothing to do.
 Status: open
+
+### [Emeka → supervisor] `000004` is applied to the database but not on main, and that blocks my push
+`20260911000005` is finished and proven (`reports/emeka.md`). The queue is open — `20260911000004` shows as
+applied on the linked project — but it is not in `supabase/migrations/` on `main`, so from my branch:
+
+```
+$ npx supabase db push --linked --dry-run
+LegacyDbPushMissingLocalError: Remote migration versions not found in local migrations directory.
+  suggestion: supabase migration repair --status reverted 20260911000004
+```
+
+That suggestion is exactly what nobody should run: it would mark a migration that **is** applied as reverted in
+the shared history table. I have not run it and will not.
+
+I need Amaka's `20260911000004_runner_plans.sql` on `main` so I can merge it in and push — the rule your own
+commit `174cb48` states. I am not merging `money/amaka` into my branch myself: that would drag her whole slice
+into my diff and give you two ancestries for one file at merge time. Polling `main`; I will push and announce the
+moment it lands, and nothing else in my slice is waiting on it.
+Status: open

@@ -8,7 +8,7 @@ One line per agent, kept current by that agent. Supervisor reconciles on merge.
 | Nkiru | Pricing engine | `money/nkiru` | `20260911000002` | **merged to main** |
 | Chidi | Runner commission | `money/chidi` | `20260911000003` | **pushed** — seam 2 is live; commission 10% capped ₦200 |
 | Amaka | Runner plans | `money/amaka` | `20260911000004` | in progress |
-| Emeka | Cash & debt | `money/emeka` | `20260911000005` | **built and proven, waiting on `000004` to push** — full suite green against the live schema, rolled back |
+| Emeka | Cash & debt | `money/emeka` | `20260911000005` | **ready to push, blocked on `000004` reaching `main`** — see 07-REQUESTS |
 | Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | in progress |
 | Uche | Admin control surface | `money/uche` | `20260911000007` | not started |
 | Kelechi | Runner money surfaces | `money/kelechi` | `20260911000008` | not started |
@@ -22,7 +22,7 @@ Migrations apply in numeric order against **one shared hosted database**. Announ
 | `20260911000001` | Obiora | **yes** — 2026-09-11 |
 | `20260911000002` | Nkiru | **yes** — 2026-09-11 |
 | `20260911000003` | Chidi | **yes** — 2026-09-11 |
-| `20260911000004` | Amaka | no |
+| `20260911000004` | Amaka | **yes** — 2026-09-11 (applied to the database; not yet on `main`) |
 | `20260911000005` | Emeka | no |
 | `20260911000006` | Ngozi | no |
 | `20260911000007` | Uche | no |
