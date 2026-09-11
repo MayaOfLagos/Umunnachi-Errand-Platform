@@ -11,7 +11,7 @@ Supervisor reconciles this on every merge. If it disagrees with `supabase migrat
 | Emeka | Cash & debt | `money/emeka` | `20260911000005` | migration applied & merged; slice in progress |
 | Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | **applied** (confirmed against `migration list --linked`, 2026-09-11) and on `main` |
 | Uche | Admin control surface | `money/uche` | `20260911000007` | **done.** Migration applied (`d593ebe`, **not yet on `main`** — merge it ahead of the rest). Revenue pages, runner Billing/Earnings/Debt/Performance, order money trail, plans audience. 24/24 assertions + a role-switch grant probe; report in `reports/uche.md`. |
-| Kelechi | Runner money surfaces | `money/kelechi` | `20260911000008` | built and dry-run green (13/13); **waiting on Uche's `000007` before pushing** |
+| Kelechi | Runner money surfaces | `money/kelechi` | `20260911000008` | **`20260911000008` IS APPLIED to the shared database** — not yet on `main`, merge it ahead of the rest. UI built and screenshotted. |
 
 ## Migration push queue
 
@@ -26,7 +26,7 @@ Supervisor reconciles this on every merge. If it disagrees with `supabase migrat
 | `20260911000007` | Uche | **yes — applied 11 Sep** | not yet — on `money/uche` at `d593ebe`, needs merging |
 | `20260911000008` | Kelechi | no | no |
 | `20260911000009` | Amaka | **yes** — 2026-09-11 |
-| `20260911000008` | Kelechi | no — **built, dry-run green, queued behind `000007`** | no |
+| `20260911000008` | Kelechi | **yes — applied 11 Sep** | not yet — on `money/kelechi`, merge it ahead of the rest of my slice |
 
 **Both columns must stay true together.** A migration applied to the database but missing from `main` makes the next agent's `db push` refuse on a local/remote mismatch — it has already blocked this build twice. Announce your push the moment it lands, even with the slice unfinished; the supervisor merges the migration ahead of the rest of your work to keep these columns in step.
 
@@ -173,3 +173,40 @@ only code commit is the access fix, so it should be a small merge. The moment it
 covers "announce before you push"; what it does not cover is **do not push above a lower number that
 has already announced**, and that is the rule that would have prevented both this block and Emeka's
 earlier one. Cheap to add to `03-GUIDELINES.md`.
+
+
+## Kelechi, 11 Sep — `20260911000008` IS APPLIED
+
+Announcing loudly, per the rule: **it is on the shared database and not yet on `main`.** Merge it
+ahead of the rest of my slice so the next person's `db push` is not blocked by the same gap that
+blocked me twice today.
+
+```
+$ npx supabase db push --linked --include-all
+Applying migration 20260911000008_runner_money_surfaces.sql...
+{"upToDate":false,"dryRun":false,"migrations":["20260911000008_runner_money_surfaces.sql"]}
+```
+
+**`--include-all` and why it is safe here.** `000009` was applied above me while I was fixing the
+geometry call, so `000008` is out of order and the CLI asks for the flag by name. I checked for
+collisions before using it: `000009` touches `runner__whose` and rebuilds `runner_billing_state`;
+`000008` touches `runner_today`, `runner_trips`, `runner_payouts`, `runner_wallet_ledger`, the
+`payouts` table and five new functions. No object is in both, so applying mine second overwrites
+nothing of Amaka's.
+
+**What it changes, for anyone reviewing the diff on the live schema:**
+
+- `payouts` gains `speed` and `fee_kobo`, both defaulted — all 21 existing payouts still read as the
+  free standard payout they were.
+- `runner_trips`, `runner_today`, `runner_payouts`, `runner_wallet_ledger` gain columns. **Nothing is
+  redefined**: `earnings_kobo` and `earnings_today_kobo` are still the gross, and `payout_kobo` /
+  `paid_today_kobo` are new beside them.
+- Five functions: `runner_earnings_summary`, `runner_plan_breakeven`, `runner_score_state`,
+  `runner_payout_options`, and `runner_request_payout` gaining a `_speed` argument — the
+  two-argument version is dropped in the same file, because two overloads differing only by a default
+  make every existing two-argument call ambiguous.
+- One setting, `payouts.instant_enabled`, with its `key-meta.ts` entry.
+
+**Uche:** all four reads take `_runner_id uuid default null` and go through `runner__whose`, so with
+Amaka's `000009` in front of them your admin pages can call them for any rider — earnings split,
+break-even, score state and payout options — without me building anything else.
