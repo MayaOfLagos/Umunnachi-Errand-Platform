@@ -552,8 +552,15 @@ as $$
     cfg.grace_days,
     case when eff.current_period_end is not null then eff.current_period_end + make_interval(days => cfg.grace_days) end,
     (eff.status = 'past_due'),
-    (cr.mode = 'subscription' and (eff.status in ('suspended', 'cancelled', 'expired')
-                                   or (eff.status = 'none' and cfg.subscription_required))),
+    -- Lapsed is a fact about the SUBSCRIPTION, not about the rate mode. The
+    -- vendor mirror keys this off `mode = 'subscription'`, which works there
+    -- because a vendor's mode cannot be anything else while they hold a plan.
+    -- A runner's can: `runner_commission_resolve` reports mode 'exempt' for a
+    -- rider an admin has exempted from commission, and that rider may still be
+    -- holding -- or have just lost -- a paid plan. Reading the mode would have
+    -- said an exempted rider's expired Pro plan had not lapsed.
+    ((eff.id is not null and eff.status in ('suspended', 'cancelled', 'expired'))
+      or (eff.id is null and o.plan_id is null and cfg.subscription_required)),
     (cr.source = 'exempt'),
     cr.rate_pct,
     cr.cap_kobo,
@@ -660,9 +667,22 @@ $$;
 -- 9. Entitlements
 -- ----------------------------------------------------------------------------
 -- First rule wins, per feature key:
---   admin feature override -> exempt (all on) -> subscription mode: not in the
---   plan -> locked (reason 'plan'); lapsed and sellable -> locked (reason
---   'lapsed') -> platform_pct / no plan: sellable -> locked (reason 'plan').
+--   admin feature override -> holds a plan: not in the plan -> locked (reason
+--   'plan'); lapsed and sellable -> locked (reason 'lapsed') -> no plan:
+--   sellable -> locked (reason 'plan').
+--
+-- Note what is NOT a branch here, and is one in `vendor__entitlements`: being
+-- exempt does not turn every feature on. An exemption is a concession on the
+-- RATE -- "this rider pays us nothing" -- and reading it as "give this rider
+-- everything" handed the one exempt rider in the seeded data surge access and
+-- the priority-dispatch badge that nobody had bought for them. An admin who
+-- wants a rider to have features has two ways to say so explicitly:
+-- `runner_feature_overrides`, or `runner_billing_overrides.plan_id` to put them
+-- on a plan for free.
+--
+-- For the same reason the plan branch keys off holding a plan rather than off
+-- `mode`: an exempted rider on Pro has mode 'exempt', and must still get what
+-- Pro includes.
 --
 -- Then the floor is applied over the top of ALL of it: every key in
 -- runner__never_gated() is forced on, whatever a plan, a lapse, a setting or an
@@ -706,10 +726,8 @@ begin
                 array['analytics', 'instant_payout', 'priority_dispatch', 'surge_access'])) x
    where x <> all (v_floor);
 
-  -- No plan in subscription mode: the baseline is everything a lapse would not
-  -- lock, which for a runner is exactly the free plan's feature set.
-  v_plan_feats := case when st.plan_id is not null then st.plan_features
-                       else (select coalesce(array_agg(x), '{}') from unnest(v_keys) x where x <> all (v_lapsed_lock)) end;
+  -- Only read when a plan is held; the no-plan branch below uses v_pct_lock.
+  v_plan_feats := coalesce(st.plan_features, '{}');
 
   foreach k in array v_keys loop
     v_reason := null;
@@ -717,9 +735,7 @@ begin
     if found then
       v_on := v_ov.enabled;
       if not v_on then v_reason := 'admin'; end if;
-    elsif st.exempt then
-      v_on := true;
-    elsif st.mode = 'subscription' then
+    elsif st.plan_id is not null then
       if not (k = any (v_plan_feats)) then
         v_on := false; v_reason := 'plan';
       elsif st.lapsed and k = any (v_lapsed_lock) then
@@ -727,7 +743,7 @@ begin
       else
         v_on := true;
       end if;
-    else -- platform_pct
+    else -- no plan at all
       if k = any (v_pct_lock) then
         v_on := false; v_reason := 'plan';
       else
@@ -980,8 +996,10 @@ begin
     v_fee   := 0;
   end if;
 
-  -- Which date, if any, the rider still has.
-  if st.mode <> 'subscription' or st.status in ('none', 'cancelled', 'suspended', 'expired') then
+  -- Which date, if any, the rider still has. Keyed off the subscription rather
+  -- than the rate mode for the same reason as `lapsed`: an exempted rider can be
+  -- holding a live plan, and hiding its renewal date would be wrong.
+  if st.subscription_id is null or st.status in ('none', 'cancelled', 'suspended', 'expired') then
     v_when := null; v_kind := null;
   elsif v_free then
     v_when := null; v_kind := null;          -- nothing renews visibly on a free plan
@@ -1025,15 +1043,15 @@ begin
     v_headline := coalesce(st.plan_name, 'Plan') || ' trial';
     v_body := 'Your trial ends and billing starts on ' || coalesce(v_day, 'the trial end date') || '.';
     v_tone := 'good';
-  elsif st.mode = 'subscription' and st.cancel_at_period_end then
+  elsif st.subscription_id is not null and st.cancel_at_period_end then
     v_headline := 'Ends on ' || coalesce(v_day, 'your period end');
     v_body := 'It will not renew. You keep your ' || trim(to_char(st.fee_pct, 'FM990.99')) ||
               '% rate and every plan feature until then.';
     v_tone := 'warn';
-  elsif st.mode = 'subscription' and v_free then
+  elsif st.subscription_id is not null and v_free then
     v_headline := coalesce(st.plan_name, 'Runner');
     v_body := 'The free plan. You pay the standard commission on each trip, and it never expires.';
-  elsif st.mode = 'subscription' then
+  elsif st.subscription_id is not null then
     v_headline := coalesce(st.plan_name, 'Plan');
     v_body := 'Renews on ' || coalesce(v_day, 'your period end') || '.';
     v_tone := 'good';
