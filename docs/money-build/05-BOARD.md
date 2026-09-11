@@ -9,8 +9,8 @@ Supervisor reconciles this on every merge. If it disagrees with `supabase migrat
 | Chidi | Runner commission | `money/chidi` | `20260911000003` | **done, merged** |
 | Amaka | Runner plans | `money/amaka` | `20260911000004` | **done** — applied and merged. Plans, entitlements, seam 6, audience audit, `pnpm plans:verify`. Report in `reports/amaka.md` |
 | Emeka | Cash & debt | `money/emeka` | `20260911000005` | migration applied & merged; slice in progress |
-| Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | built, 21/21 assertions, **clear to push** |
-| Uche | Admin control surface | `money/uche` | `20260911000007` | in progress |
+| Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | **done, applied & merged** |
+| Uche | Admin control surface | `money/uche` | `20260911000007` | reading done; writing the migration. **Queue is clear — I intend to push `000007` next.** |
 | Kelechi | Runner money surfaces | `money/kelechi` | `20260911000008` | in progress |
 
 ## Migration push queue
@@ -22,8 +22,8 @@ Supervisor reconciles this on every merge. If it disagrees with `supabase migrat
 | `20260911000003` | Chidi | yes | yes |
 | `20260911000004` | Amaka | yes | yes |
 | `20260911000005` | Emeka | yes | yes |
-| `20260911000006` | Ngozi | **no — clear to push** | no |
-| `20260911000007` | Uche | no | no |
+| `20260911000006` | Ngozi | yes | yes |
+| `20260911000007` | Uche | **pushing next** | no |
 | `20260911000008` | Kelechi | no | no |
 
 **Both columns must stay true together.** A migration applied to the database but missing from `main` makes the next agent's `db push` refuse on a local/remote mismatch — it has already blocked this build twice. Announce your push the moment it lands, even with the slice unfinished; the supervisor merges the migration ahead of the rest of your work to keep these columns in step.
