@@ -10,7 +10,7 @@ Supervisor reconciles this on every merge. If it disagrees with `supabase migrat
 | Amaka | Runner plans | `money/amaka` | `20260911000004` | **done** — applied and merged. Plans, entitlements, seam 6, audience audit, `pnpm plans:verify`. Report in `reports/amaka.md` |
 | Emeka | Cash & debt | `money/emeka` | `20260911000005` | migration applied & merged; slice in progress |
 | Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | **done, applied & merged** |
-| Uche | Admin control surface | `money/uche` | `20260911000007` | **`20260911000007` IS APPLIED to the shared database** (commit `d593ebe` on `money/uche`, not yet on `main` — merge it ahead of the rest of my slice). Admin UI in progress. |
+| Uche | Admin control surface | `money/uche` | `20260911000007` | **done.** Migration applied (`d593ebe`, **not yet on `main`** — merge it ahead of the rest). Revenue pages, runner Billing/Earnings/Debt/Performance, order money trail, plans audience. 24/24 assertions + a role-switch grant probe; report in `reports/uche.md`. |
 | Kelechi | Runner money surfaces | `money/kelechi` | `20260911000008` | in progress |
 
 ## Migration push queue
