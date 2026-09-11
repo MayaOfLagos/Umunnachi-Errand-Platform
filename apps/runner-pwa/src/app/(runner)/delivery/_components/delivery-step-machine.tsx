@@ -181,7 +181,18 @@ export function DeliveryStepMachine({
             </CardActions>
           </CardHeader>
           <Rows>
-            {destination.address && <Row label="Address" value={destination.address} />}
+            {/* Not a `<Row>`: its value is `shrink-0` and does not wrap, which is
+                right for a figure and wrong for "9 Afor Igwe Road, Beside Eke
+                market gate" — at 360px the address rode straight over its own
+                label. An address is a block, not a right-aligned value. */}
+            {destination.address && (
+              <div className="flex flex-col gap-0.5">
+                <span className="text-ink-2 text-[15px]">Address</span>
+                <span className="text-ink text-[15px] font-semibold leading-snug">
+                  {destination.address}
+                </span>
+              </div>
+            )}
             {destination.contactName && (
               <Row
                 label={leg === 'to_pickup' ? 'Stall' : 'Customer'}
@@ -195,7 +206,13 @@ export function DeliveryStepMachine({
                 the ride and credited ₦810 at the door. */}
             <Row
               label="You'll earn"
-              value={<Money kobo={delivery.payout_kobo ?? delivery.earnings_kobo} tone="credit" />}
+              value={
+                <Money
+                  kobo={delivery.payout_kobo ?? delivery.earnings_kobo}
+                  tone="credit"
+                  sign={false}
+                />
+              }
             />
           </Rows>
 

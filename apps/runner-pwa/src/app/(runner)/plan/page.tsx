@@ -6,7 +6,7 @@ import { HeroCard } from '@/components/oso/hero-card';
 import { Card, SectionLabel } from '@/components/oso/surface';
 import { ErrorState } from '@/components/oso/states';
 import { Medallion } from '@/components/oso/list-card';
-import { formatDate, formatNaira, formatPercent } from '@/lib/format';
+import { formatNaira, formatPercent } from '@/lib/format';
 import { payoutSpeedLabel, readBreakeven, readPlanState } from '@/lib/money';
 import { isMoneyRpcMissing, moneyRpc } from '@/lib/money-rpc';
 import { getRunnerContext } from '@/lib/runner';
@@ -113,12 +113,12 @@ export default async function PlanPage() {
           <div className="min-w-0 flex-1">
             {/* Amaka's sentence, as written. */}
             <p className="text-ink text-[15px] font-semibold">{plan.notice.headline}</p>
+            {/* No date of our own underneath. Every status that still has one
+                already says it inside `body` — "Renews on 07 Oct 2026." — and
+                printing it twice in two formats is how a screen starts reading
+                like two people wrote it. `period_at` is still what the drawers
+                use, where there is no notice to carry it. */}
             <p className="text-ink-2 mt-1 text-[14.5px] leading-relaxed">{plan.notice.body}</p>
-            {plan.periodAt && plan.periodKind && (
-              <p className="text-ink-3 mt-1.5 text-[13.5px]">
-                {periodSentence(plan.periodKind, plan.periodAt)}
-              </p>
-            )}
           </div>
         </Card>
       )}
@@ -167,21 +167,4 @@ function Line({ label, value }: { label: string; value: string }) {
       <span className="text-ink shrink-0 font-semibold">{value}</span>
     </div>
   );
-}
-
-/** `period_kind` says what the date means; there is no date at all without one. */
-function periodSentence(kind: string, at: string): string {
-  const day = formatDate(at);
-  switch (kind) {
-    case 'renews':
-      return `Renews ${day}.`;
-    case 'ends':
-      return `Ends ${day}.`;
-    case 'trial_ends':
-      return `Trial ends ${day}.`;
-    case 'grace_ends':
-      return `You have until ${day}.`;
-    default:
-      return day;
-  }
 }

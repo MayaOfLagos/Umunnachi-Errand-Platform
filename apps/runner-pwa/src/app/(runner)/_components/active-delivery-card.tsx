@@ -66,7 +66,13 @@ export function ActiveDeliveryCard({ delivery }: { delivery: ActiveDelivery }) {
             the gross on this view and must not be the figure a rider reads. */}
         <Row
           label="You'll earn"
-          value={<Money kobo={delivery.payout_kobo ?? delivery.earnings_kobo} tone="credit" />}
+          value={
+            <Money
+              kobo={delivery.payout_kobo ?? delivery.earnings_kobo}
+              tone="credit"
+              sign={false}
+            />
+          }
         />
         <Row label="Distance" value={formatDistance(delivery.distance_meters)} />
       </Rows>
