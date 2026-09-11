@@ -106,3 +106,8 @@ migration as reverted in the shared history table.
 
 The slice's UI is built and committed regardless, and every surface that needs `000008` says so in
 words rather than showing a number it cannot stand behind.
+
+## Kelechi, 11 Sep — pushing `20260911000008` now
+
+The queue is clear (`000007` merged, `db push --dry-run` says the only migration to apply is mine).
+Announcing before, per the rule. Post-push confirmation follows immediately below.
