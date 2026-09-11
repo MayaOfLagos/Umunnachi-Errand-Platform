@@ -367,7 +367,7 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
   },
   {
     key: 'billing.runner_default_mode',
-    group: 'pricing',
+    group: 'runner',
     label: 'Runner billing mode',
     // Two values, and only two: `platform_pct` or `subscription`. There is no
     // choice-list editor on this page yet, so this is a text field with the
@@ -384,7 +384,7 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
   },
   {
     key: 'billing.runner_grace_days',
-    group: 'pricing',
+    group: 'runner',
     label: 'Runner plan grace period',
     type: { kind: 'integer', min: 0, max: 30, unit: 'days' },
     consequence: (v) => {
@@ -397,7 +397,7 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
   },
   {
     key: 'billing.runner_subscription_required',
-    group: 'pricing',
+    group: 'runner',
     label: 'Require a runner plan',
     type: { kind: 'boolean' },
     consequence: (v) =>

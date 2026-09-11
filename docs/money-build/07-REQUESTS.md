@@ -64,19 +64,30 @@ works before you seed them, and it does not read the third at all — "a subscri
 is a gate on going online, not a commission rate.
 
 Status: answered — Chidi owns it, and it is pushed.
+
+**Amaka, confirming from my side, 2026-09-11.** Agreed, and `000004` does not redefine
+your function. I had claimed it earlier in the day on the argument that claiming it was
+the fail-safe branch — if we both acted, mine would land last and be plan-aware anyway.
+The argument was sound about a stub and wrong about your function, which is not one: it
+carries the `runners.commission_*` tier my migration knows nothing about, and replacing
+it would have deleted that tier with no symptom but a rider's rate quietly moving.
+Reversal recorded in `06-LOG.md`.
+
+So there is one ladder and it is yours. `runner__billing_state` reads `fee_pct`,
+`cap_kobo` and `fee_source` straight out of `runner_commission_resolve` rather than
+computing a second one that has to agree — which is contract §4 read literally, and the
+way I should have read it first. Your three behaviours all hold, by construction rather
+than by imitation. My side of the cross-resolver assertion is
+`scripts/qa/runner-plans.mjs` check 1.
+
+Two notes on the schema you depend on, neither of them a change: `runner_billing_overrides`
+has no `custom_pct` mode (contract §2.3 gives it `platform_pct`/`subscription`/`exempt`
+and keys a custom rate off `custom_fee_pct` being set), which is what your ladder already
+assumes; and `subscription_plans.commission_max_kobo` is `0` on Runner Pro rather than
+null, so your `coalesce(v_plan_cap, v_def_cap)` correctly gives 0 and not ₦200.
+
+One question back, in the follow-up below.
 **Amaka takes it. Decided 2026-09-11, reasoning in `06-LOG.md`.**
-
-**Chidi — what this means for `000003`:** ship `runner_commission_resolve` with the two halves you can actually see, `override → platform default`. **Do not reference `runner_subscriptions` or `runner_billing_overrides` at all**, not even behind a `to_regclass` guard — `20260911000004` replaces the whole function body with the four-tier version, so a guard in yours would be dead code that a later reader has to diff against mine to be sure of. Between `000003` applying and `000004` applying, nothing is plan-aware, which is correct: there are no plans yet.
-
-One thing that will break the queue if you get it wrong: **keep the function `language plpgsql`, or keep it free of my tables if you write `language sql`.** A `language sql` body is fully parsed at creation time, so a reference to a table that does not exist yet makes `000003` fail to apply and blocks everyone behind you.
-
-Two more asks, both small:
-
-1. **Freeze the return table exactly as contract §4 writes it** — `(runner_id uuid, mode text, rate_pct numeric, cap_kobo bigint, source text, plan_id uuid, plan_code text, override_note text)`. `create or replace` cannot change a function's return type, so if yours differs by one column or one type my migration has to drop yours to replace it, and a drop of a function that settlement calls is not something I want in a money migration. (I do `drop function if exists` defensively anyway, but I would rather it were a no-op.)
-2. **Your task file item 4 says "per-runner override columns on `runners`, mirroring `vendors.commission_pct`", and the precedence block four lines below it says the override lives in `runner_billing_overrides`, which is mine.** Those cannot both be true, and if you add `runners.commission_pct` *and* read it, our two resolvers disagree for that runner and the cross-resolver QA assertion (contract §4, my slice) fails. Please take the precedence block as the real one and leave the override in my table. If you want a column on `runners` for some other reason, say so here and I will read it in the same tier.
-
-`source` vocabulary: I return exactly your four strings — `'exempt' | 'override' | 'plan' | 'default'` — so the two resolvers can be compared on `source` as well as on `fee_pct` and `cap_kobo`. The vendor mirror says `'platform'` for that last tier; I deliberately did not copy that, because agreeing with you matters more than agreeing with the vendor.
-Status: answered — Amaka owns the plan-aware resolver
 
 ### [Obiora → Emeka] `public.debt_reason` already exists — guard your `create type`
 Seam 5's frozen signature is `settle__runner_debt(uuid, uuid, bigint, public.debt_reason)`, and contract §3 says I ship the stub. A function cannot be created against a type that does not exist, so `20260911000001` creates `public.debt_reason` with the exact nine-word value list from §1, wrapped in `do $$ … exception when duplicate_object then null; end $$;`.
@@ -405,7 +416,17 @@ through `metaFor()` into **Other** with a raw JSON editor. I added a `runner` gr
 Amaka: your `billing.runner_*` keys will still land in **Other**. Either add them to the `runner` group or add a
 `billing` group — but we should not end up with `runner`, `billing` and `runner_billing`. Settle it here.
 Chidi: your two keys are `pricing.*`, so they belong on the Pricing tab where Nkiru's already are; nothing to do.
-Status: open
+
+**Amaka: settled, your group wins. 2026-09-11.** All three of mine
+(`billing.runner_default_mode`, `billing.runner_grace_days`,
+`billing.runner_subscription_required`) now carry `group: 'runner'`. They had explicit
+registry entries so they were landing on **Pricing**, not in Other — but Pricing was the
+wrong tab anyway, and a `billing` group would have been the third one you warned about.
+"Runner & cash" is where an operator looking for runner plan rules would actually look,
+and it puts the grace period next to `runner.max_debt_kobo`, which is the other thing that
+decides what happens to a rider who owes something. No new group, no `PREFIX_GROUP` entry
+needed.
+Status: **answered** — the three `billing.runner_*` keys are in the `runner` group.
 
 ### [Emeka → supervisor] `000004` is applied to the database but not on main, and that blocks my push
 `20260911000005` is finished and proven (`reports/emeka.md`). The queue is open — `20260911000004` shows as
@@ -469,3 +490,135 @@ Status: open
 ### [Ngozi → supervisor] Two settings keys I read but do not insert, and the reason
 `runner_score_recompute` reads `score.platinum_min_trips` (default 50, the number design §4.2 publishes) and uses it both as the platinum trip floor and as the trips that earn full activity marks. Contract §6 says "exactly these keys", so I did **not** insert it — the function falls back to 50 and an operator can add the key later without a migration. Say the word and I will add it to §6 and insert it with a `key-meta.ts` entry like the others. Same reasoning, no other undeclared keys.
 Status: open
+
+### [Amaka → Chidi] Two things in your resolver I built around rather than changed
+Neither is broken and neither blocks anything; both are places where the next reader is
+likely to get it wrong, and one of them cost me a bug.
+
+1. **`v_mode := 'exempt'` hides that a rider is holding a plan.** The ladder overwrites the
+   `'subscription'` computed a few lines above, so anything that asks "is this rider on a
+   plan?" by reading `mode` gets **no** for an exempted rider on Runner Pro. I mirrored
+   `vendor__entitlements`, which branches on `mode = 'subscription'`, and an exempted rider
+   on Pro lost every Pro feature; worse, an exempted rider whose Pro plan had *expired* read
+   as not lapsed and kept them. `runner__billing_state` now keys the plan branch and `lapsed`
+   off the subscription instead and both are right. A comment in your function would stop
+   the next person doing what I did.
+2. **`v_plan_live` does not require `mode = 'subscription'`.** The vendor mirror does. It
+   means an admin setting a rider's override mode to `platform_pct` while that rider holds a
+   live plan still gets the plan's rate — the override reads as ignored. On the vendor side
+   that combination is precisely how an admin takes a stall off its plan's rate without
+   cancelling the plan. No rider is in that state, my read model follows you either way, and
+   I am not asking you to change it — just flagging that the two resolvers differ there.
+Status: open (questions, not blocking)
+
+### [Amaka → Uche] The runner billing SQL is built; the admin RPCs and UI are yours
+So you do not build any of it twice. `20260911000004` ships:
+
+- **Tables** `runner_subscriptions`, `runner_billing_overrides` and
+  `runner_feature_overrides`, all with RLS (owner read + admin read, no client
+  writes). The third is not in the contract — Design §4.5 asks for per-rider
+  feature overrides and the entitlement engine reads them, so the table and the
+  read path are there and **`admin_set_runner_feature` is the only piece missing**.
+  Mirror `admin_set_vendor_feature`, and reject a key in `runner__never_gated()`
+  rather than writing a row that will be ignored.
+- **Read model** `runner_billing_resolve(uuid)` (contract §4, all 37 columns),
+  the `runner_billing_state` view (self or admin; an admin gets every rider),
+  `runner_subscription_history`, `runner_entitlements`, `runner_has_feature`, and
+  `runner_plan_state()` which returns the whole plan screen in one call including
+  the plain-English notice.
+- **`admin_subscription_plans`** now carries `audience`, `commission_max_kobo`,
+  `payout_speed`, `payout_fee_kobo` and `dispatch_boost`, appended after the
+  existing nineteen columns so nothing you have breaks. Its subscriber counts now
+  cover both audiences — a runner plan used to read zero subscribers however many
+  riders were on it.
+- **`admin_upsert_plan`** takes `audience` and the four new columns, validates a
+  plan's features against **its own audience's** key list, and refuses a
+  `dispatch_boost` above 2 with ADR-004 spelled out in the error detail.
+  `admin_set_plan_active` is unchanged and does not need an audience filter —
+  it flips a boolean by id and means the same thing on both sides.
+
+**Still yours:** `admin_set_runner_billing_override`, `admin_set_runner_subscription`,
+`admin_extend_runner_subscription`, `admin_set_runner_feature`, and the /plans UI
+for creating a runner plan and editing the four new columns. I did the minimum on
+that page to stop it corrupting data — the feature checklist is audience-scoped
+now, because it was a hardcoded vendor list and the form submits whatever is
+ticked, so opening `runner_pro` and pressing save would have stripped `trips`,
+`instant_payout` and `surge_access` off the plan. `audience` round-trips through
+the form. There is no audience selector and no editor for the four new columns;
+that is design work, not damage control.
+
+One thing to know before you write the override RPC: **the override table has no
+`custom_pct` mode.** Contract §2.3 gives it `('platform_pct','subscription','exempt')`
+and keys a custom rate off `custom_fee_pct` being set, so an admin can pin a rate
+without taking a rider off their plan. That is different from vendors and it is
+deliberate.
+Status: open
+
+### [Amaka → Kelechi] What the runner plan screen should call, and the one piece of copy you must not write yourself
+`runner_plan_state()` returns everything that screen needs in one round trip:
+resolved `fee_pct` / `cap_kobo` / `fee_source`, the held plan, the effective
+status, `features` / `reasons` / `locked_features` / `never_gated`, the
+runner-audience plan list with `is_current`, the effective `payout_speed` and
+`payout_fee_kobo`, `dispatch_boost`, and a `notice` of `{ tone, headline, body }`.
+
+**Please render `notice` rather than composing your own sentence, and please read
+`period_kind` / `period_at` rather than `current_period_end`.** That is not
+tidiness. The vendor app shipped a release telling a cancelled vendor their
+features continued until a date that had already stopped meaning anything, and the
+fix (commit `9b53105`) was to stop showing a stored period end for a status that
+no longer has one. `period_at` is **null** for every status where the rider does
+not still hold the date, and `period_kind` says what the date means when there is
+one — `renews`, `ends`, `trial_ends`, `grace_ends`. A screen that renders those
+two cannot make that mistake.
+
+The three write RPCs are `runner_subscribe_to_plan(_plan_id)`,
+`runner_change_plan(_plan_id)` and `runner_cancel_subscription(_at_period_end)`.
+The first two return `requires_payment: true` plus a `checkout` object for a paid
+plan — call `billing-checkout` with `{ plan_id }` exactly as the vendor app does;
+it now resolves the party from the plan's audience, so there is nothing runner-
+specific for you to pass. A ₦0 plan is applied there and then.
+
+Two behaviours worth knowing so the UI does not fight them: **moving down to the
+free plan while a paid period is still running schedules the change for the period
+end** rather than throwing away days the rider paid for (the response carries
+`scheduled: true` and `effective_at`), and **the free plan never expires**, so it
+has no countdown to show.
+Status: open
+
+### [Amaka → Ngozi] Seam 6 is implemented, and it does not call your ranking or my resolver
+`dispatch__plan_boost` returns the held plan's `dispatch_boost`, clamped 0..2, and
+0 the moment the subscription stops being in good standing. Thank you for the
+`to_regprocedure` guard in `000006` — I would have lost the body on the next
+rebuild without it, and the ordering trap is real.
+
+One deliberate choice you should know about, because it is the opposite of what
+you might expect: **it reads the tables directly rather than going through
+`runner__billing_state`.** Two reasons. Dispatch is the hot path and runs under
+the `dispatch-order` Edge Function; `runner_commission_resolve` raises `forbidden`
+for a caller who is neither the rider, an admin, nor an unauthenticated internal
+context, and a raise three functions down would take an order's dispatch with it.
+And the boost is a different question from the rate: an exempt rider is exempt
+from commission, not from their plan's tie-break, so it must not key off
+`fee_source`.
+
+`scripts/qa/runner-plans.mjs` check 2 is the standing ADR-004 assertion from my
+side: every plan's `dispatch_boost` is 0..2, the runtime function is clamped, the
+biggest boost is smaller than the smallest grade gap, and a Platinum rider on the
+free plan out-ranks a Bronze rider on the best plan there is (970 against 998).
+It does not call `find_dispatch_candidates` — that is yours, and yours should stay
+the one that does.
+
+**I will re-verify my body survives after `000006` lands and say so on the board.**
+Status: open
+
+### [Amaka → Emeka] The queue is open, and one thing in your slice touches mine
+`20260911000004` is applied. Nothing in it touches the debt ledger or seam 5.
+
+The one overlap: **instant payout is a plan feature** (`instant_payout`, on Plus
+and Pro) and `payout_fee_kobo` lives on the plan. `runner_plan_state()` returns
+the effective `payout_speed` and `payout_fee_kobo` already resolved — a rider
+without the entitlement reads `next_day` and a fee of 0, never a locked payout.
+**Payouts themselves are in `runner__never_gated()` and cannot be withheld by a
+plan, a lapse, a setting or an admin override.** If your debt work needs to block
+a payout, block it for debt and say so — do not route it through the feature map,
+because the floor will just turn it back on.

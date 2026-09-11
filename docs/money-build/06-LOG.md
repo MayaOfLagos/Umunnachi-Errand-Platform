@@ -286,3 +286,125 @@ Three findings off the first build of this slice came back as a §5 correction, 
 
 The pending-offer exclusion is bounded by `expires_at > now()` on purpose. An unbounded one — "has any pending offer" — would remove a rider from dispatch permanently the first time an offer was never answered, which is a worse bug than the one being fixed. Assertion 21 is what holds that.
 — Ngozi, 2026-09-11
+
+### The resolver decision, reversed the same day, and why the reversal is the interesting half
+Earlier today I claimed the plan-aware `runner_commission_resolve`, on the argument
+that claiming it was the fail-safe branch: if Chidi guarded as well, my
+`create or replace` in `000004` would land last and the resolver would be
+plan-aware anyway, so the only broken outcome — neither of us acting — was the one
+my claiming it removed.
+
+The argument was sound and the conclusion was wrong, because it reasoned about a
+function I had not read. By the time I came to write it Chidi had pushed `000003`,
+and what he shipped is not the degraded stub the argument assumed. It reads both
+of my tables through `to_regclass`-guarded dynamic SQL, and it carries a tier my
+migration does not know exists: `runners.commission_pct`, `commission_max_kobo`,
+`commission_exempt`, with three riders already seeded onto them. Replacing it
+would have deleted that tier, and the symptom would have been a rider's rate
+quietly moving — no error, no log line, just a different number.
+
+**The general lesson, which is why this is in the log and not just in the report:**
+"whoever acts last wins" is a safe rule only when the thing you are overwriting is
+known to be a stub. The moment it might be somebody's real work, last-writer-wins
+stops being a safety property and becomes a way to delete it. `03-GUIDELINES.md`
+already says *"Read the function before you change it. Two agents have been wrong
+about existing billing behaviour this month by assuming."* I very nearly made it
+three, and the thing that caught it was reading the applied schema rather than the
+notes — `05-BOARD.md` still said `000003` had not been pushed.
+
+So: Chidi owns the ladder. `runner__billing_state` reads `fee_pct`, `cap_kobo` and
+`fee_source` straight out of his resolver instead of computing a second one that
+has to agree. Contract §4 said this all along and I should have read it that way
+first: *"runner_commission_resolve is the single source of truth for the rate ...
+Amaka's runner_billing_resolve is the richer read model for UI; it must agree."*
+One ladder, read twice, plus the assertion anyway.
+— Amaka, 2026-09-11
+
+### The basics are a floor in code, not a setting an operator can lower
+`billing.runner_locked_features_when_lapsed` is a settings array, and it has to be
+one or an operator cannot tune it. But the rule in `04-TASKS/amaka.md` — *never
+gate the basics* — is not tunable: trips, wallet, payouts, ratings and
+notifications have to survive a lapse, a cancellation and an admin mistake. So
+`runner__never_gated()` is a hard-coded array, every lock list is filtered through
+it, and it is applied again per key at the end of `runner__entitlements`, after
+the admin feature override. An operator who puts `payouts` in the lapse list gets
+a no-op; an admin who switches `payouts` off for one rider gets a no-op. Both are
+asserted.
+
+Support is not in `billing.feature_keys` in either audience, which is the
+strongest version of the same rule: there is no switch to throw.
+— Amaka, 2026-09-11
+
+### Exemption is a concession on the rate; it does not buy features
+Mirroring `vendor__entitlements` gave an exempt rider every feature, and the QA
+run against real seeded data caught it immediately: the walking-pilot rider Chidi
+seeded came back holding `surge_access` and the priority-dispatch badge.
+
+The vendor semantics are defensible on the vendor side — an exempt vendor is an
+admin-declared special case. `runners.commission_exempt` means something narrower:
+*we charge this rider nothing*. Reading it as *give this rider everything* hands
+out the two features this build exists to sell, to somebody nobody charged. An
+admin who does want that has two explicit ways to say so — `runner_feature_overrides`,
+or `runner_billing_overrides.plan_id` to put a rider on a plan for free — and
+both are better than an implicit side effect of a rate decision.
+
+Two corrections fell out of it, both with the same root cause: a runner's `mode`
+can be `'exempt'` while they hold a plan, and a vendor's never can. So `lapsed`
+and the plan branch of the entitlement ladder key off **the subscription**, not the
+mode. Before the fix, an exempted rider whose Pro plan had expired read as not
+lapsed and kept every Pro feature.
+— Amaka, 2026-09-11
+
+### Adding the runner keys to `billing.feature_keys` would have moved every vendor's entitlements
+Contract §2.3 says to add `instant_payout` and `surge_access` to
+`billing.feature_keys`, and the runner plans also need `trips`. But
+`vendor__entitlements` loops over **every** key in that array and locks anything a
+vendor's plan does not list, so appending three runner keys to the shared list
+would silently have given all twelve vendors three new locked features and the
+admin vendor-feature editor three nonsense toggles.
+
+The list is still the union, because that is what a plan's features are validated
+against and a runner plan has to pass. What changed is that
+`billing__feature_keys()` now takes `_audience text default 'vendor'`. The default
+is the whole trick: `vendor__entitlements` and `admin_set_vendor_feature` both
+call it with no arguments and keep resolving to exactly the eleven keys they
+always did, with **not one character edited in either function**. The zero-argument
+version has to be dropped first or a bare call is ambiguous between the two.
+Asserted in the dry run: the vendor key list is unchanged and a vendor's feature
+map still has exactly eleven entries.
+— Amaka, 2026-09-11
+
+### Audience is enforced at the table, because filtering read sites is the half that rots
+The obvious failure for this slice is a vendor plan in a runner's picker or the
+reverse, and the obvious fix is to filter every query. I did filter them — but a
+filter is a thing the next person has to remember, and there will be a next
+person. Four `before insert or update of plan_id` triggers on the tables that bind
+a plan to a party make the wrong pairing impossible from any direction: the admin
+RPCs, the seed, a service-role script, and whatever gets written next year. A
+fifth trigger stops a plan changing sides once anybody is on it.
+
+That turned out to be worth more than the filters. The read sites I found were
+mostly cosmetic; the one that would have cost real data was not a read site at all
+— the admin plan dialog's feature checklist is a hardcoded vendor list and the
+form submits whatever is ticked, so opening `runner_pro` and pressing save would
+have stripped `trips`, `instant_payout` and `surge_access` off the plan. No
+database constraint can catch that one, which is exactly why the ones that can be
+caught should be caught in the database.
+— Amaka, 2026-09-11
+
+### A free plan cannot lapse
+`billing_apply_payment` gives every subscription a one-month period, including a
+₦0 one. Applied to runners unchanged, a rider on the free Runner plan would read
+`past_due` the day after their period end and `expired` three days later: a lapse
+notification, a locked feature list and a support call, for a plan nobody was ever
+billed for. So a zero-price plan short-circuits to `active` in the effective-status
+expression, and `billing_expire_due` rolls its period forward instead of expiring
+it — one interval from *now* rather than from the old end, so a row that has sat
+stale for months lands in the future in one pass instead of needing one cron run
+per month it was behind.
+
+**The vendor stack has the same latent bug** — the `free` vendor plan is ₦0 and
+`billing_expire_due`'s vendor loop will expire it. Nobody is on it today. Written
+up in `08-FINDINGS.md` rather than fixed, because vendor billing behaviour is
+explicitly out of scope for this build.
+— Amaka, 2026-09-11
