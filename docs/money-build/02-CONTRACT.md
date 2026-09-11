@@ -37,7 +37,13 @@ create type public.ledger_source as enum (
 -- Emeka
 alter type public.payment_provider add value if not exists 'cash';
 create type public.payment_method as enum ('wallet', 'card', 'transfer', 'cash');
-create type public.debt_reason  as enum ('cash_collected', 'repayment', 'earnings_applied', 'write_off', 'adjustment');
+
+-- debt_reason: ALREADY CREATED in 20260911000001 and live on main. Seam 5's
+-- frozen signature takes it, and a function cannot be created against a type
+-- that does not exist, so Obiora had to ship it. EMEKA: a bare `create type`
+-- will fail. Drop it, or guard it the same way:
+--   do $$ begin create type public.debt_reason as enum (...);
+--   exception when duplicate_object then null; end $$;
 
 -- Ngozi
 create type public.runner_grade as enum ('bronze', 'silver', 'gold', 'platinum');
@@ -237,8 +243,30 @@ Inside one transaction, in this exact order:
 4. **Vendor:** credit `subtotal × (1 − vendor_pct/100)` — unchanged behaviour. Record the vendor commission remainder to `platform_ledger` (`vendor_commission`).
 5. **Service fee:** record `service_fee_kobo` to `platform_ledger` (`service_fee`).
 6. **Runner:** credit `v_runner_fee − commission_kobo` as `earning`; credit `v_tip` in full as `tip`. If `commission_kobo > 0`, write a `commission` `wallet_transactions` row **for the record** with `direction '-'`… **no.** Credit the *net* only, and record the commission in `platform_ledger` (`runner_commission`). Two rows in two ledgers, never a debit against a wallet that never held the gross.
-7. If `v_mode = 'cash'`: `settle__runner_debt(order, runner, vendor_net + platform_take, 'cash_collected')`.
+7. If `v_mode = 'cash'`: see §3.1b. The runner's wallet credit in step 6 does **not** happen for a cash order.
 8. `perform public.order_settlement_check(_order_id);` — **last, inside the transaction.**
+
+### 3.1b Cash settlement — corrected 2026-09-11
+
+> **This replaces the original step 7, which did not balance.** Obiora found it during the foundation slice: steps 4–6 are unconditional and already account for all of `total_kobo`, so adding a `cash_collected` claim of `vendor_net + platform_take` on top counted the order one and a half times. The corrected model below is what `settle__components` already implements on `main`.
+
+On a cash order the rider physically holds `total_kobo`. Crediting their wallet as well would pay them twice. So:
+
+| Step | Movement |
+| --- | --- |
+| Vendor | wallet **+= `vendor_net`** — they are owed their money however the customer paid |
+| Platform | `platform_ledger` **+= `platform_take`** |
+| Runner debt | **+= `total_kobo`**, reason `cash_collected` — all the cash in their pocket |
+| Runner debt | **−= `runner_net + tip`**, reason `earnings_applied` — their own share of that cash |
+| Runner wallet | **unchanged** — they already hold it |
+
+Net debt afterwards is `vendor_net + platform_take`, which is what the rider genuinely owes. Expressing it as two movements rather than one pre-netted figure keeps the cash flow visible in the ledger.
+
+**The balance then closes**, because the rider's earnings arrive as `debt_applied` instead of as a wallet credit:
+
+```
+total = vendor_net + 0 (wallet) + platform_take + debt_applied(runner_net + tip)
+```
 
 Idempotency keys, exactly these strings:
 
@@ -262,8 +290,16 @@ returns jsonb
 Raises `settlement_imbalance` with a detail naming every component when:
 
 ```
-orders.total_kobo  <>  vendor_net + runner_net + tip + platform_take + debt_recorded
+orders.total_kobo  <>  vendor_net + runner_net + tip + platform_take
+                       + debt_applied + goods_budget
 ```
+
+Shipped on `main` in `20260911000001`. Read `settle__components` before you assume what a component means — two of them are not what you would guess:
+
+- **`debt_applied`** is earnings redirected to debt (`settle__debt_applied`), **not** the cash claim. See §3.1b.
+- **`goods_budget`** covers custom errands, where `vendor_id` is null and `subtotal_kobo` is a shopping budget that is currently charged to the customer and credited to nobody. It is zero for every order that has a vendor. Obiora carved it out explicitly so six delivered errands would not fail a check they could never pass — **the underlying money bug is real and unfixed**; see `08-FINDINGS.md`.
+
+It reads what was actually written rather than recomputing from rates, which is why all 209 historical orders passed despite vendor rates ranging 8.5%–12%.
 
 It must be **callable standalone** so QA and the admin console can audit any historical order. Cancelled and non-delivered orders return `{"skipped": true}` rather than raising.
 

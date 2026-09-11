@@ -99,7 +99,7 @@ You own exactly one migration file. **You never edit another agent's migration, 
 - [ ] Your migration applies cleanly against the hosted project with `supabase db push --linked`
 - [ ] `pnpm db:types` regenerated and committed
 - [ ] `pnpm typecheck` passes across all 9 packages
-- [ ] `pnpm lint` clean
+- [ ] `pnpm lint` clean **for the packages you touched**. `packages/ui` cannot lint on `main` either — its script calls `eslint` and the dependency is not installed. That is pre-existing, is nobody's slice, and is not yours to fix; say so rather than ticking a box you cannot honestly tick.
 - [ ] Every new RPC is `security definer`, sets `search_path`, resolves the caller itself, and writes an audit row
 - [ ] Every new table has RLS enabled with policies written, not `using (true)`
 - [ ] `order_settlement_check` still passes on every seeded delivered order
