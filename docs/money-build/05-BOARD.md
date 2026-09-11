@@ -9,7 +9,7 @@ One line per agent, kept current by that agent. Supervisor reconciles.
 | Chidi | Runner commission | `money/chidi` | `20260911000003` | not started |
 | Amaka | Runner plans | `money/amaka` | `20260911000004` | not started |
 | Emeka | Cash & debt | `money/emeka` | `20260911000005` | not started |
-| Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | **built and tested, waiting on the queue.** Applies clean against the live post-`000002` schema inside a rolled-back transaction; 13/13 ADR-004 assertions pass; dispatch measured at 6.8 ms for a 200-rider hotspot. Owes only `db push`, `db:types` and a live reseed. Evidence in `reports/ngozi.md`. Four open items in `07-REQUESTS.md` (Amaka, Uche, Kelechi, supervisor ×2). |
+| Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | **built and tested, waiting on the queue.** Applies clean against the live post-`000002` schema inside a rolled-back transaction; 16/16 ADR-004 assertions pass (including two role probes and a standing guard on seam 6); dispatch measured at 6.8 ms for a 200-rider hotspot. Owes only `db push`, `db:types` and a live reseed. `scripts/qa/migration-dry-run.mjs` is how that was done without pushing — **useful to Chidi, Amaka, Emeka, Uche and Kelechi**. Evidence in `reports/ngozi.md`. Four open items in `07-REQUESTS.md` (Amaka, Uche, Kelechi, supervisor ×2). |
 | Uche | Admin control surface | `money/uche` | `20260911000007` | not started |
 | Kelechi | Runner money surfaces | `money/kelechi` | `20260911000008` | not started |
 
