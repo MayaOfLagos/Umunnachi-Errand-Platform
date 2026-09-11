@@ -7,7 +7,6 @@ import { StatCard, StatGrid } from '@/components/oso/stat-card';
 import { ErrorState } from '@/components/oso/states';
 import { formatNaira } from '@/lib/format';
 import { readPayoutOptions } from '@/lib/money';
-import { moneyRpc } from '@/lib/money-rpc';
 import { getRunnerContext } from '@/lib/runner';
 import { BankAccountsCard } from './_components/bank-accounts-card';
 import { PayoutsHistory } from './_components/payouts-history';
@@ -74,7 +73,7 @@ export default async function PayoutsPage() {
     // What each speed costs, resolved from the plan. The drawer states the fee
     // before anything is confirmed, and the RPC resolves it again server-side
     // so the client is never part of the arithmetic.
-    moneyRpc(sb, 'runner_payout_options'),
+    sb.rpc('runner_payout_options'),
   ]);
   const payoutOptions = readPayoutOptions(optionsJson);
 

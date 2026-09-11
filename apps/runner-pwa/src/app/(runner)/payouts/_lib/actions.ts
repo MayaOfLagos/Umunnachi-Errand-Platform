@@ -13,7 +13,6 @@
 import { z } from 'zod';
 import { runnerAction, unwrap } from '@/lib/actions';
 import { EdgeFunctionError, invokeEdgeFunction } from '@/lib/edge';
-import { moneyRpc } from '@/lib/money-rpc';
 import { humanize } from '@/lib/format';
 import type { BankOption } from '@/lib/providers/paystack';
 
@@ -118,7 +117,7 @@ export const requestPayout = runnerAction(
   'payouts.request',
   async (sb, input: z.infer<typeof requestPayoutSchema>) =>
     unwrap(
-      await moneyRpc(sb, 'runner_request_payout', {
+      await sb.rpc('runner_request_payout', {
         _amount_kobo: input.amount_kobo,
         _bank_account_id: input.bank_account_id,
         _speed: input.speed,

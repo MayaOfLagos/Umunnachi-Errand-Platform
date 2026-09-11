@@ -7,8 +7,8 @@ import { Card, SectionLabel } from '@/components/oso/surface';
 import { ErrorState } from '@/components/oso/states';
 import { Medallion } from '@/components/oso/list-card';
 import { formatDate, formatNumber } from '@/lib/format';
+import { isMissingRelation } from '@/lib/actions';
 import { gradeLabel, readScoreState, type ScoreComponent } from '@/lib/money';
-import { isMoneyRpcMissing, moneyRpc } from '@/lib/money-rpc';
 import { getRunnerContext } from '@/lib/runner';
 import { cn } from '@/lib/utils';
 
@@ -43,14 +43,14 @@ export default async function ScorePage() {
   }
 
   const sb = await createServerClient();
-  const { data, error } = await moneyRpc(sb, 'runner_score_state');
+  const { data, error } = await sb.rpc('runner_score_state');
   const score = readScoreState(data);
 
   if (!score) {
     return (
       <>
         <PageHeader title="Your score" backHref="/account" backLabel="Account" />
-        {isMoneyRpcMissing(error) ? (
+        {isMissingRelation(error) ? (
           <ErrorState
             title="Not switched on yet"
             message="Your score is being worked out but the breakdown is not live on this app yet. Nothing about your trips or your money is affected."

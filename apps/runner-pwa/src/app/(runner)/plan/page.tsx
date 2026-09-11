@@ -7,8 +7,8 @@ import { Card, SectionLabel } from '@/components/oso/surface';
 import { ErrorState } from '@/components/oso/states';
 import { Medallion } from '@/components/oso/list-card';
 import { formatNaira, formatPercent } from '@/lib/format';
+import { isMissingRelation } from '@/lib/actions';
 import { payoutSpeedLabel, readBreakeven, readPlanState } from '@/lib/money';
-import { isMoneyRpcMissing, moneyRpc } from '@/lib/money-rpc';
 import { getRunnerContext } from '@/lib/runner';
 import { BreakevenCard } from './_components/breakeven-card';
 import { PlanTiers } from './_components/plan-tiers';
@@ -49,7 +49,7 @@ export default async function PlanPage() {
 
   const sb = await createServerClient();
   const [{ data: planJson, error: planError }, { data: breakevenJson, error: breakevenError }] =
-    await Promise.all([sb.rpc('runner_plan_state'), moneyRpc(sb, 'runner_plan_breakeven')]);
+    await Promise.all([sb.rpc('runner_plan_state'), sb.rpc('runner_plan_breakeven')]);
 
   const plan = readPlanState(planJson);
   const breakeven = readBreakeven(breakevenJson);
@@ -58,7 +58,7 @@ export default async function PlanPage() {
     return (
       <>
         <PageHeader title="Plan and rate" backHref="/account" backLabel="Account" />
-        {isMoneyRpcMissing(planError) ? (
+        {isMissingRelation(planError) ? (
           <ErrorState
             title="Not switched on yet"
             message="Plans are not live on this app yet. Your rate, your wallet and your payouts are all working normally."
@@ -138,7 +138,7 @@ export default async function PlanPage() {
 
       {breakeven ? (
         <BreakevenCard breakeven={breakeven} />
-      ) : isMoneyRpcMissing(breakevenError) ? (
+      ) : isMissingRelation(breakevenError) ? (
         <Card className="text-ink-2 text-[14.5px] leading-relaxed">
           Working out which plan would have paid you most on your own trips is not switched on yet.
           Everything above is your real rate and your real plan.

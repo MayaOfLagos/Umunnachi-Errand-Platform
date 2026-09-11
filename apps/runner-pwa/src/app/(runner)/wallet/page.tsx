@@ -8,8 +8,8 @@ import { Money } from '@/components/oso/display';
 import { ErrorState } from '@/components/oso/states';
 import { DebtCard } from '@/components/money/debt-card';
 import { formatNaira } from '@/lib/format';
+import { isMissingRelation } from '@/lib/actions';
 import { readEarningsSummary } from '@/lib/money';
-import { isMoneyRpcMissing, moneyRpc } from '@/lib/money-rpc';
 import { getRunnerContext } from '@/lib/runner';
 import { EarningsCard } from './_components/earnings-card';
 import { LedgerList, typesForFilter } from './_components/ledger-list';
@@ -68,7 +68,7 @@ export default async function WalletPage({
     sb.from('runner_debt_summary').select('*').eq('runner_id', runnerId).maybeSingle(),
     // `platform_ledger` is admin-only by RLS, which is right — it is Errand's
     // books. This definer read is how a rider sees their own share of it.
-    moneyRpc(sb, 'runner_earnings_summary'),
+    sb.rpc('runner_earnings_summary'),
   ]);
   const earnings = readEarningsSummary(earningsJson);
 
@@ -147,7 +147,7 @@ export default async function WalletPage({
 
       {earnings ? (
         <EarningsCard summary={earnings} />
-      ) : isMoneyRpcMissing(earningsError) ? (
+      ) : isMissingRelation(earningsError) ? (
         // Better than a fabricated split: say the truth and leave the real
         // figures above alone.
         <Card className="text-ink-2 text-[14.5px] leading-relaxed">

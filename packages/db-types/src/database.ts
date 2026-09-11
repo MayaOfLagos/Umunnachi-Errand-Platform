@@ -2585,6 +2585,7 @@ export type Database = {
           destination_bank: string
           external_ref: string | null
           failure_reason: string | null
+          fee_kobo: number
           id: string
           paid_at: string | null
           period_end: string | null
@@ -2593,6 +2594,7 @@ export type Database = {
           provider: Database["public"]["Enums"]["payment_provider"]
           requested_at: string
           runner_bank_account_id: string | null
+          speed: string
           status: Database["public"]["Enums"]["payout_status"]
           updated_at: string
           user_id: string
@@ -2606,6 +2608,7 @@ export type Database = {
           destination_bank: string
           external_ref?: string | null
           failure_reason?: string | null
+          fee_kobo?: number
           id?: string
           paid_at?: string | null
           period_end?: string | null
@@ -2614,6 +2617,7 @@ export type Database = {
           provider?: Database["public"]["Enums"]["payment_provider"]
           requested_at?: string
           runner_bank_account_id?: string | null
+          speed?: string
           status?: Database["public"]["Enums"]["payout_status"]
           updated_at?: string
           user_id: string
@@ -2627,6 +2631,7 @@ export type Database = {
           destination_bank?: string
           external_ref?: string | null
           failure_reason?: string | null
+          fee_kobo?: number
           id?: string
           paid_at?: string | null
           period_end?: string | null
@@ -2635,6 +2640,7 @@ export type Database = {
           provider?: Database["public"]["Enums"]["payment_provider"]
           requested_at?: string
           runner_bank_account_id?: string | null
+          speed?: string
           status?: Database["public"]["Enums"]["payout_status"]
           updated_at?: string
           user_id?: string
@@ -12395,6 +12401,7 @@ export type Database = {
           currency: Database["public"]["Enums"]["currency"] | null
           external_ref: string | null
           failure_reason: string | null
+          fee_kobo: number | null
           id: string | null
           is_cancellable: boolean | null
           paid_at: string | null
@@ -12404,6 +12411,7 @@ export type Database = {
           provider: Database["public"]["Enums"]["payment_provider"] | null
           requested_at: string | null
           runner_id: string | null
+          speed: string | null
           status: Database["public"]["Enums"]["payout_status"] | null
           updated_at: string | null
         }
@@ -12810,9 +12818,14 @@ export type Database = {
             | Database["public"]["Enums"]["order_status"]
             | null
           balance_kobo: number | null
+          commission_this_week_kobo: number | null
+          commission_today_kobo: number | null
+          debt_kobo: number | null
           earnings_this_week_kobo: number | null
           earnings_today_kobo: number | null
+          effective_grade: Database["public"]["Enums"]["runner_grade"] | null
           fees_today_kobo: number | null
+          grade: Database["public"]["Enums"]["runner_grade"] | null
           is_on_delivery: boolean | null
           is_online: boolean | null
           is_suspended: boolean | null
@@ -12828,6 +12841,8 @@ export type Database = {
           next_offer_id: string | null
           online_seconds: number | null
           online_since: string | null
+          paid_this_week_kobo: number | null
+          paid_today_kobo: number | null
           pending_offers_count: number | null
           phone: string | null
           plate_number: string | null
@@ -12835,6 +12850,7 @@ export type Database = {
           rating_avg: number | null
           ratings_count: number | null
           runner_id: string | null
+          score: number | null
           status: Database["public"]["Enums"]["runner_availability"] | null
           suspended_at: string | null
           suspended_reason: string | null
@@ -12889,6 +12905,7 @@ export type Database = {
         Row: {
           accepted_at: string | null
           cancelled_at: string | null
+          commission_kobo: number | null
           customer_name: string | null
           delivered_at: string | null
           delivered_on: string | null
@@ -12906,6 +12923,7 @@ export type Database = {
           order_total_kobo: number | null
           order_type: Database["public"]["Enums"]["order_type"] | null
           outcome: string | null
+          payout_kobo: number | null
           picked_up_at: string | null
           pickup_address: string | null
           pickup_name: string | null
@@ -12915,7 +12933,9 @@ export type Database = {
           rating_tags: string[] | null
           ref: string | null
           ride_seconds: number | null
+          runner_fee_kobo: number | null
           runner_id: string | null
+          show_commission: boolean | null
           status: Database["public"]["Enums"]["order_status"] | null
           tip_kobo: number | null
           units_count: number | null
@@ -13207,13 +13227,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["runner_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -13223,8 +13236,8 @@ export type Database = {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
@@ -13236,13 +13249,20 @@ export type Database = {
           {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["wallet_id"]
+            columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -15656,6 +15676,7 @@ export type Database = {
         Returns: Json
       }
       runner__debt_row: { Args: { _runner_id: string }; Returns: Json }
+      runner__empty_earnings_window: { Args: never; Returns: Json }
       runner__entitlements: { Args: { _runner_id: string }; Returns: Json }
       runner__feature_reason: {
         Args: { _feature: string; _runner_id: string }
@@ -15859,6 +15880,7 @@ export type Database = {
         Args: { _code: string; _order_id: string }
         Returns: Json
       }
+      runner_earnings_summary: { Args: { _runner_id?: string }; Returns: Json }
       runner_effective_grade: {
         Args: { _runner_id: string }
         Returns: Database["public"]["Enums"]["runner_grade"]
@@ -15913,6 +15935,7 @@ export type Database = {
         }[]
       }
       runner_owns_folder: { Args: { _name: string }; Returns: boolean }
+      runner_payout_options: { Args: { _runner_id?: string }; Returns: Json }
       runner_ping_location: {
         Args: {
           _accuracy?: number
@@ -15923,6 +15946,10 @@ export type Database = {
         }
         Returns: Json
       }
+      runner_plan_breakeven: {
+        Args: { _days?: number; _runner_id?: string }
+        Returns: Json
+      }
       runner_plan_state: { Args: { _runner_id?: string }; Returns: Json }
       runner_remove_bank_account: { Args: { _id: string }; Returns: undefined }
       runner_repay_debt: { Args: { _amount_kobo: number }; Returns: Json }
@@ -15931,7 +15958,11 @@ export type Database = {
         Returns: Json
       }
       runner_request_payout: {
-        Args: { _amount_kobo: number; _bank_account_id: string }
+        Args: {
+          _amount_kobo: number
+          _bank_account_id: string
+          _speed?: string
+        }
         Returns: Json
       }
       runner_respond_to_offer: {
@@ -15944,6 +15975,7 @@ export type Database = {
       }
       runner_score_recompute: { Args: { _runner_id: string }; Returns: Json }
       runner_score_recompute_all: { Args: never; Returns: Json }
+      runner_score_state: { Args: { _runner_id?: string }; Returns: Json }
       runner_set_default_bank_account: { Args: { _id: string }; Returns: Json }
       runner_set_status: { Args: { _status: string }; Returns: Json }
       runner_submit_kyc: { Args: never; Returns: Json }

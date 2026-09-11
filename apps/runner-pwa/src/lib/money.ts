@@ -13,14 +13,12 @@
  * or a boolean without ever producing `NaN` or `"undefined"` on a rider's
  * screen.
  *
- * **2. The columns `20260911000008` appends to four views.** Those *are*
- * generated — once the migration is pushed and `pnpm db:types` has run. Until
- * then the generated row types do not know about `payout_kobo` and friends, so
- * each page intersects the generated row with the interface here. The
- * intersections stay after the regeneration: they cost nothing, they are the
- * only place the disclosure contract is written down in TypeScript, and they
- * are what makes a missing column a compile error rather than an `undefined`
- * rendered as "—".
+ * **2. The columns `20260911000008` appends to four views.** Those are generated
+ * now that the migration is pushed, and each page still intersects the generated
+ * row with the interface here. That is deliberate rather than left over: it is
+ * the only place the disclosure contract is written down in TypeScript, and it
+ * is what turns a column disappearing from a regenerated `database.ts` into a
+ * compile error rather than an `undefined` rendered as "—".
  *
  * Client-safe: no server imports.
  */
