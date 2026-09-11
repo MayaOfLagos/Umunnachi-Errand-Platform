@@ -855,6 +855,13 @@ export type Database = {
             foreignKeyName: "dispatch_events_winner_runner_id_fkey"
             columns: ["winner_runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "dispatch_events_winner_runner_id_fkey"
+            columns: ["winner_runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -877,6 +884,13 @@ export type Database = {
             columns: ["winner_runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "dispatch_events_winner_runner_id_fkey"
+            columns: ["winner_runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -1209,6 +1223,13 @@ export type Database = {
             foreignKeyName: "inventory_items_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "inventory_items_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendor_billing"
             referencedColumns: ["vendor_id"]
           },
@@ -1445,6 +1466,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "menu_items_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -2122,6 +2150,13 @@ export type Database = {
             foreignKeyName: "orders_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -2144,6 +2179,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -2207,6 +2249,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -2799,6 +2848,13 @@ export type Database = {
             foreignKeyName: "platform_ledger_related_vendor_id_fkey"
             columns: ["related_vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "platform_ledger_related_vendor_id_fkey"
+            columns: ["related_vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendor_billing"
             referencedColumns: ["vendor_id"]
           },
@@ -3139,6 +3195,13 @@ export type Database = {
             columns: ["rated_vendor_id"]
             isOneToOne: false
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "ratings_rated_vendor_id_fkey"
+            columns: ["rated_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -3536,6 +3599,13 @@ export type Database = {
             foreignKeyName: "related_vendors_related_id_fkey"
             columns: ["related_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "related_vendors_related_id_fkey"
+            columns: ["related_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendor_billing"
             referencedColumns: ["vendor_id"]
           },
@@ -3621,6 +3691,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "related_vendors_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -3765,6 +3842,13 @@ export type Database = {
             foreignKeyName: "runner_audit_log_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_audit_log_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -3787,6 +3871,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_audit_log_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -3888,6 +3979,13 @@ export type Database = {
             foreignKeyName: "runner_bank_accounts_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_bank_accounts_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -3910,6 +4008,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_bank_accounts_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -4013,6 +4118,13 @@ export type Database = {
             foreignKeyName: "runner_billing_overrides_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: true
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_billing_overrides_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: true
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -4035,6 +4147,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_billing_overrides_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: true
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -4263,6 +4382,13 @@ export type Database = {
             foreignKeyName: "runner_debt_ledger_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_debt_ledger_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -4285,6 +4411,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_debt_ledger_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -4368,6 +4501,13 @@ export type Database = {
             foreignKeyName: "runner_feature_overrides_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_feature_overrides_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -4390,6 +4530,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_feature_overrides_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -4521,6 +4668,13 @@ export type Database = {
             foreignKeyName: "runner_kyc_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: true
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_kyc_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: true
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -4543,6 +4697,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_kyc_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: true
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -4661,6 +4822,13 @@ export type Database = {
             foreignKeyName: "runner_kyc_answers_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_kyc_answers_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -4683,6 +4851,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_kyc_answers_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -4799,6 +4974,7 @@ export type Database = {
       runner_offers: {
         Row: {
           attempt_number: number
+          decline_reason: string | null
           dispatch_event_id: string | null
           distance_meters: number | null
           expires_at: string
@@ -4807,11 +4983,13 @@ export type Database = {
           order_id: string
           radius_km: number
           responded_at: string | null
+          responded_within_ms: number | null
           runner_id: string
           status: Database["public"]["Enums"]["offer_status"]
         }
         Insert: {
           attempt_number?: number
+          decline_reason?: string | null
           dispatch_event_id?: string | null
           distance_meters?: number | null
           expires_at: string
@@ -4820,11 +4998,13 @@ export type Database = {
           order_id: string
           radius_km: number
           responded_at?: string | null
+          responded_within_ms?: number | null
           runner_id: string
           status?: Database["public"]["Enums"]["offer_status"]
         }
         Update: {
           attempt_number?: number
+          decline_reason?: string | null
           dispatch_event_id?: string | null
           distance_meters?: number | null
           expires_at?: string
@@ -4833,6 +5013,7 @@ export type Database = {
           order_id?: string
           radius_km?: number
           responded_at?: string | null
+          responded_within_ms?: number | null
           runner_id?: string
           status?: Database["public"]["Enums"]["offer_status"]
         }
@@ -4946,6 +5127,13 @@ export type Database = {
             foreignKeyName: "runner_offers_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_offers_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -4968,6 +5156,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_offers_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -5048,6 +5243,13 @@ export type Database = {
             foreignKeyName: "runner_status_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_status_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -5070,6 +5272,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_status_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -5182,6 +5391,13 @@ export type Database = {
             foreignKeyName: "runner_subscriptions_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_subscriptions_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -5204,6 +5420,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_subscriptions_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -5272,11 +5495,20 @@ export type Database = {
           created_at: string
           debt_blocked_at: string | null
           debt_kobo: number
+          first_online_at: string | null
+          grade: Database["public"]["Enums"]["runner_grade"]
+          grade_override: Database["public"]["Enums"]["runner_grade"] | null
+          grade_override_by: string | null
+          grade_override_note: string | null
+          grade_override_until: string | null
           license_photo_url: string | null
           plate_number: string | null
           preferences: Json
           rating_avg: number
           ratings_count: number
+          score: number
+          score_breakdown: Json
+          score_computed_at: string | null
           suspended_at: string | null
           suspended_reason: string | null
           trips_count: number
@@ -5301,11 +5533,20 @@ export type Database = {
           created_at?: string
           debt_blocked_at?: string | null
           debt_kobo?: number
+          first_online_at?: string | null
+          grade?: Database["public"]["Enums"]["runner_grade"]
+          grade_override?: Database["public"]["Enums"]["runner_grade"] | null
+          grade_override_by?: string | null
+          grade_override_note?: string | null
+          grade_override_until?: string | null
           license_photo_url?: string | null
           plate_number?: string | null
           preferences?: Json
           rating_avg?: number
           ratings_count?: number
+          score?: number
+          score_breakdown?: Json
+          score_computed_at?: string | null
           suspended_at?: string | null
           suspended_reason?: string | null
           trips_count?: number
@@ -5330,11 +5571,20 @@ export type Database = {
           created_at?: string
           debt_blocked_at?: string | null
           debt_kobo?: number
+          first_online_at?: string | null
+          grade?: Database["public"]["Enums"]["runner_grade"]
+          grade_override?: Database["public"]["Enums"]["runner_grade"] | null
+          grade_override_by?: string | null
+          grade_override_note?: string | null
+          grade_override_until?: string | null
           license_photo_url?: string | null
           plate_number?: string | null
           preferences?: Json
           rating_avg?: number
           ratings_count?: number
+          score?: number
+          score_breakdown?: Json
+          score_computed_at?: string | null
           suspended_at?: string | null
           suspended_reason?: string | null
           trips_count?: number
@@ -5363,6 +5613,27 @@ export type Database = {
           {
             foreignKeyName: "runners_commission_set_by_fkey"
             columns: ["commission_set_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "runners_grade_override_by_fkey"
+            columns: ["grade_override_by"]
+            isOneToOne: false
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "runners_grade_override_by_fkey"
+            columns: ["grade_override_by"]
+            isOneToOne: false
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_grade_override_by_fkey"
+            columns: ["grade_override_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -5614,6 +5885,13 @@ export type Database = {
             foreignKeyName: "subscription_payments_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -5636,6 +5914,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -5713,6 +5998,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -5999,6 +6291,13 @@ export type Database = {
             foreignKeyName: "tips_to_runner_id_fkey"
             columns: ["to_runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "tips_to_runner_id_fkey"
+            columns: ["to_runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -6021,6 +6320,13 @@ export type Database = {
             columns: ["to_runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "tips_to_runner_id_fkey"
+            columns: ["to_runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -6182,6 +6488,13 @@ export type Database = {
             foreignKeyName: "vendor_attendance_events_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_attendance_events_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendor_billing"
             referencedColumns: ["vendor_id"]
           },
@@ -6334,6 +6647,13 @@ export type Database = {
             foreignKeyName: "vendor_audit_log_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_audit_log_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendor_billing"
             referencedColumns: ["vendor_id"]
           },
@@ -6465,6 +6785,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_bank_accounts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -6628,6 +6955,13 @@ export type Database = {
             foreignKeyName: "vendor_billing_overrides_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: true
+            referencedRelation: "admin_platform_earnings_by_vendor"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_billing_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
             referencedRelation: "admin_vendor_billing"
             referencedColumns: ["vendor_id"]
           },
@@ -6762,6 +7096,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_feature_overrides_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -6908,6 +7249,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: true
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -7068,6 +7416,13 @@ export type Database = {
             foreignKeyName: "vendor_kyc_answers_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_kyc_answers_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendor_billing"
             referencedColumns: ["vendor_id"]
           },
@@ -7210,6 +7565,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_subscriptions_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -8206,6 +8568,13 @@ export type Database = {
             foreignKeyName: "dispatch_events_winner_runner_id_fkey"
             columns: ["winner_runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "dispatch_events_winner_runner_id_fkey"
+            columns: ["winner_runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -8228,6 +8597,13 @@ export type Database = {
             columns: ["winner_runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "dispatch_events_winner_runner_id_fkey"
+            columns: ["winner_runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -8399,6 +8775,13 @@ export type Database = {
             foreignKeyName: "runner_offers_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_offers_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -8421,6 +8804,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_offers_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -8626,6 +9016,31 @@ export type Database = {
           vendor_id: string | null
           vendor_name: string | null
           vendor_status: Database["public"]["Enums"]["vendor_status"] | null
+        }
+        Relationships: []
+      }
+      admin_money_kpis: {
+        Row: {
+          delivered_30d: number | null
+          delivered_all_time: number | null
+          delivered_today: number | null
+          earned_all_time_kobo: number | null
+          earnings_30d_kobo: number | null
+          earnings_7d_kobo: number | null
+          earnings_all_time_kobo: number | null
+          earnings_per_order_30d_kobo: number | null
+          earnings_today_kobo: number | null
+          earnings_yesterday_kobo: number | null
+          gmv_30d_kobo: number | null
+          gmv_7d_kobo: number | null
+          gmv_all_time_kobo: number | null
+          gmv_today_kobo: number | null
+          gmv_yesterday_kobo: number | null
+          ledger_rows: number | null
+          paid_out_all_time_kobo: number | null
+          sources_seen: number | null
+          take_rate_30d_pct: number | null
+          take_rate_all_time_pct: number | null
         }
         Relationships: []
       }
@@ -9001,6 +9416,13 @@ export type Database = {
             foreignKeyName: "orders_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -9023,6 +9445,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -9086,6 +9515,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -9363,6 +9799,83 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      admin_platform_earnings_by_runner: {
+        Row: {
+          adjustment_kobo: number | null
+          commission_kobo: number | null
+          commission_take_pct: number | null
+          delivered_trips: number | null
+          gmv_kobo: number | null
+          incentive_kobo: number | null
+          last_delivered_at: string | null
+          name: string | null
+          net_kobo: number | null
+          payout_fee_kobo: number | null
+          phone: string | null
+          runner_fee_kobo: number | null
+          runner_id: string | null
+          subscription_kobo: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: true
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_platform_earnings_by_vendor: {
+        Row: {
+          delivered_orders: number | null
+          gmv_kobo: number | null
+          last_delivered_at: string | null
+          name: string | null
+          net_kobo: number | null
+          service_fee_kobo: number | null
+          status: string | null
+          subscription_kobo: number | null
+          subtotal_kobo: number | null
+          take_pct: number | null
+          vendor_commission_kobo: number | null
+          vendor_id: string | null
+        }
+        Relationships: []
+      }
+      admin_platform_earnings_daily: {
+        Row: {
+          adjustment_kobo: number | null
+          day: string | null
+          earnings_kobo: number | null
+          gmv_kobo: number | null
+          ledger_rows: number | null
+          orders: number | null
+          refund_kobo: number | null
+          runner_commission_kobo: number | null
+          runner_incentive_kobo: number | null
+          runner_payout_fee_kobo: number | null
+          runner_subscription_kobo: number | null
+          service_fee_kobo: number | null
+          vendor_commission_kobo: number | null
+          vendor_subscription_kobo: number | null
+        }
+        Relationships: []
       }
       admin_platform_ledger_recon: {
         Row: {
@@ -9795,6 +10308,30 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_runner_commission_by_band: {
+        Row: {
+          avg_distance_m: number | null
+          avg_runner_fee_kobo: number | null
+          band: number | null
+          band_ceil_m: number | null
+          band_floor_m: number | null
+          band_label: string | null
+          cap_binds_above_fee_kobo: number | null
+          cap_kobo: number | null
+          charged_kobo: number | null
+          charged_take_pct: number | null
+          charged_trips: number | null
+          max_runner_fee_kobo: number | null
+          modelled_avg_kobo: number | null
+          modelled_capped_trips: number | null
+          modelled_kobo: number | null
+          modelled_take_pct: number | null
+          rate_pct: number | null
+          runner_fee_kobo: number | null
+          trips: number | null
+        }
+        Relationships: []
+      }
       admin_runner_debt: {
         Row: {
           applied_kobo: number | null
@@ -10053,6 +10590,120 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_runner_money: {
+        Row: {
+          billing_raw_status: string | null
+          billing_status: string | null
+          cancel_at_period_end: boolean | null
+          cap_kobo: number | null
+          cash_eligible: boolean | null
+          current_period_end: string | null
+          current_period_start: string | null
+          days_left: number | null
+          debt_blocked_at: string | null
+          debt_kobo: number | null
+          default_mode: string | null
+          delivered_trips: number | null
+          earned_kobo: number | null
+          effective_grade: Database["public"]["Enums"]["runner_grade"] | null
+          exempt: boolean | null
+          fee_pct: number | null
+          fee_source: string | null
+          first_online_at: string | null
+          grace_days: number | null
+          grace_ends_at: string | null
+          grade: Database["public"]["Enums"]["runner_grade"] | null
+          grade_override: Database["public"]["Enums"]["runner_grade"] | null
+          grade_override_by: string | null
+          grade_override_by_name: string | null
+          grade_override_note: string | null
+          grade_override_until: string | null
+          in_grace: boolean | null
+          lapsed: boolean | null
+          mode: string | null
+          name: string | null
+          override_fee_pct: number | null
+          override_max_kobo: number | null
+          override_mode: string | null
+          override_note: string | null
+          override_plan_id: string | null
+          override_set_at: string | null
+          override_set_by: string | null
+          override_set_by_name: string | null
+          phone: string | null
+          plan_code: string | null
+          plan_commission_max_kobo: number | null
+          plan_commission_pct: number | null
+          plan_dispatch_boost: number | null
+          plan_id: string | null
+          plan_interval: string | null
+          plan_name: string | null
+          plan_payout_fee_kobo: number | null
+          plan_payout_speed: string | null
+          plan_price_kobo: number | null
+          platform_commission_kobo: number | null
+          platform_net_kobo: number | null
+          platform_payout_fee_kobo: number | null
+          platform_subscription_kobo: number | null
+          rating_avg: number | null
+          runner_fee_kobo: number | null
+          runner_id: string | null
+          score: number | null
+          score_breakdown: Json | null
+          score_computed_at: string | null
+          subscription_id: string | null
+          subscription_source: string | null
+          suspended: boolean | null
+          tips_kobo: number | null
+          trips_count: number | null
+          verified: boolean | null
+          wallet_balance_kobo: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runners_grade_override_by_fkey"
+            columns: ["grade_override_by"]
+            isOneToOne: false
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "runners_grade_override_by_fkey"
+            columns: ["grade_override_by"]
+            isOneToOne: false
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_grade_override_by_fkey"
+            columns: ["grade_override_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: true
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_runner_trips: {
         Row: {
           customer_name: string | null
@@ -10074,6 +10725,13 @@ export type Database = {
           village_name: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
           {
             foreignKeyName: "orders_runner_id_fkey"
             columns: ["runner_id"]
@@ -10100,6 +10758,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -10381,6 +11046,13 @@ export type Database = {
             foreignKeyName: "orders_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -10403,6 +11075,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -10466,6 +11145,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -10677,6 +11363,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "vendor_audit_log_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -11164,13 +11857,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "wallets_user_id_fkey"
-            columns: ["wallet_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "wallets_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -11180,8 +11866,8 @@ export type Database = {
             foreignKeyName: "wallets_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "wallets_user_id_fkey"
@@ -11193,13 +11879,20 @@ export type Database = {
           {
             foreignKeyName: "wallets_user_id_fkey"
             columns: ["wallet_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "wallets_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "wallets_user_id_fkey"
-            columns: ["user_id"]
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -11273,6 +11966,13 @@ export type Database = {
             foreignKeyName: "orders_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -11295,6 +11995,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -11500,6 +12207,13 @@ export type Database = {
             foreignKeyName: "runner_debt_ledger_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_debt_ledger_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -11522,6 +12236,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_debt_ledger_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -11859,6 +12580,13 @@ export type Database = {
             foreignKeyName: "runner_offers_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_offers_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -11881,6 +12609,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "runner_offers_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -11971,6 +12706,13 @@ export type Database = {
             foreignKeyName: "subscription_payments_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -11993,6 +12735,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -12179,6 +12928,13 @@ export type Database = {
             foreignKeyName: "orders_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -12201,6 +12957,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -12719,6 +13482,13 @@ export type Database = {
             foreignKeyName: "inventory_items_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "inventory_items_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "admin_vendor_billing"
             referencedColumns: ["vendor_id"]
           },
@@ -13085,6 +13855,13 @@ export type Database = {
             foreignKeyName: "orders_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -13107,6 +13884,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -13170,6 +13954,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -13345,6 +14136,13 @@ export type Database = {
             foreignKeyName: "orders_runner_id_fkey"
             columns: ["runner_id"]
             isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_runner"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
             referencedRelation: "admin_runner_debt"
             referencedColumns: ["runner_id"]
           },
@@ -13367,6 +14165,13 @@ export type Database = {
             columns: ["runner_id"]
             isOneToOne: false
             referencedRelation: "admin_runner_kyc_answers"
+            referencedColumns: ["runner_id"]
+          },
+          {
+            foreignKeyName: "orders_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_money"
             referencedColumns: ["runner_id"]
           },
           {
@@ -13430,6 +14235,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -13683,6 +14495,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "ratings_rated_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -13947,6 +14766,13 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "admin_kyc_queue"
+            referencedColumns: ["vendor_id"]
+          },
+          {
+            foreignKeyName: "subscription_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "admin_platform_earnings_by_vendor"
             referencedColumns: ["vendor_id"]
           },
           {
@@ -14257,6 +15083,14 @@ export type Database = {
         }
         Returns: Json
       }
+      admin__runner_billing_state: {
+        Args: { _runner_id: string }
+        Returns: Json
+      }
+      admin__setting_num: {
+        Args: { _default: number; _key: string }
+        Returns: number
+      }
       admin__settlement_components: {
         Args: { _order_id: string }
         Returns: Json
@@ -14295,6 +15129,10 @@ export type Database = {
         Args: { _id: string; _note: string }
         Returns: Json
       }
+      admin_clear_runner_grade_override: {
+        Args: { _note?: string; _runner_id: string }
+        Returns: Json
+      }
       admin_create_vendor: { Args: { _payload: Json }; Returns: Json }
       admin_delete_announcement: { Args: { _id: string }; Returns: undefined }
       admin_delete_category: { Args: { _id: string }; Returns: undefined }
@@ -14305,6 +15143,10 @@ export type Database = {
       admin_delete_menu_item: {
         Args: { _id: string; _kind: string }
         Returns: undefined
+      }
+      admin_extend_runner_subscription: {
+        Args: { _days: number; _note?: string; _runner_id: string }
+        Returns: Json
       }
       admin_extend_subscription: {
         Args: { _days: number; _note?: string; _vendor_id: string }
@@ -14343,13 +15185,19 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_order_money_trail: { Args: { _order_id: string }; Returns: Json }
       admin_order_settlement_check: {
         Args: { _order_id: string }
         Returns: Json
       }
       admin_platform_ledger_backfill: { Args: never; Returns: Json }
+      admin_platform_subscription_backfill: { Args: never; Returns: Json }
       admin_reassign_runner: {
         Args: { _order_id: string; _runner_id: string }
+        Returns: Json
+      }
+      admin_recompute_runner_score: {
+        Args: { _runner_id: string }
         Returns: Json
       }
       admin_reconcile_wallet: { Args: { _wallet_id: string }; Returns: Json }
@@ -14400,12 +15248,51 @@ export type Database = {
         Args: { _active: boolean; _id: string }
         Returns: Json
       }
+      admin_set_runner_billing_override: {
+        Args: {
+          _custom_fee_pct?: number
+          _custom_max_kobo?: number
+          _mode?: string
+          _note?: string
+          _plan_id?: string
+          _runner_id: string
+        }
+        Returns: Json
+      }
       admin_set_runner_cash_eligible: {
         Args: { _eligible: boolean; _note?: string; _runner_id: string }
         Returns: Json
       }
+      admin_set_runner_feature: {
+        Args: {
+          _enabled?: boolean
+          _feature: string
+          _note?: string
+          _runner_id: string
+        }
+        Returns: Json
+      }
+      admin_set_runner_grade: {
+        Args: {
+          _grade: string
+          _note: string
+          _runner_id: string
+          _until?: string
+        }
+        Returns: Json
+      }
       admin_set_runner_status: {
         Args: { _note?: string; _runner_id: string; _status: string }
+        Returns: Json
+      }
+      admin_set_runner_subscription: {
+        Args: {
+          _note?: string
+          _period_end?: string
+          _plan_id: string
+          _runner_id: string
+          _status?: Database["public"]["Enums"]["sub_status"]
+        }
         Returns: Json
       }
       admin_set_runner_suspended: {
@@ -14533,6 +15420,10 @@ export type Database = {
         }
         Returns: number
       }
+      dispatch__grade_points: {
+        Args: { _grade: Database["public"]["Enums"]["runner_grade"] }
+        Returns: number
+      }
       dispatch__plan_boost: { Args: { _runner_id: string }; Returns: number }
       find_dispatch_candidates: {
         Args: {
@@ -14543,7 +15434,9 @@ export type Database = {
           _radius_meters: number
         }
         Returns: {
+          dispatch_rank: number
           distance_meters: number
+          grade: Database["public"]["Enums"]["runner_grade"]
           rating_avg: number
           trips_count: number
           user_id: string
@@ -14579,6 +15472,7 @@ export type Database = {
       order_settlement_check: { Args: { _order_id: string }; Returns: Json }
       orders_auto_decline_stale: { Args: never; Returns: number }
       platform__backfill_ledger: { Args: { _limit?: number }; Returns: Json }
+      platform__backfill_subscriptions: { Args: never; Returns: Json }
       platform__write: {
         Args: {
           _created_at?: string
@@ -14766,6 +15660,16 @@ export type Database = {
       runner__feature_reason: {
         Args: { _feature: string; _runner_id: string }
         Returns: string
+      }
+      runner__grade_floor: {
+        Args: {
+          _computed: Database["public"]["Enums"]["runner_grade"]
+          _first_online_at: string
+          _grace_days: number
+          _lifetime_trips: number
+          _min_trips: number
+        }
+        Returns: Database["public"]["Enums"]["runner_grade"]
       }
       runner__guard_attempts: {
         Args: { _action: string; _order_id: string; _runner_id: string }
@@ -14955,6 +15859,10 @@ export type Database = {
         Args: { _code: string; _order_id: string }
         Returns: Json
       }
+      runner_effective_grade: {
+        Args: { _runner_id: string }
+        Returns: Database["public"]["Enums"]["runner_grade"]
+      }
       runner_entitlements: { Args: { _runner_id?: string }; Returns: string[] }
       runner_has_feature: {
         Args: { _feature: string; _runner_id: string }
@@ -15027,13 +15935,15 @@ export type Database = {
         Returns: Json
       }
       runner_respond_to_offer: {
-        Args: { _action: string; _offer_id: string }
+        Args: { _action: string; _offer_id: string; _reason?: string }
         Returns: Json
       }
       runner_save_kyc_answer: {
         Args: { _file_path?: string; _key: string; _value?: Json }
         Returns: Json
       }
+      runner_score_recompute: { Args: { _runner_id: string }; Returns: Json }
+      runner_score_recompute_all: { Args: never; Returns: Json }
       runner_set_default_bank_account: { Args: { _id: string }; Returns: Json }
       runner_set_status: { Args: { _status: string }; Returns: Json }
       runner_submit_kyc: { Args: never; Returns: Json }
@@ -15053,6 +15963,15 @@ export type Database = {
         }
         Returns: Json
       }
+      score__setting_int: {
+        Args: { _default: number; _key: string }
+        Returns: number
+      }
+      score__setting_json: {
+        Args: { _default: Json; _key: string }
+        Returns: Json
+      }
+      score__weights: { Args: never; Returns: Json }
       settle__components: { Args: { _order_id: string }; Returns: Json }
       settle__debt_applied: { Args: { _order_id: string }; Returns: number }
       settle__payment_mode: { Args: { _order_id: string }; Returns: string }
@@ -15400,6 +16319,7 @@ export type Database = {
         | "on_delivery"
         | "break"
         | "suspended"
+      runner_grade: "bronze" | "silver" | "gold" | "platinum"
       sub_status:
         | "trialing"
         | "active"
@@ -15692,6 +16612,7 @@ export const Constants = {
         "break",
         "suspended",
       ],
+      runner_grade: ["bronze", "silver", "gold", "platinum"],
       sub_status: [
         "trialing",
         "active",

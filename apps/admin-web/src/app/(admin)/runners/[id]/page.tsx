@@ -5,7 +5,11 @@ import { PageHeader } from '@/components/admin/page-header';
 import { PageShell } from '@/components/admin/page-shell';
 import { StatusBadge } from '@/components/admin/status-badge';
 import { RunnerHeaderActions } from './_components/runner-header-actions';
+import { RunnerBillingTab } from './_components/runner-billing-tab';
+import { RunnerDebtTab } from './_components/runner-debt-tab';
+import { RunnerEarningsTab } from './_components/runner-earnings-tab';
 import { RunnerKycTab } from './_components/runner-kyc-tab';
+import { RunnerPerformanceTab } from './_components/runner-performance-tab';
 import { RunnerLogsTab } from './_components/runner-logs-tab';
 import { RunnerOverviewTab } from './_components/runner-overview-tab';
 import { RunnerPayoutsTab } from './_components/runner-payouts-tab';
@@ -16,9 +20,16 @@ import {
   loadRunner,
   loadRunnerAuditLog,
   loadRunnerBankAccounts,
+  loadRunnerDebt,
+  loadRunnerDebtLedger,
+  loadRunnerPlanFeatures,
+  loadRunnerFeatureOverrides,
   loadRunnerKycAnswers,
   loadRunnerKycSummary,
+  loadRunnerMoney,
   loadRunnerPayouts,
+  loadRunnerPlans,
+  loadRunnerSubscriptionHistory,
   loadRunnerTrips,
   loadRunnerWalletLedger,
   loadRunnerWalletRecon,
@@ -68,6 +79,13 @@ export default async function RunnerDetailPage({ params, searchParams }: PagePro
     kycSummary,
     kycAnswers,
     auditLog,
+    money,
+    plans,
+    subPayments,
+    planFeatures,
+    featureOverrides,
+    debt,
+    debtLedger,
   ] = await Promise.all([
     loadRunnerTrips(id),
     loadRunnerWalletSummary(id),
@@ -78,6 +96,13 @@ export default async function RunnerDetailPage({ params, searchParams }: PagePro
     loadRunnerKycSummary(id),
     loadRunnerKycAnswers(id),
     loadRunnerAuditLog(id),
+    loadRunnerMoney(id),
+    loadRunnerPlans(),
+    loadRunnerSubscriptionHistory(id),
+    loadRunnerPlanFeatures(id),
+    loadRunnerFeatureOverrides(id),
+    loadRunnerDebt(id),
+    loadRunnerDebtLedger(id),
   ]);
 
   const providerConfigured = Boolean(process.env.PAYSTACK_SECRET_KEY);
@@ -110,6 +135,34 @@ export default async function RunnerDetailPage({ params, searchParams }: PagePro
 
       <RunnerTabs
         overview={<RunnerOverviewTab runner={runner} />}
+        billing={
+          <RunnerBillingTab
+            runnerId={id}
+            runnerName={runner.name ?? 'this runner'}
+            money={money}
+            plans={plans}
+            payments={subPayments}
+            planFeatures={planFeatures}
+            overrides={featureOverrides}
+          />
+        }
+        earnings={<RunnerEarningsTab money={money} wallet={walletSummary} trips={trips} />}
+        debt={
+          <RunnerDebtTab
+            runnerId={id}
+            runnerName={runner.name ?? 'this runner'}
+            money={money}
+            debt={debt}
+            ledger={debtLedger}
+          />
+        }
+        performance={
+          <RunnerPerformanceTab
+            runnerId={id}
+            runnerName={runner.name ?? 'this runner'}
+            money={money}
+          />
+        }
         trips={<RunnerTripsTab runnerId={id} trips={trips} />}
         wallet={
           <RunnerWalletTab

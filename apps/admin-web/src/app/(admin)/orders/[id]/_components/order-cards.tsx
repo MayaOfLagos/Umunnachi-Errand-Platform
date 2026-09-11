@@ -323,7 +323,14 @@ export function OrderMoneyCard({ order }: { order: OrderRow }) {
           )}
         </DetailList>
 
-        <Button variant="outline" size="sm" className="mt-1 w-full" asChild>
+        {/* The money trail is the "where did my money go" screen: every wallet,
+            platform and debt row for this order with the settlement check run
+            live. It is the first thing support should open, so it goes above
+            the payments link. */}
+        <Button size="sm" className="mt-1 w-full" asChild>
+          <Link href={`/orders/${order.id}/money` as Route}>Money trail</Link>
+        </Button>
+        <Button variant="outline" size="sm" className="w-full" asChild>
           <Link href={`/payments?q=${order.ref ?? ''}` as Route}>Open in payments</Link>
         </Button>
       </CardContent>
