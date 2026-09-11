@@ -10,7 +10,7 @@ Supervisor reconciles this on every merge. If it disagrees with `supabase migrat
 | Amaka | Runner plans | `money/amaka` | `20260911000004` | **done** — applied and merged. Plans, entitlements, seam 6, audience audit, `pnpm plans:verify`. Report in `reports/amaka.md` |
 | Emeka | Cash & debt | `money/emeka` | `20260911000005` | migration applied & merged; slice in progress |
 | Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | **done, applied & merged** |
-| Uche | Admin control surface | `money/uche` | `20260911000007` | reading done; writing the migration. **Queue is clear — I intend to push `000007` next.** |
+| Uche | Admin control surface | `money/uche` | `20260911000007` | **`20260911000007` IS APPLIED to the shared database** (commit `d593ebe` on `money/uche`, not yet on `main` — merge it ahead of the rest of my slice). Admin UI in progress. |
 | Kelechi | Runner money surfaces | `money/kelechi` | `20260911000008` | in progress |
 
 ## Migration push queue
@@ -23,10 +23,22 @@ Supervisor reconciles this on every merge. If it disagrees with `supabase migrat
 | `20260911000004` | Amaka | yes | yes |
 | `20260911000005` | Emeka | yes | yes |
 | `20260911000006` | Ngozi | yes | yes |
-| `20260911000007` | Uche | **pushing next** | no |
+| `20260911000007` | Uche | **yes — applied 11 Sep** | not yet — on `money/uche` at `d593ebe`, needs merging |
 | `20260911000008` | Kelechi | no | no |
 
 **Both columns must stay true together.** A migration applied to the database but missing from `main` makes the next agent's `db push` refuse on a local/remote mismatch — it has already blocked this build twice. Announce your push the moment it lands, even with the slice unfinished; the supervisor merges the migration ahead of the rest of your work to keep these columns in step.
+
+## Uche, 11 Sep — `20260911000007` applied
+
+Announcing loudly, per the rule: **the migration is on the shared database and not yet on `main`.** Everything behind me is blocked until it is merged; the slice's UI is not finished and should not hold it up.
+
+What landed, beyond the views and RPCs in my task file:
+
+- **Subscription income now reaches `platform_ledger`.** It never had. `ledger_source` has carried `vendor_subscription` and `runner_subscription` since `000001` and nothing ever wrote either, so 30 paid `subscription_payments` rows — ₦205,000, ₦175,000 vendor and ₦30,000 runner — were invisible to every revenue figure. Recorded by a trigger on `subscription_payments` rather than a line in `billing_apply_payment`: the seed inserts those rows directly, so a line in the function would have missed all thirty and every future reseed. Backfilled, dated from `paid_at`. Errand's recorded income went from ₦317,768 to ₦522,768 — a 64% under-report, closed.
+- **`public.runner_billing_state` is dead for every non-superuser**, admin and rider alike: it selects from `runner__billing_state`, which `000004:653` revokes from `authenticated`, and a Postgres view does not launder function `EXECUTE`. Nothing of mine depends on it now (I wrapped it), but **Kelechi and Amaka should not build on that view.** Detail in `07-REQUESTS.md` and `08-FINDINGS.md`.
+- `admin_dashboard_kpis.revenue_today_kobo` keeps its name and columns — six pages read them — but now carries a comment saying it is GMV, and the dashboard no longer labels it revenue.
+
+Nothing in this migration moves a kobo except the subscription backfill, which is idempotent and not order-scoped; all 316 delivered orders still balance.
 
 ## Supervisor notes
 
