@@ -82,9 +82,9 @@ export function DeclineDrawer({
       <DrawerContent>
         <DrawerHeader>
           <DrawerTitle>Why are you passing on this one?</DrawerTitle>
-          <DrawerDescription>
-            Tell us quickly and it will not count against you. Ignoring a job does.
-          </DrawerDescription>
+          {/* One line, deliberately. Two lines cost 24px of the list on a
+              360×640 phone, and this is a drawer a rider has five seconds in. */}
+          <DrawerDescription>Say why and it will not count against you.</DrawerDescription>
         </DrawerHeader>
 
         <DrawerBody className="flex flex-col gap-2 pb-1">
@@ -106,20 +106,25 @@ export function DeclineDrawer({
 
         <DrawerFooter>
           {/* A rider who will not pick a reason still gets to say no. This one
-              counts against acceptance rate, and saying so here is fairer than
-              letting them find out from a grade drop three weeks later. */}
+              does count against acceptance rate, and saying so on the button is
+              fairer than letting them discover it from a grade drop three weeks
+              later. Deliberately the quietest thing here: it is an escape
+              hatch, not an option we are recommending, and red would give it
+              more weight than the six reasons above it. */}
           <Button
             type="button"
-            variant="destructive-ghost"
+            variant="ghost"
             size="lg"
             block
             disabled={pending}
             onClick={() => onDecline(null)}
           >
-            Decline without saying
+            Decline without saying why
           </Button>
+          {/* Bordered and last, because the bottom of a phone is the easiest
+              place to hit and the easy option should be the harmless one. */}
           <DrawerClose asChild>
-            <Button variant="ghost" size="lg" block disabled={pending}>
+            <Button variant="outline" size="lg" block disabled={pending}>
               Go back to the job
             </Button>
           </DrawerClose>

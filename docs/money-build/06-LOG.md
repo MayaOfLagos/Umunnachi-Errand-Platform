@@ -31,3 +31,19 @@ Contract §3.2 names five components. Two things forced a change, and both are r
 ### `public.debt_reason` is created in 000001, not 000005
 Contract §1 gives the type to Emeka and §3 gives me a stub whose signature takes it. Those cannot both be true in migration order. The type is created in `20260911000001` inside a `duplicate_object` guard, with exactly the values §1 specifies. Emeka's bare `create type` will fail against it — raised in `07-REQUESTS.md`.
 — Obiora, 2026-09-11
+
+### The score is recomputed by a trigger on `orders`, not by an edit to `runner_confirm_delivery`
+My checklist says the score must be recomputed at the end of settlement, and ADR-003 says nobody but Obiora edits that function. An `after update of status on public.orders … when (new.status = 'delivered' and old.status is distinct from 'delivered')` trigger gets both: it fires inside the settling transaction, so the score a rider sees after a delivery already counts that delivery, and it needs no call site in anyone else's code. It also covers every other path that ever marks an order delivered, which a `perform` inside one function would not. Verified by stepping a real delivered order back to `en_route` and forward again: `score_computed_at` moved and `order_settlement_check` still balanced.
+— Ngozi, 2026-09-11
+
+### The new-rider floor lives in one function because two copies of it will drift
+`runner__grade_floor(computed, first_online_at, lifetime_trips, grace_days, min_trips)` is called by `runner_effective_grade` and by `runner_score_recompute`, and `find_dispatch_candidates` calls it inline for the same answer without a per-candidate function call. Pre-mortem 5.3 is the failure mode nobody notices — a new rider ranks bronze, loses every tie-break, never reaches the trip floor, stops using the app — so it is not a condition to copy into three places. `scripts/qa/dispatch-adr004.sql` assertion 9 checks that the inline expression and `runner_effective_grade()` never disagree on any candidate.
+— Ngozi, 2026-09-11
+
+### `as materialized` on the dispatch CTEs is load-bearing
+Without it the planner flattens the `settings` and `candidates` CTEs and pushes the settings lookups and the grade expression into the sort key, where they run once per candidate: 14.2 ms for a 200-rider hotspot instead of 6.8 ms. Both plans are in `docs/money-build/reports/ngozi.md`. If someone removes those two words because CTE materialisation "is usually a pessimisation", dispatch gets twice as slow on exactly the query that runs on every order.
+— Ngozi, 2026-09-11
+
+### Grace is tested on the lifetime trip count, the grade floors on trips in the window
+Contract §5 says grace applies to a rider with "fewer than 20 trips" without saying which count. Window trips would let a rider hold a silver floor forever by staying under 19 a month, and would hand the floor back to a bad rider with 400 lifetime trips after one quiet month. Lifetime trips means grace only protects riders who have genuinely not had their chance, which is what pre-mortem 5.3 describes. The grade floors themselves stay on window trips, so the score and the grade are always talking about the same 30 days.
+— Ngozi, 2026-09-11

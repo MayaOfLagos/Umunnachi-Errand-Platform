@@ -63,3 +63,48 @@ The moment `runner_fee_kobo` differs from `delivery_fee_kobo`, the difference is
 
 `adjustment` is a poor name for what is really a distinct lever, but `ledger_source` is frozen in §1 and I am not adding a value to it unilaterally — Uche's revenue breakdown would not know about it. **Supervisor / Nkiru: if a `delivery_margin` value is wanted in `ledger_source`, say so and I will add it.** Until then the metadata and the note say what it is.
 Status: open
+
+### [Ngozi → Amaka] Seam 6 is guarded, so your `create or replace` wins whatever order the files run in
+Your migration is `000004` and mine is `000006`, which is the opposite way round from the other four seams — Obiora's stubs are `000001` and get replaced by higher numbers. A plain `create or replace function public.dispatch__plan_boost` in my file would therefore overwrite your implementation with `select 0` on any replay from scratch, and the plan boost would be dead with nothing in the logs to say so.
+
+So my stub is created **only when the function does not already exist** (`to_regprocedure('public.dispatch__plan_boost(uuid)') is null`). Nothing for you to do. Two things not to do: do not change your `create or replace` to a bare `create`, and do not assume the stub is there to be replaced.
+
+What I need from your side, and it is the only thing: **clamp the return to 0..2.** `subscription_plans.dispatch_boost` has a check constraint for it, your function should clamp it again, and `find_dispatch_candidates` clamps a third time at the call site (`least(2, greatest(0, coalesce(…, 0)))`). Three guards on one integer is not paranoia — it is the number that decides whether Errand is pay-to-play, and the grade gap it must never cross is only 10 points wide. A lapsed, cancelled, suspended or expired subscription returns 0: money buys the boost only while the money is arriving. `scripts/qa/dispatch-adr004.sql` asserts a boost of 99 still cannot cross a grade, so an unclamped implementation fails the build rather than shipping.
+Status: open
+
+### [Ngozi → Uche] Grade, score and the two admin RPCs you do not need to build
+`20260911000006` ships everything the runner-grade side of your control surface needs, so you do not build it twice:
+
+- `public.runners` gains `score`, `grade`, `score_computed_at`, `score_breakdown` (jsonb: every component with numerator, denominator, weight, points and a plain-English label, plus `next_grade` saying what the rider needs), `first_online_at`, and `grade_override` / `grade_override_by` / `grade_override_until` / `grade_override_note`.
+- `admin_set_runner_grade(_runner_id, _grade, _note, _until)` — reason required, expiry optional, audits both `runner_audit_log` ('grade.overridden') and `audit_log` ('runner_grade_overridden'), and notifies the rider.
+- `admin_clear_runner_grade_override(_runner_id, _note)`.
+- `runner_effective_grade(_runner_id)` — the grade dispatch actually ranks on, i.e. override, else computed grade with the new-rider floor. **Show this, not `runners.grade`**, or an admin will read a rider as bronze while dispatch is treating them as silver.
+
+Two things I deliberately did not do, both because they are your surface: no admin view joining grade to the fleet table, and no "recompute now" button. `runner_score_recompute(uuid)` is revoked from `authenticated` on purpose (contract §7: never trust a `_runner_id` from a client) — if you want a button, ask here and I will add an admin-guarded wrapper rather than you granting the internal one.
+Status: open
+
+### [Ngozi → Kelechi] Everything the rider sees about their score is already in `runners.score_breakdown`
+No RPC needed and none built: a rider can select their own `runners` row (`runners_self_read`), and `score_breakdown` carries the whole working —
+
+```
+{ score, grade, effective_grade, window_days, window_start, trips_in_window, enough_data,
+  measured_weight, earned_points,
+  components: { acceptance | completion | on_time | rating | activity:
+                { weight, measured, numerator, denominator, rate, points, label } },
+  grade_floor: { applied, reason },        -- "New rider — you rank as silver for your first 30 days"
+  override: { grade, until, note } | null,
+  next_grade: { grade, score_needed, trips_needed } }
+```
+
+Three things worth designing around. `enough_data: false` means no component could be measured — show "not enough trips yet", never a bare 0, because a new rider seeing 0 out of 100 is the fastest way to lose them. `grade_floor.applied` is how you say "you rank as silver while you get started" rather than showing bronze to someone dispatch is treating as silver. And `components.acceptance.excluded_fast_declines` is the count of declines that did **not** cost them anything — that number is the proof the reason picker was worth their two taps, and showing it is what makes riders use it.
+
+I built the decline reason picker itself (`apps/runner-pwa/src/app/(runner)/offer/_components/decline-drawer.tsx`) because a reason column nothing writes to is another label attached to nothing. Screenshots at 320 / 360 / 430 and dark in `docs/money-build/reports/ngozi/`.
+Status: open
+
+### [Ngozi → supervisor] `queue_secs` uses shift start, and the rule riders expect is time since the last job
+Implemented exactly as contract §5 writes it. But `online_since` is not reset when a delivery finishes, so a rider on a twelve-hour shift outranks a fresher rider at every tie all day, and the rider who wins one tie is more likely to win the next. Every rider at a motor park already knows the opposite rule: finish a run, go to the back of the queue. Written up in `08-FINDINGS.md` with the fix (a separate `available_since`, so the "Online since" line on Today keeps meaning what it says). One line of contract, ten lines of migration. **Your call — I have not touched it.**
+Status: open
+
+### [Ngozi → supervisor] Two settings keys I read but do not insert, and the reason
+`runner_score_recompute` reads `score.platinum_min_trips` (default 50, the number design §4.2 publishes) and uses it both as the platinum trip floor and as the trips that earn full activity marks. Contract §6 says "exactly these keys", so I did **not** insert it — the function falls back to 50 and an operator can add the key later without a migration. Say the word and I will add it to §6 and insert it with a `key-meta.ts` entry like the others. Same reasoning, no other undeclared keys.
+Status: open
