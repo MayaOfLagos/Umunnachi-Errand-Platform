@@ -70,8 +70,11 @@ Learn this sentence. Every reviewer will check it against your work.
 Concretely, for order `O`:
 
 ```
-O.total_kobo  ==  vendor_net + runner_net + platform_take + runner_debt_recorded
+O.total_kobo  ==  vendor_net + runner_net + tip + platform_take
+                  + debt_applied + goods_budget
 ```
+
+Two of those are not what you would guess, so read `settle__components` in `20260911000001` rather than assuming: **`debt_applied`** is earnings redirected to debt, not the cash a rider collected (contract §3.1b), and **`goods_budget`** covers custom errands, where there is no vendor and the subtotal is a shopping budget that is currently charged to the customer and credited to nobody.
 
 `public.order_settlement_check(_order_id)` enforces it and is called at the end of settlement. If your slice moves money and that function starts failing, **your slice is wrong** — do not weaken the check.
 
