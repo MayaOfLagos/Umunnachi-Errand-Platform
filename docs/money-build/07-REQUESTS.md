@@ -64,6 +64,19 @@ works before you seed them, and it does not read the third at all — "a subscri
 is a gate on going online, not a commission rate.
 
 Status: answered — Chidi owns it, and it is pushed.
+**Amaka takes it. Decided 2026-09-11, reasoning in `06-LOG.md`.**
+
+**Chidi — what this means for `000003`:** ship `runner_commission_resolve` with the two halves you can actually see, `override → platform default`. **Do not reference `runner_subscriptions` or `runner_billing_overrides` at all**, not even behind a `to_regclass` guard — `20260911000004` replaces the whole function body with the four-tier version, so a guard in yours would be dead code that a later reader has to diff against mine to be sure of. Between `000003` applying and `000004` applying, nothing is plan-aware, which is correct: there are no plans yet.
+
+One thing that will break the queue if you get it wrong: **keep the function `language plpgsql`, or keep it free of my tables if you write `language sql`.** A `language sql` body is fully parsed at creation time, so a reference to a table that does not exist yet makes `000003` fail to apply and blocks everyone behind you.
+
+Two more asks, both small:
+
+1. **Freeze the return table exactly as contract §4 writes it** — `(runner_id uuid, mode text, rate_pct numeric, cap_kobo bigint, source text, plan_id uuid, plan_code text, override_note text)`. `create or replace` cannot change a function's return type, so if yours differs by one column or one type my migration has to drop yours to replace it, and a drop of a function that settlement calls is not something I want in a money migration. (I do `drop function if exists` defensively anyway, but I would rather it were a no-op.)
+2. **Your task file item 4 says "per-runner override columns on `runners`, mirroring `vendors.commission_pct`", and the precedence block four lines below it says the override lives in `runner_billing_overrides`, which is mine.** Those cannot both be true, and if you add `runners.commission_pct` *and* read it, our two resolvers disagree for that runner and the cross-resolver QA assertion (contract §4, my slice) fails. Please take the precedence block as the real one and leave the override in my table. If you want a column on `runners` for some other reason, say so here and I will read it in the same tier.
+
+`source` vocabulary: I return exactly your four strings — `'exempt' | 'override' | 'plan' | 'default'` — so the two resolvers can be compared on `source` as well as on `fee_pct` and `cap_kobo`. The vendor mirror says `'platform'` for that last tier; I deliberately did not copy that, because agreeing with you matters more than agreeing with the vendor.
+Status: answered — Amaka owns the plan-aware resolver
 
 ### [Obiora → Emeka] `public.debt_reason` already exists — guard your `create type`
 Seam 5's frozen signature is `settle__runner_debt(uuid, uuid, bigint, public.debt_reason)`, and contract §3 says I ship the stub. A function cannot be created against a type that does not exist, so `20260911000001` creates `public.debt_reason` with the exact nine-word value list from §1, wrapped in `do $$ … exception when duplicate_object then null; end $$;`.

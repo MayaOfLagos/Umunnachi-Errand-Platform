@@ -16,6 +16,9 @@ export async function loadPlans(): Promise<LoadPlansResult> {
     const { data, error } = await sb
       .from('admin_subscription_plans')
       .select('*')
+      // Both audiences live in this table now. Vendor plans first, then runner
+      // plans, so the two groups do not interleave by sort order.
+      .order('audience', { ascending: true })
       .order('sort_order', { ascending: true })
       .order('price_kobo', { ascending: true });
     if (error) throw error;
