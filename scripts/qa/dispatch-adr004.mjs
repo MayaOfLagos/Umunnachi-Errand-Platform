@@ -32,10 +32,12 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const sqlFile = resolve(root, 'scripts/qa/dispatch-adr004.sql');
 
+// `shell: true` and quoted arguments: on Windows, Node 20+ refuses to
+// spawnSync a `.cmd` directly (EINVAL), and npx is a .cmd.
 const run = spawnSync(
-  process.platform === 'win32' ? 'npx.cmd' : 'npx',
-  ['--yes', 'supabase@latest', 'db', 'query', '--linked', '-f', sqlFile],
-  { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 },
+  'npx',
+  ['--yes', 'supabase@latest', 'db', 'query', '--linked', '-f', JSON.stringify(sqlFile)],
+  { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, shell: true },
 );
 
 if (run.error) {

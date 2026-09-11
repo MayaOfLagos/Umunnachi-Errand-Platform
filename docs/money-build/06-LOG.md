@@ -47,3 +47,7 @@ Without it the planner flattens the `settings` and `candidates` CTEs and pushes 
 ### Grace is tested on the lifetime trip count, the grade floors on trips in the window
 Contract §5 says grace applies to a rider with "fewer than 20 trips" without saying which count. Window trips would let a rider hold a silver floor forever by staying under 19 a month, and would hand the floor back to a bad rider with 400 lifetime trips after one quiet month. Lifetime trips means grace only protects riders who have genuinely not had their chance, which is what pre-mortem 5.3 describes. The grade floors themselves stay on window trips, so the score and the grade are always talking about the same 30 days.
 — Ngozi, 2026-09-11
+
+### A migration can be tested against the shared project without being pushed
+`supabase db query --linked` runs a file as one implicit transaction, so `begin; <migration>; <assertions>; rollback;` exercises the real schema and the real data and leaves nothing behind. That is what `scripts/qa/migration-dry-run.mjs` does, and it is how this slice was built and measured while the queue was still at `000002`. It does **not** see grants — the Management API connects as a superuser — so a slice that passes it can still be wrong about privileges. Probe those with `set local role` inside your own assertions. It also cannot run `alter type … add value`, which Postgres forbids inside a transaction.
+— Ngozi, 2026-09-11

@@ -104,3 +104,20 @@ The fix is one more CTE in `find_dispatch_candidates` — exclude `runner_offers
 
 ### [Ngozi] `runners.trips_count` is a lifetime counter that only ever goes up, including for orders that were later disputed
 `runner_confirm_delivery` increments `runners.trips_count`, and nothing decrements it — an order that is delivered and then disputed, refunded or reversed keeps its trip. I use the window count from `orders` for everything the score does, so this does not affect grades, but `trips_count` is what the runner profile and the admin fleet table show a human, and it is what my new-rider grace tests against. It is close enough for grace (a rider with 19 disputed deliveries is not the case grace exists for), and wrong enough on a profile screen to be worth saying out loud. Confidence: high, low impact.
+
+### [Ngozi] An unasked-for tool: `scripts/qa/migration-dry-run.mjs`, so you can test a migration you are not allowed to push yet
+Five of the eight agents on this build spend most of it unable to apply the thing they are writing, because migrations go in numeric order against one shared hosted project and there is no local stack. The options were a `db push` out of order, or reading the SQL carefully and hoping.
+
+There is a third. `supabase db query --linked` sends a whole file as one implicit transaction, so `begin; <the migration>; <your assertions>; rollback;` runs every statement — `create type`, `alter table`, a trigger firing, an `explain analyze` on a hundred thousand rows you inserted two statements earlier — against the real Postgres, the real schema and the real seeded data, and leaves nothing behind. I verified that by creating a table inside one and checking `pg_class` afterwards: gone. My whole slice was built this way before the queue reached `000002`.
+
+```bash
+node scripts/qa/migration-dry-run.mjs supabase/migrations/20260911000004_runner_plans.sql
+node scripts/qa/migration-dry-run.mjs <yours> <your-assertions.sql>
+```
+
+**Two things it cannot do, and both have bitten this build already.** It connects as a superuser, so every `revoke` is invisible to it — a slice that passes here can still return "permission denied" to `service_role` or hand data to `authenticated`. Probe those inside your assertions with `set local role service_role` / `set local role authenticated`; `scripts/qa/dispatch-adr004.sql` §14 is a worked example, and it is how I caught myself making `find_dispatch_candidates` `security definer`. And it will not catch `alter type … add value`, which Postgres refuses inside a transaction — Emeka's `payment_provider` addition has to be tested some other way.
+
+Built it because I needed it, kept it because the four agents behind me need it more. Confidence: certain; it is how every number in `reports/ngozi.md` was produced.
+
+### [Ngozi] `spawnSync` on an `.cmd` fails with EINVAL on Node 20+, which is every script in `scripts/qa/` that shells out
+Node 20.12 and later refuse to `spawnSync('npx.cmd', …)` without `shell: true` — a Windows security fix for CVE-2024-27980. Both of my scripts hit it, and the pattern `process.platform === 'win32' ? 'npx.cmd' : 'npx'` reads like it handles Windows while being exactly the thing that breaks on it. Fixed in mine with `shell: true` and a `JSON.stringify`'d path argument. Nothing else in `scripts/qa/` shells out today, but the next one will, and this is a whole development environment where it silently does not work. Confidence: certain, reproduced.

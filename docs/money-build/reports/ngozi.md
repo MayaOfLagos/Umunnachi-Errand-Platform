@@ -31,6 +31,12 @@ A paying rider one band further away can never beat a closer one. A paying rider
 
 ## Evidence
 
+Everything here was produced with `scripts/qa/migration-dry-run.mjs`, which I wrote for this
+and left behind for the four agents still queued: it wraps a migration and your assertions in
+`begin; … rollback;` and sends them through `supabase db query --linked`, so the whole file runs
+against the real Postgres, the real schema and the real seeded data and leaves nothing behind.
+Its two blind spots are in `08-FINDINGS.md`, and one of them cost me a defect.
+
 ### 1. ADR-004 and the acceptance criteria — 16/16
 
 `node scripts/qa/dispatch-adr004.mjs` (SQL in `scripts/qa/dispatch-adr004.sql`). Real riders moved to exact distances from a real pickup with `ST_Project`, real grades, a real plan-boost function standing in for Amaka's, and the real `find_dispatch_candidates`. One transaction, `rollback` at the end — safe against the shared project.
