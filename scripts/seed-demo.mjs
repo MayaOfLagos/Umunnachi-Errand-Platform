@@ -391,6 +391,10 @@ async function reset() {
     for (const t of ['order_events', 'order_items', 'dispatch_events', 'runner_offers', 'ratings', 'tips']) await delIn(t, 'order_id', oids);
     await delIn('notification_log', 'related_order_id', oids);
     await delIn('wallet_transactions', 'related_order_id', oids);
+    // platform_ledger.related_order_id is `on delete set null`, so dropping the
+    // orders would leave the platform's income rows behind with nothing to
+    // point at. They go first, by hand.
+    await delIn('platform_ledger', 'related_order_id', oids);
     await delIn('payment_intents', 'order_id', oids);
     await delIn('orders', 'id', oids);
     entityIds.push(...oids);
@@ -399,6 +403,7 @@ async function reset() {
   for (let i = 0; i < ids.length; i += 80) payouts.push(...(await get(`payouts?user_id=in.(${ids.slice(i, i + 80).join(',')})&select=id`)));
   await delIn('wallet_transactions', 'wallet_id', ids);
   await delIn('wallet_transactions', 'actor_id', ids);
+  await delIn('platform_ledger', 'related_user_id', ids);
   await delIn('payouts', 'user_id', ids);
   await delIn('payment_intents', 'user_id', ids);
   await delIn('notification_log', 'user_id', ids);
@@ -1103,6 +1108,15 @@ async function main() {
   await insert('wallet_transactions', txRows, { chunk: 150 });
   console.log(`✓ ${txRows.length} wallet transactions (ledger reconciles)`);
 
+  // Errand's own income. The seeded orders are written straight to the table
+  // rather than through runner_confirm_delivery, so nothing records the vendor
+  // commission or the service fee they earned. platform__backfill_ledger reads
+  // each settled order and writes exactly what settlement would have written,
+  // with the same idempotency keys and the delivery's own timestamp, so the
+  // admin revenue page has a history instead of a single day. Idempotent.
+  const ledger = await rest('rpc/platform__backfill_ledger', { method: 'POST', body: JSON.stringify({}) });
+  console.log(`✓ platform ledger backfilled: ${ledger.rows_written} rows over ${ledger.orders_scanned} settled orders`);
+
   // trips_count from delivered orders
   for (const r of RUNNERS) await patch('runners', `user_id=eq.${r.id}`, { trips_count: orders.filter((o) => o._runner?.id === r.id && o.status === 'delivered').length });
 
@@ -1581,7 +1595,7 @@ async function main() {
   // ---- summary --------------------------------------------------------------------------
   const tables = ['orders', 'order_events', 'dispatch_events', 'runner_offers', 'vendors', 'menu_items', 'inventory_items', 'runners', 'payment_intents', 'payouts', 'wallet_transactions', 'referrals', 'notification_log', 'audit_log', 'announcements', 'admin_settings_pending', 'ratings', 'tips',
     'vendor_audit_log', 'vendor_attendance_events', 'vendor_kyc', 'vendor_kyc_answers', 'vendor_subscriptions', 'subscription_payments', 'vendor_billing_overrides', 'vendor_feature_overrides', 'vendor_bank_accounts',
-    'runner_audit_log', 'runner_kyc', 'runner_kyc_answers', 'runner_bank_accounts', 'runner_locations'];
+    'runner_audit_log', 'runner_kyc', 'runner_kyc_answers', 'runner_bank_accounts', 'runner_locations', 'platform_ledger'];
   const counts = {};
   for (const t of tables) counts[t] = await count(t);
   const byStatus = await get('orders?select=status');
@@ -1590,6 +1604,16 @@ async function main() {
   console.log('\nTotals:', JSON.stringify(counts));
   console.log('Order mix:', JSON.stringify(mix));
   console.log(`Wallets with drift: ${drift} (expected 3)`);
+  const settlement = await get('admin_settlement_recon?select=balanced');
+  const unbalanced = settlement.filter((s) => !s.balanced).length;
+  const platformNet = (await get('admin_platform_ledger_recon?select=source,net_kobo')).reduce(
+    (m, r) => ((m[r.source] = Number(r.net_kobo)), m),
+    {},
+  );
+  console.log(
+    `Settlement check: ${settlement.length - unbalanced}/${settlement.length} delivered orders balanced${unbalanced ? ` — ${unbalanced} UNBALANCED` : ''}`,
+  );
+  console.log(`Platform income by source (kobo): ${JSON.stringify(platformNet)}`);
   const kycMix = (await get('vendor_kyc?select=status')).reduce((m, k) => ((m[k.status] = (m[k.status] ?? 0) + 1), m), {});
   const billingMix = {};
   for (const v of VENDORS) {
