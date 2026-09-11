@@ -293,7 +293,7 @@ Seam 6 is the only stub whose implementation lives at a **lower** migration numb
 
 ## Definition of done
 
-- [ ] Migration applies with `supabase db push --linked` — **blocked**: queue is at `000002`, mine is `000006`. Applies cleanly inside a rolled-back transaction against the live post-`000002` schema, 21/21 assertions passing.
+- [ ] Migration applies with `supabase db push --linked` — **blocked**: queue is at `000003`, mine is `000006`. Applies cleanly inside a rolled-back transaction against the live post-`000003` schema, 21/21 assertions passing — re-run after each of Obiora's, Nkiru's and Chidi's pushes, and clean against all three.
 - [ ] `pnpm db:types` — after the push.
 - [x] `pnpm typecheck` — 9/9 packages.
 - [x] `pnpm lint` — clean on every package that can lint. `@errand/ui` fails with `'eslint' is not recognized`; pre-existing on main and already in `08-FINDINGS.md` (Obiora). One pre-existing unused-var warning in `oso/hero-card.tsx`, also on main.

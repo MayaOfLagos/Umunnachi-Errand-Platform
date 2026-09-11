@@ -21,7 +21,7 @@ Migrations apply in numeric order against **one shared hosted database**. Announ
 | --- | --- | --- |
 | `20260911000001` | Obiora | **yes** — 2026-09-11 |
 | `20260911000002` | Nkiru | **yes** — 2026-09-11 |
-| `20260911000003` | Chidi | no |
+| `20260911000003` | Chidi | **yes** — 2026-09-11 (seen on the linked project by Ngozi; file not on `main` yet) |
 | `20260911000004` | Amaka | no |
 | `20260911000005` | Emeka | no |
 | `20260911000006` | Ngozi | no |
