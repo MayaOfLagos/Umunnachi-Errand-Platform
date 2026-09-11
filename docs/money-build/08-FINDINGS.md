@@ -582,3 +582,151 @@ the plan screen is yours, this is the single highest-value thing on it, and I ha
 left it alone because inventing a signature for somebody else's screen is how the
 contract gets broken. Confidence: high that it is worth building; certain that
 nobody currently owns it.
+
+### [Kelechi] `score_breakdown.grade_floor.reason` is mojibaked on every rider in the grace window
+`runners.score_breakdown -> 'grade_floor' ->> 'reason'` reads, on the live database, for every
+rider the floor applies to:
+
+```
+New rider â€" you rank as silver for your first 30 days
+```
+
+That is an em dash written as UTF-8 (`E2 80 94`) and then read back as latin-1, somewhere in
+`runner_score_recompute`'s write path. Confirmed on two riders. It is not a display bug on my side —
+it is the stored string, so it would have gone straight onto the rider's screen the moment anyone
+rendered the field, and the rider it targets is a brand-new one whose first impression of the app it
+would be.
+
+**What I did:** `/score` composes its own grace sentence from the structured fields
+(`grace.ends_at`, `grace.by_window`, `grace.by_trips`, `grace.trips_to_go`) and never renders
+`grade_floor.reason`. That was already the better design for a second reason — the stored sentence
+mentions only the 30 days and says nothing about the 20-trip half of the same condition — so nothing
+is blocked on the fix.
+
+**What I would do:** Ngozi, it is one encoding fix plus a `runner_score_recompute_all()`. Worth
+checking the other literals written in that migration at the same time; this is the only one I have
+rendered, so it may not be the only one affected. Confidence: certain on the facts.
+
+### [Kelechi] `scripts/qa/oso-check.mjs` has never run its §7 block, and its numbers are pre-v3
+Three separate things, and together they mean the harness everyone is told to run before saying a
+screen is done is checking about two thirds of what it claims.
+
+**1. It runs anonymously, so `/` is the login page.** `newContext` takes no `storageState`, and
+middleware sends an unauthenticated visitor from `/` to `/login`, which has no footer nav. The §7
+block's twelve assertions are therefore all skipped behind `if (nav)`, and the one that is not —
+`assert(nav !== null, 'footer nav is rendered')` — fails. It has been failing for anyone who ran it.
+
+**2. Give it a session and it throws.** `a.querySelector('span[aria-hidden]')` finds nothing in the
+shipped nav: the active-tab pill is a plain `<span>` and the `aria-hidden` is on the lucide `<svg>`
+inside it. `bar.getBoundingClientRect()` then throws and the whole harness exits 1. I proved this by
+adding an optional `--state` flag locally. **I reverted that change** rather than leave a shared gate
+in a different state during a merge window — it is a real improvement and it is not mine to land
+unilaterally an hour before the supervisor merges six slices.
+
+**3. Its numbers describe the design before the third pass.** It asserts an 18px card radius, a
+light-theme card with **no** border and a real drop shadow, and `--road` = `rgb(242,243,245)`. Ọsọ
+v3 ships 16px, a 1px ring **plus** a tight shadow (that *is* the v3 resolution — "definition, not
+weight"), and `#f7f9fb`. It also asserts every `PrimaryAction` is at least 64px, and `/kit` renders a
+56px one.
+
+Measured on `money/kelechi` against a dev server: **11 assertions fail, 2 of them the nav and 9 of
+them this drift.** They fail identically on `main`: `git diff main...HEAD` shows my branch touches
+none of `globals.css`, `app/kit/`, `surface.tsx`, `primary-action.tsx`, `hero-card.tsx`,
+`stat-card.tsx` or `components/ui/`. The only Ọsọ component I changed is `list-card.tsx`, and the
+change is one icon branch.
+
+**What I would do:** land the `--state` flag, make the nav probe read the pill rather than an
+`aria-hidden` span, and update the five stale expectations to the v3 numbers — as one change, by
+whoever owns the design system, with the doc fixed in the same commit (see the next finding).
+Confidence: certain on all three.
+
+### [Kelechi] `docs/runner-build/01-DESIGN.md` contradicts itself on the two numbers the harness checks
+Not a code bug, and it is why the drift above has survived. The design doc gives both answers:
+
+- §5's token table says `--r-card: 18px`; §5's prose, eleven lines later, says "Radius is **16px**,
+  padding 16px."
+- §4's colour table says `--road: #F2F3F5`; §5's prose says the resolution was "an off-white
+  **#f7f9fb** ground".
+- §5's prose also says v3 is "a crisp `1px` border **and** a tight shadow", which is the opposite of
+  the harness's "light: cards have no border and a real drop shadow".
+
+The shipped code follows the prose in every case, which is right — the prose is the account of the
+third pass and the tables are left over from the first two. But a reviewer checking work against the
+tables will "find" three regressions that are the signed-off design, and the QA harness is that
+reviewer. **What I would do:** correct the tables to match the prose. It is a five-line edit and it
+retires a whole class of false positives. Confidence: certain.
+
+### [Kelechi] Today deliberately shows no debt card, and here is the reasoning
+`runner_today` gains `debt_kobo` in `20260911000008`, so it would have been free to put the debt
+surface on the first screen a rider sees. I did not, and it is a decision rather than an omission.
+
+Today has exactly one loud thing, the online control (§2), and a debt card sits directly under it
+competing for the same glance. More to the point, the moment a rider at the ceiling actually needs to
+know is when they tap **Go online** — and `runner_set_status` already raises `debt_ceiling` there,
+which now translates to *"You are holding ₦7,995 of Errand's money from cash orders, which is the
+limit. Pay some of it in from your wallet to go back online."* A message at the point of the blocked
+action beats a banner they have learned to scroll past. The wallet carries the card and Account
+carries the row, both hidden entirely at zero.
+
+If the platform owner would rather it were on Today, the column is already there and it is a ten-line
+card. Confidence: medium — this is a judgement, not a fact, and it is the kind that should be
+someone's call once cash is actually switched on.
+
+### [Kelechi] Nothing on a rider surface reads `runner_billing_state`, and nothing should
+Uche found that `public.runner_billing_state` is dead for every non-superuser: it selects from
+`runner__billing_state`, which `000004:653` revokes from `authenticated`, and a Postgres view does
+not launder function `EXECUTE`. Confirming from the rider side, because it is the same trap on my
+half of the wire: **the runner PWA never selects that view.** Everything goes through
+`runner_plan_state()`, which is `security definer` and reaches the helper as its owner.
+
+The same rule bit my own first draft of `runner_trips`: I had it calling `runner__commission_on` for
+a trip that has not settled yet, which would have given every rider a permission error on their own
+trip list. It now calls `runner_trip_earnings`, which Chidi granted to `authenticated`. There is a
+standing assertion for it — check 3 in `scripts/qa/runner-money-surfaces.test.sql` greps the live
+view definition for `runner__` and fails if one reappears. Worth copying that assertion into any
+slice that writes a `security_invoker` view. Confidence: certain.
+
+### [Kelechi] `runner_wallet_summary` overstates earnings by whatever went to debt — confirmed on a rider's screen
+Emeka logged this from the ledger side. Confirming where it surfaces, because it is my screen: the
+view's earnings figures are `sum(t.amount_kobo) filter (where t.type in ('earning','tip'))` with **no
+direction filter**, so a `'-'` row — an earning redirected straight to a cash debt — is counted as
+money earned rather than money that left. There are two such rows on the live database today, both on
+the demo rider, so the wallet's "This week" was reading ₦1,100 high for him.
+
+I did not change the view. My `runner_earnings_summary` does not inherit the bug — it computes from
+delivered orders and `platform_ledger` rather than from wallet rows — so the wallet's split card and
+the three "Paid to you" rows now disagree with each other by exactly the debt-applied amount until
+the view is fixed. That is visible rather than hidden, which is the right way round, but it is not a
+state to leave: **the fix is one `and t.direction = '+'` in four filters**, and it is Emeka's or
+Obiora's to make. Confidence: certain.
+
+### [Kelechi] A product idea: the cap is the best sentence in the build, and it now has two homes
+Chidi wrote this up and I am recording where it landed, because it was his idea and it is worth
+someone deciding whether to spend it harder.
+
+*"Errand never takes more than ₦200 from one trip."* It is on the wallet under the commission row,
+and on the plan screen's hero as "Never more than ₦200 from one trip". The offer card carries the
+sharper version the moment it actually bites — *"Errand's share was capped at ₦200 — the cap saved
+you ₦700 on this one"* — from `commission_capped` and `uncapped_kobo`.
+
+The third place it belongs is the one I cannot build: **onboarding**, where a rider decides whether
+Errand is worth their morning. A commission scheme explained on a screen where the rider is already
+committed is a defence; one explained before they sign up is a reason to sign up. The KYC wizard is
+not my slice. Confidence: high that it converts, and it costs nothing to try.
+
+### [Kelechi] The break-even will tell a paying rider to downgrade, and that is the point
+Not a bug, and worth writing down before someone "fixes" it. On the seeded database,
+`runner_plan_breakeven()` for the rider holding Runner Plus returns `best = runner_free,
+delta_kobo = 44500`: over their real trips in the last 30 days the free plan would have left them
+₦445 better off, because ₦1,555 of commission saved does not cover a ₦2,000 subscription. The plan
+screen says so, in those words.
+
+That is the whole reason the line is worth believing. A break-even that can only ever recommend an
+upgrade is an advert, and a rider who checks one against their own trip list and finds it flattering
+in exactly one direction will not check the next one. It also happens to be the honest answer: a
+plan that costs a rider money should lose them, and the cure is to price it against the trips riders
+actually do, not to hide the arithmetic.
+
+**Where it could go wrong:** the comparison uses the rider's *current resolved* rate for the "what
+you have now" side, so an exempted rider (0%, source `override`) will see every paid plan as a loss,
+which is correct and may still read as odd on an admin-exempted account. Confidence: high.
