@@ -54,7 +54,17 @@ export function EarningsCard({ summary }: { summary: EarningsSummary }) {
                     </InfoHint>
                   </span>
                 }
-                value={<Money kobo={m.commissionKobo} tone="debit" sign />}
+                // "-N0" reads as a bug. A rate that exists but has taken nothing
+                // this month is a real state -- every trip on this platform
+                // settled before commission went live -- and a plain N0 says so
+                // without implying a deduction happened.
+                value={
+                  <Money
+                    kobo={m.commissionKobo}
+                    tone={m.commissionKobo > 0 ? 'debit' : 'neutral'}
+                    sign={m.commissionKobo > 0}
+                  />
+                }
               />
             )}
             <Row
@@ -91,11 +101,15 @@ export function EarningsCard({ summary }: { summary: EarningsSummary }) {
               finds it did nothing. It stays where it belongs — in the rate's
               terms on the plan screen, and on the trip where it actually bites,
               where the offer card says what it saved. */}
-          {summary.showCommission && summary.ratePct != null && (
-            <span>
-              Errand&rsquo;s share was {formatPercent(summary.ratePct)} of each delivery fee.
-            </span>
-          )}
+          {summary.showCommission &&
+            summary.ratePct != null &&
+            (m.commissionKobo > 0 ? (
+              <span>
+                Errand&rsquo;s share was {formatPercent(summary.ratePct)} of each delivery fee.
+              </span>
+            ) : (
+              <span>Nothing has been taken from your fees this month.</span>
+            ))}
           {!summary.showCommission && m.trips > 0 && (
             <span>Every naira of every fee and every tip is yours.</span>
           )}
@@ -110,7 +124,7 @@ export function EarningsCard({ summary }: { summary: EarningsSummary }) {
           <p className="text-ink text-[15px] font-semibold">Your rate and plan</p>
           <p className="text-ink-2 truncate text-[13px]">
             {summary.showCommission && summary.ratePct != null
-              ? `${formatPercent(summary.ratePct)}${capped ? `, capped at ${formatNaira(summary.capKobo)}` : ''} — see what the plans change`
+              ? `${formatPercent(summary.ratePct)} of each delivery fee`
               : 'See what each plan gives you'}
           </p>
         </div>

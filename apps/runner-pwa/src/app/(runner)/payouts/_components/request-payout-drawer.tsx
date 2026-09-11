@@ -80,9 +80,15 @@ export function RequestPayoutDrawer({
         icon={<HandCoinsIcon strokeWidth={2} />}
         title="Request a payout?"
         description="We reserve the amount from your balance right away and send it to the account below."
+        // The arithmetic goes on the button, not only in the summary below it:
+        // the drawer body scrolls on a 360x900 screen and the total is the one
+        // line that must never be below the fold. "Never charge a fee the rider
+        // has not seen" is not satisfied by a figure they have to scroll to.
         confirmLabel={
-          feeKobo > 0
-            ? `Yes, send it and take the ${formatNaira(feeKobo)} fee`
+          amountKobo && amountKobo > 0
+            ? feeKobo > 0
+              ? `Yes — send ${formatNaira(amountKobo)}, pay the ${formatNaira(feeKobo)} fee`
+              : `Yes, send ${formatNaira(amountKobo)}`
             : 'Yes, request this payout'
         }
         cancelLabel="Not now"
@@ -128,7 +134,7 @@ export function RequestPayoutDrawer({
               : 'The amount is reserved from your balance until it is paid.',
         }}
       >
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3.5">
           <Field>
             <Label htmlFor="payout-amount">Amount</Label>
             <div className="relative">
