@@ -42,9 +42,7 @@ export function FeatureChecklist({ value, onChange, disabled, audience }: Featur
             />
             <Label htmlFor={id} className="text-sm font-normal">
               {featureLabel(key)}
-              {alwaysOn && (
-                <span className="text-muted-foreground ml-1 text-xs">— always on</span>
-              )}
+              {alwaysOn && <span className="text-muted-foreground ml-1 text-xs">— always on</span>}
             </Label>
           </div>
         );

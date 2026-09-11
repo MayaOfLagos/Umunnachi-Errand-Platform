@@ -1804,7 +1804,14 @@ async function main() {
       { i: 0, plan: 'runner_plus', status: 'active', startedDaysAgo: 12, paid: 3 },
       { i: 1, plan: 'runner_pro', status: 'active', startedDaysAgo: 4, paid: 2 },
       { i: 2, plan: 'runner_free', status: 'active', startedDaysAgo: 18, paid: 1 },
-      { i: 6, plan: 'runner_pro', status: 'expired', endedDaysAgo: 6, paid: 2 },
+      // Deliberately NOT riders 3, 4, 6 or 8: those four are the fixtures
+      // scripts/qa/runner-commission.test.sql builds its ladder on by display
+      // name, and a seeded subscription on one of them collides with the row
+      // that suite inserts. Rider 5 is out too — Chidi's per-rider custom rate
+      // sits above a plan, so a lapse on that rider would demonstrate nothing.
+      // 9 is the suspended rider, which pairs honestly with a lapsed plan: a
+      // rider who stopped working and let it go.
+      { i: 9, plan: 'runner_pro', status: 'expired', endedDaysAgo: 6, paid: 2 },
       { i: 7, plan: 'runner_plus', status: 'active', startedDaysAgo: 21, paid: 2, cancelAtPeriodEnd: true },
     ];
     const rSubs = [], rSubPayments = [];

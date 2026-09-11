@@ -1045,7 +1045,11 @@ begin
     v_tone := 'good';
   elsif st.subscription_id is not null and st.cancel_at_period_end then
     v_headline := 'Ends on ' || coalesce(v_day, 'your period end');
-    v_body := 'It will not renew. You keep your ' || trim(to_char(st.fee_pct, 'FM990.99')) ||
+    -- `FM990.99` on 5.00 gives '5.', not '5' -- FM strips the trailing zeros and
+    -- leaves the point behind. Read out of the live database as "You keep your
+    -- 5.% rate", which is not a sentence anybody should be shown.
+    v_body := 'It will not renew. You keep your ' ||
+              trim(trailing '.' from trim(to_char(st.fee_pct, 'FM990.99'))) ||
               '% rate and every plan feature until then.';
     v_tone := 'warn';
   elsif st.subscription_id is not null and v_free then

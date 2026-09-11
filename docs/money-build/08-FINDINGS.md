@@ -466,3 +466,119 @@ Built it because I needed it, kept it because the four agents behind me need it 
 
 ### [Ngozi] `spawnSync` on an `.cmd` fails with EINVAL on Node 20+, which is every script in `scripts/qa/` that shells out
 Node 20.12 and later refuse to `spawnSync('npx.cmd', …)` without `shell: true` — a Windows security fix for CVE-2024-27980. Both of my scripts hit it, and the pattern `process.platform === 'win32' ? 'npx.cmd' : 'npx'` reads like it handles Windows while being exactly the thing that breaks on it. Fixed in mine with `shell: true` and a `JSON.stringify`'d path argument. Nothing else in `scripts/qa/` shells out today, but the next one will, and this is a whole development environment where it silently does not work. Confidence: certain, reproduced.
+
+### [Amaka] The admin plan dialog would have stripped a runner plan's features on save — fixed, because it is mine
+`apps/admin-web/src/app/(admin)/plans/_components/plan-dialog.tsx:219` renders
+`FeatureChecklist`, and `apps/admin-web/src/components/vendor-admin/_lib/labels.ts:9`
+hardcodes `FEATURE_KEYS` as the eleven vendor keys. The form submits whatever is
+ticked. The moment `/plans` lists runner plans — which it does from
+`20260911000004` — an admin opening `runner_pro` and pressing Save would have
+written back a features array with `trips`, `instant_payout` and `surge_access`
+missing, because there were no checkboxes for them to be ticked in.
+
+No database constraint catches this: the array is legal, it is just wrong. Fixed
+rather than logged, because the page only lists runner plans because of my
+migration. The checklist is audience-scoped, `audience` round-trips through the
+form so an edit cannot move a plan to the other side, and the never-gated keys
+render as "always on" rather than as a choice. The rest of the /plans audience
+work — a selector for creating a runner plan, editors for the four new
+columns — is Uche's and is written up in `07-REQUESTS.md`. Confidence: certain,
+reproduced by reading the form's submit path.
+
+### [Amaka] The vendor `free` plan has the same "a free plan lapses" bug I fixed for runners
+`billing_apply_payment` gives every subscription a one-month period whatever it
+costs, and `billing_expire_due`'s vendor loop takes an `active` row past its
+period end to `past_due` and then `expired`. A vendor on the ₦0 `free` plan
+therefore lapses monthly — a "Payment due" notification and then "Subscription
+expired", for a plan they were never billed for, followed by their gated features
+locking.
+
+Nobody is on `free` in the seeded data, which is why it has never been seen. I
+fixed it on the runner side (a zero-price plan short-circuits to `active`, and the
+expiry job rolls its period forward instead), and deliberately did **not** fix the
+vendor side: `00-BRIEF.md` says this build is not a change to vendor billing
+behaviour, and the two loops are now visibly different, which a reviewer will
+notice. The fix is the same three lines. Confidence: high — the code path is plain
+to read, and the only reason it has not bitten is that the demo data avoids it.
+
+### [Amaka] `subscription_payments.subscription_id` still points only at vendor subscriptions
+Rather than repoint an existing foreign key on a live money table, I left
+`subscription_id -> vendor_subscriptions(id)` alone and added
+`runner_subscription_id -> runner_subscriptions(id)` beside it, with a check
+constraint that exactly one of `vendor_id` / `runner_id` is set. It works and it is
+safe, but it means a payments query has to coalesce two columns to find "the
+subscription this paid for", and a third audience would add a third pair.
+
+The tidier shape is one polymorphic `party_id` plus an `audience` column, or a
+`subscriptions` table both audiences share. Either is a migration on a table that
+already holds 21 paid rows, which is not something to do in passing during a money
+build. Worth doing before a third audience exists — there is no third audience
+planned, so this is a note rather than a recommendation. Confidence: high that it
+is the right shape, low that it is worth the risk today.
+
+### [Amaka] `billing.runner_default_mode` is a two-value setting with a free-text editor
+`apps/admin-web/src/components/settings/key-meta.ts` has no choice-list value
+kind, so `billing.runner_default_mode` — which accepts exactly `platform_pct` or
+`subscription` — renders as a text box. (Its *tab* is settled: the three
+`billing.runner_*` keys sit in Emeka's new `runner` group, "Runner & cash",
+rather than inventing a `billing` one — answered in `07-REQUESTS.md`.) I named both values in the `consequence`
+sentence and said what an unrecognised one does, rather than inventing a new
+input kind for one setting. The same gap will bite the next enum-shaped setting
+somebody adds. A `{ kind: 'choice'; options: readonly string[] }` in
+`SettingValueType` plus a `Select` branch in the settings editor is maybe twenty
+lines. Confidence: certain; low severity, since the wrong value degrades to the
+platform percentage rather than to anything dangerous.
+
+### [Amaka] `runner_commission_resolve` reports `mode = 'exempt'` for a rider who is holding a plan
+`20260911000003`, in the ladder near the end: an exempt rider gets
+`v_mode := 'exempt'`, which overwrites the `'subscription'` that the same function
+computed a few lines above for a rider who holds a plan. So anything that asks
+"is this rider on a plan?" by reading `mode` gets **no** for an exempted rider on
+Runner Pro, and takes their Pro features away.
+
+I hit this building entitlements and worked around it — `runner__billing_state`
+keys the plan branch and `lapsed` off the subscription rather than the mode, and
+an exempted rider on Pro now gets Pro. Nothing is broken today. But `mode` is in
+both resolvers' return tables and looks exactly like the thing to branch on, and
+the next person to read it will branch on it. Raised with Chidi in
+`07-REQUESTS.md`; a comment in his function would be enough. Confidence: certain,
+reproduced in the assertion suite.
+
+### [Amaka] Nobody is charged the runner subscription fee — `platform_ledger` never sees it
+`01-DESIGN.md` §4.4 lists four levers Errand earns from, each writing a
+`platform_ledger` row with its own `source`, and `runner_subscription` is one of
+them. It is in the `ledger_source` enum. **Nothing writes it.**
+`billing_apply_payment` records the money in `subscription_payments` and moves the
+period; it has never touched `platform_ledger`, on either side — `vendor_subscription`
+has exactly the same problem and predates this build.
+
+So the admin revenue page will show commission, service fee and vendor commission,
+and will under-report Errand's income by every naira of subscription revenue.
+With three vendors on paid plans and two riders on paid plans in the seeded data
+that is ₦4,500 a month invisible.
+
+I did not add it. `billing_apply_payment` is shared with the vendor stack, writing
+a ledger row there changes what every vendor payment does, and `record_platform_ledger`
+is Obiora's seam with an idempotency-key convention I would be inventing a new
+member of (`platform:runner_subscription:<payment_id>` is the obvious one).
+It is one `perform` in one function and it should be somebody's deliberate
+decision, not a side effect of my slice. **Uche and Obiora:** this is the gap
+between "revenue" and "revenue" on the admin money pages. Confidence: certain.
+
+### [Amaka] The break-even line the design promises has nothing to compute it
+`01-DESIGN.md` §4.3 says the break-even is published in the app, *"You did 41
+trips last month — Plus would have earned you ₦1,640 more"*, and calls it the
+thing that converts better than any badge. Everything needed is now in the
+database — `platform_ledger` rows with `source = 'runner_commission'` and
+`related_user_id`, and each plan's `commission_pct` / `commission_max_kobo` — but
+nothing computes it, and it is not in anybody's checklist: not mine, not
+Kelechi's, not Uche's.
+
+It is one function: sum the rider's `runner_fee_kobo` over the last 30 days, apply
+each runner-audience plan's rate and cap trip by trip, and return what each plan
+would have cost them against what they actually paid. Trip by trip matters — the
+cap binds per trip, so you cannot compute it from a monthly total. **Kelechi**, if
+the plan screen is yours, this is the single highest-value thing on it, and I have
+left it alone because inventing a signature for somebody else's screen is how the
+contract gets broken. Confidence: high that it is worth building; certain that
+nobody currently owns it.
