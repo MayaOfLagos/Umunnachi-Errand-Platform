@@ -336,6 +336,34 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
       return `The customer still pays the full delivery fee; the runner is paid ${n}% of it and Errand keeps the rest. This is separate from runner commission — set both and a rider feels both.`;
     },
   },
+  {
+    key: 'pricing.runner_commission_pct',
+    group: 'pricing',
+    label: 'Runner commission',
+    type: { kind: 'percent', min: 0, max: 100 },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 0)
+        return 'No commission is taken, and the rider app shows no sign that commission exists — no line on the offer card, no ledger row, no badge. This is how the platform ships until you decide otherwise.';
+      if (n > 20)
+        return `Riders keep ${100 - n}% of every fee. Above 20% they do the arithmetic and start declining. Check with the product owner first.`;
+      return `Every rider without an override and without a plan starts keeping ${100 - n}% of their fee, on their very next delivery. The cap below is what stops this biting hardest on the longest trips, and the deduction is shown on the offer card before they accept.`;
+    },
+  },
+  {
+    key: 'pricing.runner_commission_max_kobo',
+    group: 'pricing',
+    label: 'Runner commission cap (per trip)',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 20000 },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 0)
+        return 'A cap of ₦0 means no commission is ever taken, whatever the percentage says.';
+      return `Errand never takes more than ${NAIRA(n)} from one trip. This is the number riders repeat to each other: at 10% it is what turns a 10 km run from a ₦900 deduction into a ${NAIRA(n)} one, and long trips are the hardest to fill anyway.`;
+    },
+  },
 
   // --- Dispatch ------------------------------------------------------------
   {
