@@ -31,7 +31,7 @@ A paying rider one band further away can never beat a closer one. A paying rider
 
 ## Evidence
 
-### 1. ADR-004 and the acceptance criteria — 13/13
+### 1. ADR-004 and the acceptance criteria — 15/15
 
 `node scripts/qa/dispatch-adr004.mjs` (SQL in `scripts/qa/dispatch-adr004.sql`). Real riders moved to exact distances from a real pickup with `ST_Project`, real grades, a real plan-boost function standing in for Amaka's, and the real `find_dispatch_candidates`. One transaction, `rollback` at the end — safe against the shared project.
 
@@ -56,7 +56,16 @@ PASS 11 Inside a band, a paid plan never outranks a better grade
 PASS 12 A decline in 3 seconds with a reason leaves the acceptance denominator
           fast decline with a reason: 1/2 (1 excluded) | slow: 1/3 (0) | fast, no reason: 1/3 (0)
 PASS 13 The same decline after 12 seconds does count, and so does a silent timeout
+PASS 14 The dispatch-order Edge Function (service_role) can still call dispatch
+          10 candidates returned
+PASS 15 A signed-in user cannot ask where every rider is standing
+          permission denied, as it should be
 ```
+
+14 and 15 exist because everything above them runs as the migration role, which is a
+superuser and therefore proves nothing about grants. They `set local role` to the two
+roles that actually reach this function and check both directions. See "Two defects I
+found in my own migration" below for why that turned out to matter.
 
 Assertions 10 and 11 are the ones worth keeping. The scenarios prove the ranking works for the cases in the task; 10 and 11 prove it for **every** combination of band, grade and boost by exhausting them, which is the property ADR-004 actually claims. Assertion 2 is the guard against the failure mode pre-mortem 5.7 names — a well-meaning tweak widening the boost — by feeding in a boost of 99 and checking the gap is still exactly 28.
 
@@ -67,8 +76,11 @@ Dispatch runs on every order, so it was measured against a hotspot far busier th
 | | v1 (distance, rating, trips) | v2 as first written | v2 shipped |
 | --- | --- | --- | --- |
 | Execution | **1.6 ms** | 14.2 ms | **6.8 ms** |
-| Function call | — | 14.6 ms | **7.8 ms** |
+| Function call | — | 14.6 ms | **6.0 ms** |
 | Buffers | 794 | 2,431 | 1,198 |
+
+(The function call is faster than the query body because dropping the `security definer`
+I should never have added also dropped a security-context switch per call.)
 
 The difference between the two v2 columns is two words. Without `as materialized`, the planner flattens the `settings` and `candidates` CTEs and evaluates the settings lookups and the grade expression **once per candidate**, inside the sort key:
 
@@ -189,6 +201,33 @@ At 320×568 the list scrolls after four rows, which is correct and has a clean s
 | settings | `score.window_days`, `score.new_runner_grace_days`, `score.min_trips_for_grade`, `score.weights`, `dispatch.grade_points` — all with `key-meta.ts` entries |
 | backfill | `first_online_at` from the first `shift.online` audit row, else the first accepted order, else `runners.created_at`; `responded_within_ms` from `responded_at - offered_at`; then `runner_score_recompute_all()` |
 
+### Two defects I found in my own migration, and how
+
+Both came out of re-reading the file rather than out of a test, which is the uncomfortable
+part — so both now have assertions.
+
+**`find_dispatch_candidates` was SECURITY INVOKER and I had made it SECURITY DEFINER.**
+`create or replace` cannot change a function's return type, so v2 is a `drop` and a
+`create`, and in retyping the header I added `security definer` without noticing v1 did not
+have it. As invoker, RLS on `runner_locations` answers the caller — and that table has no
+select policy for anyone but an admin, so a signed-in customer calling it learns nothing.
+As definer, they would get every rider's distance from any pickup point they could name an
+order id for. The only caller is the Edge Function on the service-role key, which bypasses
+RLS anyway, so definer bought nothing and cost that. Reverted, and execute is now
+`service_role` only rather than the PUBLIC default v1 was left on. Assertions 14 and 15.
+
+Worth saying next to Obiora's finding on views: an **invoker function does not launder
+EXECUTE either**. The caller needs it on `find_dispatch_candidates` and on every helper it
+calls — `dispatch__plan_boost`, `runner__grade_floor` and the two settings readers. That is
+a second way to ship a dispatch function that passes every test as a superuser and returns
+"permission denied" in production, which is why assertion 14 counts rows as `service_role`
+rather than just checking it does not raise.
+
+**`runner__grade_floor` was marked `immutable` and reads `now()`.** Postgres does not stop
+you; the planner is entitled to constant-fold an immutable call, which for a grace window
+means a rider's grade could be decided by a clock reading from whenever the plan was made.
+Now `stable`, which still inlines.
+
 ### The one thing to look at before merging
 
 Seam 6 is the only stub whose implementation lives at a **lower** migration number: Amaka is `000004`, I am `000006`. A plain `create or replace` in my file would overwrite her working implementation with `select 0` on any replay from scratch — surviving her push, dying on a rebuild, with nothing in the logs. Mine is created only when `to_regprocedure('public.dispatch__plan_boost(uuid)')` is null. Raised with Amaka in `07-REQUESTS.md` and written up in `08-FINDINGS.md`.
@@ -202,11 +241,11 @@ Seam 6 is the only stub whose implementation lives at a **lower** migration numb
 
 ## Definition of done
 
-- [ ] Migration applies with `supabase db push --linked` — **blocked**: queue is at `000002`, mine is `000006`. Applies cleanly inside a rolled-back transaction against the live post-`000002` schema, 13/13 assertions passing.
+- [ ] Migration applies with `supabase db push --linked` — **blocked**: queue is at `000002`, mine is `000006`. Applies cleanly inside a rolled-back transaction against the live post-`000002` schema, 15/15 assertions passing.
 - [ ] `pnpm db:types` — after the push.
 - [x] `pnpm typecheck` — 9/9 packages.
 - [x] `pnpm lint` — clean on every package that can lint. `@errand/ui` fails with `'eslint' is not recognized`; pre-existing on main and already in `08-FINDINGS.md` (Obiora). One pre-existing unused-var warning in `oso/hero-card.tsx`, also on main.
-- [x] Every new RPC is `security definer`, sets `search_path`, and audits. `runner_score_recompute(uuid)` takes a runner id, so it is revoked from `authenticated` (§7) and reached only by the trigger and the cron.
+- [x] Every new RPC sets `search_path` and audits; every one that mutates is `security definer`. `find_dispatch_candidates` is deliberately **not** — see above. `runner_score_recompute(uuid)` takes a runner id, so it is revoked from `authenticated` (§7) and reached only by the trigger and the cron.
 - [x] No new tables, so no new RLS. `score_breakdown` is readable by the rider through the existing `runners_self_read` policy and by admins.
 - [x] `order_settlement_check` still passes — verified on a re-delivered order with the trigger firing.
 - [ ] `pnpm db:seed:demo` — after the push. Simulated across seven RNG seeds; the seed self-checks and warns if the grade spread collapses.

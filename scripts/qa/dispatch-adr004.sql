@@ -447,6 +447,60 @@ select 13,
           from public.ng_qa_score);
 
 -- ---------------------------------------------------------------------------
+-- 14. Privileges, probed as the roles that actually call this.
+--
+--     Everything above runs as the migration role, which is a superuser and
+--     therefore proves nothing about grants. `find_dispatch_candidates` is
+--     SECURITY INVOKER, so the caller needs EXECUTE on it AND on every helper
+--     it calls — an invoker function does not launder EXECUTE any more than a
+--     view does. That is two separate ways to ship a dispatch function that
+--     works in testing and returns "permission denied" in production.
+-- ---------------------------------------------------------------------------
+
+create table public.ng_qa_priv (label text, ok boolean, detail text);
+
+do $$
+declare
+  v_n int;
+begin
+  begin
+    set local role service_role;
+    select count(*) into v_n
+    from public.find_dispatch_candidates((select id from public.ng_qa_order), 8000, 600, array[]::uuid[], 50);
+    reset role;
+    insert into public.ng_qa_priv values ('service_role', true, v_n || ' candidates returned');
+  exception when others then
+    reset role;
+    insert into public.ng_qa_priv values ('service_role', false, sqlerrm);
+  end;
+
+  begin
+    set local role authenticated;
+    perform public.find_dispatch_candidates((select id from public.ng_qa_order), 8000, 600, array[]::uuid[], 50);
+    reset role;
+    insert into public.ng_qa_priv values ('authenticated', false, 'it was allowed, and should not have been');
+  exception when insufficient_privilege then
+    reset role;
+    insert into public.ng_qa_priv values ('authenticated', true, 'permission denied, as it should be');
+  when others then
+    reset role;
+    insert into public.ng_qa_priv values ('authenticated', true, sqlerrm);
+  end;
+end $$;
+
+insert into ng_result
+select 14,
+       'The dispatch-order Edge Function (service_role) can still call dispatch',
+       (select ok from public.ng_qa_priv where label = 'service_role'),
+       (select detail from public.ng_qa_priv where label = 'service_role');
+
+insert into ng_result
+select 15,
+       'A signed-in user cannot ask where every rider is standing',
+       (select ok from public.ng_qa_priv where label = 'authenticated'),
+       (select detail from public.ng_qa_priv where label = 'authenticated');
+
+-- ---------------------------------------------------------------------------
 -- Result
 -- ---------------------------------------------------------------------------
 

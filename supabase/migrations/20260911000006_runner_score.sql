@@ -239,8 +239,12 @@ create or replace function public.runner__grade_floor(
 )
 returns public.runner_grade
 language sql
-immutable
+stable
 as $$
+  -- `stable`, not `immutable`: it reads now(). Marking a function immutable
+  -- when it is not lets the planner constant-fold it, which for a grace window
+  -- means a rider's grade could be decided by a clock reading from whenever the
+  -- plan was made.
   select case
     when _first_online_at is null
       or _first_online_at > now() - make_interval(days => _grace_days)
@@ -852,7 +856,14 @@ returns table (
 )
 language sql
 stable
-security definer
+-- SECURITY INVOKER, exactly as v1 was, and deliberately not changed while the
+-- return type was. As invoker, RLS on runner_locations applies to the caller —
+-- and there is no select policy on that table for anyone but an admin, so a
+-- signed-in customer calling this learns nothing. As `security definer` it
+-- would hand them every rider's distance from any pickup point they can name
+-- an order id for. The only caller is the dispatch-order Edge Function on the
+-- service-role key, which bypasses RLS anyway, so definer buys nothing and
+-- costs that.
 set search_path = public, extensions
 as $$
   -- `as materialized` on both CTEs is load-bearing, not decoration. Without it
@@ -957,8 +968,15 @@ $$;
 comment on function public.find_dispatch_candidates(uuid, int, int, uuid[], int) is
   'Nearby online runners eligible for this order, ranked by ADR-004: distance band, then earned grade, then the plan tie-break, then queue age. dispatch_rank is (band * 1000) - grade_points - plan_boost and lower is better. Signature frozen — the dispatch-order Edge Function calls it.';
 
-revoke all on function public.find_dispatch_candidates(uuid, int, int, uuid[], int) from public, anon;
-grant execute on function public.find_dispatch_candidates(uuid, int, int, uuid[], int) to authenticated, service_role;
+-- Service role only. v1 was left on the default PUBLIC grant, which was
+-- survivable because it is security invoker and RLS answered anyone who tried;
+-- relying on a second line of defence for a function whose one caller holds the
+-- service-role key is not a reason to keep the first one open. The Edge
+-- Function is unaffected. It also runs `dispatch__plan_boost`,
+-- `runner__grade_floor` and the two settings readers as the caller — invoker
+-- functions do not launder EXECUTE — so service_role holds those too, below.
+revoke all on function public.find_dispatch_candidates(uuid, int, int, uuid[], int) from public, anon, authenticated;
+grant execute on function public.find_dispatch_candidates(uuid, int, int, uuid[], int) to service_role;
 
 -- ----------------------------------------------------------------------------
 -- 6. Call sites

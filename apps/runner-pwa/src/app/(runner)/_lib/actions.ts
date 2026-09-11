@@ -32,7 +32,15 @@ const respondSchema = z.object({
    * not count against that rate; a timeout still does (design §5.4).
    */
   reason: z
-    .enum(['too_far', 'unsafe_area', 'vehicle_problem', 'load_too_big', 'wrong_direction', 'taking_a_break', 'other'])
+    .enum([
+      'too_far',
+      'unsafe_area',
+      'vehicle_problem',
+      'load_too_big',
+      'wrong_direction',
+      'taking_a_break',
+      'other',
+    ])
     .nullish(),
 });
 
