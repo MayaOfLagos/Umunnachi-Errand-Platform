@@ -2,9 +2,16 @@
 
 Branch `money/emeka` · migration `supabase/migrations/20260911000005_cash_and_debt.sql`
 
-**Status: built, proven end to end against the live schema, and waiting on Amaka's `000004` to push.**
-Everything below was run through the real `runner_confirm_delivery` on the hosted database inside one
-transaction that was rolled back, with the migration prepended — Nkiru's method, `06-LOG.md`.
+**Status: built, proven end to end against the live schema, and waiting on Amaka's `000004` to reach `main`
+so it can be pushed** (`07-REQUESTS.md` — it is applied to the database but not in the repo, and `db push`
+refuses on the mismatch). Everything below was run through the real `runner_confirm_delivery` on the hosted
+database inside one transaction that was rolled back, with the migration prepended — Nkiru's method, `06-LOG.md`.
+
+The whole suite was run twice against two different schemas: once with `000003` applied (Chidi's commission
+live) and again after `000004` landed (Amaka's plans live). **Identical results both times** — because seam 5
+reads what settlement actually wrote rather than recomputing it, a change to the commission upstream changes
+the numbers in the rows and never the arithmetic. I also diffed the live definitions of the three functions I
+`create or replace` before and after those two migrations: byte-identical, so my copies revert nobody's work.
 
 **The recommendation has not changed: cash stays off at launch.** `runner.cash_enabled` ships `false`,
 and turning it on needs two admins. Everything in this slice exists so that the day somebody does turn
