@@ -629,12 +629,12 @@ async function main() {
   // Two deliberate differences, both demo-only:
   //   * the seed prices from a jittered *road* distance, while the engine
   //     measures crow-flies with PostGIS, so a re-quote of a seeded order comes
-  //     out slightly lower. `.qa/verify-pricing.mjs` reports that gap.
+  //     out slightly lower. `pnpm pricing:verify` reports that gap.
   //   * seeded fees are rounded to the nearest naira hundred so the demo reads
   //     like a price list rather than a calculator.
   // The runner's share is not an approximation: it is the engine's own policy
   // (round(delivery_fee x pricing.runner_fee_pct_of_delivery / 100)) applied to
-  // the fee actually stored on the order, and the QA script checks every row.
+  // the fee actually stored on the order, and `pnpm pricing:verify` checks every row.
   function deliveryFee(distance) {
     const raw =
       priced('pricing.base_delivery_fee_kobo', 60000) +

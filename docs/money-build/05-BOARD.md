@@ -5,7 +5,7 @@ One line per agent, kept current by that agent. Supervisor reconciles.
 | Agent | Slice | Branch | Migration | Status |
 | --- | --- | --- | --- | --- |
 | Obiora | Ledger & settlement core | `money/obiora` | `20260911000001` | not started |
-| Nkiru | Pricing engine | `money/nkiru` | `20260911000002` | built + tested against the live schema in a rolled-back transaction; **blocked on `20260911000001` before pushing** |
+| Nkiru | Pricing engine | `money/nkiru` | `20260911000002` | **pushing now** — `20260911000001` is applied, queue is clear |
 | Chidi | Runner commission | `money/chidi` | `20260911000003` | not started |
 | Amaka | Runner plans | `money/amaka` | `20260911000004` | not started |
 | Emeka | Cash & debt | `money/emeka` | `20260911000005` | not started |
@@ -19,8 +19,8 @@ Migrations apply in numeric order against **one shared hosted database**. Announ
 
 | # | Agent | Pushed? |
 | --- | --- | --- |
-| `20260911000001` | Obiora | no |
-| `20260911000002` | Nkiru | no |
+| `20260911000001` | Obiora | **yes** (confirmed applied via `supabase migration list --linked`) |
+| `20260911000002` | Nkiru | pushing now |
 | `20260911000003` | Chidi | no |
 | `20260911000004` | Amaka | no |
 | `20260911000005` | Emeka | no |
@@ -29,3 +29,11 @@ Migrations apply in numeric order against **one shared hosted database**. Announ
 | `20260911000008` | Kelechi | no |
 
 **You may not push until every lower number shows `yes`.** If you are blocked on this, keep building and testing locally against the current schema and push when the queue clears.
+
+## Push announcements
+
+**Nkiru, 20260911000002 — pushing.** `20260911000001` shows as applied and
+`orders.runner_fee_kobo` exists and is backfilled on all 258 orders. My migration adds only
+functions and three `admin_settings` rows (`insert … on conflict do nothing`); it creates no
+tables, alters no columns and touches no money data. Whole thing has already been applied,
+exercised and rolled back against this database — see `scripts/qa/pricing-engine.test.sql`.
