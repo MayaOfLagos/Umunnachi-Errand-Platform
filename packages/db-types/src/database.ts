@@ -4512,6 +4512,12 @@ export type Database = {
           bank_account_name: string | null
           bank_account_number: string | null
           bank_name: string | null
+          commission_exempt: boolean
+          commission_max_kobo: number | null
+          commission_note: string | null
+          commission_pct: number | null
+          commission_set_at: string | null
+          commission_set_by: string | null
           created_at: string
           license_photo_url: string | null
           plate_number: string | null
@@ -4532,6 +4538,12 @@ export type Database = {
           bank_account_name?: string | null
           bank_account_number?: string | null
           bank_name?: string | null
+          commission_exempt?: boolean
+          commission_max_kobo?: number | null
+          commission_note?: string | null
+          commission_pct?: number | null
+          commission_set_at?: string | null
+          commission_set_by?: string | null
           created_at?: string
           license_photo_url?: string | null
           plate_number?: string | null
@@ -4552,6 +4564,12 @@ export type Database = {
           bank_account_name?: string | null
           bank_account_number?: string | null
           bank_name?: string | null
+          commission_exempt?: boolean
+          commission_max_kobo?: number | null
+          commission_note?: string | null
+          commission_pct?: number | null
+          commission_set_at?: string | null
+          commission_set_by?: string | null
           created_at?: string
           license_photo_url?: string | null
           plate_number?: string | null
@@ -4569,6 +4587,27 @@ export type Database = {
           verified_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "runners_commission_set_by_fkey"
+            columns: ["commission_set_by"]
+            isOneToOne: false
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "runners_commission_set_by_fkey"
+            columns: ["commission_set_by"]
+            isOneToOne: false
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_commission_set_by_fkey"
+            columns: ["commission_set_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["user_id"]
@@ -10185,6 +10224,12 @@ export type Database = {
       runner_active_delivery: {
         Row: {
           accepted_at: string | null
+          commission_cap_kobo: number | null
+          commission_capped: boolean | null
+          commission_kobo: number | null
+          commission_plan_code: string | null
+          commission_rate_pct: number | null
+          commission_source: string | null
           customer_id: string | null
           customer_name: string | null
           customer_phone: string | null
@@ -10199,9 +10244,11 @@ export type Database = {
           eta_minutes: number | null
           items_count: number | null
           items_summary: string | null
+          net_fee_kobo: number | null
           notes_for_runner: string | null
           order_id: string | null
           order_type: Database["public"]["Enums"]["order_type"] | null
+          payout_kobo: number | null
           picked_up_at: string | null
           pickup_address: string | null
           pickup_lat: number | null
@@ -10211,7 +10258,9 @@ export type Database = {
           ready_at: string | null
           ref: string | null
           requires_otp: boolean | null
+          runner_fee_kobo: number | null
           runner_id: string | null
+          show_commission: boolean | null
           status: Database["public"]["Enums"]["order_status"] | null
           step: string | null
           tip_kobo: number | null
@@ -10387,6 +10436,12 @@ export type Database = {
       runner_pending_offers: {
         Row: {
           attempt_number: number | null
+          commission_cap_kobo: number | null
+          commission_capped: boolean | null
+          commission_kobo: number | null
+          commission_plan_code: string | null
+          commission_rate_pct: number | null
+          commission_source: string | null
           delivery_fee_kobo: number | null
           dropoff_address: string | null
           dropoff_label: string | null
@@ -10397,6 +10452,7 @@ export type Database = {
           id: string | null
           items_count: number | null
           items_summary: string | null
+          net_fee_kobo: number | null
           notes_for_runner: string | null
           offer_distance_meters: number | null
           offered_at: string | null
@@ -10404,6 +10460,7 @@ export type Database = {
           order_ref: string | null
           order_status: Database["public"]["Enums"]["order_status"] | null
           order_type: Database["public"]["Enums"]["order_type"] | null
+          payout_kobo: number | null
           pickup_address: string | null
           pickup_lat: number | null
           pickup_lng: number | null
@@ -10411,8 +10468,10 @@ export type Database = {
           placed_at: string | null
           radius_km: number | null
           ready_at: string | null
+          runner_fee_kobo: number | null
           runner_id: string | null
           seconds_left: number | null
+          show_commission: boolean | null
           status: Database["public"]["Enums"]["offer_status"] | null
           tip_kobo: number | null
           trip_distance_meters: number | null
@@ -13152,6 +13211,14 @@ export type Database = {
       }
       runner__bank_row: { Args: { _id: string }; Returns: Json }
       runner__can_see_order: { Args: { _order_id: string }; Returns: boolean }
+      runner__commission_amount: {
+        Args: { _cap_kobo: number; _fee_kobo: number; _rate_pct: number }
+        Returns: number
+      }
+      runner__commission_on: {
+        Args: { _fee_kobo: number; _runner_id: string }
+        Returns: Json
+      }
       runner__guard_attempts: {
         Args: { _action: string; _order_id: string; _runner_id: string }
         Returns: undefined
@@ -13226,6 +13293,23 @@ export type Database = {
       runner__today_row: { Args: { _runner_id: string }; Returns: Json }
       runner_add_bank_account: { Args: { _payload: Json }; Returns: Json }
       runner_cancel_payout: { Args: { _payout_id: string }; Returns: Json }
+      runner_commission_preview: {
+        Args: { _fee_kobo: number; _tip_kobo?: number }
+        Returns: Json
+      }
+      runner_commission_resolve: {
+        Args: { _runner_id: string }
+        Returns: {
+          cap_kobo: number
+          mode: string
+          override_note: string
+          plan_code: string
+          plan_id: string
+          rate_pct: number
+          runner_id: string
+          source: string
+        }[]
+      }
       runner_confirm_delivery: {
         Args: { _order_id: string; _otp?: string; _photo_path?: string }
         Returns: Json
@@ -13309,6 +13393,10 @@ export type Database = {
       runner_set_default_bank_account: { Args: { _id: string }; Returns: Json }
       runner_set_status: { Args: { _status: string }; Returns: Json }
       runner_submit_kyc: { Args: never; Returns: Json }
+      runner_trip_earnings: {
+        Args: { _order_id: string; _runner_id?: string }
+        Returns: Json
+      }
       runner_update_preferences: { Args: { _payload: Json }; Returns: Json }
       runner_update_profile: { Args: { _payload: Json }; Returns: Json }
       runner_verify_bank_account: {
