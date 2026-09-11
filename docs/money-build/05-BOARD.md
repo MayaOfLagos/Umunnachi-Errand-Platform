@@ -210,3 +210,23 @@ nothing of Amaka's.
 **Uche:** all four reads take `_runner_id uuid default null` and go through `runner__whose`, so with
 Amaka's `000009` in front of them your admin pages can call them for any rider — earnings split,
 break-even, score state and payout options — without me building anything else.
+
+
+**Kelechi, 11 Sep — slice complete.** `20260911000008` applied and announced above; the UI is built,
+screenshotted at 320/360/430 and in dark, and `reports/kelechi.md` has the evidence. Four things
+worth reading off the board rather than out of the report:
+
+- **The money path is proven through the browser, not through a superuser query.** An instant payout
+  requested as a real Runner Plus rider wrote `payout -₦1,000` and `spend -₦50` on the wallet,
+  `+₦50` to `platform_ledger` as `runner_payout_fee` through `record_platform_ledger`, and a
+  `payout.instant` audit row. Re-applying the migration afterwards changed nothing.
+- **`order_settlement_check` passes on all 316 delivered orders**, and
+  `scripts/qa/view-execute-privileges.sql` returns zero rows — my first draft of `runner_trips`
+  would have failed it, which is the best argument for that check existing.
+- **`oso-check.mjs` fails 11 assertions, identically on `main`.** Two because its §7 block has never
+  actually run (anonymous context → `/login`), nine because its numbers describe Ọsọ before the third
+  pass. `08-FINDINGS.md` has the detail and the fix; I did not land it, because changing a shared
+  gate mid-merge-window is not mine to do.
+- **The ₦200 cap has never bound**, so no copy in my slice sells it as a saving any more. It is
+  stated as part of the rate's terms, and the "the cap saved you ₦700" line stays gated on
+  `commission_capped` — which today is never true.

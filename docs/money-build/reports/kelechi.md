@@ -20,6 +20,7 @@ with a calculator never trusts you again.*
 | `prettier --check` | clean on everything I touched |
 | `lint` | clean; one pre-existing warning in `hero-card.tsx` (`_href` unused), not mine |
 | `order_settlement_check` | **316 of 316 delivered orders pass**, 0 raised, 0 skipped |
+| `view-execute-privileges.sql` | zero rows — all four replaced views clean |
 | Money path proven end to end | yes — instant payout, through the browser, rows in §6 |
 | Migration re-run | changes nothing (§6) |
 | Screenshots | 320 / 360 / 430, 360 dark, five drawers, two other riders — `reports/kelechi/` |
@@ -309,6 +310,12 @@ identical afterwards: 1 fee ledger row, 1 fee wallet row, 1 instant payout, 21 f
 
 **`order_settlement_check`: 316 of 316 delivered orders pass.** 0 raised, 0 skipped. Nothing in this
 slice touches settlement, and that is the evidence.
+
+**`scripts/qa/view-execute-privileges.sql` returns zero rows** against the applied schema. That is
+the shared check the supervisor landed for the trap that bit this build four times in one day, and
+it is the one my first draft of `runner_trips` would have failed — it called `runner__commission_on`,
+which `authenticated` cannot execute, so every rider would have hit "permission denied" on their own
+trip list. All four views this slice replaces pass it.
 
 ---
 
