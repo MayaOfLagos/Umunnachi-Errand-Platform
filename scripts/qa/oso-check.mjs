@@ -202,22 +202,31 @@ try {
       kit.inputs.every((i) => i.h >= 52),
       `every input is at least 52px tall (${[...new Set(kit.inputs.map((i) => i.h))]})`,
     );
-    assert(kit.cardRadius === '18px', `card radius is 18px (got ${kit.cardRadius})`);
+    assert(kit.cardRadius === '16px', `card radius is 16px (got ${kit.cardRadius})`);
     assert(kit.overflow <= 0, `no horizontal scroll (overflow ${kit.overflow}px)`);
 
-    // §5: light separates with a shadow and no border; dark swaps to a hairline.
+    // Oso v3, §5 and §7b: DEFINITION, NOT WEIGHT. A card is a crisp 1px ring
+    // AND a tight shadow, in BOTH themes -- that is the whole third pass. The
+    // ring is `inset 0 0 0 1px var(--edge)` in the same box-shadow as the
+    // shadow, so it reads as `inset` in the computed style rather than as a
+    // border width.
+    //
+    // These assertions used to encode v2: an 18px radius, no border in light,
+    // and --road #f2f3f5. That was the version the platform owner rejected as
+    // "too heavy", and a gate asserting it would push the app back to it.
+    // Updated after the money build, against globals.css as shipped.
+    assert(
+      kit.cardShadow.includes('inset'),
+      `${theme}: cards carry the 1px ring (got ${kit.cardShadow || 'no shadow'})`,
+    );
+    assert(
+      kit.cardShadow.replace(/inset[^,]*/g, '').includes('px'),
+      `${theme}: cards carry a tight drop shadow alongside the ring`,
+    );
     if (theme === 'light') {
-      assert(
-        parseFloat(kit.cardBorder) === 0 && !kit.cardShadow.includes('inset'),
-        'light: cards have no border and a real drop shadow',
-      );
-      assert(kit.bodyBg === 'rgb(242, 243, 245)', `light body is --road (got ${kit.bodyBg})`);
+      assert(kit.bodyBg === 'rgb(247, 249, 251)', `light body is --road #f7f9fb (got ${kit.bodyBg})`);
     } else {
-      assert(
-        kit.cardShadow.includes('inset'),
-        'dark: cards take a hairline ring, since a shadow does nothing there',
-      );
-      assert(kit.bodyBg === 'rgb(13, 17, 23)', `dark body is --road (got ${kit.bodyBg})`);
+      assert(kit.bodyBg === 'rgb(12, 16, 22)', `dark body is --road #0c1016 (got ${kit.bodyBg})`);
     }
 
     await context.close();
