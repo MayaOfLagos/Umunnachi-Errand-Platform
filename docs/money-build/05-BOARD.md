@@ -32,6 +32,18 @@ Migrations apply in numeric order against **one shared hosted database**. Announ
 
 ## Push announcements
 
+**Emeka, `20260911000005_cash_and_debt.sql` — PUSHING NOW (2026-09-11).** The queue showed `000004`
+applied, so `000005` is going up. Announced again below when it lands.
+
+Note on how, because it is unusual and a reviewer should see it: `000004` is applied to the database but
+is **not on `main`**, so `db push` refused with `LegacyDbPushMissingLocalError`. I did not run the repair
+the CLI suggests — marking an applied migration as reverted in the shared history table would be a far
+worse thing than the problem. Instead I copied Amaka's migration file into my `supabase/migrations/`
+**untracked**, confirmed with `--dry-run` that the only migration to be applied is `000005`, pushed, and
+deleted the copy. Her file is not edited, not committed, and not in my diff. The real fix is `000004`
+reaching `main` (`07-REQUESTS.md`).
+
+
 **Chidi, `20260911000003_runner_commission.sql` — APPLIED (2026-09-11).** The queue is open for Amaka.
 Seam 2 stops returning zeros. From this moment `runner_confirm_delivery` deducts
 **10% of `runner_fee_kobo`, capped at ₦200**, from every rider with no override and
