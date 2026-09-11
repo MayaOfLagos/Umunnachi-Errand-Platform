@@ -2,9 +2,10 @@
 
 Branch `money/nkiru` · migration `supabase/migrations/20260911000002_pricing_engine.sql`
 
-**Status:** built, tested against the live schema, **not yet pushed** — the queue requires
-`20260911000001` (Obiora) first, and as of this writing `npx supabase migration list --linked`
-shows the last applied migration as `20260909000004`.
+**Status: done.** `20260911000002` is applied to the hosted project, announced on the board before
+and after, types regenerated, and verified against real seeded data. The one thing I did **not**
+do is wire the customer checkout to the engine — that is out of scope and the section at the
+bottom says exactly what that means.
 
 ---
 
@@ -189,6 +190,103 @@ guessing. Written up in `08-FINDINGS.md` and `07-REQUESTS.md`.
 
 ---
 
+## After the push
+
+One note for whoever pushes next, because it cost me a minute: `supabase db push --linked` refuses
+to run when a migration that is applied remotely is missing from the local directory, and each of
+us only has our own file on our own branch. The fix is to copy the already-applied file in from the
+other branch (`git show money/obiora:supabase/migrations/20260911000001_money_foundation.sql > …`),
+push, and delete it again — the push skips it because it is already applied. I did not commit it;
+it is Obiora's file.
+
+`20260911000001` landed at 2026-09-11; `orders.runner_fee_kobo` is `bigint not null default 0`,
+backfilled equal to `delivery_fee_kobo` on all 258 orders, and `settle__resolve_runner_fee` reads
+the column rather than recomputing the percentage — which is what I had asked for in
+`07-REQUESTS.md`. That request is answered, with one thing handed back to Obiora: his `> 0` guard
+cannot tell "not set" from "deliberately zero", so a 0% promotion would pay the runner the whole
+delivery fee. Written up in `08-FINDINGS.md`; not mine to change.
+
+### `pnpm pricing:verify`, against the 258 seeded orders
+
+```
+pricing.runner_fee_pct_of_delivery = 100
+258 orders
+
+runner fee policy   258/258 exact
+order totals        258/258 add up
+
+re-quote through quote_order_pricing (12 of 250 vendor orders)
+  ref        stored m  quoted m  stored fee   quoted fee   delta      runner fee   svc ok
+  E12445          877       618      ₦700.00      ₦692.70    ₦-7.30      ₦692.70   yes
+  E12466         1753      1512      ₦900.00      ₦826.80   ₦-73.20      ₦826.80   yes
+  E12487         1791      1439      ₦900.00      ₦815.85   ₦-84.15      ₦815.85   yes
+  E12507         1165       464      ₦800.00      ₦669.60  ₦-130.40      ₦669.60   yes
+  E12528         1579      1133      ₦800.00      ₦769.95   ₦-30.05      ₦769.95   yes
+  E12550         3618      2999    ₦1,100.00    ₦1,049.85   ₦-50.15    ₦1,049.85   yes
+  E12571         1708      1223      ₦900.00      ₦783.45  ₦-116.55      ₦783.45   yes
+  E12592         2131      1965      ₦900.00      ₦894.75    ₦-5.25      ₦894.75   yes
+  E12612          715       317      ₦700.00      ₦647.55   ₦-52.45      ₦647.55   yes
+  E12633         2759      1856    ₦1,000.00      ₦878.40  ₦-121.60      ₦878.40   yes
+  E12653         1833      1020      ₦900.00      ₦753.00  ₦-147.00      ₦753.00   yes
+  E12673         2627      2002    ₦1,000.00      ₦900.30   ₦-99.70      ₦900.30   yes
+
+  average re-quote delta ₦-76.48
+
+✓ every seeded order is consistent with the engine
+```
+
+The service fee matches on all twelve — it does not depend on distance, so that column is a clean
+check of the engine against the seed's arithmetic. The delivery-fee column does not match, and is
+not supposed to: the seed prices a jittered road distance and the engine measures crow-flies. That
+average of **₦-76.48 on fees between ₦647 and ₦1,050** is the crow-flies finding with a number on
+it, and it is a rider's petrol.
+
+### One order placed end to end, through the engine
+
+`node .qa/place-order.mjs`, which now calls the RPC instead of doing the arithmetic itself:
+
+```
+placed  #E12724  Chibueze Nwankwo → Chef Obinna's Grill
+items   Grilled catfish + Chicken suya platter  =  ₦11,000
+fees    delivery ₦860.1 · service ₦275  →  total ₦12,135.1
+runner  ₦860.1 (100% of the delivery fee)
+quote   1734 m · base ₦600 + distance ₦260.1 · night ×1 rain ×1 surge ×1 Afọ ×1
+```
+
+By hand: 1.734 km × ₦150 = ₦260.10; ₦600 + ₦260.10 = ₦860.10; ₦11,000 × 2.5% = ₦275;
+₦11,000 + ₦860.10 + ₦275 = ₦12,135.10. And the row that landed:
+
+```json
+{ "ref": "E12724", "distance_meters": 1734, "subtotal_kobo": 1100000,
+  "delivery_fee_kobo": 86010, "runner_fee_kobo": 86010, "service_fee_kobo": 27500,
+  "total_kobo": 1213510,
+  "settlement_check": { "skipped": true, "status": "vendor_pending" } }
+```
+
+### `order_settlement_check` on every delivered order
+
+```
+{ "delivered_orders": 208, "checked_ok": 208, "skipped": 0, "failed": 0 }
+```
+
+The engine writes nothing, so this is a "did I break anything" check rather than a claim about my
+own rows. Nothing broke.
+
+### Re-run after the push, and the absence of side effects
+
+`npx supabase db query --linked -f scripts/qa/pricing-engine.test.sql` standalone: **11/11 money
+expectations met, 10 checks.** Afterwards, the settings it edits mid-run are back where they
+started — `surge_zones {}`, `rain_active false`, `runner_fee_pct_of_delivery 100`,
+`per_km_kobo 15000`, `market_day_multipliers` all 1.0 — because the whole script runs inside a
+transaction it rolls back.
+
+There is no "run it twice and show nothing changed" ledger evidence to give, because the engine
+writes no ledger rows: it is `stable` and reads only. The equivalent proof for a read-only slice is
+that the migration applies twice in one transaction with no duplicate settings (checked), and that
+two identical calls return identical jsonb (checked).
+
+---
+
 ## Checklist
 
 - [x] `quote_order_pricing` — `security definer`, `search_path = public, extensions`
@@ -199,6 +297,7 @@ guessing. Written up in `08-FINDINGS.md` and `07-REQUESTS.md`.
 - [x] Eleven worked examples with the arithmetic shown, plus the edge cases above
 - [x] `pnpm typecheck` — 9/9 packages
 - [~] `pnpm lint` — 5/6. `@errand/ui` fails with `'eslint' is not recognized`: the package has no eslint dependency installed. **Pre-existing** — identical failure on `main` before any of my changes. `runner-pwa` carries one pre-existing warning (`_href` unused, `src/components/oso/hero-card.tsx:103`). `admin-web`, the only package I touched, is clean.
-- [ ] Migration pushed — **blocked on `20260911000001`**
-- [ ] `pnpm db:types` — after the push
-- [ ] `pnpm pricing:verify` against reseeded data — after the push
+- [x] Migration pushed, announced on the board before and after
+- [x] `pnpm db:types` regenerated and committed — it now carries Obiora's tables and mine
+- [x] `pnpm pricing:verify` — 258/258 on the runner fee, 258/258 on totals
+- [x] `order_settlement_check` passes on all 208 delivered orders

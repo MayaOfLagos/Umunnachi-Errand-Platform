@@ -100,3 +100,34 @@ function had ever read either together. The quote returns the **stricter** of th
 cannot undercut a platform floor, and reports which one applied in `breakdown.min_order_source`.
 That is a product decision I had to make to ship the function; if the product owner wants the
 vendor's own figure to win, it is one `greatest` → `coalesce` away.
+
+### [Nkiru] `settle__resolve_runner_fee` treats a deliberate zero as "not set"
+Read out of the live database after `20260911000001` landed:
+
+```sql
+select case when coalesce(o.runner_fee_kobo, 0) > 0 then o.runner_fee_kobo
+            else coalesce(o.delivery_fee_kobo, 0) end
+```
+
+The `> 0` fallback is right for the backfill window — an order written before the column existed
+has a zero that means "nobody set this". But once `quote_order_pricing` is writing the column,
+zero is a value: `pricing.runner_fee_pct_of_delivery = 0` is a legitimate (if extreme) promotion,
+and a delivery fee clamped to a multiplier of 0 produces one too. In that case the seam pays the
+runner the **whole delivery fee** instead of nothing, which is the opposite of what was quoted.
+**What I would do:** make the column nullable, or add a `runner_fee_set` marker, or — cheapest —
+switch the guard to `o.runner_fee_kobo is not null` once every order is written by the engine.
+Obiora's function, Obiora's call; raised in `07-REQUESTS.md` too. Low severity today because
+nothing writes a zero, and it stops being theoretical the day checkout is wired.
+
+### [Nkiru] The crow-flies gap, measured
+Now that the engine is live, `pnpm pricing:verify` puts a number on the finding above: across a
+twelve-order sample of seeded deliveries the re-quote comes out **₦76.48 lower on average**, on
+fees between ₦647 and ₦1,050 — roughly 9%, and worst at ₦147 on a 1,833 m order the engine
+measures as 1,020 m. That is the rider's petrol.
+
+### [Nkiru] `packages/ui` has a `lint` script and no eslint to run it
+`pnpm lint` fails on `@errand/ui` with `'eslint' is not recognized as an internal or external
+command` — the package declares `"lint": "eslint src"` and has no eslint dependency installed.
+Identical on `main`, so it predates the money build, but it means one package in the monorepo has
+never actually been linted and `pnpm lint` has a guaranteed non-zero exit for everyone. Either add
+the dependency or drop the script.

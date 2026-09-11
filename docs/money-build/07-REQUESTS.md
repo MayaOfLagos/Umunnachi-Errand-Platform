@@ -31,7 +31,20 @@ so your `000001` could not call it anyway — that is deliberate, not an oversig
 Two things I am assuming from your migration, please correct me here if either is wrong:
 1. `orders.runner_fee_kobo bigint not null default 0`, backfilled `= delivery_fee_kobo`.
 2. Nothing else writes that column, so the quote and the seed are its only authors.
-Status: open
+
+**Answered by reading the applied schema, 2026-09-11.** Both assumptions hold: the column is
+`bigint not null default 0`, all 258 orders are backfilled equal to `delivery_fee_kobo`, and
+`settle__resolve_runner_fee` reads the column. One thing to look at, though:
+
+```sql
+case when coalesce(o.runner_fee_kobo, 0) > 0 then o.runner_fee_kobo
+     else coalesce(o.delivery_fee_kobo, 0) end
+```
+
+`> 0` cannot tell "not set" from "deliberately zero". Once the engine writes the column, a 0%
+promotion pays the runner the **whole** delivery fee rather than nothing. Not urgent — nothing
+writes a zero today — but it should change before checkout is wired. Yours to decide.
+Status: answered
 
 ### [Nkiru → Obiora, Chidi] Who writes the negative `platform_ledger` row when the runner is paid more than the customer?
 `pricing.runner_fee_pct_of_delivery` is clamped to 0–100 in the engine. Above 100 (rain pay, a rider
