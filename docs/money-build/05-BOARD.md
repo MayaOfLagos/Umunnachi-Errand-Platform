@@ -9,7 +9,7 @@ One line per agent, kept current by that agent. Supervisor reconciles.
 | Chidi | Runner commission | `money/chidi` | `20260911000003` | not started |
 | Amaka | Runner plans | `money/amaka` | `20260911000004` | not started |
 | Emeka | Cash & debt | `money/emeka` | `20260911000005` | not started |
-| Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | not started |
+| Ngozi | Score, grade, dispatch | `money/ngozi` | `20260911000006` | **in progress** — building + testing in a rolled-back transaction; blocked on 000001–000005 before pushing |
 | Uche | Admin control surface | `money/uche` | `20260911000007` | not started |
 | Kelechi | Runner money surfaces | `money/kelechi` | `20260911000008` | not started |
 
