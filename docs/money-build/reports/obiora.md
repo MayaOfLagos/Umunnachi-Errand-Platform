@@ -17,13 +17,14 @@ Branch `money/obiora` · migration `20260911000001_money_foundation.sql` · **pu
 | `order_settlement_check` — raises `settlement_imbalance` naming each component, `{"skipped":true}` otherwise | done |
 | Reconciliation extended to platform ledger + settlement checks | done |
 | Historical backfill, idempotent, safe to run twice | done, 412 rows over 209 orders |
+| Two orders settled end to end through the real RPC, one with an OTP | done |
 | `pnpm db:types`, typecheck | done — 9/9 packages typecheck |
 | `pnpm lint` | clean on all 5 app packages; `@errand/ui` cannot lint **on main either** — see findings |
 | Report shows a fresh settlement, the repeat with zero effect, and a recon run | below |
 
 **Two things a reviewer should know before merging.** Both are written up in `07-REQUESTS.md`:
 
-1. **`20260911000001` has one defect I could not fix in place** because it was already pushed: its `revoke all … from public, anon, authenticated` never named `service_role`, and Supabase's default privileges had already granted that role everything — so the service role could insert straight into the platform ledger. **Corrected by hand on the linked project and verified** (insert now 403). The SQL is `docs/money-build/reports/obiora-grant-fixup.sql`, deliberately not in `supabase/migrations/` so a stray `db push` cannot take the head of the queue. It needs a home.
+1. **`20260911000001` has two defects I could not fix in place**, because it was already pushed. (a) Its `revoke all … from public, anon, authenticated` never named `service_role`, and Supabase's default privileges had already granted that role everything — so the service role could insert straight into the platform ledger. (b) A view does not launder function `EXECUTE`, so `admin_settlement_recon` forced `settle__components` to be granted to `authenticated`, which let a rider read the vendor's net on their own delivered trip out of a view named `admin_*`. **Both corrected by hand on the linked project and verified** (service-role insert now 403; rider on the admin view now `forbidden`). The SQL is `docs/money-build/reports/obiora-000001-fixup.sql`, deliberately not in `supabase/migrations/` so a stray `db push` cannot take the head of the queue. It needs a home.
 2. **Contract §3.1 step 7 and §3.2 do not balance as written.** I shipped §3.1 exactly, and `order_settlement_check` will fail on the first cash order unless Emeka auto-applies earnings against the debt. The request to him spells out the version that closes.
 
 ---
@@ -44,7 +45,7 @@ Branch `money/obiora` · migration `20260911000001_money_foundation.sql` · **pu
 
 **Reconciliation.** `admin_wallet_recon_run()` now covers wallets, platform ledger totals and every delivered order's settlement in one run against one run id. `wallet_recon_runs` gained four columns; failing orders land in `settlement_recon_results`. Plus `admin_platform_ledger_recon`, `admin_settlement_recon` and `admin_order_settlement_check` for Uche.
 
-**The backfill.** 412 rows over 209 settled orders, dated 2026-07-26 → 2026-09-10. Errand's recorded income to date: **₦196,376.50** — against a GMV of roughly nine times that, which is what the admin dashboard currently calls "revenue".
+**The backfill.** 412 rows over 209 settled orders, dated 2026-07-26 → 2026-09-10. With the two orders settled live during verification, Errand's recorded income to date is **₦196,714.00** — against a GMV of roughly nine times that, which is what the admin dashboard currently calls "revenue".
 
 ### Deviations from the contract, and why
 
@@ -94,6 +95,28 @@ order E12694 status: delivered
 ```
 
 `11,340 + 600 + 0 + (1,260 + 300) = 13,500` — the vendor is credited the subtotal net of 10%, the rider the whole fee, and Errand's ₦1,560 has a row for the first time in the platform's history.
+
+### 1b. A second settlement, through the OTP path, after the privilege fix
+
+`node .qa/settle-proof.mjs E12692 ifeanyi-eze@runner.errand.demo … 4417` — a diaspora-style order carrying a delivery OTP, settled after the grant tightening above, to prove the tightening did not break the settlement path.
+
+```
+order E12692: subtotal ₦2,700.00 · delivery ₦700.00 · runner fee ₦700.00 · service ₦67.50 · tip ₦0.00 · TOTAL ₦3,467.50
+vendor: Chef Obinna's Grill · commission_pct (platform default)
+
+=== BEFORE ===  status: en_route   vendor ₦119,880.00 · runner ₦18,200.00 · platform_ledger (0)
+=== AFTER  ===  status: delivered  vendor ₦122,310.00 · runner ₦18,900.00
+  wallet_transactions (3):
+    +   243000  earning  vendor  vendor-earning:3efd6953-…  Order earnings (10% commission)
+    +    70000  earning  runner  runner-fee:3efd6953-…      Delivery fee
+  platform_ledger (2):
+         27000  vendor_commission  platform:vendor_commission:3efd6953-…
+          6750  service_fee        platform:service_fee:3efd6953-…
+
+IDEMPOTENT: YES — wallet_transactions 3 -> 3, platform_ledger 2 -> 2, balances unchanged
+```
+
+`2,430 + 700 + 0 + (270 + 67.50) = 3,467.50`. `admin_order_settlement_check` on it returns `balanced: true, drift_kobo: 0`.
 
 ### 2. The same call again — zero new rows, unchanged balances
 
@@ -150,38 +173,48 @@ HINT:   Every kobo the customer was charged must land in a wallet, the platform
 
 ```
 === platform_ledger by source (admin_platform_ledger_recon) ===
-  vendor_commission      204 rows  net      ₦158,616.50   2026-07-26 .. 2026-09-11
-  service_fee            210 rows  net       ₦37,760.00   2026-07-26 .. 2026-09-11
-  TOTAL                            net      ₦196,376.50
+  vendor_commission      205 rows  net      ₦158,886.50   2026-07-26 .. 2026-09-11
+  service_fee            211 rows  net       ₦37,827.50   2026-07-26 .. 2026-09-11
+  TOTAL                            net      ₦196,714.00
 
 === admin_wallet_recon_run() ===
 {
-  "run_id": "282b923e-3850-44ee-9f99-6fce88bbe707",
+  "run_id": "f05152db-08ea-4561-a716-e091ddccccbf",
   "wallets_checked": 65,
   "wallets_with_drift": 3,          <- the three deliberate seeded drifts, unchanged
   "total_abs_drift_kobo": 55000,
-  "platform_rows": 414,
-  "platform_net_kobo": 19637650,
-  "orders_checked": 208,
+  "platform_rows": 416,
+  "platform_net_kobo": 19671400,
+  "orders_checked": 209,
   "orders_unbalanced": 0
 }
 
 settlement_recon_results for this run: 0 row(s)
 ```
 
-**208 of 208 delivered orders balance, including all 209 backfilled historical ones and the six custom errands.** The three drifting wallets are the drift the seed writes on purpose; my slice did not add or remove any.
+**209 of 209 delivered orders balance, including all 209 backfilled historical ones and the six custom errands.** The three drifting wallets are the drift the seed writes on purpose; my slice did not add or remove any.
 
 ### 5. RLS and the write path
 
 ```
-as a runner:          HTTP 200 -> []                        (RLS: admin select only)
-as an admin:          HTTP 200 -> 5 rows
-as anon:              HTTP 401 -> permission denied for table platform_ledger
-admin direct INSERT:  HTTP 403 -> permission denied for table platform_ledger
-service-role INSERT:  HTTP 403 -> permission denied for table platform_ledger   (after the grant fixup)
-service-role DELETE:  HTTP 204                              (the seed reset path)
-service-role RPC:     HTTP 200 {"rows_written":0,"orders_scanned":210}  (backfill, idempotent)
+platform_ledger        as a runner   HTTP 200 -> []            (RLS: admin select only)
+platform_ledger        as an admin   HTTP 200 -> rows
+platform_ledger        as anon       HTTP 401 -> permission denied for table
+platform_ledger        admin INSERT  HTTP 403 -> permission denied for table
+platform_ledger        svc   INSERT  HTTP 403 -> permission denied for table   (after the fixup)
+platform_ledger        svc   DELETE  HTTP 204                                  (the seed reset path)
+rpc/platform__backfill_ledger  svc   HTTP 200 {"rows_written":0,"orders_scanned":210}  (idempotent)
+
+admin_settlement_recon         admin  HTTP 200 -> rows
+admin_settlement_recon         runner HTTP 403 -> forbidden
+admin_platform_ledger_recon    runner HTTP 200 -> []
+rpc/order_settlement_check     runner HTTP 403 -> permission denied for function
+rpc/record_platform_ledger     admin  HTTP 403 -> permission denied for function
+rpc/settle__components         runner HTTP 403 -> permission denied for function
+rpc/admin__settlement_components runner HTTP 403 -> forbidden
 ```
+
+Nothing that moves money is reachable from a browser by anybody, admin included: every write goes through `runner_confirm_delivery`. Before the fixup a rider could read `admin_settlement_recon` for their own 28 delivered orders (never anybody else's — `orders` RLS held); that is now `forbidden`.
 
 ### 6. Typecheck and lint
 

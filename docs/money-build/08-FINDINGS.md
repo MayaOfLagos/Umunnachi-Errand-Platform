@@ -46,3 +46,10 @@ Worth pinning `supabase` as a root devDependency so `pnpm db:types` is reproduci
 
 ### [Obiora] The `admin_settlement_recon` view calls a function per row
 `settle__components` runs once per delivered order, and each call issues four aggregate queries. At 208 orders a full scan is fine; at 50,000 it will not be. It is only ever scanned whole by `admin_wallet_recon_run`, and every other use filters by `order_id`, so this is a "come back when the recon run gets slow" note, not a problem today. The fix when it arrives is a set-returning version that does the four aggregates as joins.
+
+### [Obiora] A Postgres view does not launder function EXECUTE — worth knowing before you write one
+Any view whose definition calls a function requires the *caller* to hold `execute` on that function, and this is true of a classic view as much as a `security_invoker` one. I tested both. So the usual pattern — lock a helper down to `service_role`, expose it through an `admin_*` view — silently does not work: revoke `execute` from `authenticated` and the admin loses the view too, with `permission denied for function`, not an empty result.
+
+The shape that does work is an admin-gated wrapper the invoker may call, delegating to the locked-down function. `admin__settlement_components` is that wrapper. Uche and Kelechi will both hit this the moment they put a `security definer` helper behind a view; flagging it so they do not each spend an hour on it.
+
+Related, and the reason it mattered here: `security definer` changes the database role, not `auth.uid()`. Inside `runner_confirm_delivery`, `auth.uid()` is still the **rider's**. Any authorisation check in a function that settlement calls has to allow the rider through, which is why `settle__components` has a party branch and the view has a wrapper rather than one guard doing both jobs. Confidence: certain, tested.

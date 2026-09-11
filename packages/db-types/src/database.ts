@@ -12739,6 +12739,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin__settlement_components: {
+        Args: { _order_id: string }
+        Returns: Json
+      }
       admin__slugify: { Args: { _text: string }; Returns: string }
       admin_add_order_note: {
         Args: { _note: string; _order_id: string }
@@ -13036,6 +13040,45 @@ export type Database = {
           _vendor_id: string
         }
         Returns: string
+      }
+      pricing__clean_multiplier: { Args: { _value: number }; Returns: number }
+      pricing__market_day_at: { Args: { _at?: string }; Returns: string }
+      pricing__market_day_multiplier: {
+        Args: { _at?: string }
+        Returns: number
+      }
+      pricing__night_multiplier: { Args: { _at?: string }; Returns: number }
+      pricing__rain_multiplier: { Args: never; Returns: number }
+      pricing__runner_fee_kobo: {
+        Args: { _delivery_fee_kobo: number }
+        Returns: number
+      }
+      pricing__setting_bool: {
+        Args: { _default: boolean; _key: string }
+        Returns: boolean
+      }
+      pricing__setting_num: {
+        Args: { _default: number; _key: string }
+        Returns: number
+      }
+      pricing__setting_obj: { Args: { _key: string }; Returns: Json }
+      pricing__setting_time: {
+        Args: { _default: string; _key: string }
+        Returns: string
+      }
+      pricing__surge_multiplier: {
+        Args: { _village_id: string }
+        Returns: number
+      }
+      quote_order_pricing: {
+        Args: {
+          _at?: string
+          _dropoff: unknown
+          _subtotal_kobo: number
+          _vendor_id: string
+          _village_id?: string
+        }
+        Returns: Json
       }
       record_platform_ledger: {
         Args: {
