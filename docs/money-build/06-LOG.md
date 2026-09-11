@@ -63,3 +63,52 @@ is in the enum), but nothing writes it yet, so an order priced that way would fa
 `order_settlement_check`. The engine clamps to 100 until settlement can record the subsidy.
 Raising the clamp is a one-line change once that row exists.
 — Nkiru, 2026-09-11
+
+### Amaka owns the plan-aware `runner_commission_resolve`, not Chidi
+`000003` runs before my tables exist, so Chidi's resolver cannot see a plan. The contract
+offered two ways out and demanded exactly one of us take it. I took it, for one reason that
+decides it: **taking it is the fail-safe branch.** If we both act, my `create or replace` in
+`000004` lands last and the resolver is plan-aware anyway. If only I act, it is plan-aware. The
+only broken outcome is neither of us acting, and me owning it is what removes that outcome —
+whereas if I had left it to him, a `to_regclass` guard that quietly returns the default forever
+looks exactly like a working resolver.
+
+Second reason: a guard is invisible when it fails. `to_regclass(...) is not null` degrading to
+the platform default is indistinguishable, from the outside, from a runner who genuinely has no
+plan. A rider on Runner Pro would be charged 10% instead of 0% and the only symptom is a number
+that looks plausible. I would rather the plan tier exist in exactly one function body, written
+in the migration that also creates the tables it reads.
+
+`runner_commission_resolve` is therefore a projection of `runner__billing_state` — the same
+unguarded internal that `runner_billing_resolve` reads. The two cannot disagree on `fee_pct` or
+`cap_kobo`, because there is only one expression. The QA assertion contract §4 asks for is still
+shipped (`scripts/qa/runner-plans.mjs`), because "cannot disagree by construction" is an argument
+and an assertion is evidence.
+— Amaka, 2026-09-11
+
+### The basics are a floor in code, not a setting an operator can lower
+`billing.locked_features_when_lapsed` is a settings array, and the runner equivalent has to be
+one too or an operator cannot tune it. But the rule in `04-TASKS/amaka.md` — *never gate the
+basics* — is not tunable: trips, wallet, payouts, ratings and notifications must survive a lapse,
+a cancellation and an admin mistake. So `runner__never_gated()` is a hard-coded array and every
+lock list is filtered through it. An operator who adds `payouts` to the lapse list gets a no-op
+rather than a rider who cannot be paid. Support is not in `billing.feature_keys` at all, in either
+audience, which is the strongest version of the same rule: there is no key to switch off.
+— Amaka, 2026-09-11
+
+### Adding runner keys to `billing.feature_keys` would have changed every vendor's entitlements
+Contract §2.3 says to add `instant_payout` and `surge_access` to `billing.feature_keys`, and the
+runner plans also need `trips`. But `vendor__entitlements` loops over **every** key in that array
+and locks anything a vendor's plan does not list — so appending three runner keys to the shared
+list would have silently added three locked features to all twelve vendors and three nonsense
+toggles to the admin vendor-feature editor. Nobody asked for that and nobody would have noticed
+for a while.
+
+`billing.feature_keys` is still the union, exactly as the contract says, because that is what
+`admin_upsert_plan` validates a plan's features against and a runner plan has to pass it. What
+changed is that the two entitlement functions now loop over an audience-scoped list —
+`billing__feature_keys_for('vendor' | 'runner')` — seeded so that the vendor list is byte-for-byte
+the eleven keys vendors have today. Vendor behaviour is unchanged; that is the whole point. Two
+one-line edits in vendor functions (`vendor__entitlements`, `admin_set_vendor_feature`), both
+logged in `08-FINDINGS.md`.
+— Amaka, 2026-09-11
