@@ -202,3 +202,58 @@ the eleven keys vendors have today. Vendor behaviour is unchanged; that is the w
 one-line edits in vendor functions (`vendor__entitlements`, `admin_set_vendor_feature`), both
 logged in `08-FINDINGS.md`.
 — Amaka, 2026-09-11
+### Cash settles by reversing the rider's credit, not by skipping it
+Contract §3.1 step 7 says the rider's wallet credit "does not happen" on a cash order. It does happen —
+step 6 is unconditional in the shipped `runner_confirm_delivery`, and that function belongs to Obiora.
+So seam 5 writes matching `'-'` rows of the same `tx_type` for the `earning` and `tip` settlement just
+credited. `settle__components` counts by type, so the two net to zero, the balance ends where it started,
+and `debt_applied` carries `runner_net + tip` exactly as §3.1b requires.
+
+Reversing rather than suppressing is also the better ledger. The rider's wallet history reads
+"Delivery fee +₦810 · Cash in hand — applied to what you owe −₦810", which is what actually happened,
+instead of an earning that silently never arrives on the one order type where the rider is holding the money.
+— Emeka, 2026-09-11
+
+### The cash claim is derived from seam 5's argument, not read from `orders.total_kobo`
+§3.1b says debt `+= total_kobo`. Seam 5 computes the claim as `_amount_kobo + earnings_credited`, which is
+identical to `total_kobo` for every order that has a vendor, and deliberately different for a custom errand:
+there `subtotal_kobo` is the customer's shopping budget, which the rider spends on the customer's behalf
+(see `goods_budget` in `settle__components`). Reading `total_kobo` literally would bill the rider for the
+customer's groceries. Deriving from Obiora's figure also keeps one authority for what the rider owes —
+he computes it from what was actually written, which is the principle the whole check is built on.
+— Emeka, 2026-09-11
+
+### Auto-apply is a trigger on `wallet_transactions`, because settlement offers no other seam
+`runner_confirm_delivery` calls seam 5 only when the mode is cash, so a digital order has no hook at all and
+editing settlement is forbidden (ADR-003). The auto-apply is therefore an `after insert` trigger on
+`wallet_transactions`, firing only for a completed `'+'` `earning` row whose wallet belongs to a runner with
+`debt_kobo > 0`. It runs inside the settlement transaction, so "one transaction" still holds.
+
+Two deliberate limits. It applies **`earning` only, never `tip`** — tips are never a lever (`01-DESIGN.md` §4.4),
+and a rider whose tip is swallowed by a debt they did not choose to incur is exactly how you lose riders. And it
+is credit-then-apply rather than apply-then-credit, which the task file asks for and the shipped settlement
+function makes impossible; the net effect is identical and nothing outside the transaction can observe the
+intermediate balance. The cash path is the one exception to the `tip` rule: there the rider is physically
+holding the tip already, so §3.1b applies it too.
+— Emeka, 2026-09-11
+
+### Idempotency here cannot use `on conflict (idempotency_key) do nothing`
+`apply_wallet_transaction` is a **before** insert trigger that updates `wallets.balance_kobo`. With
+`on conflict do nothing`, the trigger still runs and still moves the balance, and then the row is discarded —
+a silent double-debit with no row to show for it. The debt ledger's balance trigger has the same shape and the
+same trap. Every money write in `000005` therefore pre-checks the idempotency key inside the transaction and
+skips the insert entirely, and `debt__write` returns the existing balance so a replay is a no-op that still
+answers correctly.
+— Emeka, 2026-09-11
+
+### `runner.cash_enabled` ships off, and needs two admins to turn on
+The switch is `false`, `is_public = true` (a rider's app has to know whether to offer it at all), and
+`requires_dual_approval = true`, so flipping it goes through `admin_settings_pending` exactly like
+`pricing.vendor_commission_pct`. Cash is the one lever in this build that can lose real money the moment it
+moves, and the audit's standing recommendation is that it stays off at launch (pre-mortem 5.5). A second pair
+of eyes costs nothing while the answer is "not yet" and is worth a great deal on the day somebody decides it is.
+
+Behind it, a `before insert or update` trigger on `orders` refuses `payment_method = 'cash'` while the switch is
+off. That guard is in a trigger rather than in an RPC on purpose: checkout is not wired yet and whoever wires it
+should not be able to create a cash order by accident, from any path, including the service role.
+— Emeka, 2026-09-11

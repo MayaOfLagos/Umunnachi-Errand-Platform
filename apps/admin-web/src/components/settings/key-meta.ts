@@ -36,6 +36,7 @@ export function isSecretShapedKey(key: string): boolean {
 export const SETTING_GROUPS = [
   'pricing',
   'dispatch',
+  'runner',
   'timings',
   'cancellation',
   'referrals',
@@ -64,6 +65,11 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
     id: 'dispatch',
     label: 'Dispatch',
     description: 'How far and how hard we look for a runner before an order fails.',
+  },
+  runner: {
+    id: 'runner',
+    label: 'Runner & cash',
+    description: 'What riders may do, and what happens to money they collect at the door.',
   },
   timings: {
     id: 'timings',
@@ -464,6 +470,41 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
         : null,
   },
 
+  // --- Runner & cash -------------------------------------------------------
+  {
+    key: 'runner.cash_enabled',
+    group: 'runner',
+    label: 'Cash on delivery',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? 'Riders can be sent orders the customer pays for in cash. The rider then holds money that belongs to Errand and the vendor, and only pays it back by riding it off or paying it in. Nothing else in this build can lose money this fast — the audit recommends leaving it off at launch. This change needs a second admin to approve it.'
+        : 'No order can be created as cash on delivery. Existing debt is unaffected and riders can still pay off what they already owe.',
+  },
+  {
+    key: 'runner.max_debt_kobo',
+    group: 'runner',
+    label: 'Most a rider may owe',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 100000 },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 0)
+        return 'Zero blocks every rider who owes anything at all from going online, including one kobo of rounding. Almost certainly not what you want.';
+      return `A rider holding ${NAIRA(n)} of Errand's cash cannot go online or take another cash order until they pay some of it in. Raising this raises how much one rider can walk away with.`;
+    },
+  },
+  {
+    key: 'runner.debt_auto_apply_earnings',
+    group: 'runner',
+    label: 'Clear debt from earnings automatically',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? null
+        : 'Debt is then only cleared when a rider deliberately pays it in. Riders who owe money will keep owing it while they keep earning, and it is the ceiling rather than the ledger that stops them.',
+  },
+
   // --- Timings -------------------------------------------------------------
   {
     key: 'orders.vendor_accept_timeout_minutes',
@@ -680,6 +721,8 @@ const BY_KEY = new Map(REGISTRY.map((m) => [m.key, m]));
 const PREFIX_GROUP: Record<string, SettingGroup> = {
   pricing: 'pricing',
   dispatch: 'dispatch',
+  runner: 'runner',
+  payouts: 'runner',
   orders: 'timings',
   cancellation: 'cancellation',
   referral: 'referrals',
