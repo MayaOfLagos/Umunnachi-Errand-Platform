@@ -8,7 +8,6 @@ import {
   ChevronRightIcon,
   GiftIcon,
   HandCoinsIcon,
-  PercentIcon,
   PlusIcon,
   RotateCcwIcon,
   SlidersHorizontalIcon,
@@ -169,8 +168,12 @@ export function txMedallion(type: string | null | undefined): {
       return { icon: PlusIcon, tone: 'go' };
     case 'referral_credit':
       return { icon: GiftIcon, tone: 'signal' };
-    case 'commission':
-      return { icon: PercentIcon, tone: 'neutral' };
+    // `tx_type.commission` is deliberately absent. Settlement credits the
+    // rider the net and records Errand's share in `platform_ledger` — "never a
+    // debit against a wallet that never held the gross" (contract §3.1 step 6)
+    // — so no `commission` wallet row can ever exist, and a branch for one is a
+    // small lie in a rider's ledger. Chidi counted 0 of them on the live
+    // database against 426 earnings; 08-FINDINGS.md has the working.
     case 'spend':
       return { icon: ArrowDownLeftIcon, tone: 'stop' };
     case 'adjustment':

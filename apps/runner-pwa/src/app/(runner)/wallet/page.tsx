@@ -6,8 +6,12 @@ import { PageHeader } from '@/components/oso/page-header';
 import { Card } from '@/components/oso/surface';
 import { Money } from '@/components/oso/display';
 import { ErrorState } from '@/components/oso/states';
+import { DebtCard } from '@/components/money/debt-card';
 import { formatNaira } from '@/lib/format';
+import { readEarningsSummary } from '@/lib/money';
+import { isMoneyRpcMissing, moneyRpc } from '@/lib/money-rpc';
 import { getRunnerContext } from '@/lib/runner';
+import { EarningsCard } from './_components/earnings-card';
 import { LedgerList, typesForFilter } from './_components/ledger-list';
 import { WalletHero } from './_components/wallet-hero';
 
@@ -51,10 +55,22 @@ export default async function WalletPage({
   }
   ledgerQuery = ledgerQuery.order('created_at', { ascending: false }).range(from, to);
 
-  const [{ data: summary }, { data: ledger, count, error }] = await Promise.all([
+  const [
+    { data: summary },
+    { data: ledger, count, error },
+    { data: debt },
+    { data: earningsJson, error: earningsError },
+  ] = await Promise.all([
     sb.from('runner_wallet_summary').select('*').eq('runner_id', runnerId).maybeSingle(),
     ledgerQuery,
+    // Hidden entirely at zero, so this read is the only thing that decides
+    // whether a debt surface exists on this screen at all.
+    sb.from('runner_debt_summary').select('*').eq('runner_id', runnerId).maybeSingle(),
+    // `platform_ledger` is admin-only by RLS, which is right — it is Errand's
+    // books. This definer read is how a rider sees their own share of it.
+    moneyRpc(sb, 'runner_earnings_summary'),
   ]);
+  const earnings = readEarningsSummary(earningsJson);
 
   function buildFilterHref(key: string): Route {
     return (key === 'all' ? '/wallet' : `/wallet?type=${key}`) as Route;
@@ -78,33 +94,56 @@ export default async function WalletPage({
         pendingPayoutsCount={summary?.pending_payouts_count ?? 0}
       />
 
+      <DebtCard debt={debt} />
+
       <Card data-slot="earnings" className="flex flex-col gap-1">
-        <p className="text-label mb-2">Earnings</p>
+        <p className="text-label mb-2">Paid to you</p>
         <EarningRow
           label="This week"
-          value={<Money kobo={summary?.earnings_this_week_kobo} size="value" />}
+          value={<Money kobo={earnings?.week.payoutKobo ?? summary?.earnings_this_week_kobo} size="value" />}
           hint={
-            summary?.earnings_prev_week_kobo != null
-              ? `${formatNaira(summary.earnings_prev_week_kobo)} last week`
-              : 'Delivered orders only'
+            earnings
+              ? `${formatNaira(earnings.prevWeek.payoutKobo)} last week`
+              : summary?.earnings_prev_week_kobo != null
+                ? `${formatNaira(summary.earnings_prev_week_kobo)} last week`
+                : 'Delivered orders only'
           }
         />
         <EarningRow
           label="This month"
-          value={<Money kobo={summary?.earnings_this_month_kobo} size="value" />}
-          hint={summary?.last_earning_at ? 'Delivered orders only' : 'No earnings yet this month'}
+          value={
+            <Money kobo={earnings?.month.payoutKobo ?? summary?.earnings_this_month_kobo} size="value" />
+          }
+          hint={
+            earnings && earnings.month.trips > 0
+              ? `${earnings.month.trips} trip${earnings.month.trips === 1 ? '' : 's'} delivered`
+              : 'No earnings yet this month'
+          }
         />
         <EarningRow
           label="All-time"
-          value={<Money kobo={summary?.earnings_all_time_kobo} size="value" />}
+          value={
+            <Money kobo={earnings?.allTime.payoutKobo ?? summary?.earnings_all_time_kobo} size="value" />
+          }
           hint={
-            summary?.tips_all_time_kobo
-              ? `incl. ${formatNaira(summary.tips_all_time_kobo)} in tips`
+            (earnings?.allTime.tipsKobo ?? summary?.tips_all_time_kobo)
+              ? `incl. ${formatNaira(earnings?.allTime.tipsKobo ?? summary?.tips_all_time_kobo)} in tips, all yours`
               : 'Since you started riding'
           }
           last
         />
       </Card>
+
+      {earnings ? (
+        <EarningsCard summary={earnings} />
+      ) : isMoneyRpcMissing(earningsError) ? (
+        // Better than a fabricated split: say the truth and leave the real
+        // figures above alone.
+        <Card className="text-ink-2 text-[14.5px] leading-relaxed">
+          The month-by-month breakdown of fees, Errand&rsquo;s share and tips is not switched on
+          yet. Everything above is your real balance and your real earnings.
+        </Card>
+      ) : null}
 
       {error ? (
         <ErrorState message="Could not load your wallet ledger. Refresh to try again." />

@@ -1,0 +1,178 @@
+import type { Metadata } from 'next';
+import { CircleCheckIcon, InfoIcon, PercentIcon, TriangleAlertIcon } from 'lucide-react';
+import { createServerClient } from '@errand/api-client/server';
+import { PageHeader } from '@/components/oso/page-header';
+import { HeroCard } from '@/components/oso/hero-card';
+import { Card, SectionLabel } from '@/components/oso/surface';
+import { ErrorState } from '@/components/oso/states';
+import { Medallion } from '@/components/oso/list-card';
+import { formatDate, formatNaira, formatPercent } from '@/lib/format';
+import { payoutSpeedLabel, readBreakeven, readPlanState } from '@/lib/money';
+import { isMoneyRpcMissing, moneyRpc } from '@/lib/money-rpc';
+import { getRunnerContext } from '@/lib/runner';
+import { BreakevenCard } from './_components/breakeven-card';
+import { PlanTiers } from './_components/plan-tiers';
+
+export const metadata: Metadata = { title: 'Plan and rate' };
+
+/**
+ * What Errand takes, what each plan changes, and what the rider's own trips say
+ * about which one is worth it.
+ *
+ * Everything on this screen except the break-even comes from one call to
+ * `runner_plan_state()` (Amaka, `20260911000004`) — the resolved rate and cap,
+ * the held plan, the three tiers with their features, and the `notice`.
+ *
+ * **The notice is rendered as written, and the date comes from `period_kind` /
+ * `period_at`, never `current_period_end`.** That is not deference: the vendor
+ * app shipped a release telling a cancelled vendor their features continued
+ * until a date that had stopped meaning anything, and the fix was to stop
+ * reading a stored period end for a status that no longer has one. `period_at`
+ * is null for exactly those statuses.
+ *
+ * Every state change is a drawer (`PlanTiers`). Never a centred dialog, never a
+ * browser confirm.
+ */
+export default async function PlanPage() {
+  const ctx = await getRunnerContext();
+  if (!ctx?.runner) {
+    return (
+      <>
+        <PageHeader title="Plan and rate" />
+        <ErrorState
+          title="No runner account"
+          message="This sign-in is not set up as a runner yet."
+        />
+      </>
+    );
+  }
+
+  const sb = await createServerClient();
+  const [{ data: planJson, error: planError }, { data: breakevenJson }] = await Promise.all([
+    sb.rpc('runner_plan_state'),
+    moneyRpc(sb, 'runner_plan_breakeven'),
+  ]);
+
+  const plan = readPlanState(planJson);
+  const breakeven = readBreakeven(breakevenJson);
+
+  if (!plan) {
+    return (
+      <>
+        <PageHeader title="Plan and rate" backHref="/account" backLabel="Account" />
+        {isMoneyRpcMissing(planError) ? (
+          <ErrorState
+            title="Not switched on yet"
+            message="Plans are not live on this app yet. Your rate, your wallet and your payouts are all working normally."
+          />
+        ) : (
+          <ErrorState message="Could not load your plan. Refresh to try again." />
+        )}
+      </>
+    );
+  }
+
+  const charges = plan.ratePct != null && plan.ratePct > 0;
+  const capped = plan.capKobo != null && plan.capKobo > 0;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Plan and rate"
+        backHref="/account"
+        backLabel="Account"
+        description="What Errand takes, and what you can change about it."
+        info="A plan changes two things: what Errand keeps from each delivery fee, and how fast you can move money to your bank. It does not decide who gets a job — that is your grade, and grade is earned. A paying rider never beats a better rider to an order. Your wallet, your payouts, your ratings and your trip history are on every plan including the free one, and cannot be taken away."
+      />
+
+      <HeroCard
+        label={charges ? "Errand's share of each fee" : 'You keep the whole fee'}
+        value={charges ? formatPercent(plan.ratePct) : '100%'}
+        icon={PercentIcon}
+        sub={
+          charges
+            ? capped
+              ? `Never more than ${formatNaira(plan.capKobo)} from one trip`
+              : 'Taken from the delivery fee only — never from a tip'
+            : 'Nothing is taken from your fees, and nothing is ever taken from a tip'
+        }
+      />
+
+      {plan.notice && (
+        <Card className="flex items-start gap-3">
+          <Medallion
+            icon={
+              plan.notice.tone === 'warn'
+                ? TriangleAlertIcon
+                : plan.notice.tone === 'good'
+                  ? CircleCheckIcon
+                  : InfoIcon
+            }
+            tone={plan.notice.tone === 'warn' ? 'stop' : plan.notice.tone === 'good' ? 'go' : 'neutral'}
+          />
+          <div className="min-w-0 flex-1">
+            {/* Amaka's sentence, as written. */}
+            <p className="text-ink text-[15px] font-semibold">{plan.notice.headline}</p>
+            <p className="text-ink-2 mt-1 text-[14.5px] leading-relaxed">{plan.notice.body}</p>
+            {plan.periodAt && plan.periodKind && (
+              <p className="text-ink-3 mt-1.5 text-[13.5px]">
+                {periodSentence(plan.periodKind, plan.periodAt)}
+              </p>
+            )}
+          </div>
+        </Card>
+      )}
+
+      <Card className="flex flex-col gap-1.5 text-[14.5px]">
+        <Line label="Your payouts" value={payoutSpeedLabel(plan.payoutSpeed)} />
+        {plan.payoutFeeKobo > 0 && (
+          <Line label="Instant payout fee" value={formatNaira(plan.payoutFeeKobo)} />
+        )}
+        <Line label="Tips" value="100% yours, always" />
+      </Card>
+
+      {breakeven && <BreakevenCard breakeven={breakeven} />}
+
+      <section className="flex flex-col gap-3">
+        <SectionLabel>The plans</SectionLabel>
+        <PlanTiers
+          tiers={plan.tiers}
+          currentPlanId={plan.planId}
+          cancelAtPeriodEnd={plan.cancelAtPeriodEnd}
+          periodAt={plan.periodAt}
+        />
+      </section>
+
+      <p className="text-ink-3 px-1 text-[13px] leading-relaxed">
+        Money buys your rate and how fast you are paid. It does not buy jobs — a better rider is
+        always offered an order first, whatever either of you pays.
+      </p>
+    </div>
+  );
+}
+
+function Line({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4">
+      <span className="text-ink-2">{label}</span>
+      <span className="text-ink shrink-0 font-semibold">{value}</span>
+    </div>
+  );
+}
+
+/** `period_kind` says what the date means; there is no date at all without one. */
+function periodSentence(kind: string, at: string): string {
+  const day = formatDate(at);
+  switch (kind) {
+    case 'renews':
+      return `Renews ${day}.`;
+    case 'ends':
+      return `Ends ${day}.`;
+    case 'trial_ends':
+      return `Trial ends ${day}.`;
+    case 'grace_ends':
+      return `You have until ${day}.`;
+    default:
+      return day;
+  }
+}

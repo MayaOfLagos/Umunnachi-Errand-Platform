@@ -23,6 +23,20 @@ export function formatNumber(n: number | null | undefined): string {
   return (n ?? 0).toLocaleString('en-NG');
 }
 
+/**
+ * A rate, without the decimals nobody asked for: `10` → "10%", `7.5` → "7.5%".
+ *
+ * Postgres hands these over as `numeric(5,2)`, so 10 arrives as `10.00` and a
+ * naive template string puts "10.00%" on a card whose whole job is to be read
+ * at a glance. Trailing zeros go, the point goes with them if nothing is left,
+ * and a genuine 2.25% survives intact. The vendor build shipped "5.%" from a
+ * blunter version of this, which is the other way to get it wrong.
+ */
+export function formatPercent(value: number | null | undefined): string {
+  if (value == null || Number.isNaN(value)) return '—';
+  return `${value.toFixed(2).replace(/\.?0+$/, '')}%`;
+}
+
 /** A rating out of 5, to one place: "4.8". A runner with no trips has none. */
 export function formatRating(value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return '—';

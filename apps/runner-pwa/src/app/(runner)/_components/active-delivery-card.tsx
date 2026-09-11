@@ -12,9 +12,12 @@ import {
 } from '@/components/oso/surface';
 import { StatusPill } from '@/components/oso/status-pill';
 import { Money } from '@/components/oso/display';
-import { formatDistance } from '@/lib/format';
+import { formatDistance, formatPercent } from '@/lib/format';
+import type { CommissionColumns } from '@/lib/money';
 
-type ActiveDelivery = Database['public']['Views']['runner_active_delivery']['Row'];
+/** The generated row plus the ten columns `20260911000003` appended to it. */
+type ActiveDelivery = Database['public']['Views']['runner_active_delivery']['Row'] &
+  Partial<CommissionColumns>;
 
 /**
  * "If a job is live, the active delivery card takes over the whole screen
@@ -44,7 +47,27 @@ export function ActiveDeliveryCard({ delivery }: { delivery: ActiveDelivery }) {
         </CardActions>
       </CardHeader>
       <Rows>
-        <Row label="You'll earn" value={<Money kobo={delivery.earnings_kobo} tone="credit" />} />
+        {/* Where the resolved rate is zero these two rows are not here at all —
+            no line, no "0%", no evidence the machinery exists. */}
+        {delivery.show_commission && (
+          <>
+            <Row label="Delivery fee" value={<Money kobo={delivery.runner_fee_kobo} />} />
+            <Row
+              label={`Errand${
+                delivery.commission_rate_pct != null
+                  ? ' ' + formatPercent(delivery.commission_rate_pct)
+                  : ''
+              }`}
+              value={<Money kobo={delivery.commission_kobo} tone="debit" sign />}
+            />
+          </>
+        )}
+        {/* `payout_kobo` is what reaches the wallet; `earnings_kobo` is still
+            the gross on this view and must not be the figure a rider reads. */}
+        <Row
+          label="You'll earn"
+          value={<Money kobo={delivery.payout_kobo ?? delivery.earnings_kobo} tone="credit" />}
+        />
         <Row label="Distance" value={formatDistance(delivery.distance_meters)} />
       </Rows>
       <div className="text-ink-2 mt-3 flex items-center justify-between text-[14px] font-semibold">

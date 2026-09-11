@@ -166,6 +166,42 @@ export const RAISE_MESSAGES: Record<string, string | ((e: PostgrestLike) => stri
       ? `That answer is not valid: ${cleanPgMessage(e.details)}`
       : 'That answer is not valid.',
 
+  // -- What you owe Errand (20260911000005) ---------------------------------
+  //
+  // Tone, and it is not decoration: this is Errand's cash the rider is holding
+  // after a cash delivery, not a fine. Nothing in here scolds, and nothing in
+  // here uses the word "debt" at a rider — they say "what you owe", which is
+  // what it is.
+  no_debt: 'You do not owe Errand anything.',
+  bad_amount: 'Enter how much you want to pay back.',
+  amount_exceeds_debt: (e) => {
+    const m = money(e.details);
+    return m ? `You only owe ${m}.` : 'That is more than you owe.';
+  },
+  debt_ceiling: (e) => {
+    const m = money(e.details);
+    return m
+      ? `You are holding ${m} of Errand's money from cash orders, which is the limit. Pay some of it in from your wallet to go back online.`
+      : 'You are holding as much of Errand’s money as the limit allows. Pay some of it in from your wallet to go back online.';
+  },
+  cash_disabled: 'Cash orders are switched off right now.',
+  cash_not_allowed: 'This account cannot take cash orders at the moment.',
+
+  // -- Plans (20260911000004) -----------------------------------------------
+  already_on_plan: (e) =>
+    e.details ? `You are already on ${e.details}.` : 'You are already on that plan.',
+  no_subscription: 'You are not on a plan, so there is nothing to cancel.',
+  plan_not_found: 'That plan is no longer available. Reload to see the current ones.',
+  plan_not_available: 'That plan is not open to riders right now.',
+  wrong_audience: 'That plan is not a rider plan.',
+
+  // -- Instant payout (20260911000008) --------------------------------------
+  instant_not_available: (e) =>
+    e.details === 'needs_plan'
+      ? 'Instant payout comes with Runner Plus and Runner Pro. Your normal payout is still free.'
+      : 'Instant payout is switched off right now. Your normal payout is still free and unaffected.',
+  bad_payout_speed: 'Pick one of the payout speeds shown.',
+
   // -- Profile and preferences ----------------------------------------------
   invalid_phone: 'Enter a valid phone number.',
   invalid_plate: 'Enter your plate number as it appears on the bike.',

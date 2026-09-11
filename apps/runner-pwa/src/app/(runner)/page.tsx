@@ -6,7 +6,8 @@ import { StatTile } from '@/components/oso/stat-card';
 import { Card } from '@/components/oso/surface';
 import { Money, Figure } from '@/components/oso/display';
 import { ErrorState } from '@/components/oso/states';
-import { formatNumber, formatRating } from '@/lib/format';
+import { formatNaira, formatNumber, formatRating } from '@/lib/format';
+import type { TodayMoneyColumns } from '@/lib/money';
 import { TodayHero } from './_components/today-hero';
 import { ActiveDeliveryCard } from './_components/active-delivery-card';
 import { OfferGate } from './_components/offer-gate';
@@ -37,7 +38,9 @@ function greeting(): string {
 
 export default async function TodayPage() {
   const sb = await createServerClient();
-  const { data: today, error } = await sb.from('runner_today').select('*').maybeSingle();
+  const { data: row, error } = await sb.from('runner_today').select('*').maybeSingle();
+  // `runner_today` gained its settled-money columns in `20260911000008`.
+  const today = row as (typeof row & Partial<TodayMoneyColumns>) | null;
 
   if (error || !today) {
     return (
@@ -83,12 +86,21 @@ export default async function TodayPage() {
             {/* Two figures that belong together, as inset tiles inside one card
                 (§6 allows exactly this) rather than two cards side by side. */}
             <div className="grid grid-cols-2 gap-3">
+              {/* `paid_today_kobo` is `earnings_today_kobo` less what Errand
+                  actually took today. The gross column is still there and is
+                  still the gross; this is the figure the rider is owed. */}
               <StatTile
                 icon={BanknoteIcon}
                 tone="go"
                 label="Earned"
-                value={<Money kobo={today.earnings_today_kobo} size="value" />}
-                hint={tripsHint(today.trips_today, today.tips_today_kobo)}
+                value={
+                  <Money kobo={today.paid_today_kobo ?? today.earnings_today_kobo} size="value" />
+                }
+                hint={tripsHint(
+                  today.trips_today,
+                  today.tips_today_kobo,
+                  today.commission_today_kobo,
+                )}
               />
               <StatTile
                 icon={RouteIcon}
@@ -127,8 +139,20 @@ export default async function TodayPage() {
   );
 }
 
-function tripsHint(trips: number | null, tips: number | null): string {
+/**
+ * The sub-line under today's figure. It names the deduction rather than leaving
+ * the rider to find it in the wallet later — and says nothing at all on a day
+ * where nothing was deducted, which is every day until commission is switched
+ * on.
+ */
+function tripsHint(
+  trips: number | null,
+  tips: number | null,
+  commission: number | null | undefined,
+): string {
   const n = trips ?? 0;
-  const base = `${n} trip${n === 1 ? '' : 's'}`;
-  return tips && tips > 0 ? `${base} · tips included` : base;
+  const parts = [`${n} trip${n === 1 ? '' : 's'}`];
+  if (commission && commission > 0) parts.push(`after ${formatNaira(commission)} to Errand`);
+  else if (tips && tips > 0) parts.push('tips included');
+  return parts.join(' · ');
 }

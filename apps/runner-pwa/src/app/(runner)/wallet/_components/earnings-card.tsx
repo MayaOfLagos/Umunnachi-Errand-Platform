@@ -1,0 +1,111 @@
+import Link from 'next/link';
+import type { Route } from 'next';
+import { ChevronRightIcon } from 'lucide-react';
+import { Card, CardFooter, Row, Rows, SectionLabel } from '@/components/oso/surface';
+import { Money } from '@/components/oso/display';
+import { InfoHint } from '@/components/oso/info-hint';
+import { formatNaira, formatNumber, formatPercent } from '@/lib/format';
+import type { EarningsSummary } from '@/lib/money';
+
+/**
+ * Where this month's money came from, and where the part that did not arrive
+ * went.
+ *
+ * The commission line is **named**, on its own row, in the rider's currency.
+ * Never "adjustment", never folded into a net figure the rider has to take on
+ * trust — the difference between those two designs is the difference between a
+ * platform a rider explains to their friends and one they warn them about.
+ *
+ * Where the resolved rate is zero the row is not rendered and neither is the
+ * footer that explains it: a rider on a zero-rate platform sees no evidence the
+ * machinery exists.
+ */
+export function EarningsCard({ summary }: { summary: EarningsSummary }) {
+  const m = summary.month;
+  const capped = summary.capKobo != null && summary.capKobo > 0;
+
+  return (
+    <section className="flex flex-col gap-2">
+      <SectionLabel>This month</SectionLabel>
+      <Card className="flex flex-col">
+        {m.trips === 0 ? (
+          <p className="text-ink-2 text-[15px] leading-relaxed">
+            No delivered trips this month yet. The split of every fee, what Errand keeps and every
+            tip shows up here as soon as you finish one.
+          </p>
+        ) : (
+          <Rows>
+            <Row label="Delivery fees" value={<Money kobo={m.feeKobo} />} />
+            {summary.showCommission && (
+              <Row
+                label={
+                  <span className="inline-flex items-center gap-1.5">
+                    {summary.ratePct != null
+                      ? `Errand ${formatPercent(summary.ratePct)}`
+                      : "Errand's share"}
+                    <InfoHint label="How Errand's share works">
+                      Errand takes {formatPercent(summary.ratePct)} of the delivery fee on each
+                      delivered trip
+                      {capped ? `, and never more than ${formatNaira(summary.capKobo)} from one trip` : ''}
+                      . It is taken from the fee only. Tips are never touched, and this is the whole
+                      of it — there is nothing else deducted anywhere.
+                    </InfoHint>
+                  </span>
+                }
+                value={<Money kobo={m.commissionKobo} tone="debit" sign />}
+              />
+            )}
+            <Row
+              label={
+                <span className="inline-flex items-center gap-1.5">
+                  Tips
+                  <span className="bg-go-wash text-go-ink rounded-pill px-2 py-0.5 text-[12px] font-semibold">
+                    100% yours
+                  </span>
+                </span>
+              }
+              value={<Money kobo={m.tipsKobo} />}
+            />
+            <Row
+              label={<span className="text-ink font-semibold">Paid to you</span>}
+              value={<Money kobo={m.payoutKobo} tone="credit" sign={false} />}
+            />
+          </Rows>
+        )}
+
+        <CardFooter className="text-ink-2">
+          {m.trips > 0 && (
+            <span className="tabular-nums">
+              {formatNumber(m.trips)} trip{m.trips === 1 ? '' : 's'}
+            </span>
+          )}
+          {m.trips > 0 && summary.showCommission && <span aria-hidden> · </span>}
+          {summary.showCommission && capped && (
+            // The one sentence riders repeat to each other. It is the answer to
+            // "so the harder I work the more you take", and until now it existed
+            // only as a number in an admin table.
+            <span>Errand never takes more than {formatNaira(summary.capKobo)} from one trip.</span>
+          )}
+          {!summary.showCommission && m.trips > 0 && (
+            <span>Every naira of every fee and every tip is yours.</span>
+          )}
+        </CardFooter>
+      </Card>
+
+      <Link
+        href={'/plan' as Route}
+        className="bg-panel rounded-card shadow-[var(--ring-card),var(--shadow-card)] flex min-h-14 items-center gap-3 px-4 py-3 transition-transform active:scale-[0.99]"
+      >
+        <div className="min-w-0 flex-1">
+          <p className="text-ink text-[15px] font-semibold">Your rate and plan</p>
+          <p className="text-ink-2 truncate text-[13px]">
+            {summary.showCommission && summary.ratePct != null
+              ? `${formatPercent(summary.ratePct)}${capped ? `, capped at ${formatNaira(summary.capKobo)}` : ''} — see what the plans change`
+              : 'See what each plan gives you'}
+          </p>
+        </div>
+        <ChevronRightIcon className="text-ink-3 size-5 shrink-0" strokeWidth={2} aria-hidden />
+      </Link>
+    </section>
+  );
+}
