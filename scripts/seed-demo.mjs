@@ -124,19 +124,45 @@ const patch = (table, filter, body) =>
 
 /** Bulk insert in chunks; PostgREST needs identical keys on every row, so each chunk is normalised. */
 async function insert(table, rows, { returning = false, select = '*', chunk = 200 } = {}) {
-  const out = [];
-  for (let i = 0; i < rows.length; i += chunk) {
-    const part = rows.slice(i, i + chunk);
-    const keys = [...new Set(part.flatMap((r) => Object.keys(r).filter((k) => !k.startsWith('_'))))];
-    const norm = part.map((r) => Object.fromEntries(keys.map((k) => [k, r[k] === undefined ? null : r[k]])));
-    const res = await rest(`${table}${returning ? `?select=${select}` : ''}`, {
-      method: 'POST',
-      headers: { Prefer: returning ? 'return=representation' : 'return=minimal' },
-      body: JSON.stringify(norm),
-    });
-    if (returning) out.push(...res);
+  // Every object in one PostgREST bulk insert must carry exactly the same keys,
+  // so rows that differ have to be grouped rather than padded.
+  //
+  // This used to pad the union of keys with null, which was harmless only while
+  // every column the seed touched was nullable. The moment one runner in a chunk
+  // carried `commission_exempt: true`, that key joined the union for the whole
+  // chunk and every other runner was sent an explicit null into a `not null
+  // default false` column — so a --reset deleted all the demo data and then died
+  // on its first runner insert, leaving the shared database half-empty.
+  //
+  // Grouping by key signature means an absent column takes its DEFAULT instead of
+  // NULL, and needs no PostgREST version that supports `missing=default`.
+  // Results are written back at their original index so callers that zip the
+  // returned rows against their input keep working.
+  const out = new Array(rows.length);
+  const sig = (r) => Object.keys(r).filter((k) => !k.startsWith('_') && r[k] !== undefined).sort().join(',');
+  const groups = new Map();
+  rows.forEach((r, i) => {
+    const k = sig(r);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(i);
+  });
+  for (const idxs of groups.values()) {
+    for (let i = 0; i < idxs.length; i += chunk) {
+      const part = idxs.slice(i, i + chunk);
+      const body = part.map((ix) => {
+        const o = {};
+        for (const [k, v] of Object.entries(rows[ix])) if (!k.startsWith('_') && v !== undefined) o[k] = v;
+        return o;
+      });
+      const res = await rest(`${table}${returning ? `?select=${select}` : ''}`, {
+        method: 'POST',
+        headers: { Prefer: returning ? 'return=representation' : 'return=minimal' },
+        body: JSON.stringify(body),
+      });
+      if (returning) part.forEach((ix, n) => { out[ix] = res[n]; });
+    }
   }
-  return out;
+  return returning ? out : [];
 }
 /** DELETE where column in (ids), chunked so the URL stays short. */
 async function delIn(table, column, ids) {
@@ -1199,7 +1225,24 @@ async function main() {
     const key = `${d.order_id}:${d.attempt_number}`;
     if (d.outcome !== 'exhausted' && !attemptIdFor.has(key)) attemptIdFor.set(key, d.id);
   }
-  await insert('runner_offers', offerRows.map((f) => ({ ...f, dispatch_event_id: attemptIdFor.get(`${f.order_id}:${f.attempt_number}`) ?? null })));
+  // runner_offers is unique on (order_id, runner_id), and the generated dispatch
+  // can land the same rider on two attempts of one order. Real dispatch cannot:
+  // find_dispatch_candidates excludes anyone who already declined or let an offer
+  // expire on that order. So keep the earliest offer per rider and drop the rest,
+  // which is what the live engine would have produced. Without this the seed is
+  // RNG-dependent — it fails only when the dice repeat a rider, which is how it
+  // got through every previous run and then died halfway through a --reset.
+  const seenOffer = new Set();
+  const dedupedOffers = offerRows.filter((f) => {
+    const k = `${f.order_id}:${f.runner_id}`;
+    if (seenOffer.has(k)) return false;
+    seenOffer.add(k);
+    return true;
+  });
+  if (dedupedOffers.length !== offerRows.length) {
+    console.log(`  dropped ${offerRows.length - dedupedOffers.length} repeat offer(s) to the same rider on one order`);
+  }
+  await insert('runner_offers', dedupedOffers.map((f) => ({ ...f, dispatch_event_id: attemptIdFor.get(`${f.order_id}:${f.attempt_number}`) ?? null })));
   await insert('custom_errand_details', errandRows);
   await insert('diaspora_orders', diasporaRows);
   await insert('ratings', ratings);
