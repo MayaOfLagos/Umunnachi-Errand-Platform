@@ -66,6 +66,18 @@ These are not style preferences.
 5. **`order_settlement_check` runs inside settlement.** If your change makes it fail, your change is wrong. Do not weaken it, do not move it outside the transaction, do not wrap it in an exception handler.
 6. **Read the function before you change it.** Two agents have been wrong about existing billing behaviour this month by assuming.
 
+## A dry run proves arithmetic, not access
+
+`supabase db query --linked` **connects as a superuser.** Every `revoke` is a no-op against it, RLS is bypassed, and `auth.uid()` is null — so every `has_role(auth.uid(), 'admin')` guard takes its *internal* branch, the one written for cron. A dry run exercises exactly one caller, an omnipotent one with no JWT, and stays green while every statement about privilege goes untested.
+
+Amaka proved `20260911000004` correct three times this way and could not have caught either of the two defects in it: an admin lockout and a superuser-only view. Uche found both with a role-switch probe.
+
+So for anything touching grants, RLS or a `has_role` guard:
+
+- Assert under `set local role authenticated` with a real uid in `request.jwt.claims`, for **each** role that should and should not have access. Ngozi's dispatch assertions 14/15 and Uche's grant probe are the pattern.
+- Run `scripts/qa/view-execute-privileges.sql` before any push that adds or changes a view. **A Postgres view does not launder function `EXECUTE`** — a view granted to `authenticated` over a correctly-revoked `foo__internal()` is readable by nobody but a superuser. That trap bit this build four times in one day.
+- Never fix it by granting `execute` on the internal to `authenticated`. That turns a lockout into a disclosure. Use an admin- or self-gated `security definer` wrapper, and remember `security definer` changes the database role, not the JWT — so the wrapper still needs its own guard.
+
 ## Verify before you hand over
 
 Typecheck passing is not evidence that a page renders. For any UI:
