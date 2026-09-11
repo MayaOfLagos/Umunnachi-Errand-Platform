@@ -1657,10 +1657,46 @@ async function main() {
   }, null, 2) + '\n');
   console.log(`✓ wrote .qa/runner-credentials.json (demo runner ${demoRunner.name}, ${demoRunner.phone}, ${demoRunner.email}; ${RUNNERS.length - 1} others)`);
 
+  // ---- 10h. cash on delivery and the debt ledger (20260911000005) ----------
+  // One rider carrying real debt, one blocked at the ceiling, one switched on
+  // for cash with a clean slate — so the rider app has a debt surface to show
+  // and the admin has a cash page that is not empty.
+  //
+  // The work is `debt__seed_demo()`, in the migration, because it replays real
+  // settled orders through seam 5 (turning runner.cash_enabled on inside its
+  // own transaction and back off before it commits) rather than writing ledger
+  // rows by hand. Demo data manufactured by a different code path from the real
+  // one proves nothing about the real one. Idempotent, and silent on a database
+  // where the migration has not landed yet.
+  const hasDebtLedger = await get('runners?select=debt_kobo&limit=1')
+    .then(() => true)
+    .catch(() => false);
+  if (!hasDebtLedger) {
+    console.log('· runners.debt_kobo not present yet — skipping the cash/debt demo data');
+  } else {
+    const seeded = await rest('rpc/debt__seed_demo', { method: 'POST', body: '{}' });
+    if (seeded?.skipped) {
+      console.log(`· cash/debt demo data skipped (${seeded.reason})`);
+    } else {
+      const riders = seeded?.riders ?? [];
+      console.log(
+        `✓ cash & debt: ${seeded?.cash_orders ?? 0} settled orders retold as cash across ${riders.length} riders — ` +
+          riders
+            .map((r) => `${r.role} ₦${(Number(r.debt_kobo) / 100).toLocaleString('en-NG')}`)
+            .join(', '),
+      );
+      console.log(
+        `  runner.cash_enabled is ${seeded?.cash_enabled_after} — cash is built, seeded and tested, and ships switched off`,
+      );
+    }
+  }
+
   // ---- summary --------------------------------------------------------------------------
   const tables = ['orders', 'order_events', 'dispatch_events', 'runner_offers', 'vendors', 'menu_items', 'inventory_items', 'runners', 'payment_intents', 'payouts', 'wallet_transactions', 'referrals', 'notification_log', 'audit_log', 'announcements', 'admin_settings_pending', 'ratings', 'tips',
     'vendor_audit_log', 'vendor_attendance_events', 'vendor_kyc', 'vendor_kyc_answers', 'vendor_subscriptions', 'subscription_payments', 'vendor_billing_overrides', 'vendor_feature_overrides', 'vendor_bank_accounts',
-    'runner_audit_log', 'runner_kyc', 'runner_kyc_answers', 'runner_bank_accounts', 'runner_locations', 'platform_ledger'];
+    'runner_audit_log', 'runner_kyc', 'runner_kyc_answers', 'runner_bank_accounts', 'runner_locations', 'platform_ledger',
+    ...(hasDebtLedger ? ['runner_debt_ledger'] : []),
+  ];
   const counts = {};
   for (const t of tables) counts[t] = await count(t);
   const byStatus = await get('orders?select=status');

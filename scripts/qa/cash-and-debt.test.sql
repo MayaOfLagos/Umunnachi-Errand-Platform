@@ -144,8 +144,13 @@ begin
     v_err := sqlerrm;
   end;
 
-  -- and the seam on its own, which is what a partial retry would reach
-  perform public.settle__runner_debt(v_order, v_run, 1127500, 'cash_collected');
+  -- and the seam on its own, which is what a partial retry would reach, with
+  -- the same figure settlement passed it (vendor_net + platform_take, read back
+  -- from what was actually written rather than typed in here)
+  perform public.settle__runner_debt(v_order, v_run,
+    (select (c.j ->> 'vendor_net_kobo')::bigint + (c.j ->> 'platform_take_kobo')::bigint
+       from (select public.settle__components(v_order) as j) c),
+    'cash_collected');
 
   select jsonb_build_object(
     'debt_kobo', (select r.debt_kobo from public.runners r where r.user_id = v_run),
@@ -266,9 +271,12 @@ begin
                        from public.wallet_transactions t
                       where t.wallet_id = v_run and t.idempotency_key like 'debt-repay:%'
                       order by t.created_at desc limit 1),
+      -- every row in this transaction shares one now(), so filter rather than
+      -- order by created_at: the auto-apply rows are debt.repaid too
       'audit_row', (select jsonb_build_object('action', a.action, 'meta', a.meta)
                       from public.runner_audit_log a
                      where a.runner_id = v_run and a.action = 'debt.repaid'
+                       and a.meta ->> 'source' = 'wallet'
                      order by a.created_at desc limit 1)));
 
   -- again: a repayment is not idempotent, it is a second payment, and that is
@@ -344,7 +352,9 @@ begin
       'max_debt_kobo', v_ceiling,
       'debt_blocked_at', (select r.debt_blocked_at from public.runners r where r.user_id = v_run),
       'error', v_err, 'owed_kobo_in_detail', v_detail, 'message_shown', v_hint,
-      'runner_status_after', v_status));
+      'runner_status_after', v_status,
+      -- and while they are over it, no more cash orders either
+      'can_take_another_cash_order', public.runner__can_take_order(v_run, (select cash_order_id from _o))));
 
   -- twice
   begin
@@ -401,7 +411,7 @@ begin
     'digital_order_not_eligible', public.runner__can_take_order(v_run, v_order));
   update public.runners set cash_eligible = true where user_id = v_run;
   v_can := v_can || jsonb_build_object(
-    'cash_order_eligible_over_ceiling', public.runner__can_take_order(v_run, (select cash_order_id from _o)));
+    'cash_order_eligible_under_ceiling', public.runner__can_take_order(v_run, (select cash_order_id from _o)));
 
   insert into _q values (12, 'who may take a cash order',
     'runner__can_take_order, which is what find_dispatch_candidates filters on',
