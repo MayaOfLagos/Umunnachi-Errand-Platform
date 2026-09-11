@@ -166,6 +166,147 @@ Identical on `main`, so it predates the money build, but it means one package in
 never actually been linted and `pnpm lint` has a guaranteed non-zero exit for everyone. Either add
 the dependency or drop the script.
 
+### [Chidi] `tx_type.commission` and its wallet icon are now permanently dead, and should be removed
+`01-DESIGN.md` §1 flagged that the `commission` value in `tx_type` "exists, has an icon in the
+runner wallet UI, and no migration ever inserts one". After this slice it is not merely unused —
+it is **unreachable by design**. Contract §3.1 step 6 is explicit: credit the rider the net and
+record the commission in `platform_ledger`, "never a debit against a wallet that never held the
+gross". So nothing will ever write a `commission` wallet row, and
+`apps/runner-pwa/src/components/oso/list-card.tsx:172` has a `case 'commission':` that can never
+be reached.
+
+Counted on the live database today: 426 `earning`, 189 `spend`, 149 `fund`, 46 `tip`, 43
+`refund`, 29 `payout`, 24 `referral_credit`, 2 `adjustment`, **0 `commission`**.
+
+**What I would do:** delete the `case` from `list-card.tsx` and leave the enum value alone. A
+`tx_type` value cannot be dropped from Postgres without recreating the type, which is not worth
+it on a live money column — but an icon branch in the rider's wallet for a row that can never
+exist is a small lie in the UI, and the next person to read it will assume a commission debit is
+coming and design around one. Kelechi's slice touches that file. Confidence: certain on the
+facts, high that removing the branch is right.
+
+### [Chidi] `runner_order_brief.earnings_kobo` is the gross, and three surfaces show it as take-home
+`runner_order_brief` (`20260909000001:~370`) returns `earnings_kobo = delivery_fee_kobo +
+tip_kobo`. That was exactly right when a rider took 100% of the fee. It is now the number a rider
+sees before accepting minus nothing, followed twenty minutes later by a wallet credit of the net
+— which is the arithmetic-discovery problem pre-mortem 5.6 exists to prevent, arriving through
+the back door.
+
+I added `payout_kobo` (net fee + the whole tip) alongside it on both rider views rather than
+redefining `earnings_kobo`, because quietly changing what an existing column means is how two
+surfaces end up showing different money, and because `runner_order_brief` is a `returns table`
+function — changing its shape needs a drop-and-recreate that takes both views down with it.
+Flagged to Kelechi in `07-REQUESTS.md`.
+
+**What I would do:** once Kelechi has switched the cards to `payout_kobo`, drop and recreate
+`runner_order_brief` with `earnings_kobo` meaning the net, so there is no gross number left on a
+rider surface at all. That is one migration and it needs the two views recreated in the same
+file. Confidence: high that it matters, medium on the timing — it is safer after the UI has moved.
+
+### [Chidi] `runners_self_update` is a policy with no WITH CHECK, kept harmless only by a missing grant
+`20260905000006_runners.sql:83` is `create policy runners_self_update on public.runners for update
+using (user_id = auth.uid())` — no `with check`. Read on its own it says a rider may update their
+own row, and `runners` holds `verified_at`, `rating_avg`, `ratings_count`, `trips_count`,
+`suspended_at`, and now six `commission_*` columns. A rider who could write that row could verify
+themselves, set their own rating and zero their own commission.
+
+It is inert today, and only by accident of privilege rather than by the policy: `authenticated`
+has **no** UPDATE grant on `public.runners` (I checked `has_table_privilege` against the linked
+project — false). Every write goes through a `security definer` RPC. So nothing is exploitable
+right now.
+
+But the policy reads as a live permission and it is one `grant update on public.runners to
+authenticated` away from being one — and that grant is a plausible thing for someone to add while
+wiring a profile form. I revoked UPDATE on my six columns specifically, so the money columns stay
+safe even if that happens. **What I would do with the rest:** either drop the policy (nothing
+uses it) or give it a `with check` that pins it to the columns a rider may legitimately own. Not
+my slice, and dropping a policy other people's code might depend on is not a change to make
+quietly. Confidence: certain on the facts, high that the policy should go.
+
+### [Chidi] With commission live, a cash order makes the rider owe Errand its commission in banknotes
+**Emeka — this is a consequence of my slice landing before yours, not a complaint about the
+design.** Under contract §3.1b the rider physically holds `total_kobo` and their debt nets to
+`vendor_net + platform_take`. As of `20260911000003`, `platform_take` includes the runner
+commission, because the rider collected the whole delivery fee in cash and Errand's share of it
+has to come back somehow.
+
+That is correct and it is the only arithmetic that balances. Three things worth having in front
+of you before you write `settle__runner_debt`:
+
+1. **The rider's debt is now larger than it would have been yesterday**, by exactly the
+   commission, on every cash order. `runner.max_debt_kobo` ships at ₦5,000 — roughly six or seven
+   average orders of vendor share before a rider is blocked from going online, and commission
+   brings that ceiling closer.
+2. **`runner_net` in §3.1b is net of commission.** If you compute the earnings auto-apply from
+   `orders.runner_fee_kobo` rather than from what settlement actually credited, you will apply
+   too much and the check will fail by exactly the commission.
+3. **Nothing about the disclosure changes.** `runner_trip_earnings` shows fee, commission and
+   payout, and under cash "payout" is money the rider already has in their pocket rather than
+   money arriving in the wallet. The offer card will need a different sentence for a cash order,
+   and that is Kelechi's, but the numbers underneath it are the same numbers.
+
+The standing recommendation in pre-mortem 5.5 — do not enable cash at launch — gets stronger
+with commission live, not weaker. Confidence: high.
+
+### [Chidi] A rain-pay subsidy pays the rider more and takes a tenth of it straight back
+`pricing.runner_fee_pct_of_delivery` above 100 is a platform subsidy (Nkiru's note above, and
+Obiora's `runner_incentive` row makes it balance). But commission is charged on
+`runner_fee_kobo`, so raising the rider's fee also raises the commission taken from it: Errand
+tops a rider up by ₦200 for riding in the rain and immediately keeps ₦20 of it.
+
+Arguably correct — the rider is paid more and keeps 90% of the extra — and arguably absurd, if
+the subsidy was meant to be a gift. It is a product decision nobody has made, and it will be made
+by default the first time someone sets that setting above 100.
+
+**What I would do:** when the clamp is lifted, charge commission on
+`least(runner_fee_kobo, delivery_fee_kobo)` so a subsidy is never taxed, and say so in the
+setting's description. That is a one-line change in `settle__runner_commission`, and I have not
+made it because nothing can set the percentage above 100 today and inventing the policy
+unilaterally is worse than naming it here. Confidence: high that it will surprise someone;
+medium on which answer the product owner wants.
+
+### [Chidi] The cap makes a long trip nearly free for Errand, which is the point, and nobody can see it yet
+Pre-mortem 5.2 predicted this and asked for the mitigation. With the shipped defaults Errand
+earns **10% on a ₦600 run and 2.2% on a ₦9,000 one** — the ₦200 cap binds above a ₦2,000 fee, and
+above that every extra kilometre is free. That is deliberate and I would not change it: long
+trips are the hardest to fill, ₦200 is the number riders repeat to each other, and a rider who
+believes the cap is what makes the app worth using is worth more than the margin.
+
+But the mitigation has not been built. **Uche:** the revenue page needs commission broken down by
+trip distance band, or the cap stops being a decision and becomes an accident — the first time
+average trip distance rises, commission revenue per trip falls and nothing on any screen explains
+why. The join is `platform_ledger.related_order_id` to `orders.distance_meters` filtered to
+`source = 'runner_commission'`. Raised in `07-REQUESTS.md`; Obiora flagged the same gap from the
+ledger side. Confidence: certain.
+
+### [Chidi] An improvement nobody asked for: the commission line is on the active-delivery view too
+The task asked for the disclosure on the offer card, before acceptance. I put the same ten columns
+on `runner_active_delivery` as well.
+
+The reason: pre-mortem 5.6 is about a rider discovering a deduction by arithmetic, and a card that
+says ₦900 for the whole ride to the customer, followed by a wallet row reading "Delivery fee ₦900
+less Errand commission ₦90", is that discovery happening twenty minutes later than the card the
+task worried about. It is the same three columns of SQL and the same function call, and a rider
+who sees the same number before accepting, during the ride and in the wallet has been told the
+truth three times rather than once.
+
+It costs one extra `runner_trip_earnings` call per row on a view that returns at most one row per
+rider. Logged here rather than folded in silently, per the guidelines.
+
+### [Chidi] A product idea: the cap is the marketing, and nothing in the app says it out loud
+The single most repeatable sentence in this whole build is *"Errand never takes more than ₦200
+from one trip."* It is concrete, it is checkable, it is the thing a rider tells another rider at
+the Nkwo park, and it is the answer to the objection every commission scheme gets ("so the harder
+I work the more you take"). Right now it exists only as `pricing.runner_commission_max_kobo` in an
+admin table.
+
+**What I would do:** put it on the rider's wallet screen next to the tips line that already says
+100% of every tip is theirs, and — better — surface it the moment it actually bites, on the trip
+where the cap saved them money: *"Errand's share was capped at ₦200 — the cap saved you ₦700 on
+this one."* `commission_capped` and `uncapped_kobo` are already in `runner_trip_earnings` for
+exactly that sentence. It is Kelechi's screen, so it is a suggestion and not a commit.
+Confidence: high that it converts better than any badge; it is the runner equivalent of the
+break-even line in `01-DESIGN.md` §4.3.
 ### [Emeka] `on conflict (idempotency_key) do nothing` on a wallet write silently corrupts the balance
 `apply_wallet_transaction` (`20260907000001_admin_views_batch1.sql:237`) is a **before** insert trigger, and it
 updates `wallets.balance_kobo` itself. With `on conflict do nothing`, Postgres fires the before-trigger, the

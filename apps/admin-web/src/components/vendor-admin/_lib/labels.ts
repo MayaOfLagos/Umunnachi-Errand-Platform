@@ -22,6 +22,45 @@ export const FEATURE_KEYS = [
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 
+/**
+ * Runner plans gate a different set (`billing.runner_feature_keys`,
+ * 20260911000004). `trips`, `instant_payout` and `surge_access` exist only here;
+ * `orders`, `menu`, `inventory`, `branding` and `featured_listing` only on the
+ * vendor side. There is no `support` key in either list, deliberately: support
+ * is never withheld from anybody.
+ */
+export const RUNNER_FEATURE_KEYS = [
+  'trips',
+  'wallet',
+  'payouts',
+  'ratings',
+  'notifications',
+  'analytics',
+  'instant_payout',
+  'priority_dispatch',
+  'surge_access',
+] as const;
+
+export type PlanAudience = 'vendor' | 'runner';
+
+/** The keys one audience's plans may list. Mirrors `billing__feature_keys(audience)`. */
+export function featureKeysFor(audience: PlanAudience | null | undefined): readonly string[] {
+  return audience === 'runner' ? RUNNER_FEATURE_KEYS : FEATURE_KEYS;
+}
+
+/**
+ * Features a rider keeps at every tier, whatever a plan says
+ * (`runner__never_gated()`). Shown as "always on" rather than as something to
+ * tick, because ticking it off does nothing.
+ */
+export const RUNNER_NEVER_GATED: readonly string[] = [
+  'trips',
+  'wallet',
+  'payouts',
+  'ratings',
+  'notifications',
+];
+
 export const FEATURE_LABELS: Record<string, string> = {
   orders: 'Orders',
   menu: 'Menu',
@@ -34,6 +73,14 @@ export const FEATURE_LABELS: Record<string, string> = {
   notifications: 'Notifications',
   priority_dispatch: 'Priority dispatch',
   featured_listing: 'Featured listing',
+  trips: 'Trip history',
+  instant_payout: 'Instant payout',
+  surge_access: 'Surge trips',
+};
+
+export const PLAN_AUDIENCE_LABELS: Record<string, string> = {
+  vendor: 'Vendor',
+  runner: 'Runner',
 };
 
 export function featureLabel(key: string): string {

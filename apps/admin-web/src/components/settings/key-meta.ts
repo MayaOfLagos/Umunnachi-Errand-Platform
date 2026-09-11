@@ -364,6 +364,46 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
       return `Errand never takes more than ${NAIRA(n)} from one trip. This is the number riders repeat to each other: at 10% it is what turns a 10 km run from a ₦900 deduction into a ${NAIRA(n)} one, and long trips are the hardest to fill anyway.`;
     },
   },
+  {
+    key: 'billing.runner_default_mode',
+    group: 'pricing',
+    label: 'Runner billing mode',
+    // Two values, and only two: `platform_pct` or `subscription`. There is no
+    // choice-list editor on this page yet, so this is a text field with the
+    // values named in the consequence rather than a new input kind invented for
+    // one setting. Flagged in 08-FINDINGS.md.
+    type: { kind: 'text', maxLength: 20, placeholder: 'platform_pct' },
+    consequence: (v) => {
+      if (v === 'subscription')
+        return 'Every rider without a plan and without an override counts as lapsed, and loses the sellable features. Nobody is charged more by this on its own — it is a switch for a business that expects riders to hold a plan. Errand does not, so this should stay on platform_pct.';
+      if (v === 'platform_pct')
+        return 'A rider with no plan and no override pays the runner commission above. This is how the platform ships.';
+      return 'Only "platform_pct" and "subscription" mean anything here. Anything else reads as neither and riders fall through to the platform percentage.';
+    },
+  },
+  {
+    key: 'billing.runner_grace_days',
+    group: 'pricing',
+    label: 'Runner plan grace period',
+    type: { kind: 'integer', min: 0, max: 30, unit: 'days' },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 0)
+        return 'A rider whose payment fails loses their plan rate the same day, with no window to fix it. Payment failures in Umunnachi are usually a network, not a decision.';
+      return `A rider whose plan period ends keeps their rate and every plan feature for ${n} ${n === 1 ? 'day' : 'days'} before it lapses. Their wallet, payouts, ratings and trip history are never affected, at any point — those are not sellable.`;
+    },
+  },
+  {
+    key: 'billing.runner_subscription_required',
+    group: 'pricing',
+    label: 'Require a runner plan',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? 'Every rider who holds no plan at all is treated as lapsed from the moment this is saved, and loses analytics, instant payout, the dispatch tie-break and surge access. They keep their wallet, payouts, ratings and trip history — those cannot be taken away. Turn this on only with the product owner.'
+        : 'A rider with no plan is simply on the standard rate, which is how the platform ships. The free Runner plan is a real plan; nobody is pushed onto a paid one.',
+  },
 
   // --- Dispatch ------------------------------------------------------------
   {

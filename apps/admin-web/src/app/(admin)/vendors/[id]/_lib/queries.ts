@@ -140,6 +140,10 @@ export async function loadActivePlans(): Promise<PlanOption[]> {
   const { data, error } = await sb
     .from('admin_subscription_plans')
     .select('id, name, code, price_kobo, interval, is_active')
+    // A vendor can only be put on a vendor plan -- and the database enforces it
+    // too (billing__assert_plan_audience), so an unfiltered list here would be a
+    // picker full of options that fail on save.
+    .eq('audience', 'vendor')
     .eq('is_active', true)
     .order('sort_order', { ascending: true });
   if (error) return [];

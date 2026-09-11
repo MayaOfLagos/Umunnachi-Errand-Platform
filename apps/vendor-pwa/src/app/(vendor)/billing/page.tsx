@@ -40,6 +40,10 @@ export default async function BillingPage() {
     sb
       .from('subscription_plans')
       .select('*')
+      // Plans are sold to one audience or the other (subscription_plans.audience,
+      // 20260911000004). Without this filter the runner plans would appear on a
+      // vendor's billing page, priced for a rider.
+      .eq('audience', 'vendor')
       .eq('is_active', true)
       .order('sort_order', { ascending: true }),
     sb

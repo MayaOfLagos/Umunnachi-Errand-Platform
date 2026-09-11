@@ -17,7 +17,7 @@ import { toast } from '@/components/ui/toast';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { EmptyState } from '@/components/admin/empty-state';
 import { Money } from '@/components/admin/money';
-import { featureLabel } from '@/components/vendor-admin/_lib/labels';
+import { featureLabel, PLAN_AUDIENCE_LABELS } from '@/components/vendor-admin/_lib/labels';
 import { formatNumber } from '@/lib/format';
 import { setPlanActive } from '../_lib/actions';
 import type { PlanRow } from '../_lib/queries';
@@ -44,10 +44,11 @@ export function PlansTable({ rows }: { rows: PlanRow[] }) {
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="bg-muted/40">Plan</TableHead>
+              <TableHead className="bg-muted/40">Sold to</TableHead>
               <TableHead className="bg-muted/40 text-right">Price</TableHead>
               <TableHead className="bg-muted/40">Features</TableHead>
               <TableHead className="bg-muted/40 text-right">Commission</TableHead>
-              <TableHead className="bg-muted/40 text-right">Vendors</TableHead>
+              <TableHead className="bg-muted/40 text-right">Subscribers</TableHead>
               <TableHead className="bg-muted/40">Active</TableHead>
               <TableHead className="bg-muted/40 w-10" />
             </TableRow>
@@ -60,6 +61,11 @@ export function PlansTable({ rows }: { rows: PlanRow[] }) {
                     <div className="font-medium">{row.name}</div>
                     <div className="text-muted-foreground font-mono text-xs">{row.code}</div>
                   </div>
+                </TableCell>
+                <TableCell>
+                  <Badge variant="outline" className="font-normal">
+                    {PLAN_AUDIENCE_LABELS[row.audience ?? 'vendor'] ?? row.audience}
+                  </Badge>
                 </TableCell>
                 <TableCell className="text-right">
                   <Money kobo={row.price_kobo} mono />

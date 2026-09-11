@@ -51,6 +51,7 @@ function defaultsFor(plan: PlanRow | null | undefined): PlanFormValues {
       features: [],
       commissionPct: undefined,
       isActive: true,
+      audience: 'vendor',
     };
   }
   return {
@@ -64,6 +65,7 @@ function defaultsFor(plan: PlanRow | null | undefined): PlanFormValues {
     features: plan.features ?? [],
     commissionPct: plan.commission_pct ?? undefined,
     isActive: plan.is_active ?? true,
+    audience: (plan.audience as 'vendor' | 'runner') ?? 'vendor',
   };
 }
 
@@ -219,6 +221,7 @@ export function PlanDialog({ plan, open, onOpenChange }: PlanDialogProps) {
                   value={watch('features')}
                   onChange={(next) => setValue('features', next, { shouldDirty: true })}
                   disabled={isSubmitting}
+                  audience={watch('audience')}
                 />
               </Field>
 
