@@ -82,11 +82,19 @@ export function EarningsCard({ summary }: { summary: EarningsSummary }) {
             </span>
           )}
           {m.trips > 0 && summary.showCommission && <span aria-hidden> · </span>}
-          {summary.showCommission && capped && (
-            // The one sentence riders repeat to each other. It is the answer to
-            // "so the harder I work the more you take", and until now it existed
-            // only as a number in an admin table.
-            <span>Errand never takes more than {formatNaira(summary.capKobo)} from one trip.</span>
+          {/* What was actually taken, not what the cap promises. The ₦200 cap is
+              a real rule and it has never once bound: it starts biting above a
+              ₦2,000 fee and the best-paid trip Errand has ever delivered paid
+              ₦1,300, so every rider on the platform is on a flat percentage.
+              Selling the cap here would be selling protection from trips that
+              do not exist yet, and a rider who checks it against their own list
+              finds it did nothing. It stays where it belongs — in the rate's
+              terms on the plan screen, and on the trip where it actually bites,
+              where the offer card says what it saved. */}
+          {summary.showCommission && summary.ratePct != null && (
+            <span>
+              Errand&rsquo;s share was {formatPercent(summary.ratePct)} of each delivery fee.
+            </span>
           )}
           {!summary.showCommission && m.trips > 0 && (
             <span>Every naira of every fee and every tip is yours.</span>

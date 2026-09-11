@@ -87,10 +87,15 @@ export default async function PlanPage() {
         label={charges ? "Errand's share of each fee" : 'You keep the whole fee'}
         value={charges ? formatPercent(plan.ratePct) : '100%'}
         icon={PercentIcon}
+        // The cap is stated as part of the terms, not sold as a saving: it has
+        // never actually bound on this platform (it bites above a ₦2,000 fee and
+        // the biggest fee ever paid was ₦1,300), so "never more than ₦200" would
+        // be a promise about trips that do not exist yet. The offer card still
+        // says what the cap saved on the trip where it saves something.
         sub={
           charges
             ? capped
-              ? `Never more than ${formatNaira(plan.capKobo)} from one trip`
+              ? `Of the delivery fee only — never a tip — and capped at ${formatNaira(plan.capKobo)} a trip`
               : 'Taken from the delivery fee only — never from a tip'
             : 'Nothing is taken from your fees, and nothing is ever taken from a tip'
         }

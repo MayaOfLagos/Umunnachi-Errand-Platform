@@ -805,3 +805,62 @@ actually do, not to hide the arithmetic.
 **Where it could go wrong:** the comparison uses the rider's *current resolved* rate for the "what
 you have now" side, so an exempted rider (0%, source `override`) will see every paid plan as a loss,
 which is correct and may still read as odd on an admin-exempted account. Confidence: high.
+
+### [Kelechi] `migration-dry-run.mjs` and `db push` run with different search_paths, and a view can pass one and fail the other
+This one cost a failed push on the shared database, and it will cost the next person the same unless
+it is written down.
+
+`20260911000008` does `create or replace view public.runner_today`, and the honest way to write that
+is to start from `pg_get_viewdef('public.runner_today', true)` and append. That output contains:
+
+```sql
+st_y(ll.location::geometry) AS last_lat,
+```
+
+unqualified, because `pg_get_viewdef` prints every name relative to the **reading session's**
+search_path, and both the session I read it in and `scripts/qa/migration-dry-run.mjs` inherit
+`extra_search_path = ["public", "extensions"]` from `supabase/config.toml`. So the statement applied
+cleanly in the dry run, 13 of 13 assertions passed, and then:
+
+```
+$ npx supabase db push --linked
+Applying migration 20260911000008_runner_money_surfaces.sql...
+ERROR: type "geometry" does not exist (SQLSTATE 42704)
+```
+
+`db push` does not carry that path. **Nothing was written** — I probed for all five of the
+migration's objects afterwards and the registration row, and the whole file had rolled back — so the
+cost was a failed push and an announcement to retract rather than a corrupt schema. The fix is
+`extensions.st_y(ll.location::extensions.geometry)`.
+
+**What I would do:** two lines in `03-GUIDELINES.md`, under "the database is shared and live":
+*`pg_get_viewdef` output is not push-safe — schema-qualify every type and function that lives outside
+`public` before you paste it into a migration*, and *a clean `migration-dry-run` does not prove a
+clean `db push`; the harness has `extensions` on its search_path and the pusher does not.* This sits
+beside Obiora's "a view does not launder function EXECUTE" as the second thing a dry run cannot tell
+you. Confidence: certain — I hit it and measured both halves.
+
+### [Kelechi] The ₦200 commission cap has never bound, and the copy has been changed to stop selling it
+Relayed to me by the supervisor and worth recording where it landed, because it changed four lines of
+copy in my slice. The cap starts binding above a ₦2,000 delivery fee; the best-paid trip Errand has
+ever delivered paid ₦1,300. **Every seeded rider is therefore on a flat 10%, and the cap has never
+once saved anybody a naira.**
+
+It is a real promise, and it is still the most repeatable sentence in the build — but a promise about
+trips that do not exist yet is not a benefit, and a rider who reads *"Errand never takes more than
+₦200 from one trip"* on their wallet, checks their own trip list and finds every trip charged a flat
+tenth has been sold protection that did nothing. That is a small version of exactly the failure this
+slice exists to prevent.
+
+**What changed.** The wallet footer now states what actually happened — *"Errand's share was 10% of
+each delivery fee"* — instead of the cap promise. The plan hero states the cap as part of the rate's
+terms rather than as a saving: *"Of the delivery fee only — never a tip — and capped at ₦200 a
+trip."* The tier cards keep *"10%, max ₦200 a trip"*, which is a statement of terms and belongs
+there. And the offer card keeps the sharp version — *"the cap saved you ₦700 on this one"* — because
+it is gated on `commission_capped`, so it appears only on a trip where the cap genuinely bit, which
+today is none of them.
+
+**This corrects my earlier finding above** ("the cap is the best sentence in the build"): the
+sentence is still the best one, and the place to spend it is onboarding, where it is a description of
+the deal rather than a claim about a rider's history. Confidence: certain on the arithmetic; the copy
+call is the supervisor's and I have followed it.
