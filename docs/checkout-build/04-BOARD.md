@@ -74,6 +74,19 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 
 ## Push announcements
 
+### 2026-09-12 · Adanna · the first errand placed by a customer
+
+**E14555** and **E14556** are on the shared database, placed through the Zipu m
+form in a real browser by the seeded customer Nneka Okeke, paid from her wallet.
+Both `vendor_pending`, both `subtotal_kobo = 0` against a `budget_kobo` of
+450,000, both balancing under `order__price_check`, one audit row and one wallet
+transaction each. All **316** delivered orders still pass
+`order_settlement_check` on the live database, re-run after the push.
+
+Two rather than one because the first run lost its screenshot to a selector typo
+in my own script and I placed a second deliberately to photograph the success
+panel, rather than pretend one run had done both.
+
 ### 2026-09-12 · Adanna · `20260912000006_custom_errand.sql` — **APPLIED**
 
 `supabase migration list --linked` shows `20260912000006` local and remote, and
