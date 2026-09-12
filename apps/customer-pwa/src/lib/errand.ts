@@ -206,6 +206,31 @@ export function readFailure(error: unknown): RpcFailure {
   };
 }
 
+function readVillages(value: unknown): ErrandVillage[] {
+  return (Array.isArray(value) ? value : [])
+    .map((v) => record(v))
+    .filter((v) => typeof v.id === 'string' && typeof v.name === 'string')
+    .map((v) => ({ id: v.id as string, name: v.name as string, lng: n(v.lng), lat: n(v.lat) }));
+}
+
+/**
+ * The villages on their own, from Nneka's `customer_villages()`
+ * (`20260912000003`, and in the generated types). `customer_errand_options`
+ * already returns these — this is the fallback for when that call is
+ * unavailable, which is the only part of the options a form genuinely cannot
+ * work without: an errand's fee is measured from a market to a point, and with
+ * no village and no location permission there is no point to measure to.
+ */
+export async function callVillages(supabase: Client): Promise<ErrandVillage[]> {
+  try {
+    const { data, error } = await supabase.rpc('customer_villages');
+    if (error) return [];
+    return readVillages(data);
+  } catch {
+    return [];
+  }
+}
+
 export async function callErrandOptions(supabase: Client): Promise<ErrandOptions | null> {
   // `.bind` matters: `supabase.rpc` pulled off the client loses `this` and dies
   // on the first property access inside it. The cast is only about the name not
@@ -228,7 +253,6 @@ export async function callErrandOptions(supabase: Client): Promise<ErrandOptions
   if (error || !data) return null;
 
   const o = record(data);
-  const villages = Array.isArray(o.villages) ? o.villages : [];
 
   return {
     enabled: o.enabled !== false,
@@ -236,15 +260,7 @@ export async function callErrandOptions(supabase: Client): Promise<ErrandOptions
     maxBudgetKobo: n(o.max_budget_kobo, ERRAND_FALLBACK.maxBudgetKobo),
     serviceFeeKobo: n(o.service_fee_kobo, ERRAND_FALLBACK.serviceFeeKobo),
     maxDescription: n(o.max_description, ERRAND_FALLBACK.maxDescription),
-    villages: villages
-      .map((v) => record(v))
-      .filter((v) => typeof v.id === 'string' && typeof v.name === 'string')
-      .map((v) => ({
-        id: v.id as string,
-        name: v.name as string,
-        lng: n(v.lng),
-        lat: n(v.lat),
-      })),
+    villages: readVillages(o.villages),
   };
 }
 

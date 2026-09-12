@@ -11,7 +11,7 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 
 const root = process.cwd();
-const base = process.env.BASE ?? 'http://localhost:3910';
+const base = process.env.BASE ?? 'http://localhost:3911';
 const out = resolve(root, '.qa/shots');
 mkdirSync(out, { recursive: true });
 
@@ -67,8 +67,19 @@ for (const width of widths) {
   await page.waitForTimeout(400);
   await shot('errand-filled-bottom');
 
+  // The payment card, scrolled to, with the wallet shortfall named. The seeded
+  // customer has an empty wallet, which is the state worth photographing.
+  await page.evaluate(() => {
+    const el = Array.from(document.querySelectorAll('p')).find((p) =>
+      p.textContent?.includes("How you"),
+    );
+    el?.scrollIntoView({ block: 'start' });
+  });
+  await page.waitForTimeout(400);
+  await shot('errand-payment');
+
   await page.locator('#errand-budget').fill('10');
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(700);
   await page.locator('#errand-budget').scrollIntoViewIfNeeded();
   await shot('errand-budget-guard');
 

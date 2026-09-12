@@ -5,6 +5,7 @@ import { createServerClient, requireUser } from '@errand/api-client/server';
 import {
   callErrandOptions,
   callPaymentConfig,
+  callVillages,
   ERRAND_FALLBACK,
   PAYMENT_FALLBACK,
 } from '@/lib/errand';
@@ -20,16 +21,22 @@ export default async function ErrandPage() {
 
   const supabase = await createServerClient();
 
-  // Null when `customer_errand_options` is not on the database yet — the push
-  // queue is ordered and this slice is last. The form still works in that
-  // window: every price on it comes from `customer_price_cart`, and the server
-  // refuses anything out of bounds with its own message. The one thing lost is
-  // the up-front "switched off" state, and `order__price` raises
-  // custom_errands_disabled for that case anyway.
+  // Each of these degrades on its own rather than taking the page down with it.
+  // Every price the customer sees comes from `customer_price_cart`, and the
+  // server refuses anything out of bounds in its own words, so an unreadable
+  // aggregate costs the form its up-front hints and nothing else.
+  //
+  // The villages are the exception, and the reason for the second call: an
+  // errand's fee is measured from a market to a point, and a customer who will
+  // not grant location permission has no point without a village to fall back
+  // to. `customer_villages()` is Nneka's and came with `20260912000003`, so it
+  // is there whenever the options aggregate is not.
   const [options, payment] = await Promise.all([
     callErrandOptions(supabase).then((o) => o ?? ERRAND_FALLBACK),
     callPaymentConfig(supabase).then((p) => p ?? PAYMENT_FALLBACK),
   ]);
+
+  const villages = options.villages.length ? options.villages : await callVillages(supabase);
 
   return (
     <div className="mx-auto max-w-3xl px-5 pb-32 pt-4 md:px-8 md:pt-8">
@@ -57,7 +64,7 @@ export default async function ErrandPage() {
       </div>
 
       {options.enabled ? (
-        <ErrandForm options={options} payment={payment} />
+        <ErrandForm options={{ ...options, villages }} payment={payment} />
       ) : (
         <div className="rounded-xl2 shadow-soft bg-white p-6">
           <h2 className="font-display text-ink text-lg font-bold">Zipu m is paused</h2>
