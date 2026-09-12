@@ -18,15 +18,14 @@
  * not from a shorter TTL. The same reasoning is written down for the admin and
  * vendor apps.
  *
- * THE SHIM. `customer_orders`, `customer_order_detail`, `customer_rate_order`
- * and `customer_tip_order` are not in `packages/db-types` yet: the migration
- * that creates them cannot be pushed until `20260912000002` and
- * `20260912000003` are on `main`, and `pnpm db:types` reads the live database.
- * So the rows are typed by hand below and reached through a loose client, the
- * same arrangement `apps/vendor-pwa/src/lib/rpc.ts` uses for the same reason.
- * When `db:types` catches up: delete `looseFrom` / `looseRpc`, swap in
- * `Database['public']['Views'][...]['Row']`, and the rest of the file is
- * unchanged.
+ * THE ROW TYPES. `pnpm db:types` knows both views, so the queries below are
+ * checked against the real schema — a renamed column is a compile error. The
+ * interfaces are still written out by hand because a generated view row types
+ * every column `| null`: Postgres cannot prove non-nullness through a view, so
+ * `ref`, `total_kobo` and `stage` all arrive as maybe-null and every render site
+ * would have to defend against a null it can never receive. The view's own
+ * definition is the guarantee, and the cast at each query is where that
+ * guarantee is asserted once instead of forty times.
  */
 import { cache } from 'react';
 import { createServerClient } from '@errand/api-client/server';
@@ -159,28 +158,6 @@ export interface OrderDetailRow extends OrderRow {
   tipped_at: string | null;
 }
 
-type Client = Awaited<ReturnType<typeof createServerClient>>;
-
-type LooseFrom = (table: string) => {
-  select: (columns: string) => {
-    order: (
-      column: string,
-      opts: { ascending: boolean },
-    ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
-    eq: (
-      column: string,
-      value: string,
-    ) => {
-      maybeSingle: () => PromiseLike<{ data: unknown; error: { message: string } | null }>;
-    };
-  };
-};
-
-/** See the header: temporary, until `pnpm db:types` knows the two views. */
-function looseFrom(sb: Client): LooseFrom {
-  return sb.from.bind(sb) as unknown as LooseFrom;
-}
-
 /**
  * Every order this customer has ever placed, newest first.
  *
@@ -191,21 +168,24 @@ function looseFrom(sb: Client): LooseFrom {
  */
 export const getOrders = cache(async function getOrders(): Promise<OrderRow[]> {
   const sb = await createServerClient();
-  const { data, error } = await looseFrom(sb)('customer_orders')
+  const { data, error } = await sb
+    .from('customer_orders')
     .select('*')
     .order('placed_at', { ascending: false });
   if (error) throw new Error(`customer_orders: ${error.message}`);
-  return (data ?? []) as OrderRow[];
+  // See the header: the view guarantees what a generated view row cannot.
+  return (data ?? []) as unknown as OrderRow[];
 });
 
 export const getOrder = cache(async function getOrder(id: string): Promise<OrderDetailRow | null> {
   const sb = await createServerClient();
-  const { data, error } = await looseFrom(sb)('customer_order_detail')
+  const { data, error } = await sb
+    .from('customer_order_detail')
     .select('*')
     .eq('id', id)
     .maybeSingle();
   if (error) throw new Error(`customer_order_detail: ${error.message}`);
-  return (data as OrderDetailRow | null) ?? null;
+  return (data as unknown as OrderDetailRow | null) ?? null;
 });
 
 /** The one order in flight, if there is one — for the home screen's banner. */
