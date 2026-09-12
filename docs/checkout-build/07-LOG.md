@@ -55,3 +55,28 @@ The contract's dropoff block accepts `address_id`, but `customer_addresses` land
 
 `orders.max_items_per_order` is enforced as `sum(qty)`. Forty lines of one is a shopping list; one line of forty is the abuse the cap is for, and a lines-only reading would let it through. Said out loud in the setting's own description so an operator editing it knows which number they are setting.
 -- Ifeoma, 2026-09-12
+
+### Why a cart line may name an inventory item, and why that was missed
+
+The frozen contract's cart carried only `menu_item_id`, and that left five of the nine open vendors -- every grocery, the pharmacy and the household vendor -- with no way to be ordered from at all. The evidence that this was an oversight rather than a scope decision is in the data: `order_items` has checked `source_type in ('menu_item','inventory_item','custom')` since the first schema, and the seeded database already held **429 inventory order lines against 375 menu ones**. More of this platform's order history is groceries than is food. The front door was the only part that disagreed. A line now names one id or the other, never both and never neither, and one order may mix them where a vendor stocks both.
+-- Ifeoma, 2026-09-12
+
+### Why `20260912000007` validates stock and does not decrement it
+
+Four reasons, and they compound.
+
+There is nowhere to give stock back. Nothing in this platform expires a `created` order -- no job, no cron, no timeout -- so an abandoned Paystack redirect would hold its stock permanently. No cancellation path restores inventory either: `vendor_order_decision`, the admin cancel and the customer cancel all end an order without touching it, and `inventory_event_type`'s `return` value is written by nothing.
+
+A decrement with no release is worse than none. The `inventory_items_availability` trigger flips `is_available` to false the moment stock hits zero, so a handful of abandoned checkouts would remove a well-stocked item from the catalogue for every other customer until the vendor noticed and restocked by hand. That phantom stock-out is a bigger problem than the one decrementing would solve.
+
+Every correct place to record the sale belongs to somebody else -- the vendor accepting and packing, or the rider delivering -- and both are outside this build.
+
+And nothing here has ever decremented stock for an order: all 429 existing inventory order lines were written without one, and there are zero `sale` events. Making `place_order` the single exception would leave the catalogue disagreeing with itself depending on which path wrote the order.
+
+So seam 1 refuses a line that asks for more than is on the shelf, counted cumulatively across the whole cart, and leaves the number alone. The race between two customers buying the last unit is answered the way the platform already answers it: the vendor has five minutes, is looking at their own shelf, and declining refunds in full. Test 5 asserts the non-decrement so that changing this decision fails a test rather than passing quietly.
+-- Ifeoma, 2026-09-12
+
+### An applied migration that is not on `main` stops everybody, and it happened
+
+`20260912000003` reached the shared database while its file stayed on `checkout/nneka`, and every other agent's `db push` began refusing with `LegacyDbPushMissingLocalError`. The rule that would have prevented it is already written on the board in bold, which is the interesting part: it was known, stated, and still did not hold. Worth remembering that the CLI's own suggested remedy -- `migration repair --status reverted` -- is the most damaging thing available at that moment, because it records an applied migration as reverted while its tables still exist. The fix is always a merge, never a repair.
+-- Ifeoma, 2026-09-12

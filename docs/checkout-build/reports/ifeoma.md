@@ -350,3 +350,98 @@ Routed, not 404. `anon` refused at the grant. A caller with no JWT subject reach
 - **Adanna** replaces the body of `order__price`. `place_order` already writes her detail row.
 - **Nneka** needs to do nothing; `address_id` starts resolving the moment `customer_addresses` exists.
 - **Chinaza, Nneka, Ekene** should call `customer_price_cart` for the checkout summary rather than pricing anything in TypeScript.
+
+---
+
+# Addendum · `20260912000007_order_cart_inventory.sql` — a cart line may name an inventory item
+
+Contract §5b, correction 2, raised by me while building `000001` and confirmed by the supervisor. **Written, proven, committed (`388f7c6`) — and not yet pushed, because the push queue is stuck on somebody else's migration. See "Blocked" below.**
+
+## What was wrong
+
+`20260912000001` shipped a menu-only cart because the frozen contract's payload carried only `menu_item_id`. That left **five of the nine open vendors unorderable** — I reported four; the supervisor corrected me, and Ikenna Gas & Household is the fifth:
+
+| Vendor                                                                       | Category  | Menu items | Inventory items |
+| ---------------------------------------------------------------------------- | --------- | ---------- | --------------- |
+| Eke Market Fresh                                                             | groceries | 0          | 8               |
+| Mama Chika's Store                                                           | groceries | 0          | 8               |
+| Oyeagu Provisions                                                            | groceries | 0          | 8               |
+| Chidera Pharmacy                                                             | pharmacy  | 0          | 8               |
+| Ikenna Gas & Household                                                       | other     | 0          | 8               |
+| Chef Obinna's Grill · Mama Ngozi Kitchen · Uche Suya Spot · Iya Basira Amala | food      | 6–8        | 0               |
+
+The strongest evidence that this was an oversight and not a scope decision is in the data: `order_items` has checked `source_type in ('menu_item','inventory_item','custom')` since the first schema, and the seeded database already held **429 inventory order lines against 375 menu ones**. More of this platform's order history is groceries than is food. Only the front door disagreed.
+
+## What changed
+
+A new migration, because `000001` is applied and a pushed migration cannot be edited. Three function bodies replaced; no signature moved, no table touched, nothing dropped.
+
+- **`order__validate_cart`** — a line names **either** `menu_item_id` **or** `inventory_item_id`. Both is `bad_cart_line` ("A line is one item"), neither is `bad_cart_line`. One order may mix the two where a vendor stocks both.
+- **The line is a snapshot.** `name`, `unit` and `unit_price_kobo` are written from whichever catalogue the line came from, because `order_items`' own comment says never join back for historical accuracy. A menu line has no `unit`; an inventory line carries `piece`, `bunch`, `litre` and so on.
+- **New error, `insufficient_stock`**, counted **cumulatively across the cart** — two lines of three for one item against a shelf of five is refused, which a per-line check would have let through.
+- **`order__price`** reads the line total under its real column name, falling back to the old key.
+- **`place_order`** writes `subtotal_kobo` and records `menu_lines` / `inventory_lines` on the `created` event.
+- **`customer_price_cart` needed no change** — it returns seam 1's lines untouched, so an inventory line reaches the checkout summary with its unit and price already in it. Asserted anyway.
+
+## Stock: validated, deliberately not decremented
+
+The coordinator asked me to decide and to say so plainly. **I validate stock and do not decrement it.** Four reasons, and they compound:
+
+1. **There is nowhere to give it back.** Nothing expires a `created` order — no job, no cron, no timeout — so an abandoned Paystack redirect would hold its stock permanently. No cancellation path restores inventory either: `vendor_order_decision`, the admin cancel and the customer cancel all end an order without touching it, and `inventory_event_type`'s `return` value is written by nothing.
+2. **A decrement with no release is worse than none.** The `inventory_items_availability` trigger flips `is_available` to false the moment stock hits zero, so a handful of abandoned checkouts would remove a well-stocked item from the catalogue for every other customer until the vendor restocked by hand. A phantom stock-out is a bigger problem than the one it solves.
+3. **Every correct place to record the sale belongs to somebody else** — the vendor accepting and packing (`vendor_order_decision`), or the rider delivering (`runner_confirm_delivery`). Both are outside this build, which `00-BRIEF.md` says does not change vendor or settlement behaviour.
+4. **Nothing here has ever decremented stock for an order.** All 429 existing inventory order lines were written without one and `inventory_events` holds zero `sale` rows. Making `place_order` the single exception would leave the catalogue disagreeing with itself depending on which path wrote the order.
+
+What stays open: two customers racing for the last unit. The platform already answers that — the vendor has five minutes, is looking at their own shelf, and declining refunds the customer in full.
+
+What a complete answer needs, for whoever builds it: decrement in `vendor_order_decision` on accept, writing `inventory_events` (`sale`, `related_order`) in the same transaction; restore on every terminal cancellation with a matching `return`; and expire `created` orders on a timer. Four owners. In `06-FINDINGS.md`.
+
+**Test 5 asserts the non-decrement**, so changing this decision fails a test rather than passing quietly.
+
+## Evidence
+
+`scripts/qa/order-cart-inventory.test.sql` — **24 assertions, 24 pass, 0 fail**, against the live database in a rolled-back transaction, behavioural ones under `set local role authenticated`.
+
+| #     | What                                                                                                                                                                                                                                                                                                    |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | Five open vendors stock inventory and have no menu row; four have menus. Read from the live catalogue, not asserted from memory.                                                                                                                                                                        |
+| 2-4   | **A grocery order can be placed** — priced from `inventory_items`, and the `created` event counts each catalogue separately.                                                                                                                                                                            |
+| 3     | `order_items` are inventory snapshots: `source_type`, `unit`, `name` and `unit_price_kobo` all from `inventory_items`.                                                                                                                                                                                  |
+| 5     | **Stock is validated and not decremented**, and no `inventory_events` row is written. (First written as a customer, where `inventory_events` is invisible under RLS and the count came back zero — it now runs as the superuser. A test that passes for the wrong reason is worse than one that fails.) |
+| 6     | `customer_price_cart` renders an inventory line with its unit and both total keys.                                                                                                                                                                                                                      |
+| 7-8   | `insufficient_stock`, per line and **cumulatively across two lines of the same item**.                                                                                                                                                                                                                  |
+| 9     | A sold-out item gives `item_not_available`.                                                                                                                                                                                                                                                             |
+| 10-11 | A line naming both catalogues, and one naming neither.                                                                                                                                                                                                                                                  |
+| 12-13 | A menu uuid sent as an inventory id gives `item_not_found`; another vendor's inventory item gives `item_wrong_vendor`.                                                                                                                                                                                  |
+| 14    | A client price on an inventory line is still `client_price_forbidden`.                                                                                                                                                                                                                                  |
+| 15    | Every refused payload left nothing behind.                                                                                                                                                                                                                                                              |
+| 16    | **One order mixing a menu line and an inventory line** — against a vendor given both catalogues inside the transaction, since no seeded vendor has both.                                                                                                                                                |
+| 17    | The grocery category floor (200,000 kobo, twice food's) bites even with the vendor's own floor set to zero.                                                                                                                                                                                             |
+| 18-19 | A paid grocery order reaches `vendor_pending` and appears in the grocer's own queue under RLS.                                                                                                                                                                                                          |
+| 20-21 | `order__price_check` balances all three orders; `order_settlement_check` still passes on every delivered order.                                                                                                                                                                                         |
+| 22    | The three replaced functions kept their grants — `create or replace` preserves the ACL, and this proves it rather than assuming it.                                                                                                                                                                     |
+
+**Regression: `scripts/qa/place-order.test.sql` — 39/39 still green** with `000007` on top. Food orders are unaffected.
+
+## Blocked, and not by this code
+
+`20260912000007` cannot be pushed. `supabase migration list --linked`:
+
+```
+local=20260912000001   remote=20260912000001
+local=(none)           remote=20260912000003     <- applied, but not on main
+local=20260912000007   remote=(none)             <- mine, ready
+```
+
+`20260912000003` is applied to the shared database and its file exists only on `checkout/nneka`, so every agent whose branch lacks it now gets `LegacyDbPushMissingLocalError` on `db push` — me included. This is the exact hazard `04-BOARD.md` warns about in bold.
+
+**The fix is one merge:** `checkout/nneka` into `main`, then everyone runs `git merge main` and pushes.
+
+I did not work around it. In particular I did not run the CLI's own suggestion, `supabase migration repair --status reverted 20260912000003`, which would record an applied migration as reverted while its tables still exist — and I did not copy her file into my branch, which would collide with the supervisor's merge of hers. Raised on the board, in `05-REQUESTS.md` and in `07-LOG.md`. I will push and announce the moment `main` has it.
+
+Second hazard flagged for the supervisor: with `000001`, `000003` and then `000007` applied, the remaining `000002` and `000004`-`000006` are all numbered below the highest applied migration, and CLI 2.117 may need `--include-all`. Worth deciding before four more agents hit it and reach for `repair`.
+
+## Still outstanding after this addendum
+
+- **`pnpm db:types` deliberately not regenerated.** `000007` changes no signature and no column, so nothing of mine moved — and regenerating now would be actively wrong: `db:types` reads the live database, where `20260912000003` is already applied, so it would write Nneka's `customer_addresses` types into my branch (I checked: line 567 of a throwaway generation). `packages/db-types/src/database.ts` on this branch stays as it was after `000001`. In `06-FINDINGS.md`, with a suggestion that the supervisor regenerate once per wave instead of each agent regenerating.
+- Everything in the main report's "Not done, and why" still stands.

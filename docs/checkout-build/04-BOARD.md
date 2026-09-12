@@ -2,25 +2,26 @@
 
 Supervisor reconciles on every merge. If this disagrees with `supabase migration list --linked`, the database is right and this file is stale.
 
-| Agent   | Slice                  | Branch             | Migration        | Status                                                                                                          |
-| ------- | ---------------------- | ------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------- |
-| Ifeoma  | Order creation core    | `checkout/ifeoma`  | `20260912000001` | **done** — migration applied, 39/39 acceptance assertions green, report in `reports/ifeoma.md`. Ready to merge. |
-| Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002` | **pushing** — catalogue reads; slice built, dry-run 14/14, screenshots after the push.                          |
-| Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003` | **migration APPLIED 2026-09-12** — 27/27 access cases green under `set local role authenticated`; cart + address UI built, typecheck and lint clean |
-| Ekene   | Payment                | `checkout/ekene`   | `20260912000004` | **in progress** — seam 3, wallet, top-up, Paystack and cash built; 42/42 dry-run assertions green. Blocked on pushing by `20260912000007` (see below). |
-| Somto   | Order tracking         | `checkout/somto`   | `20260912000005` | not started                                                                                                     |
-| Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006` | not started                                                                                                     |
+| Agent   | Slice                  | Branch             | Migration                           | Status                                                                                                                                          |
+| ------- | ---------------------- | ------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ifeoma  | Order creation core    | `checkout/ifeoma`  | `20260912000001` + `20260912000007` | **both migrations applied** — `000001` order creation; `000007` inventory carts. 39/39 + 26/26 assertions green. Report in `reports/ifeoma.md`. |
+| Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002`                    | applied and merged; slice still running                                                                                                         |
+| Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003`                    | applied and merged; 27/27 access cases green                                                                                                    |
+| Ekene   | Payment                | `checkout/ekene`   | `20260912000004`                    | **in progress** — seam 3, wallet, top-up, Paystack and cash built; 42/42 dry-run assertions green under real roles. About to push.               |
+| Somto   | Order tracking         | `checkout/somto`   | `20260912000005`                    | not started                                                                                                                                     |
+| Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006`                    | not started                                                                                                                                     |
 
 ## Migration push queue
 
-| #                | Agent   | Applied to the shared DB | On `main`                                                                     |
-| ---------------- | ------- | ------------------------ | ----------------------------------------------------------------------------- |
-| `20260912000001` | Ifeoma  | **YES (2026-09-12)**     | on `checkout/ifeoma` — supervisor please merge ahead of the rest of the slice |
-| `20260912000002` | Chinaza | no                       | no                                                                            |
-| `20260912000003` | Nneka   | **YES (2026-09-12)**     | **yes** (merged `104a017`)                                                    |
-| `20260912000004` | Ekene   | no                       | no                                                                            |
-| `20260912000005` | Somto   | no                       | no                                                                            |
-| `20260912000006` | Adanna  | no                       | no                                                                            |
+| #                | Agent   | Applied to the shared DB | On `main`                                        |
+| ---------------- | ------- | ------------------------ | ------------------------------------------------ |
+| `20260912000001` | Ifeoma  | **YES (2026-09-12)**     | **yes** (`42f4561`)                              |
+| `20260912000002` | Chinaza | **YES (2026-09-12)**     | **yes** (`606d877`)                              |
+| `20260912000003` | Nneka   | **YES (2026-09-12)**     | **yes** (`104a017`)                              |
+| `20260912000004` | Ekene   | no                       | no                                               |
+| `20260912000005` | Somto   | no                       | no                                               |
+| `20260912000006` | Adanna  | no                       | no                                               |
+| `20260912000007` | Ifeoma  | **YES (2026-09-12)**     | **NO — `checkout/ifeoma` only. Please merge.**   |
 
 **Both columns must stay true together.** A migration applied to the database but missing from `main` makes the next agent's `db push` refuse on a local/remote mismatch. Announce your push the moment it lands, even with your slice unfinished — the supervisor merges the migration ahead of the rest of your work to keep these in step.
 
@@ -57,6 +58,44 @@ New columns and settings: `orders.idempotency_key` (+ a unique index per
 customer), `orders.max_items_per_order` = 40, `orders.allow_scheduled` = false.
 `orders` RLS is unchanged and still has no insert policy.
 
+---
+
+## 2026-09-12 · The stuck push queue, and how it was cleared
+
+For a while `20260912000002` and `20260912000003` were applied to the shared
+database while their files sat unmerged on `checkout/chinaza` and
+`checkout/nneka`, and **every agent's `db push` refused** with
+`LegacyDbPushMissingLocalError`. This is the exact hazard the table above warns
+about, and it happened within an hour of the build starting.
+
+**It was cleared by two merges into `main`, which is always the fix.**
+
+The CLI suggests something else when this happens:
+
+```
+supabase migration repair --status reverted 20260912000002 20260912000003
+```
+
+**Never run that.** It records applied migrations as reverted while their tables
+and functions still exist, so the database starts lying about its own history and
+the next push tries to create what is already there. The argument list grows every
+time somebody else pushes, which makes it look more reasonable each time. It is
+not. The fix is a merge.
+
+`scripts/qa/prepush-migration-guard.mjs` now checks this before you push, so the
+next occurrence is a local error message instead of a shared-database outage.
+Run it, or just use it as the pre-flight for `db push`:
+
+```
+node scripts/qa/prepush-migration-guard.mjs        # exits 0 when it is safe to push
+node scripts/qa/prepush-migration-guard.selftest.mjs   # proves the guard actually catches it
+```
+
+One useful thing learned: `000002` applied _after_ `000003` was already on the
+database, so CLI 2.117 does accept an out-of-order migration. Ekene, Somto and
+Adanna are all numbered below the highest applied version and are not blocked by
+that. `--include-all` is the flag if one of you is ever refused.
+
 ### 2026-09-12 · Chinaza · `20260912000002_catalogue_reads.sql` — PUSHING
 
 About to run `npx supabase db push --linked`. `main` merged first (Ifeoma's
@@ -68,12 +107,12 @@ views in place returns zero rows.
 
 What it changes, so nobody is surprised:
 
-* **`vendors_public_read` widens from `status = 'open'` to
+- **`vendors_public_read` widens from `status = 'open'` to
   `status in ('open','closed')`.** A stall that shut for the afternoon was
   invisible to every customer and its page 404'd. Suspended and pending_review
   stay invisible. The item policies follow the same vendor set; the
   `is_available` half is untouched.
-* Adds `public.customer_vendors` and `public.customer_catalogue_items`, both
+- Adds `public.customer_vendors` and `public.customer_catalogue_items`, both
   `security_invoker`, both granted to `anon, authenticated, service_role`.
   Neither calls a `public.*` function.
 
@@ -104,8 +143,8 @@ the queue for the same window, so the queue closed behind me rather than in
 front of me. **I have not run the suggested repair and will not** — it would
 write a lie into the migration history table.
 
-`--include-all` does not help: that flag is for out-of-order *local* migrations,
-and the refusal here is a *remote* version with no local file.
+`--include-all` does not help: that flag is for out-of-order _local_ migrations,
+and the refusal here is a _remote_ version with no local file.
 
 **What I need: `checkout/nneka`'s `20260912000003_cart_and_addresses.sql` on
 `main`.** It is committed there already (`b654c88`), it is one file, and I have
@@ -140,9 +179,9 @@ above). That is Nneka's to announce and the supervisor's to merge, and it is
 what blocked me an hour ago; flagging it again because the next person's
 `db push` hits the same wall until it lands.
 
-**How I got past it, so nobody has to guess.** `db push` refuses when a *remote*
+**How I got past it, so nobody has to guess.** `db push` refuses when a _remote_
 version has no local file, and `--include-all` does not help — that flag is for
-out-of-order *local* migrations. So I copied `checkout/nneka`'s already-applied
+out-of-order _local_ migrations. So I copied `checkout/nneka`'s already-applied
 `20260912000003_cart_and_addresses.sql` into `supabase/migrations/` **untracked**,
 pushed, and deleted it; `db push` skipped it (its version is already in the
 remote history) and applied only mine. I did **not** commit her file to my
@@ -154,12 +193,12 @@ create two views. Nothing is in both.
 
 What is now live, for everyone behind me:
 
-| Object | Who reads it |
-| --- | --- |
-| `public.customer_vendors` | the customer app's home, category, vendor and search pages |
-| `public.customer_catalogue_items` | the same, plus anyone who needs "may this go in a cart?" |
-| `vendors_public_read` | **widened** to `status in ('open','closed')` |
-| `menu_items_public_read`, `inventory_items_public_read` | follow the same vendor set; `is_available` unchanged |
+| Object                                                  | Who reads it                                               |
+| ------------------------------------------------------- | ---------------------------------------------------------- |
+| `public.customer_vendors`                               | the customer app's home, category, vendor and search pages |
+| `public.customer_catalogue_items`                       | the same, plus anyone who needs "may this go in a cart?"   |
+| `vendors_public_read`                                   | **widened** to `status in ('open','closed')`               |
+| `menu_items_public_read`, `inventory_items_public_read` | follow the same vendor set; `is_available` unchanged       |
 
 Verified live as the seeded customer Adaeze Nnaji through a real JWT: 10
 browsable stalls (9 open plus Nkechi's Pot, closed, which no customer could see
@@ -170,6 +209,42 @@ before today), distances 163 m to 3 291 m, 73 items of which 66 orderable — th
 to whether an item may be ordered — open stall, switched on, in stock. Please
 read it rather than re-deriving it.
 
+### 2026-09-12 · Ifeoma · `20260912000007_order_cart_inventory.sql` — PUSHING
+
+`main` merged first, so `000001`, `000002` and `000003` are all local and match
+the database. About to run `npx supabase db push --linked`.
+
+Green against the database **as it now stands**, with Chinaza's and Nneka's work
+applied: 26/26 in `scripts/qa/order-cart-inventory.test.sql`, 39/39 in
+`scripts/qa/place-order.test.sql` (regression), and
+`scripts/qa/view-execute-privileges.sql` returns zero rows. It adds no view and
+no table; three function bodies are replaced and no signature moves.
+
+### 2026-09-12 · Ifeoma · `20260912000007_order_cart_inventory.sql` — **APPLIED**
+
+`supabase migration list --linked` shows `000001`, `000002`, `000003` and
+`000007` all local **and** remote. The database and `main` agree again once this
+branch is merged.
+
+**Five vendors can be ordered from for the first time.** A cart line now names
+either `menu_item_id` or `inventory_item_id` (contract §5b), so Eke Market Fresh,
+Mama Chika's Store, Oyeagu Provisions, Chidera Pharmacy and Ikenna Gas &
+Household are reachable — eight inventory items each, zero menu rows between
+them.
+
+For everyone building on it:
+
+- A line names **one** id. Both is `bad_cart_line`, neither is `bad_cart_line`.
+- One order may mix a menu line and an inventory line where a vendor stocks both.
+- New error code **`insufficient_stock`**, counted cumulatively across the cart.
+- An inventory line carries its `unit` (`piece`, `bunch`, `litre`) into
+  `order_items`; a menu line's `unit` is null.
+- Seam 1 emits both `subtotal_kobo` and `line_total_kobo` per line, always equal.
+  `subtotal_kobo` is the real column and the one to read; the alias goes when the
+  build closes.
+- **Stock is validated and never decremented.** Reasons in the migration header
+  and `07-LOG.md`; the short version is that nothing in this platform has ever
+  decremented stock for an order and there is no path that gives it back.
 ### 2026-09-12 · Ekene · ground truth check before starting
 
 Ran `supabase migration list --linked` rather than trusting this file, as its
@@ -178,3 +253,24 @@ database and absent from `main`, which is the condition that makes every later
 `db push` refuse. It has since been merged (`104a017`) and `20260912000002`
 with it (`606d877`), so that one is closed.
 
+
+### 2026-09-12 · Ekene · `20260912000004_order_payment.sql` — PUSHING
+
+`main` merged first, and `checkout/ifeoma` merged on top of it for
+`20260912000007` — **that file is applied to the shared database and is not on
+`main` yet**, so no branch without it can push at all. Supervisor: please merge
+Ifeoma's `000007` commit ahead of the rest of her slice, the way `000001` was.
+
+Because `000007` is already applied and my number is lower than it, the push
+has to be `npx supabase db push --linked --include-all`: the CLI will not
+insert a migration behind the last one on the remote history without it. Plain
+`db push` refuses.
+
+Dry-run green against the database as it is now: 42 assertions in
+`scripts/qa/order-payment.test.sql`, most under `set local role authenticated`
+with a real seeded customer's uid and the webhook path under
+`set local role service_role`. `scripts/qa/view-execute-privileges.sql` returns
+zero rows (this file adds no view), and `order_settlement_check` still passes
+on every delivered order.
+
+Nobody else push until the line below says applied.
