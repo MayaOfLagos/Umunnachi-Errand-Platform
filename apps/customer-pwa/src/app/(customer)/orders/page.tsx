@@ -26,10 +26,21 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]['id'];
 
+/**
+ * A disputed order counts as Active, and is deliberately NOT filed under
+ * Cancelled.
+ *
+ * `customer_orders.is_active` excludes `disputed` because the platform has
+ * stopped moving that order — which is the right answer for dispatch and the
+ * wrong one for the customer, who is still waiting to hear. Filing it under
+ * "Cancelled" would tell them it is over when somebody is still working on it,
+ * and the four tabs come from the approved design, so the fix belongs in the
+ * filter rather than in a fifth tab.
+ */
 function inTab(o: OrderRow, tab: TabId): boolean {
-  if (tab === 'active') return o.is_active;
+  if (tab === 'active') return o.is_active || o.stage === 'disputed';
   if (tab === 'completed') return o.stage === 'delivered';
-  if (tab === 'cancelled') return !o.is_active && o.stage !== 'delivered';
+  if (tab === 'cancelled') return !o.is_active && o.stage !== 'delivered' && o.stage !== 'disputed';
   return true;
 }
 

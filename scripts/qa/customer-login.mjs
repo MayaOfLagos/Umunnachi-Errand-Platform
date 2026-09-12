@@ -94,7 +94,7 @@ const rest = (path) =>
 /** Seeded demo customers, oldest first, so `--who` is stable between runs. */
 async function demoCustomers() {
   const res = await rest(
-    'user_roles?select=user_id,profiles!inner(id,display_name,phone,created_at)&role=eq.customer&order=user_id.asc&limit=10',
+    'user_roles?select=user_id,profiles!inner(id,display_name,phone,created_at)&role=eq.customer&order=user_id.asc&limit=200',
   );
   if (!res.ok) {
     console.error(`✗ could not list customers (${res.status}): ${await res.text()}`);
@@ -118,10 +118,24 @@ if (args.list) {
   process.exit(0);
 }
 
-const who = Number(args.who);
-const target = customers[who];
+// `--who` takes an index (stable, ordered by user_id), a uuid, or a fragment of
+// a name. The index alone was not enough: the states this app has to be seen in
+// belong to particular customers -- the one order still awaiting payment and
+// the one delivery in flight are each on exactly one account -- and counting to
+// them changes every reseed. -- Somto
+function pick(wanted) {
+  if (/^\d+$/.test(wanted)) return customers[Number(wanted)];
+  const lower = wanted.toLowerCase();
+  return (
+    customers.find((c) => c.id === wanted) ??
+    customers.find((c) => c.name.toLowerCase() === lower) ??
+    customers.find((c) => c.name.toLowerCase().includes(lower))
+  );
+}
+
+const target = pick(args.who);
 if (!target) {
-  console.error(`✗ no customer at --who ${who}. Run with --list to see them.`);
+  console.error(`✗ no customer matching --who ${args.who}. Run with --list to see them.`);
   process.exit(1);
 }
 
@@ -151,7 +165,10 @@ if (!creds) {
     id: target.id,
     name: target.name,
     phone: target.phone,
-    email: `qa-customer-${who}@${QA_EMAIL_DOMAIN}`,
+    // Keyed on the customer's own id, not on their position in the list: two
+    // customers minted at different times used to collide on one address
+    // whenever the index moved under them. -- Somto
+    email: `qa-customer-${target.id.slice(0, 8)}@${QA_EMAIL_DOMAIN}`,
     password: randomBytes(9).toString('base64url'),
   };
   const patch = await admin(`/auth/v1/admin/users/${target.id}`, {
