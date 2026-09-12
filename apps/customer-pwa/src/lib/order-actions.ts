@@ -46,11 +46,6 @@ function translate(raw: string | undefined): { error: string; topUp: boolean } {
   };
 }
 
-type LooseRpc = (
-  fn: string,
-  args: Record<string, unknown>,
-) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
-
 export async function rateOrder(input: {
   orderId: string;
   runnerStars: number;
@@ -59,14 +54,16 @@ export async function rateOrder(input: {
   vendorStars: number | null;
 }): Promise<ActionResult> {
   const sb = await createServerClient();
-  const rpc = sb.rpc.bind(sb) as unknown as LooseRpc;
 
-  const { error } = await rpc('customer_rate_order', {
+  // `_comment` and `_vendor_stars` have SQL defaults, so the generated Args
+  // type makes them optional rather than nullable — `undefined` is "leave it
+  // out", which is exactly what an unwritten comment means.
+  const { error } = await sb.rpc('customer_rate_order', {
     _order_id: input.orderId,
     _runner_stars: input.runnerStars,
     _tags: input.tags,
-    _comment: input.comment,
-    _vendor_stars: input.vendorStars,
+    _comment: input.comment ?? undefined,
+    _vendor_stars: input.vendorStars ?? undefined,
   });
   if (error) return { ok: false, ...translate(error.message) };
 
@@ -80,9 +77,8 @@ export async function tipOrder(input: {
   amountKobo: number;
 }): Promise<ActionResult> {
   const sb = await createServerClient();
-  const rpc = sb.rpc.bind(sb) as unknown as LooseRpc;
 
-  const { error } = await rpc('customer_tip_order', {
+  const { error } = await sb.rpc('customer_tip_order', {
     _order_id: input.orderId,
     _amount_kobo: input.amountKobo,
   });

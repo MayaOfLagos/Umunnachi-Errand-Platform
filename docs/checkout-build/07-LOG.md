@@ -211,6 +211,166 @@ The rule that generalises: enumerate every client-supplied value that reaches a 
 
 It is bounded by `errands.max_budget_kobo` anyway, because an unbounded client-supplied kobo value that later becomes a charge is a hole whatever it is called today. And it stays an authorisation, not a charge, until the errand reimbursement flow exists — six delivered errands already charge a budget and credit nobody.
 -- supervisor, 2026-09-12
+
+### Where the second `vendor_pending` transition lives, and why there is no hook
+
+Ifeoma owns `created -> vendor_pending` inside `place_order`, taken only when
+seam 3 answers `settled`. **I own the one that fires when Paystack confirms**,
+and it is written in `payments_apply_paystack` and nowhere else. She
+deliberately left no trigger, hook or shared helper for it, and I have not added
+one: two writers of one status is how two of them end up disagreeing, and a
+status a vendor acts on is a bad place to find that out. Mine is guarded on
+`status = 'created'`, notifies the vendor owner through `vendor__notify` exactly
+as hers does, and audits `order.payment_settled`. An order that has already
+moved, or been cancelled while the customer was at Paystack, is left where it is
+and the capture is recorded against the intent instead.
+-- Ekene, 2026-09-12
+
+### `order.payment_failed` is written from the webhook, because it cannot be written from the transaction
+
+Ifeoma's finding is right and the contract cannot be satisfied as literally
+written. Contract section 2 says a failed payment leaves no order row; section 5
+lists `order.payment_failed` among the audit actions. `place_order` raises on a
+`failed` seam-3 result, and the raise discards the audit row along with the
+order, so there is no transaction in which both can be true.
+
+So seam 3 **never returns `failed`.** Everything that can go wrong at that point
+is a refusal *before* any money moves — a short balance, a method switched off —
+and a refusal is better expressed as a raise with a name the customer can act on
+(`insufficient_wallet_balance`, naming the shortfall in kobo) than as a generic
+`payment_failed`. A real payment failure can only happen later, to an intent
+that already exists, and that is where it is recorded: `payments_apply_paystack`
+writes `order.payment_failed` when Paystack reports anything but success,
+against an order that survives at `created`. The order is kept deliberately — it
+is unpaid and invisible to the vendor, which is exactly what `created` is for,
+and making somebody rebuild a cart to retry a card is a punishment for
+Paystack's problem.
+-- Ekene, 2026-09-12
+
+### Why `on conflict do nothing` is forbidden on `wallet_transactions`
+
+`apply_wallet_transaction` (20260907000001:237) is a **BEFORE** trigger: it
+moves `wallets.balance_kobo` and only then does the row reach the unique index.
+`on conflict (idempotency_key) do nothing` therefore discards the row and keeps
+the balance movement — a silent double debit with nothing to show for it. Emeka
+found this on the debt ledger during the money build (20260911000005:44) and it
+is exactly as true here. Every wallet write in my slice pre-checks its key
+*under the wallet's own row lock*, which is the same lock the trigger takes, so
+two concurrent movements on one wallet serialise before the existence check
+rather than after it. Check the key before taking the lock and two webhook
+deliveries a millisecond apart both find nothing and both credit.
+-- Ekene, 2026-09-12
+
+### The wallet row's idempotency key contains the client's key but is not it
+
+Ifeoma asked for `_idem` verbatim. `wallet_transactions.idempotency_key` is
+**globally** unique, while the client's key is unique only per customer
+(`orders_customer_idempotency_uidx` scopes it that way on purpose). Two
+customers both sending `checkout-1` would collide on the second one's payment,
+and a collision on a money row is not a small bug. The key is therefore
+`order-payment:<order_id>:<_idem>`: it contains her key verbatim, the order id
+makes it global, and anyone auditing the row can still read the client attempt
+straight out of it.
+-- Ekene, 2026-09-12
+
+### A wallet payment writes a `payment_intents` row, and that is not tidiness
+
+`admin_cancel_order` decides whether an order was paid for partly by looking for
+a `payment_intents` row in `('captured','settled','partially_refunded',
+'authorized')` (20260907000002:159). An order paid from a wallet with no intent
+row would be refundable as though no money had ever moved. So wallet payments
+write one, with `provider = 'internal'` and `status = 'settled'`.
+
+Cash is the mirror image and matters just as much: the customer has paid nothing
+when a cash order is placed, so its intent is `provider = 'cash'`,
+`status = 'pending'`, deliberately **outside** that "was paid" set. A cash order
+cancelled before delivery must refund nothing, because nothing was taken.
+
+This was proved by accident and better than I could have arranged it. My first
+live wallet order, E14486, was auto-declined by the vendor accept timeout while
+I was taking screenshots. The existing refund path found the settled intent,
+credited the full 806,546 kobo back to the customer and marked the intent
+`refunded` — machinery nobody in this build touched, working because the row it
+looks for was there.
+-- Ekene, 2026-09-12
+
+### The database cannot call Paystack, so the edge function does
+
+A Paystack `authorization_url` needs an HTTP POST to `/transaction/initialize`.
+`pg_net` is asynchronous, so no response comes back inside the transaction, and
+the `http` extension would put the Paystack secret key in the database, which
+non-negotiable 1 forbids outright. So the database mints the intent and the
+reference and `payments-checkout` makes the one call, attaching the url through
+`pay__attach_checkout_url` — write-once, because two live checkout urls for one
+order is a way to be paid twice.
+
+`place_order` called directly therefore answers `redirect` with a **null** url
+and a real reference. That is honest rather than broken: the reference exists,
+the intent exists, and anyone holding it can finish the payment. The customer
+app always goes through `payments-checkout`, which fills the url in.
+-- Ekene, 2026-09-12
+
+### Two new Paystack functions, and deliberately not a second webhook
+
+`billing-checkout` and `billing-verify` are hard-wired to `subscription_plans`
+and `subscription_payments`; bolting customer orders onto them would make one
+function doing two unrelated jobs that share nothing but an HTTP call. So
+`payments-checkout` and `payments-verify` are new, mirroring their names.
+
+What is **not** duplicated is `paystack-webhook`. One signed endpoint, one
+signature secret, one url in the Paystack dashboard — a second webhook is a
+second implementation of "do not apply this twice", which is one more than is
+safe. It now routes customer payments on `metadata.kind`, with the `ord_`/`tup_`
+reference prefix as a fallback because Paystack does not echo metadata on every
+event type and only `pay__reference` ever mints those prefixes.
+
+Edge functions do **not** ship with `db push`. All three were deployed, and so
+were `bank-resolve`, `billing-checkout`, `billing-verify` and `dispatch-order`,
+because I added `userClient` to `_shared/auth.ts` and a shared module is baked
+into each bundle at deploy time. The change is purely additive and their
+behaviour is identical — but "the deployed function is not the code in the repo"
+has already cost this project a live error the platform owner saw on their own
+screen, and leaving four bundles a commit behind to save four minutes is how
+that happens again.
+-- Ekene, 2026-09-12
+
+### A replayed FAILURE has to be a no-op too, not just a replayed capture
+
+I shipped `20260912000004` believing the replay guard was complete. It was not.
+The capture path short-circuited correctly, so no customer was ever at risk of a
+second charge — but a *failed* intent had no such guard, and Paystack retries a
+`charge.failed` exactly as it retries a `charge.success`, while
+`payments-verify` replays the reference every time the customer reloads the
+return page. I found it in my own slice on the live database: verifying one
+abandoned reference six times wrote six identical `order.payment_failed` audit
+rows and eighteen payment events for order E14493.
+
+Nobody lost money. The damage is to the people who read these tables: six
+identical failure rows look like six failed attempts, which is exactly the
+signal a support or fraud question turns on when a customer disputes a charge.
+`20260912000009` moves the `webhook_received` event after the terminal-state
+checks and short-circuits a non-success against an intent that is already
+`failed`. A success arriving on a failed intent is still processed — Paystack
+does not reuse a reference, but if money genuinely arrives the right answer is
+to take it, not to refuse it because of an earlier abandonment.
+
+The lesson worth keeping: "idempotent" was tested on the happy path and assumed
+on the sad one. Assertion 28 now counts `payment_events` as well, so "changed
+nothing" means nothing.
+-- Ekene, 2026-09-12
+
+### Checkout shows `customer_price_cart`'s numbers and adds nothing up itself
+
+Every figure on the checkout summary comes from Ifeoma's `customer_price_cart` —
+the identical path `place_order` is about to run, writing nothing. "The order
+that reaches the vendor is the order the customer saw" then holds because it is
+literally the same call, not because two implementations happen to agree. It
+also means a cart that cannot be placed cannot be shown a total:
+`vendor_not_open`, `item_not_available` and `below_minimum_basket` surface on
+the summary rather than at the Pay button. Visible in the evidence — Ifeoma's
+`order_village_from_point` landed mid-slice and the same cart re-priced from
+12,478 naira to 12,200 with not a line of page code changing.
+-- Ekene, 2026-09-12
 ### An errand's budget is not charged up front, and `orders.subtotal_kobo` is zero
 
 The task named three options — charge the budget up front, hold it, or settle it on delivery — and told me not to invent a settlement path for errands. Those two constraints together leave exactly one buildable answer, and it is worth writing down why the other two are not it.
