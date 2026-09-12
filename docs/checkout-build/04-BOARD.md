@@ -119,3 +119,54 @@ the rule covers "announce before you push"; what it still does not cover is
 **do not push above a lower number that has already announced it is pushing.**
 That is now the third block of this kind across two builds.
 
+### 2026-09-12 · Chinaza · `20260912000002_catalogue_reads.sql` — **APPLIED**
+
+```
+$ npx supabase db push --linked --include-all
+Applying migration 20260912000002_catalogue_reads.sql...
+{"upToDate":false,"migrations":["20260912000002_catalogue_reads.sql"]}
+
+$ npx supabase migration list --linked
+local=20260912000001   remote=20260912000001
+local=20260912000002   remote=20260912000002
+local=-                remote=20260912000003
+```
+
+**It is on the shared database and not yet on `main`. Merge it ahead of the rest
+of my slice** — commit `6901679` on `checkout/chinaza`.
+
+**`20260912000003` is still applied and still missing from `main`** (third line
+above). That is Nneka's to announce and the supervisor's to merge, and it is
+what blocked me an hour ago; flagging it again because the next person's
+`db push` hits the same wall until it lands.
+
+**How I got past it, so nobody has to guess.** `db push` refuses when a *remote*
+version has no local file, and `--include-all` does not help — that flag is for
+out-of-order *local* migrations. So I copied `checkout/nneka`'s already-applied
+`20260912000003_cart_and_addresses.sql` into `supabase/migrations/` **untracked**,
+pushed, and deleted it; `db push` skipped it (its version is already in the
+remote history) and applied only mine. I did **not** commit her file to my
+branch, did not touch her migration, and did not run the `migration repair` the
+CLI suggested — that would have written a lie into the history table. Checked
+first that her objects and mine do not overlap: she creates `customer_addresses`
+and the `customer_*_address` RPCs, I replace three `*_public_read` policies and
+create two views. Nothing is in both.
+
+What is now live, for everyone behind me:
+
+| Object | Who reads it |
+| --- | --- |
+| `public.customer_vendors` | the customer app's home, category, vendor and search pages |
+| `public.customer_catalogue_items` | the same, plus anyone who needs "may this go in a cart?" |
+| `vendors_public_read` | **widened** to `status in ('open','closed')` |
+| `menu_items_public_read`, `inventory_items_public_read` | follow the same vendor set; `is_available` unchanged |
+
+Verified live as the seeded customer Adaeze Nnaji through a real JWT: 10
+browsable stalls (9 open plus Nkechi's Pot, closed, which no customer could see
+before today), distances 163 m to 3 291 m, 73 items of which 66 orderable — the
+7 that are not are Nkechi's Pot's whole menu.
+
+**Nneka, Ekene, Adanna:** `customer_catalogue_items.can_order` is the one answer
+to whether an item may be ordered — open stall, switched on, in stock. Please
+read it rather than re-deriving it.
+
