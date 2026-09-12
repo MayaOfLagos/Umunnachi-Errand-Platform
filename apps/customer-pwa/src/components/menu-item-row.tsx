@@ -2,43 +2,51 @@
 
 import { useState } from 'react';
 import { Flame, Plus, Sparkles } from 'lucide-react';
-import type { MenuItem } from '@/data/menu';
+import type { CatalogueItem } from '@/lib/catalogue/types';
+import { itemGradient, itemIcon, unitLabel } from '@/lib/catalogue/presentation';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { formatNaira } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
 interface MenuItemRowProps {
-  item: MenuItem;
+  item: CatalogueItem;
 }
 
+/**
+ * One line of a stall's menu or shelf.
+ *
+ * `item.canOrder` is the only thing that decides whether this can go in a cart,
+ * and it is computed in the database (`customer_catalogue_items`) from the
+ * stall being open, the item being switched on, and — for a shop's shelf — the
+ * stock count. It is never re-derived here, so the page, the search results and
+ * the cart cannot disagree about it.
+ */
 export function MenuItemRow({ item }: MenuItemRowProps) {
   const [qty, setQty] = useState(0);
+  const Icon = itemIcon(item);
+  const unit = unitLabel(item.unit);
 
   return (
     <div
       className={cn(
         'flex items-center gap-4 rounded-xl2 bg-white p-3 shadow-soft transition md:p-4',
-        !item.available && 'opacity-60',
+        !item.canOrder && 'opacity-60',
       )}
     >
       <div
         className={cn(
-          'grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-4xl shadow-soft md:h-24 md:w-24',
-          item.bgGradient,
+          'grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-soft md:h-24 md:w-24',
+          itemGradient(item),
         )}
       >
-        {item.emoji}
+        <Icon className="h-8 w-8 md:h-9 md:w-9" strokeWidth={1.5} />
       </div>
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-start gap-2">
-          <h3 className="flex-1 font-display text-[15px] font-bold text-ink leading-snug">
-            {item.name}
-          </h3>
-        </div>
-        <p className="mt-0.5 line-clamp-2 text-xs text-ink-muted">
-          {item.description}
-        </p>
+        <h3 className="font-display text-[15px] font-bold leading-snug text-ink">{item.name}</h3>
+        {item.description && (
+          <p className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{item.description}</p>
+        )}
 
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
           {item.isPopular && (
@@ -56,18 +64,28 @@ export function MenuItemRow({ item }: MenuItemRowProps) {
               New
             </span>
           )}
+          {item.kind === 'inventory' &&
+            !item.isOutOfStock &&
+            item.stockQty != null &&
+            item.stockQty <= 5 && (
+              <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                Only {item.stockQty} left
+              </span>
+            )}
         </div>
 
         <div className="mt-2 flex items-center justify-between gap-3">
           <span className="font-display text-base font-bold text-ink">
             {formatNaira(item.priceKobo)}
+            {unit && <span className="ml-1 text-xs font-semibold text-ink-muted">{unit}</span>}
           </span>
-          {item.available ? (
+
+          {item.canOrder ? (
             qty === 0 ? (
               <button
                 type="button"
                 onClick={() => setQty(1)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-orange-500 text-white shadow-glow transition active:scale-95 hover:bg-orange-600"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-orange-500 text-white shadow-glow transition hover:bg-orange-600 active:scale-95"
                 aria-label={`Add ${item.name}`}
               >
                 <Plus className="h-5 w-5" />
@@ -77,7 +95,7 @@ export function MenuItemRow({ item }: MenuItemRowProps) {
             )
           ) : (
             <span className="text-xs font-semibold uppercase tracking-wider text-ink-faint">
-              Out of stock
+              {item.isOutOfStock ? 'Sold out' : !item.vendorIsOpen ? 'Closed' : 'Unavailable'}
             </span>
           )}
         </div>
