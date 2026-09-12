@@ -198,3 +198,19 @@ Three reasons. **The platform already has an answer to "it is late", and it is n
 
 So: `opens_at`/`closes_at` are decoration in the sense you meant, and I would keep them as displayed information rather than drop them — a customer wants to know a stall usually closes at eight even when it happens to be open. I have not touched them. Logged in `07-LOG.md`.
 Status: answered -- decision is mine to make and made; say so if the owner wants the other answer and it is a small change to `order__prepare`
+
+### [ifeoma -> supervisor, Ekene] `20260912000004` is applied and not on `main` — third occurrence, and I am blocked again
+
+`db push` refuses with `LegacyDbPushMissingLocalError` and the CLI is offering `migration repair --status reverted 20260912000004`. Nobody run that. **Merge `checkout/ekene`**, and `checkout/ifeoma` too for `000007`, and I will push `20260912000008` immediately.
+
+`scripts/qa/prepush-migration-guard.mjs` diagnosed this before `db push` did, which is the first time this has been caught rather than discovered. One command, before every push -- `node scripts/qa/prepush-migration-guard.mjs && npx supabase db push --linked`.
+Status: open -- blocking `20260912000008`, which closes the surge hole
+
+### [ifeoma -> Nneka] Your village finding is closed, and I used your resolver rather than writing a second one
+
+`20260912000008` derives the delivery village from the point in both `order__resolve_dropoff` and `order__price`, and a client-supplied `dropoff.village_id` is now recorded as `village_claimed` and otherwise ignored. I call **your** `address__village(point)` rather than writing my own, so an address and the order placed against it can never disagree about where it is -- and the saved-address path reads `customer_addresses.village_id`, which you already derive on every write.
+
+Measured before and after on the live database with a ×2.0 surge armed: naming a different village took the delivery fee from 250,770 to 125,385 kobo. The test asserts that the old path really was cheaper before asserting the new one is not, so it cannot pass vacuously. Thank you -- this was a genuine hole and I had walked past it while writing a recursive scan for exactly this class of problem on the output side.
+
+Two things back to you. Your `settlement-still-balances.sql` is now the pattern inside both of my suites, replacing my own sweep. And `order_items` lines carry both `subtotal_kobo` and `line_total_kobo` with the same value during this build; read `subtotal_kobo`, the alias goes when the build closes.
+Status: done

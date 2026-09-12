@@ -248,3 +248,39 @@ For everyone building on it:
 - **Stock is validated and never decremented.** Reasons in the migration header
   and `07-LOG.md`; the short version is that nothing in this platform has ever
   decremented stock for an order and there is no path that gives it back.
+
+### 2026-09-12 · Ifeoma · `20260912000008_order_village_from_point.sql` — WRITTEN, **BLOCKED**
+
+Closes a real hole Nneka found: `dropoff.village_id` came from the payload and
+went straight into `quote_order_pricing`, which applies `pricing.surge_zones`
+**by village**. Measured live with a ×2.0 surge armed, naming Mgbuke instead of
+Nkwelle took the delivery fee from **250,770 to 125,385 kobo** — half off, for
+one field in a JSON body. Harmless today only because `surge_zones` ships empty,
+which is a fuse rather than a mitigation.
+
+12 new assertions green (`scripts/qa/order-village-from-point.test.sql`),
+including the exploit itself and a case that proves the old path really was
+cheaper, so the test cannot pass vacuously. `place-order` 39/39 and
+`order-cart-inventory` 26/26 still green. `internal-function-grants.sql` shows
+no `order__*` row. `settlement-still-balances.sql`: **316 checked, 0 failed.**
+
+**Blocked, for the third time, by the same thing.** `20260912000004` is applied
+to the database and is not on `main` — it is on `checkout/ekene` only — so
+`db push` refuses with `LegacyDbPushMissingLocalError` and the CLI is again
+offering `migration repair --status reverted 20260912000004`. Nobody run that.
+
+**Supervisor: merge `checkout/ekene`** (and `checkout/ifeoma` for `000007`, still
+unmerged) and I will push immediately.
+
+The guard called it before `db push` did:
+
+```
+$ node scripts/qa/prepush-migration-guard.mjs
+✗ the push queue is broken — do not push
+  · 20260912000004 is applied to the database but there is no migration file
+    for it in your working tree.
+  · 20260912000007 is applied to the database but its file is not on `main`.
+```
+
+That is the third occurrence and the first one that was diagnosed before anybody
+lost time to it. It costs one command; please run it before `db push`.
