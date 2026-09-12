@@ -67,7 +67,7 @@ It is **not** a redesign of the customer app's look. It is **not** a change to s
 
 > **A customer is charged exactly what the server priced, and the order that reaches the vendor is the order the customer saw.**
 
-Concretely: `orders.total_kobo` equals the total returned by `quote_order_pricing` for that cart, and `sum(order_items.line_total_kobo) = orders.subtotal_kobo`. `order__price_check(_order_id)` enforces it. And every existing settled order must still pass `order_settlement_check` when you are finished.
+Concretely: `orders.total_kobo` equals the total returned by `quote_order_pricing` for that cart, and `sum(order_items.subtotal_kobo) = orders.subtotal_kobo`. `order__price_check(_order_id)` enforces it. And every existing settled order must still pass `order_settlement_check` when you are finished.
 
 ---
 

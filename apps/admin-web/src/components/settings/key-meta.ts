@@ -636,6 +636,29 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     label: 'Active orders per customer',
     type: { kind: 'integer', min: 1, max: 20, unit: 'orders' },
   },
+  {
+    key: 'orders.max_items_per_order',
+    group: 'timings',
+    label: 'Items per order',
+    type: { kind: 'integer', min: 1, max: 200, unit: 'units' },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n <= 3)
+        return `Checkout refuses any basket over ${n} units. That is small enough to turn away ordinary orders — a family buying three plates of rice and two drinks is already at five.`;
+      return `Checkout refuses any basket over ${n} units, counting quantities rather than lines: one line of ${n + 1} is refused, and so is ${n + 1} lines of one.`;
+    },
+  },
+  {
+    key: 'orders.allow_scheduled',
+    group: 'timings',
+    label: 'Allow scheduled orders',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? 'Checkout will accept an order marked for later — but nothing downstream holds it back. Dispatch, the vendor queue and the rider app all treat it as due now, so a scheduled order is simply a late one until that is built. Leave this off.'
+        : 'Checkout refuses an order marked for later, which is the honest answer while nothing downstream knows how to wait.',
+  },
 
   // --- Cancellation --------------------------------------------------------
   {

@@ -51,7 +51,10 @@ returns jsonb
 {
   "type": "vendor_order",              // or "custom_errand" (Adanna)
   "vendor_id": "uuid",                 // null for custom_errand
-  "items": [{ "menu_item_id": "uuid", "qty": 2, "note": "no pepper" }],
+  "items": [
+    { "menu_item_id": "uuid", "qty": 2, "note": "no pepper" },
+    { "inventory_item_id": "uuid", "qty": 1 }
+  ],
   "dropoff": {
     "address_id": "uuid",              // OR the four fields below
     "line1": "…", "line2": "…", "label": "Home",
@@ -93,6 +96,13 @@ Ifeoma ships `place_order` calling all three, with correct working stubs for the
 -- Seam 1 · IFEOMA. Validates the cart: items exist, belong to the vendor,
 -- are available, quantities sane, minimum basket met. Raises, or returns
 -- the normalised lines with unit prices read from the database.
+--
+-- CORRECTED 2026-09-12. A line carries EITHER menu_item_id OR
+-- inventory_item_id, never both. `order_items.source_type` has accepted
+-- 'menu_item' | 'inventory_item' | 'custom' since the first schema, and the
+-- original contract's menu-only cart left FIVE of the nine open vendors
+-- unorderable -- every grocery, the pharmacy and Ikenna Gas & Household stock
+-- inventory_items and have no menu row at all. Found by Ifeoma.
 create or replace function public.order__validate_cart(_vendor_id uuid, _items jsonb)
 returns jsonb
 
@@ -122,7 +132,7 @@ create or replace function public.order__price_check(_order_id uuid) returns jso
 Raises `price_mismatch` naming each component when:
 
 ```
-sum(order_items.line_total_kobo) <> orders.subtotal_kobo
+sum(order_items.subtotal_kobo) <> orders.subtotal_kobo
   OR  subtotal + delivery_fee + service_fee + tip <> total_kobo
 ```
 
@@ -186,6 +196,14 @@ New audit actions, exactly these: `order.placed` · `order.payment_initiated` ·
 **A view does not launder function `EXECUTE`.** That trap bit the money build four times. Run `scripts/qa/view-execute-privileges.sql` before any push that adds or changes a view, and never fix a lockout by granting `execute` on an internal to `authenticated` — use a self- or admin-gated `security definer` wrapper, which still needs its own guard because `security definer` changes the database role, not the JWT.
 
 ---
+
+## 5b. Corrections made after the contract was frozen
+
+Both found by Ifeoma while building `20260912000001`, both verified by the supervisor against the live schema.
+
+1. **`order_items.line_total_kobo` does not exist and never has.** The column is **`subtotal_kobo`**. The table also carries `source_type`, `source_id`, `name`, `unit`, `unit_price_kobo` and `notes`, and its own comment says the row is a **snapshot** — *never join back to `menu_items` for historical accuracy*. Write the name and unit price into the order item; do not rely on the catalogue still saying the same thing next year.
+
+2. **A cart line may name an inventory item.** See seam 1 above. Anyone rendering a vendor, pricing a cart or displaying an order line must handle both kinds.
 
 ## 6. What you may assume exists
 
