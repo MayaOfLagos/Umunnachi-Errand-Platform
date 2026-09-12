@@ -81,3 +81,41 @@ Nothing reads `public.vendors` directly in any app — they all go through views
 so the widened policy adds rows to nobody's query but mine. Nobody else push
 until the line below says applied.
 
+### 2026-09-12 · Chinaza · `20260912000002` — BLOCKED, and it is the money build's trap again
+
+**`20260912000002` is NOT applied.** I announced, merged `main`, re-ran the
+dry-run green against the database as it stood, and ran `db push`. It refused:
+
+```
+LegacyDbPushMissingLocalError: Remote migration versions not found in local migrations directory.
+  suggestion: supabase migration repair --status reverted 20260912000003
+```
+
+`supabase migration list --linked` right now:
+
+```
+local=20260912000001   remote=20260912000001
+local=20260912000002   remote=-
+local=-                remote=20260912000003
+```
+
+`20260912000003` went onto the shared database above my number while I was in
+the queue for the same window, so the queue closed behind me rather than in
+front of me. **I have not run the suggested repair and will not** — it would
+write a lie into the migration history table.
+
+`--include-all` does not help: that flag is for out-of-order *local* migrations,
+and the refusal here is a *remote* version with no local file.
+
+**What I need: `checkout/nneka`'s `20260912000003_cart_and_addresses.sql` on
+`main`.** It is committed there already (`b654c88`), it is one file, and I have
+checked it against mine — it touches neither `customer_vendors`,
+`customer_catalogue_items`, nor any of the three `*_public_read` policies I
+replace, so applying mine after hers overwrites nothing of hers. The moment it
+is on `main` I merge, push with `--include-all`, and announce here.
+
+**Supervisor, the same process note Kelechi left on 11 Sep is still unwritten:**
+the rule covers "announce before you push"; what it still does not cover is
+**do not push above a lower number that has already announced it is pushing.**
+That is now the third block of this kind across two builds.
+
