@@ -174,36 +174,34 @@ begin
       detail = 'quote_errand_pricing measures the distance itself; it needs the delivery point.';
   end if;
 
-  -- which village is being delivered to, for surge. Same three-step resolution
-  -- as quote_order_pricing: given, then boundary, then nearest within 10km.
-  if _village_id is not null then
-    select v.id, v.name into v_village_id, v_village_name
-      from public.villages v where v.id = _village_id;
+  -- WHICH VILLAGE IS BEING DELIVERED TO, for surge — and it is DERIVED FROM THE
+  -- POINT, not taken from `_village_id`.
+  --
+  -- `quote_order_pricing` takes a village and trusts it, which is the shape
+  -- `20260912000008` had to go and fix at the seam after Nneka found a client
+  -- could name a cheaper village and halve its own delivery fee. This function
+  -- is granted to `authenticated` exactly as that one is, so it is reachable by
+  -- a client directly. Seam 2 already derives the village before calling here,
+  -- so today the argument is always honest — but "the only caller happens to be
+  -- careful" is not a property, it is a coincidence waiting for a second caller.
+  --
+  -- So `address__village` (Nneka's, `20260912000003`) decides, and `_village_id`
+  -- is a fallback used only when the point resolves to nothing at all. That is
+  -- strictly less trusting than the argument allows, it keeps the signature
+  -- Nkiru's request named, and it deletes the boundary-then-nearest walk I had
+  -- restated here — the service radius is now `address__service_radius_m()`
+  -- rather than a hardcoded 10km, which is one fewer number to keep in step.
+  v_village_id := public.address__village(_dropoff);
+  if v_village_id is not null then
+    v_village_src := 'point';
+  elsif _village_id is not null then
+    select v.id into v_village_id from public.villages v where v.id = _village_id;
     if v_village_id is not null then
-      v_village_src := 'given';
+      v_village_src := 'fallback_given';
     end if;
   end if;
 
-  if v_village_id is null then
-    select v.id, v.name into v_village_id, v_village_name
-      from public.villages v
-     where v.active and v.boundary is not null and ST_Covers(v.boundary, _dropoff)
-     limit 1;
-    if v_village_id is not null then
-      v_village_src := 'boundary';
-    end if;
-  end if;
-
-  if v_village_id is null then
-    select v.id, v.name into v_village_id, v_village_name
-      from public.villages v
-     where v.active and ST_DWithin(v.location, _dropoff, 10000)
-     order by ST_Distance(v.location, _dropoff) asc
-     limit 1;
-    if v_village_id is not null then
-      v_village_src := 'nearest';
-    end if;
-  end if;
+  select v.name into v_village_name from public.villages v where v.id = v_village_id;
 
   -- the pickup an errand does not have: nearest market, then the village
   -- centre, then the dropoff itself.
@@ -309,7 +307,7 @@ end;
 $fn$;
 
 comment on function public.quote_errand_pricing(geography, bigint, uuid, timestamptz) is
-  'The price of a custom errand, which quote_order_pricing deliberately refuses (vendor_required — no vendor means no pickup point). The pickup is resolved server-side as the nearest market to the dropoff, then the village centre, then the dropoff itself; a client never supplies it, because a client-supplied pickup is a client-supplied distance. Fee = (base + round(km * per_km)) * night * surge * rain * market_day, rounded once then clamped — the same formula and the same pricing__* helpers as quote_order_pricing. The service fee is the flat pricing.custom_errand_service_fee_kobo. subtotal_kobo is 0 and total_kobo EXCLUDES the tip: the shopping budget is a spending cap, not a charge. Codes: dropoff_required.';
+  'The price of a custom errand, which quote_order_pricing deliberately refuses (vendor_required — no vendor means no pickup point). The pickup is resolved server-side as the nearest market to the dropoff, then the village centre, then the dropoff itself; a client never supplies it, because a client-supplied pickup is a client-supplied distance. The surge village is DERIVED from the dropoff through address__village, and _village_id is only a fallback for a point that resolves to nothing — the same rule 20260912000008 applied to vendor orders, applied here at the source rather than only at the seam. Fee = (base + round(km * per_km)) * night * surge * rain * market_day, rounded once then clamped — the same formula and the same pricing__* helpers as quote_order_pricing. The service fee is the flat pricing.custom_errand_service_fee_kobo. subtotal_kobo is 0 and total_kobo EXCLUDES the tip: the shopping budget is a spending cap, not a charge. Codes: dropoff_required.';
 
 -- ----------------------------------------------------------------------------
 -- 3. SEAM 2 — order__price, now pricing both kinds (contract §2.1)

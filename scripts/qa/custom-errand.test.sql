@@ -668,6 +668,39 @@ select 30, 'the rider''s wallet actually moved, by the net fee plus the whole ti
   from public.wallets w
  where w.user_id = (select (v ->> 'id')::uuid from qa_fx where k = 'runner');
 
+-- `quote_errand_pricing` is granted to `authenticated` exactly as
+-- `quote_order_pricing` is, so it is reachable by a client directly and not only
+-- through the seam. Assertion 36 proved the seam ignores a claimed village;
+-- this proves the quote function does too, called straight with a lying
+-- `_village_id` while the real one is surged 2x. Defence at the source as well
+-- as at the seam, because "the only caller happens to be careful" is a
+-- coincidence, not a property.
+insert into qa_out
+select 37, 'quote_errand_pricing derives its own surge village even when handed a lie',
+       count(distinct fee) = 1
+   and count(distinct village) = 1
+   and min(src) = 'point'
+   and min(surge)::numeric = 2.0,
+       jsonb_build_object(
+         'villages_passed', count(*),
+         'distinct_fees',   count(distinct fee),
+         'fee_kobo',        min(fee),
+         'village_used',    min(village),
+         'village_source',  min(src),
+         'surge_applied',   min(surge))
+  from (
+    select (q ->> 'delivery_fee_kobo')::bigint         as fee,
+           q #>> '{breakdown,village_id}'              as village,
+           q #>> '{breakdown,village_source}'          as src,
+           q #>> '{breakdown,surge_multiplier}'        as surge
+      from public.villages v,
+      lateral (select public.quote_errand_pricing(
+        ST_SetSRID(ST_MakePoint((select (x.v ->> 'lng')::double precision from qa_fx x where x.k = 'dropoff'),
+                                (select (x.v ->> 'lat')::double precision from qa_fx x where x.k = 'dropoff')), 4326)::geography,
+        450000, v.id, now()) as q) c
+     where v.active
+  ) probes;
+
 -- =============================================================================
 -- Part 6 · and nothing else moved.
 -- =============================================================================
