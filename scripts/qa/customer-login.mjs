@@ -1,42 +1,35 @@
 #!/usr/bin/env node
 /**
- * QA harness — sign in as a seeded demo CUSTOMER and save a Playwright storage
- * state, so `scripts/qa/shot-w.mjs --state .qa/customer-state.json` can
+ * QA harness — sign in as a seeded demo customer and save a Playwright storage
+ * state, so `scripts/qa/shot.mjs --state .qa/customer-state.json` can
  * screenshot authenticated customer pages.
  *
- *   node scripts/qa/customer-login.mjs                          # verifies against http://localhost:3900
- *   node scripts/qa/customer-login.mjs --base http://localhost:3901
- *   node scripts/qa/customer-login.mjs --no-verify              # just write the state file
- *   node scripts/qa/customer-login.mjs --list                   # who is available, and what state they are in
- *   node scripts/qa/customer-login.mjs --who 2                  # another seeded customer, by index
+ *   node scripts/qa/customer-login.mjs --base http://localhost:3910
+ *   node scripts/qa/customer-login.mjs --no-verify        # just write the state file
+ *   node scripts/qa/customer-login.mjs --who 1            # a second demo customer
  *
- * WHY THIS EXISTS, AND WHY IT IS NOT JUST A COPY OF runner-login.mjs
+ * Same mechanism as `runner-login.mjs` and `vendor-login.mjs`, for the same
+ * reason: phone auth is disabled on the hosted project, so `/login`'s real OTP
+ * flow cannot be driven from a script. Those two work because the seed gives
+ * every rider and vendor owner a QA-only email identity.
  *
- * `scripts/seed-demo.mjs` gives every rider and every vendor owner a QA email
- * identity, because phone OTP is disabled on the hosted project and those two
- * apps had to be screenshotted. It gives customers a phone and nothing else
- * (seed-demo.mjs:575) — so until now there has been no way at all to open the
- * customer app as a real signed-in customer, and every customer page has only
- * ever been looked at signed out or through the service role.
+ * **Customers do not have one.** `scripts/seed-demo.mjs:575` creates them with
+ * `{ phone, phone_confirm }` and nothing else, so there is no password to grant
+ * against. So this script attaches one, through the GoTrue admin API, to the
+ * one or two demo customers it is asked for — idempotently, and only to users
+ * the seed marked `user_metadata.demo`. It refuses to touch anybody else.
  *
- * That is the trap `02-GUIDELINES.md` names: the service role bypasses RLS, so
- * a page that works for it can fail for every actual customer. It bit the
- * previous build four times.
+ * That is a write to `auth.users` on the shared dev project, which is why it is
+ * spelled out here rather than buried: it adds an email and a password to a
+ * seeded demo customer and changes nothing else. `pnpm db:seed:demo --reset`
+ * recreates them from scratch anyway. Do not point this at production.
  *
- * So this script attaches an email + password to a seeded customer's existing
- * auth user through the GoTrue admin API — the same identity the seed already
- * creates for riders and vendor owners, just added after the fact instead of at
- * seed time. It changes no application data: no profile, no order, no wallet.
- * It is idempotent; run it as often as you like. A `pnpm db:seed:demo --reset`
- * wipes it along with everything else, and then you run it again.
- *
- * CUSTOMER-CREDENTIALS.JSON IS GIT-IGNORED and the password is generated per
- * run, not committed. Nothing here belongs in the repository.
+ * The credentials it mints are written to `.qa/customer-credentials.json`
+ * (git-ignored) so a second run reuses them rather than rotating the password
+ * out from under a state file somebody else is holding.
  *
  * Reads `.env.local` at the repo root. Writes `.qa/customer-credentials.json`
  * and `.qa/customer-state.json`.
- *
- * -- Somto, checkout build. Chinaza / Nneka / Ekene / Adanna: this is yours too.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
@@ -47,16 +40,18 @@ import { parseArgs } from 'node:util';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { values: args } = parseArgs({
   options: {
-    base: { type: 'string', default: 'http://localhost:3900' },
+    base: { type: 'string', default: 'http://localhost:3910' },
     out: { type: 'string', default: '.qa/customer-state.json' },
     creds: { type: 'string', default: '.qa/customer-credentials.json' },
-    who: { type: 'string' },
+    who: { type: 'string', default: '0' },
     list: { type: 'boolean', default: false },
     verify: { type: 'boolean', default: true },
   },
   allowNegative: true,
   strict: true,
 });
+
+const QA_EMAIL_DOMAIN = 'customer.errand.demo';
 
 function loadEnv(file) {
   const out = {};
@@ -68,124 +63,116 @@ function loadEnv(file) {
   }
   return out;
 }
+
 const env = { ...loadEnv(resolve(root, '.env.local')), ...process.env };
-const url = env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '');
+const supabaseUrl = (env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/+$/, '');
 const anonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
-if (!url || !anonKey || !serviceKey) {
+if (!supabaseUrl || !anonKey || !serviceKey) {
   console.error(
     '✗ NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY missing (.env.local at the repo root).',
   );
   process.exit(1);
 }
 
-const svc = {
-  apikey: serviceKey,
-  Authorization: `Bearer ${serviceKey}`,
-  'Content-Type': 'application/json',
-};
+const admin = (path, init = {}) =>
+  fetch(`${supabaseUrl}${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
+      ...(init.headers ?? {}),
+    },
+  });
 
-async function rest(path) {
-  const res = await fetch(`${url}/rest/v1/${path}`, { headers: svc });
-  if (!res.ok) throw new Error(`GET ${path} → ${res.status}: ${await res.text()}`);
-  return res.json();
+const rest = (path) =>
+  fetch(`${supabaseUrl}/rest/v1/${path}`, {
+    headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+  });
+
+/** Seeded demo customers, oldest first, so `--who` is stable between runs. */
+async function demoCustomers() {
+  const res = await rest(
+    'user_roles?select=user_id,profiles!inner(id,display_name,phone,created_at)&role=eq.customer&order=user_id.asc&limit=10',
+  );
+  if (!res.ok) {
+    console.error(`✗ could not list customers (${res.status}): ${await res.text()}`);
+    process.exit(1);
+  }
+  return (await res.json()).map((r) => ({
+    id: r.user_id,
+    name: r.profiles?.display_name ?? 'Customer',
+    phone: r.profiles?.phone ?? null,
+  }));
 }
 
-// --- 1. who can we be? -------------------------------------------------------
-// Ranked by how much of the tracking UI they can actually show: a customer with
-// a delivery in flight AND a long history exercises every screen at once.
-// Resolved from the data, never hard-coded — a reseed moves every id.
-const summary = await rest(
-  'orders?select=customer_id,status,type,tip_kobo,profiles!orders_customer_id_fkey(display_name,phone)&order=placed_at.desc&limit=2000',
-);
-
-const LIVE = new Set([
-  'created',
-  'vendor_pending',
-  'vendor_accepted',
-  'preparing',
-  'ready_for_pickup',
-  'runner_offered',
-  'runner_accepted',
-  'picked_up',
-  'en_route',
-]);
-
-const byCustomer = new Map();
-for (const o of summary) {
-  if (!o.customer_id) continue;
-  const c =
-    byCustomer.get(o.customer_id) ??
-    byCustomer
-      .set(o.customer_id, {
-        id: o.customer_id,
-        name: o.profiles?.display_name ?? '(unknown)',
-        phone: o.profiles?.phone ?? null,
-        orders: 0,
-        live: 0,
-        statuses: new Set(),
-        errands: 0,
-      })
-      .get(o.customer_id);
-  c.orders += 1;
-  c.statuses.add(o.status);
-  if (LIVE.has(o.status)) c.live += 1;
-  if (o.type === 'custom_errand') c.errands += 1;
+const customers = await demoCustomers();
+if (customers.length === 0) {
+  console.error('✗ no seeded customers found. Ask the supervisor to run `pnpm db:seed:demo`.');
+  process.exit(1);
 }
-
-const ranked = [...byCustomer.values()].sort(
-  (a, b) => b.live - a.live || b.statuses.size - a.statuses.size || b.orders - a.orders,
-);
 
 if (args.list) {
-  ranked
-    .slice(0, 12)
-    .forEach((c, i) =>
-      console.log(
-        `${i}  ${c.name.padEnd(22)} ${String(c.orders).padStart(3)} orders · ${c.live} live · ` +
-          `${c.errands} errand${c.errands === 1 ? '' : 's'} · ${[...c.statuses].sort().join(', ')}`,
-      ),
-    );
+  customers.forEach((c, i) => console.log(`${i}  ${c.name}  ${c.phone ?? '(no phone)'}  ${c.id}`));
   process.exit(0);
 }
 
-const who = args.who === undefined ? 0 : Number(args.who);
-const person = ranked[who];
-if (!person) {
+const who = Number(args.who);
+const target = customers[who];
+if (!target) {
   console.error(`✗ no customer at --who ${who}. Run with --list to see them.`);
   process.exit(1);
 }
 
-// --- 2. attach a QA email identity to their existing auth user ---------------
+// --- 1. reuse or mint a QA email identity for this customer ------------------
 const credsPath = resolve(root, args.creds);
-const existing = existsSync(credsPath) ? JSON.parse(readFileSync(credsPath, 'utf8')) : null;
-const reuse = existing?.id === person.id ? existing : null;
+const store = existsSync(credsPath) ? JSON.parse(readFileSync(credsPath, 'utf8')) : { customers: {} };
+store.customers ??= {};
 
-const email =
-  reuse?.email ??
-  `${person.name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')}@customer.errand.demo`;
-const password = reuse?.password ?? randomBytes(18).toString('base64url');
+let creds = store.customers[target.id];
+if (!creds) {
+  // Only ever a user the seed marked as demo. A typo in --who must not be able
+  // to reset a real person's password.
+  const userRes = await admin(`/auth/v1/admin/users/${target.id}`);
+  const user = await userRes.json();
+  if (!userRes.ok) {
+    console.error(`✗ could not read the user (${userRes.status}): ${JSON.stringify(user)}`);
+    process.exit(1);
+  }
+  if (user.user_metadata?.demo !== true) {
+    console.error(
+      `✗ ${target.id} is not a seeded demo user (user_metadata.demo is not true). Refusing to touch it.`,
+    );
+    process.exit(1);
+  }
 
-const patch = await fetch(`${url}/auth/v1/admin/users/${person.id}`, {
-  method: 'PUT',
-  headers: svc,
-  body: JSON.stringify({ email, email_confirm: true, password }),
-});
-if (!patch.ok) {
-  console.error(
-    `✗ could not attach a QA identity to ${person.name}: ${patch.status} ${await patch.text()}`,
-  );
-  process.exit(1);
+  creds = {
+    id: target.id,
+    name: target.name,
+    phone: target.phone,
+    email: `qa-customer-${who}@${QA_EMAIL_DOMAIN}`,
+    password: randomBytes(9).toString('base64url'),
+  };
+  const patch = await admin(`/auth/v1/admin/users/${target.id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ email: creds.email, email_confirm: true, password: creds.password }),
+  });
+  if (!patch.ok) {
+    console.error(`✗ could not attach a QA identity (${patch.status}): ${await patch.text()}`);
+    process.exit(1);
+  }
+  store.customers[target.id] = creds;
+  mkdirSync(dirname(credsPath), { recursive: true });
+  writeFileSync(credsPath, JSON.stringify(store, null, 2));
+  console.log(`• attached a QA email identity to ${creds.name} → ${args.creds}`);
 }
 
-// --- 3. password grant -------------------------------------------------------
-const tokenRes = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+// --- 2. password grant -------------------------------------------------------
+const tokenRes = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', apikey: anonKey },
-  body: JSON.stringify({ email, password }),
+  body: JSON.stringify({ email: creds.email, password: creds.password }),
 });
 const session = await tokenRes.json();
 if (!tokenRes.ok || !session.access_token) {
@@ -195,12 +182,12 @@ if (!tokenRes.ok || !session.access_token) {
   process.exit(1);
 }
 
-// --- 4. encode the session the way @supabase/ssr stores it -------------------
-const projectRef = new URL(url).hostname.split('.')[0];
+// --- 3. encode the session the way @supabase/ssr does ------------------------
+const projectRef = new URL(supabaseUrl).hostname.split('.')[0];
 const cookieName = `sb-${projectRef}-auth-token`;
 const MAX_CHUNK = 3180;
-const value = 'base64-' + Buffer.from(JSON.stringify(session), 'utf8').toString('base64url');
 
+const value = 'base64-' + Buffer.from(JSON.stringify(session), 'utf8').toString('base64url');
 const cookies = [];
 if (encodeURIComponent(value).length <= MAX_CHUNK) {
   cookies.push({ name: cookieName, value });
@@ -231,44 +218,12 @@ writeFileSync(
     2,
   ),
 );
-
-writeFileSync(
-  credsPath,
-  JSON.stringify(
-    {
-      id: person.id,
-      name: person.name,
-      phone: person.phone,
-      email,
-      password,
-      orders: person.orders,
-      live_orders: person.live,
-      statuses: [...person.statuses].sort(),
-      note: 'QA identity of a seeded demo customer. The seed gives customers a phone and no password, and phone OTP is disabled on the project, so this script attaches an email identity to the existing auth user through the GoTrue admin API and signs in with it. No application data is touched. Regenerate with `node scripts/qa/customer-login.mjs`. Git-ignored — never commit it.',
-      others: ranked
-        .slice(0, 12)
-        .filter((c) => c.id !== person.id)
-        .map((c) => ({
-          id: c.id,
-          name: c.name,
-          orders: c.orders,
-          live_orders: c.live,
-          statuses: [...c.statuses].sort(),
-        })),
-    },
-    null,
-    2,
-  ) + '\n',
-);
-
 console.log(
-  `✓ signed in as ${person.name} <${email}> → ${args.out} (${cookies.length} cookie${cookies.length === 1 ? '' : 's'})`,
+  `✓ signed in as ${creds.name} <${creds.email}> → ${args.out} (${cookies.length} cookie${cookies.length === 1 ? '' : 's'})`,
 );
-console.log(
-  `  ${person.orders} orders · ${person.live} live · ${[...person.statuses].sort().join(', ')}`,
-);
+console.log(`  customer id ${creds.id}`);
 
-// --- 5. verify against a running dev server ----------------------------------
+// --- 4. verify against a running dev server ----------------------------------
 if (args.verify) {
   const { chromium } = await import('playwright');
   const browser = await chromium.launch();
@@ -278,13 +233,13 @@ if (args.verify) {
   });
   const page = await context.newPage();
   try {
-    await page.goto(`${args.base}/orders`, { waitUntil: 'load', timeout: 120_000 });
+    await page.goto(`${args.base}/profile`, { waitUntil: 'load', timeout: 120_000 });
     await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {});
-    const u = new URL(page.url());
-    if (u.pathname.startsWith('/login')) {
-      throw new Error(`landed on ${u.pathname} — the session was not accepted`);
+    const url = new URL(page.url());
+    if (url.pathname.startsWith('/login')) {
+      throw new Error('landed on /login — the session was not accepted');
     }
-    console.log(`✓ verified: ${args.base}/orders renders signed in (${u.pathname})`);
+    console.log(`✓ verified: ${args.base}/profile renders signed in`);
   } catch (err) {
     const shot = resolve(root, '.qa/customer-login-failure.png');
     await page.screenshot({ path: shot, fullPage: true }).catch(() => {});

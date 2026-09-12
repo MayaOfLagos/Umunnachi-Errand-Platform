@@ -16,7 +16,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Avatar } from '@/components/ui/avatar';
-import { user, notificationsCount } from '@/data/user';
+import { notificationsCount } from '@/data/user';
+import type { Viewer } from '@/lib/viewer';
 
 const primary = [
   { href: '/', label: 'Home', icon: Home },
@@ -31,7 +32,7 @@ const secondary = [
   { href: '/notifications', label: 'Notifications', icon: Bell },
 ] as const;
 
-export function DesktopSidebar() {
+export function DesktopSidebar({ viewer }: { viewer: Viewer | null }) {
   const pathname = usePathname();
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-ink/5 bg-white md:flex">
@@ -50,8 +51,10 @@ export function DesktopSidebar() {
           <div className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-orange-500" />
             <div>
-              <p className="text-sm font-semibold text-ink">{user.location.label}</p>
-              <p className="text-[11px] text-ink-muted">{user.location.sub}</p>
+              <p className="text-sm font-semibold text-ink">
+                {viewer?.villageName ?? 'Umunnachi'}
+              </p>
+              <p className="text-[11px] text-ink-muted">Umunnachi, Anambra</p>
             </div>
           </div>
         </button>
@@ -114,10 +117,10 @@ export function DesktopSidebar() {
           href="/profile"
           className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-cream-100"
         >
-          <Avatar name={user.name} size="md" />
+          <Avatar name={viewer?.name ?? 'You'} size="md" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
-            <p className="truncate text-[11px] text-ink-muted">{user.phone}</p>
+            <p className="truncate text-sm font-semibold text-ink">{viewer?.name ?? 'Your account'}</p>
+            <p className="truncate text-[11px] text-ink-muted">{viewer?.phone ?? ''}</p>
           </div>
         </Link>
       </div>

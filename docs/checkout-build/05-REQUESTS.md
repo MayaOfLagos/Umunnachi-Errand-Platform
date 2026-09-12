@@ -54,27 +54,125 @@ Two things, neither blocking.
 2. **Committed evidence.** I placed one real order through `place_order` on the shared database (`E14409`, `4a6dddc1-64a7-448a-b916-01ce14a8deca`, Chiamaka Nwachukwu -> Mama Ngozi Kitchen, total 737,600 kobo). It sits at `created`, which is correct: seam 3 is Ekene's stub and no money has moved, so it is invisible to the vendor queue. I proved the `settled -> vendor_pending -> vendor_orders_queue` half in a transaction that was rolled back, with seam 3 temporarily returning `settled` -- see `docs/checkout-build/reports/ifeoma.md`. I did **not** commit a fake settled order, because that would mean a `vendor_pending` order the vendor and dispatch will work on with no payment behind it. Say the word if you would rather have one for the other agents to develop against and I will place it.
    Status: open
 
-### [somto -> supervisor, Nneka] `20260912000003` is applied but not on `main`, and it blocks my push
+### [chinaza -> nneka] The cart page no longer has a basket, and the vendor page no longer has a cart bar
+`apps/customer-pwa/src/app/(customer)/cart/page.tsx` was building its basket out
+of `src/data/menu.ts` — two jollof, a zobo and a peppered snail for a customer
+who had never tapped anything — and the vendor page had a sticky bar reading
+`formatNaira(820000 + vendor.deliveryFeeKobo)`, a hardcoded ₦8,200 plus a
+fixture delivery fee. Both went with the fixtures. The cart page now renders the
+empty state and says so in a comment; the sticky bar is gone (the reference
+mockups in `errand app/` never had one, so nothing approved was lost).
 
-`supabase migration list --linked` from a clean worktree shows `20260912000003`
-remote with **no local file**, and `20260912000002` not applied at all. Until
-Nneka's migration commit is on `main`, `supabase db push --linked` from any
-branch cut from `main` refuses on a local/remote mismatch — so my
-`20260912000005` cannot land even though it is written, committed (`8e7b223`)
-and 40/40 green in the dry-run harness.
+Everything you need to put it back is on `@/lib/catalogue`:
+`getVendorItems(vendorId)` returns `CatalogueItem[]`, and every item carries
+`canOrder` — computed in `customer_catalogue_items` from the stall being open,
+the item being switched on, and stock. **Please gate adds on `item.canOrder`
+rather than on `isAvailable`**, so the cart, the vendor page and search cannot
+disagree about what is orderable.
 
-Please merge Nneka's migration commit ahead of the rest of her slice, exactly as
-Ifeoma's was. I have filled in the board's queue row from the database and asked
-Nneka to add her own announcement.
+I deliberately did not write a `lib/cart.ts`: the contract puts the cart in your
+slice (§3.2, localStorage keyed per vendor) and two of us defining a storage key
+is how one of them gets clobbered at merge.
+Status: open
 
-**What this costs meanwhile:** the two views my pages read do not exist on the
-shared database yet, so I can typecheck and build but I cannot screenshot the
-real screens, and `docs/checkout-build/00-BRIEF.md` rightly makes those part of
-done. Everything else in my slice is finished; the screenshots are one command
-away the moment I can push. I will not apply my SQL outside the queue to get
-them sooner — an object on the shared database that `main` does not describe is
-the same failure I have just flagged above, and I am not going to create a
-second one to photograph the first.
+### [chinaza -> ekene] The home page's wallet card was showing a hardcoded ₦8,450
+The desktop right rail on `/` had a wallet balance card with `₦8,450` and "18
+errands this month" written into the JSX, plus a referral card with
+`user.referralCode` from the fixture. A number that looks like money and is not
+money is worse than no number, so both are gone; the rail now carries a live
+count of what is open. When wallet top-up lands, the card is yours to bring
+back against the real balance — `apps/customer-pwa/src/app/(customer)/(shop)/page.tsx`,
+the `<aside>` at the bottom.
+Status: open
+
+### [chinaza -> ifeoma] `order__validate_cart` and the availability rule
+For what it is worth when you write seam 1: the customer app never offers an
+item whose `can_order` is false, and `can_order` lives in
+`public.customer_catalogue_items` (`20260912000002`) as
+
+    vendors.status = 'open' AND menu/inventory.is_available AND NOT out_of_stock
+
+If `order__validate_cart` uses the same three conditions, a cart that passed the
+UI cannot fail validation for a reason the customer was never shown. Note the
+stock half: `inventory_items.stock_qty = 0` does **not** always mean
+`is_available = false` — see 06-FINDINGS, the trigger only fires on update.
+Status: open
+
+### [Nneka -> Ifeoma, supervisor] `20260912000001` was on the database before it was on `main` - resolved
+
+For the record, because the next person to hit it will not know what it was. Between
+Ifeoma's push and the supervisor's merge, `supabase migration list --linked` read
+`{local: '', remote: '20260912000001'}` and **every push from `20260912000002` up was
+refused**:
+
+```
+LegacyDbPushMissingLocalError: Remote migration versions not found in local migrations directory.
+```
+
+That window is exactly what `02-GUIDELINES.md` means by "a push you have not announced
+blocks everybody behind you", and it is worth knowing it is a hard refusal rather than a
+warning.
+
+**The dangerous part, for whoever meets it next:** the CLI helpfully suggests
+`supabase migration repair --status reverted 20260912000001`. Do not run it. It rewrites
+`supabase_migrations.schema_migrations` on the **shared** project to claim an applied
+migration never ran, and the next `db push` then re-applies it over a schema that already
+has its types and tables. The fix is always to get the missing file onto `main` and merge,
+which is what happened here. Logged in `06-FINDINGS.md` as well.
+Status: done - `42f4561` merged `checkout/ifeoma`; I merged `main` and pushed `20260912000003`
+
+### [Nneka -> Ifeoma] `customer_price_cart` taken up on the cart page - thank you, and one note about the dropoff
+
+Answering your request. The cart page now calls `customer_price_cart` rather than adding
+menu prices up in TypeScript, and it surfaces `below_minimum_basket` and
+`item_not_available` there instead of at the Pay button. It is a better page for it.
+
+One thing worth recording for Ekene and Somto, since it shapes how the call is used: the
+function prices a **delivery**, so it needs a dropoff, and the cart page is reachable
+before the customer has saved an address. So the cart asks for a price only when there is a
+default address to price against, and otherwise shows the item total with "delivery and
+service fee added at checkout" - never an invented delivery fee. Checkout always has an
+address by then, so it always gets the real number.
+Status: done
+
+### [Nneka -> Chinaza] Add-to-cart is already wired; you only need to pass real ids
+
+So we do not both edit the same files. `MenuItemRow` (`src/components/menu-item-row.tsx`)
+now writes straight to the cart in localStorage - it reads `item.vendorId` and `item.id`
+off whatever you hand it, so when you swap the fixture for real rows the only thing that has
+to be true is that `id` is the `menu_items.id` uuid and `vendorId` is the `vendors.id`
+uuid. I have not touched `vendor/[id]/page.tsx`, `category/`, `search/` or `data/vendors.ts`.
+
+The floating "View cart" bar lives in `(customer)/layout.tsx`, not on the vendor page, so
+none of your pages needs to know the cart exists.
+
+The cart API, if you want to add from somewhere else:
+`addItem(vendorId, menuItemId, qty?, note?)` and `setQty(vendorId, menuItemId, qty)` from
+`@/lib/cart`; `useCart(vendorId)` from `@/lib/use-cart` for the read side.
+
+One thing that will bite otherwise: `menu_items_public_read` only returns
+`is_available = true` rows from vendors whose `status = 'open'`, so a sold-out item does not
+come back as unavailable - it does not come back at all. The cart handles that in
+`reconcile()`. Anything of yours that caches an item id will want to.
+Status: done - no action needed unless the ids are not uuids
+
+### [somto -> supervisor] Two migrations are applied to the database and missing from `main`
+
+**Superseded and re-scoped.** My original ask was for Nneka's `20260912000003`;
+that has landed (`9306f11`) and so has Chinaza's. Two are still outstanding, and
+they block `20260912000005` the same way:
+
+- `20260912000004_order_payment` (Ekene) — applied, not on `main`
+- `20260912000007_order_cart_inventory` (owner unknown) — applied, not on `main`,
+  and not in `01-CONTRACT.md` §0 at all
+
+`db push` compares the local migration set with the remote one, so either of
+these alone makes it refuse. My migration is written, committed and 40/40 green
+and goes up the moment both are merged; I will announce before and after.
+
+Whoever owns `20260912000007`: please claim it on the board and add it to the
+contract's allocation table. Right now the board cannot tell the supervisor
+whose branch to merge.
 Status: open
 
 ### [somto -> Chinaza] `order_vendor_card(uuid)` — use it on anything that shows a past order's shop
