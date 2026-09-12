@@ -8,11 +8,10 @@
  *   customer_price_cart(...)    the price, from the same path place_order takes
  *   place_order(...)            the order
  *
- * `customer_errand_options` lands in `20260912000006` and `pnpm db:types` is
- * generated from the linked database, which cannot know about it until the push
- * queue reaches this slice. `callErrandOptions` is the one place that stands in
- * for the generated signature, and it stops needing to the moment types are
- * regenerated after the push.
+ * Everything here is typed from the generated `Database` now that
+ * `20260912000006` is applied and `pnpm db:types` has been re-run. The two
+ * `supabase.rpc` casts that stood in for `customer_errand_options` and
+ * `customer_payment_config` while the types were behind are gone.
  */
 import type { createBrowserClient } from '@errand/api-client/browser';
 
@@ -232,13 +231,6 @@ export async function callVillages(supabase: Client): Promise<ErrandVillage[]> {
 }
 
 export async function callErrandOptions(supabase: Client): Promise<ErrandOptions | null> {
-  // `.bind` matters: `supabase.rpc` pulled off the client loses `this` and dies
-  // on the first property access inside it. The cast is only about the name not
-  // being in the generated types yet.
-  const rpc = supabase.rpc.bind(supabase) as unknown as (
-    fn: 'customer_errand_options',
-  ) => PromiseLike<{ data: unknown; error: unknown }>;
-
   // Returning null rather than throwing: this is the page's opening render, and
   // whatever is wrong with the options call, the form below still works — every
   // figure on it comes from `customer_price_cart` and the server refuses
@@ -246,7 +238,7 @@ export async function callErrandOptions(supabase: Client): Promise<ErrandOptions
   let data: unknown;
   let error: unknown;
   try {
-    ({ data, error } = await rpc('customer_errand_options'));
+    ({ data, error } = await supabase.rpc('customer_errand_options'));
   } catch {
     return null;
   }
@@ -267,20 +259,15 @@ export async function callErrandOptions(supabase: Client): Promise<ErrandOptions
 /**
  * Which payment methods this customer is offered, and what is in their wallet.
  * Ekene's, from `20260912000004` — read rather than re-derived, because
- * `runner.cash_enabled` and `payments.*_enabled` are operator switches and a
+ * `runner.cash_enabled` and `payments.*_enabled` are operator switches, and a
  * second opinion about them in the browser is how a switched-off method ends up
- * rendered. Not in the generated types yet for the same reason
- * `customer_errand_options` is not; the cast goes when types are regenerated.
+ * rendered anyway.
  */
 export async function callPaymentConfig(supabase: Client): Promise<PaymentConfig | null> {
-  const rpc = supabase.rpc.bind(supabase) as unknown as (
-    fn: 'customer_payment_config',
-  ) => PromiseLike<{ data: unknown; error: unknown }>;
-
   let data: unknown;
   let error: unknown;
   try {
-    ({ data, error } = await rpc('customer_payment_config'));
+    ({ data, error } = await supabase.rpc('customer_payment_config'));
   } catch {
     return null;
   }
