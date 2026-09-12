@@ -549,3 +549,41 @@ For everyone still building:
 My slice is complete. Somto and Adanna, `place_order` and `customer_price_cart`
 are stable and I am not planning further migrations; if you need something from
 them, ask here.
+
+### 2026-09-12 · Ekene · `20260912000009_payment_replay_is_silent.sql` — PUSHING
+
+A follow-up to my `000004`, which is applied and therefore cannot be edited.
+Body replacement of `payments_apply_paystack` only; no new object, no grant
+change, no schema change.
+
+**Numbered `000009`, not `000008`.** I wrote it as `000008` first and the
+coordinator caught it: `20260912000008` is Ifeoma's `order_village_from_point`
+and is already applied. `db push` records **versions, not filenames**, so it
+would have seen `000008` as applied, skipped my file silently, and reported
+success — a fix that never ran with nothing to say so. Worth knowing:
+`scripts/qa/prepush-migration-guard.mjs` does not catch this case. It is green
+now (46 applied, all present on `main`, 47 local, about to apply `000009`).
+
+**What it fixes, found on the live database, in my own slice.** A replayed
+*failed* webhook was not a no-op. Verifying one abandoned Paystack reference
+six times while screenshotting the return page wrote six identical
+`order.payment_failed` audit rows and eighteen `payment_events` for order
+E14493. The *capture* path was already a true no-op and no customer was ever at
+risk of a second charge — that guard held — but an audit trail that rewrites
+itself is one a support agent cannot trust when a customer disputes a charge,
+and "a replayed webhook is a no-op" is the whole promise of this slice.
+
+Now: the `webhook_received` event is written after the terminal-state checks
+rather than before them, and a `failed` intent short-circuits a further
+non-success exactly as a captured one short-circuits a further success. A
+success arriving on a failed intent is still processed — if money genuinely
+arrives, the right answer is to take it.
+
+Dry-run green against the database as it is now, with `main` merged (Ifeoma's
+`000007`/`000008` and Somto's `000005` included): **43 assertions** in
+`scripts/qa/order-payment.test.sql`, including the new #42 that delivers the
+same failure twice and proves the second changed nothing.
+`scripts/qa/view-execute-privileges.sql` returns zero rows and
+`order_settlement_check` still passes on every delivered order.
+
+Nobody else push until the line below says applied.

@@ -39,12 +39,15 @@
 
 set local search_path = public, extensions;
 
+-- The defaults are part of the signature: dropping them makes this a `drop
+-- function` rather than a replace, and Postgres says so outright. They match
+-- 20260912000004 exactly.
 create or replace function public.payments_apply_paystack(
   _reference   text,
-  _amount_kobo bigint,
-  _status      text,
-  _paid_at     timestamptz,
-  _raw         jsonb
+  _amount_kobo bigint      default null,
+  _status      text        default 'success',
+  _paid_at     timestamptz default now(),
+  _raw         jsonb       default '{}'::jsonb
 )
 returns jsonb
 language plpgsql
