@@ -36,16 +36,14 @@ export function useAddresses() {
   }, []);
 
   const refresh = useCallback(async () => {
-    const sb = createBrowserClient() as unknown as {
-      rpc(name: string): PromiseLike<{ data: unknown; error: unknown }>;
-    };
+    const sb = createBrowserClient();
     const [addressRes, villageRes] = await Promise.all([
       sb.rpc('customer_addresses_list'),
       sb.rpc('customer_villages'),
     ]);
     if (!alive.current) return;
-    setAddresses(Array.isArray(addressRes.data) ? (addressRes.data as SavedAddress[]) : []);
-    setVillages(Array.isArray(villageRes.data) ? (villageRes.data as Village[]) : []);
+    setAddresses(Array.isArray(addressRes.data) ? (addressRes.data as unknown as SavedAddress[]) : []);
+    setVillages(Array.isArray(villageRes.data) ? (villageRes.data as unknown as Village[]) : []);
     setLoading(false);
   }, []);
 

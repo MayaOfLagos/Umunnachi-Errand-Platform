@@ -157,8 +157,23 @@ for (const width of widths) {
     }
     await page.waitForTimeout(500);
 
+    // Viewport, not fullPage. This app's calls to action are `position: fixed`
+    // — the checkout bar, the cart bar, the bottom nav — and a fullPage capture
+    // stamps those wherever the viewport happened to be, straight across the
+    // content underneath. The result looks like a layout bug that is not there
+    // and hides the panel it lands on. A viewport frame is what a customer
+    // actually sees; long pages get a second frame at the bottom.
     const file = resolve(outDir, `${shot.name}-${width}.png`);
-    await page.screenshot({ path: file, fullPage: !shot.click });
+    await page.screenshot({ path: file });
+
+    const scrollable = await page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight > 80,
+    );
+    if (scrollable && !shot.click) {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: resolve(outDir, `${shot.name}-${width}-bottom.png`) });
+    }
     const real = errors.filter((e) => !/favicon|manifest|Download the React DevTools/i.test(e));
     if (real.length) problems.push(`${shot.name}@${width}: ${real.slice(0, 3).join(' | ')}`);
     console.log(`${real.length ? '✗' : '✓'} ${shot.name} @ ${width}  → ${file}`);
