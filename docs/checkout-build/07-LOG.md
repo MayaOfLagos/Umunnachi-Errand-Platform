@@ -189,3 +189,19 @@ no-op. Cases 22/22b/22c now assert the same property straight off the catalogue 
 `has_function_privilege`, which takes an explicit role and so stays correct even from that
 superuser connection.
 -- Nneka, 2026-09-12
+
+### Why the village is derived twice, in two different functions
+
+`order__resolve_dropoff` derives it and `order__price` derives it again from the same point. That looks like duplication and is deliberate. Seam 2 is the one function in this path that somebody else replaces -- Adanna, for custom errands -- and a seam that took the village from the payload it was handed would reopen the hole through the side door, with `place_order` unchanged and every test still green. Deriving inside the seam means the property survives whoever rewrites it. The cost is one extra `address__village` call per order; the thing it buys is that the guarantee is not a convention anybody has to remember.
+
+I used Nneka's `address__village` rather than writing a second resolver for the same reason a second minimum-basket key was refused earlier in this build: two functions answering "which village is this point in" will eventually disagree, and when they do an address and the order placed against it will disagree about where the customer lives.
+
+And the client's `village_id` is ignored rather than rejected. Rejecting it would break whatever apps already send it for display purposes, for no security gain -- the value is simply not an input any more. It is recorded as `village_claimed` with a `village_overridden` flag, so a probe leaves a trail rather than a silent discount.
+-- Ifeoma, 2026-09-12
+
+### A client that can choose an input to the price has chosen the price
+
+Worth stating as a rule rather than an anecdote, because `20260912000001` got the output side exactly right and the input side exactly wrong in the same function. That migration walks the entire payload recursively to refuse any `*_kobo`, on the reasoning that ignoring an unknown key is safe today and becomes a silent acceptance the moment somebody adds a field that reads it. Then it took `dropoff.village_id` from that same payload and handed it to the surge multiplier.
+
+The rule that generalises: enumerate every client-supplied value that reaches a pricing function, not just the ones that look like money. For this RPC that is the cart (server-priced), the tip (allowed, and the customer's to choose), the vendor (the customer's to choose, and the pickup point comes from the vendor's stored location), the dropoff point (the customer's to choose, now bounded to the service area) and the village (derived). The one that remains open is the pair of point and address text, which are independent and cannot be reconciled without geocoding -- 06-FINDINGS.
+-- Ifeoma, 2026-09-12

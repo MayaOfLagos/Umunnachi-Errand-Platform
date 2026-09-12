@@ -383,3 +383,13 @@ credentials problem, and an agent who believes that is an agent who starts editi
 `.env.local` or reaching for `SUPABASE_DB_PASSWORD`. **Retry once before you believe it.**
 Worth a line in `02-GUIDELINES.md` next to the shared-database rules. Confidence: high,
 observed repeatedly with concurrent agents.
+
+### [ifeoma] The delivery point and the address text are still two independent client inputs
+
+`20260912000008` closes the village hole, but the same class has one more face I cannot close from here. On the ad-hoc dropoff path a client sends `lng`/`lat` **and** `line1` separately, and nothing ties them together: the point decides the distance and therefore the fee, the text is what the rider actually reads. A client can send a point 200 m from the stall and a `line1` three villages away, pay the minimum delivery fee, and have a rider ride the real distance for it. Nneka's `address__point` now bounds it to the 10 km service area, which turns an unlimited free ride into a bounded one, but does not close it.
+
+It is not closable server-side without geocoding the text, which this platform does not have and should not acquire for this. The real fix is to **stop accepting ad-hoc dropoffs at checkout and require `address_id`** — a saved address binds the point and the text together at the moment it is created, and `customer_addresses` already exists. `place_order` would keep the literal-fields branch for seeds and admin tooling and refuse it from `authenticated`. That is a contract change and a customer-app change, so it is the supervisor's and Nneka's call rather than mine. Medium-high confidence it is worth doing before launch; the loss per order is capped at the delivery fee, so it is a slow leak rather than a hole, but it is the kind that shows up as riders quietly refusing jobs.
+
+### [ifeoma] An unasked improvement, logged as the guidelines ask: ad-hoc points are now validated like saved ones
+
+While closing the village hole I found that `order__resolve_dropoff` validated `lng`/`lat` only against the coordinate bounds, so `0,0` from a dropped form field and swapped `lng`/`lat` both passed. Swapped coordinates matter here specifically: Umunnachi is at (6.90, 6.18), so reversing them is still a valid, plausible-looking point about 100 km away. It also meant you could not _save_ such an address (Nneka refuses it) but you could _order_ to one. I replaced my bounds check with a call to her `address__point`, which raises `invalid_point` and `point_outside_service_area`. Two new error codes reach the customer app on that path; both are ones the address form already surfaces.

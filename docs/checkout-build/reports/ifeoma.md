@@ -562,3 +562,76 @@ faster merges, not a quieter guard.
   a once-per-wave supervisor action.
 - Requests: mine that are resolved are now closed, including the two about the
   stuck queue. Chinaza's to me is answered and closed.
+
+---
+
+# Addendum 3 · `20260912000008` — the client could choose its own surge
+
+Found by Nneka. **Written, 15/15 green, committed, and blocked on the push queue for the third time.**
+
+## The bug
+
+`place_order` took `dropoff.village_id` from the payload and handed it to `quote_order_pricing`, which applies `pricing.surge_zones` **by village**. A customer ordering into a surged village could name a cheaper one and pay the lower delivery fee. The rider still rides to the real address; only the price moves.
+
+Measured on the live database with a ×2.0 surge armed on Nkwelle:
+
+|                                              | delivery fee     |
+| -------------------------------------------- | ---------------- |
+| Honest — the point really is in Nkwelle      | **250,770 kobo** |
+| Naming Mgbuke instead, same point, same cart | **125,385 kobo** |
+
+Half off, for one field in a JSON body. It is harmless today only because `pricing.surge_zones` ships `{}` — that is a fuse, not a mitigation. The first operator who surges a village during a downpour arms it, using a feature that already exists, with no code change anywhere.
+
+**This is the same rule as "the client never sends a price", failed on the input side.** `20260912000001` walks the whole payload recursively to refuse any `*_kobo`, on the reasoning that an unknown key becomes a silent acceptance the moment something reads it — then fed a client-supplied village straight into the multiplier. A client that can choose an _input_ to the price has chosen the price, and guarding the output while leaving the input open is the more embarrassing half of the same mistake.
+
+## The fix
+
+The village is derived from the point, **in two places on purpose**:
+
+- `order__resolve_dropoff` derives it — from the saved address's stored village when `address_id` is given (Nneka derives that from the point on every write), and from `address__village(point)` otherwise.
+- `order__price` derives it **again** from the point it is pricing, ignoring any village in the payload it was handed. Seam 2 is the one function here somebody else replaces (Adanna), and a seam that trusts its caller would reopen the hole sideways with `place_order` unchanged and every test still green.
+
+I call **Nneka's** `address__village` rather than writing a second resolver, for the same reason a second minimum-basket key was refused earlier in this build: two functions answering "which village is this point in" will eventually disagree, and then an address and the order placed against it disagree about where the customer lives.
+
+The claim is **ignored, not rejected** — rejecting would break apps that send it for display, for no security gain — and recorded as `village_claimed` / `village_overridden` on the `created` event and the `order.placed` audit row, so a probe leaves a trail instead of a silent discount.
+
+`place_order` differs from its `20260912000007` text by **six added lines**, all of them that record. The diff was generated mechanically and checked before splicing.
+
+## A second thing, while I was in there
+
+`order__resolve_dropoff` validated `lng`/`lat` only against the coordinate bounds. That waves through the two cases that actually happen: `0,0` from a dropped form field, and **lng/lat the wrong way round** — for Umunnachi (6.90, 6.18) that is a valid, plausible-looking point about 100 km away, and it would have produced a large delivery fee for a place no runner can reach. It also meant you could not _save_ such an address but you could _order_ to one. Both paths now go through Nneka's `address__point`, raising `invalid_point` or `point_outside_service_area`. Unasked; logged in `06-FINDINGS.md` as the guidelines require.
+
+## Evidence — `scripts/qa/order-village-from-point.test.sql`, 15/15
+
+| #     | What                                                                                                                      |
+| ----- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1     | The surge is armed on the real village and not the claimed one.                                                           |
+| 2     | **The hole was real** — the old path really was cheaper (125,385 vs 250,770). Without this the test could pass vacuously. |
+| 3     | An honest cart is surged, because the point really is in the surged village.                                              |
+| 4     | **THE EXPLOIT** — naming a cheaper village does not move the price by one kobo.                                           |
+| 5     | The order is charged the surged fee and filed under the real village.                                                     |
+| 6     | The lie is recorded: `village_overridden: true`, both ids kept.                                                           |
+| 7     | An honest order is not flagged and pays the same fee, so the signal means something.                                      |
+| 8     | Claiming a _surged_ village from an unsurged point does not raise the price either — the field cannot be used to grief.   |
+| 9     | The saved-address path prices on the stored village, not a claim sent beside it.                                          |
+| 10–11 | `order__price_check` still balances; the internals stay internal.                                                         |
+| 12–14 | Swapped coordinates, null island, and an order to Lagos — all refused.                                                    |
+
+Regressions: `place-order` **39/39**, `order-cart-inventory` **26/26**. `internal-function-grants.sql` returns three `admin__*` rows and **no `order__*`**. `settlement-still-balances.sql`: **316 checked, 0 failed** — using Nneka's call-and-catch script, and both my suites now use that pattern internally instead of my own sweep.
+
+## Ekene's migration landed mid-run, and the seam held
+
+While I was working, `20260912000004` replaced `order__take_payment`. Two of my assertions failed — and they were **my** fault, not his: they hard-coded the stub's `pending`, which is the one part of this path guaranteed to be replaced. They now assert the invariant I actually own: whatever state seam 3 returns, the status must agree with it — `settled` ⇒ `vendor_pending`, anything else ⇒ `created`, and the queue shows an order if and only if its money is real.
+
+`place_order` was not touched. Card → redirect → `created`; wallet → settled → `vendor_pending`. The seam pattern did exactly what it was for.
+
+## Blocked
+
+```
+$ node scripts/qa/prepush-migration-guard.mjs
+✗ the push queue is broken — do not push
+  · 20260912000004 is applied to the database but there is no migration file for it in your working tree.
+  · 20260912000007 is applied to the database but its file is not on `main`.
+```
+
+`db push` then refuses with `LegacyDbPushMissingLocalError`, confirmed. **Supervisor: merge `checkout/ekene` and `checkout/ifeoma`** and I push immediately. Third occurrence; the first one diagnosed before anyone lost time to it.
