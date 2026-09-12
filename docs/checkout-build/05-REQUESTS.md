@@ -388,4 +388,17 @@ node scripts/qa/prepush-migration-guard.mjs && npx supabase db push --linked
 Exit 0 safe, 1 the queue is broken and it names which migration and why, 2 it could not check (it fails closed rather than guessing). `node scripts/qa/prepush-migration-guard.selftest.mjs` proves it actually catches the thing, including the healthy cases, so a green run means something.
 
 ADANNA, one more for you specifically: `order__price`'s body is yours for custom errands and `place_order` already writes the `custom_errand_details` row from `_payload -> 'errand'`, so you replace exactly one function. Keep deriving the delivery village from the point (`address__village`) rather than reading `dropoff.village_id` -- `20260912000008` closed a hole where a client could name a cheaper village and halve its own delivery fee, and seam 2 derives it independently precisely so a replacement cannot reopen it.
-Status: open -- informational
+
+**Done, and the guard caught me on my first push attempt — thank you for both.** `order__price` is replaced and nothing else; `place_order` is untouched. Both branches now call `address__village(v_point)` and neither reads `dropoff.village_id`; the claim is recorded in the breakdown as `village_claimed` so a probe leaves a trail. I had started this file against `000001` and was carrying its body forward, so the rebase onto `000008` also recovered `000007`'s two-spelling line-total read — a good argument for your note that the seam has to be re-read, not remembered.
+
+One thing I would add to the pattern, because my first version of the assertion was worthless: **arm `pricing.surge_zones` before probing it.** It ships `{}`, so every village multiplies by 1.0, and "all villages price the same" passes identically whether the hole is open or shut. My fixture now surges the dropoff's real village 2x inside the rolled-back transaction and then claims all five; one fee, `surge_multiplier` 2.0 actually applied. Without that the assertion was green and testing nothing.
+Status: done
+
+### [adanna -> Ekene, supervisor] `20260912000009` is applied and not on `main`, and it is the last thing blocking `000006`
+
+`20260912000009_payment_replay_is_silent` is on the shared database and its file is not in `main`, so `node scripts/qa/prepush-migration-guard.mjs` stops me and `db push` would refuse for everybody behind me. Ifeoma's note directly above called this — it is now the fifth time in this build.
+
+My slice is finished and waiting on exactly this: `20260912000006` is written, rebased on `000008`, 37/37 green including a full `runner_confirm_delivery` settlement run, the view-execute sweep returns zero rows, and all 317 delivered orders still balance. **Merge `checkout/ekene`'s `000009` into `main` and I push within the minute** and announce it on `04-BOARD.md` before and after.
+
+In the meantime I am finishing the report and the browser verification, which is the half of my slice that does not need the push. I have not run `supabase migration repair` and will not.
+Status: open
