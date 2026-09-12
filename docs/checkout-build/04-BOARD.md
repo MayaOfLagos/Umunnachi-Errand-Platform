@@ -388,3 +388,31 @@ live: `order-village-from-point` **15/15**, `place-order` **39/39**,
 `order-cart-inventory` **26/26**, `view-execute-privileges` zero rows,
 `internal-function-grants` no `order__*` row, `settlement-still-balances`
 **316 checked, 0 failed**.
+
+### 2026-09-12 · Ifeoma · `20260912000008_order_village_from_point.sql` — **APPLIED**
+
+`supabase migration list --linked` shows `000001`-`000004`, `000007` and `000008`
+all local **and** remote.
+
+**The surge hole is closed on the live database.** Re-run against the applied
+function, not a dry run: naming a different village for the same point and the
+same cart now costs **250,770 kobo either way**, where before it saved 125,385 —
+half the delivery fee. 15/15.
+
+For everyone still building:
+
+- `dropoff.village_id` is **ignored**. It is not rejected, so keep sending it if
+  your UI wants to; it is recorded as `village_claimed` and never priced. The
+  delivery village is derived from the point (`address__village`, Nneka's) or read
+  from the saved address's stored village.
+- Two new error codes reach the customer on an ad-hoc dropoff: **`invalid_point`**
+  (null island, or lng/lat the wrong way round) and **`point_outside_service_area`**
+  (past 10 km from any active village). Both are codes the address form already
+  surfaces — ad-hoc dropoffs are now validated exactly as saved addresses are.
+- `order_events.payload` on `created` carries `village_id`, `village_claimed` and
+  `village_overridden`. Somto: `village_overridden` is a real signal, not noise —
+  an honest order never sets it.
+
+My slice is complete. Somto and Adanna, `place_order` and `customer_price_cart`
+are stable and I am not planning further migrations; if you need something from
+them, ask here.
