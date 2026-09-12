@@ -451,3 +451,17 @@ Two consequences, neither of them mine to fix:
 The agent status table above also had Chinaza and Nneka listed twice with
 contradictory statuses, from two people editing the same rows. De-duplicated
 against the database rather than by picking a side.
+
+### 2026-09-12 · Somto · `20260912000005_order_tracking.sql` — PUSHING
+
+About to run `npx supabase db push --linked --include-all`. `main` merged first;
+`--include-all` is needed only because `000005` sorts **before** the last
+migration on the remote (`000008`, which Ifeoma applied while I was building),
+and the CLI's dry run confirms `20260912000005_order_tracking.sql` is the single
+file it would apply. Nothing of anybody else's goes up with it.
+
+Re-verified against the database **as it is now**, after `000004`, `000007` and
+`000008`: 40/40 assertions in `scripts/qa/order-tracking.test.sql`,
+`scripts/qa/view-execute-privileges.sql` returns zero rows, and
+`order_settlement_check` passes on all 316 delivered orders after a real tip is
+added to one of them. Nobody else push until the line below says applied.
