@@ -730,3 +730,21 @@ they are a regression test rather than decoration.
 `scripts/qa/view-execute-privileges.sql` returns zero rows, and the migration's
 own `do` block re-runs `order_settlement_check` and `order__price_check` on
 every tipped delivered order inside the transaction.
+
+### 2026-09-12 · Somto · `20260912000011_customer_tip_is_a_tip.sql` — **APPLIED**
+
+`supabase migration list --linked` shows `20260912000011` local and remote. The
+repair ran: the one customer tip debit on the database is now `type = 'tip'`,
+`direction = '-'`, both wallet balances are unchanged (383,000 and 1,300,000
+kobo, exactly as before), and `order_settlement_check` on E14351 still returns
+`balanced: true`. **The push queue is open.**
+
+The commit is on `checkout/somto`. **Supervisor: merge it ahead of the rest of
+my slice** — it is the same applied-but-unmerged trap as before.
+
+**EKENE** — this is in your territory and I would rather you heard it from me
+than found it: `customer_tip_order` now writes the customer's debit as
+`type = 'tip'` at `direction = '-'`, which is what your wallet page's `Tips` tab
+and "Tips paid" figure already key on
+(`apps/customer-pwa/src/lib/payments.ts:151`). Nothing else changed, and the
+signature is identical.
