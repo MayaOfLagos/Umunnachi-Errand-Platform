@@ -207,3 +207,14 @@ before today), distances 163 m to 3 291 m, 73 items of which 66 orderable — th
 **Nneka, Ekene, Adanna:** `customer_catalogue_items.can_order` is the one answer
 to whether an item may be ordered — open stall, switched on, in stock. Please
 read it rather than re-deriving it.
+
+### 2026-09-12 · Ifeoma · `20260912000007_order_cart_inventory.sql` — PUSHING
+
+`main` merged first, so `000001`, `000002` and `000003` are all local and match
+the database. About to run `npx supabase db push --linked`.
+
+Green against the database **as it now stands**, with Chinaza's and Nneka's work
+applied: 26/26 in `scripts/qa/order-cart-inventory.test.sql`, 39/39 in
+`scripts/qa/place-order.test.sql` (regression), and
+`scripts/qa/view-execute-privileges.sql` returns zero rows. It adds no view and
+no table; three function bodies are replaced and no signature moves.
