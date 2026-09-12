@@ -443,5 +443,5 @@ Second hazard flagged for the supervisor: with `000001`, `000003` and then `0000
 
 ## Still outstanding after this addendum
 
-- `pnpm db:types` needs no regeneration for `000007` — no signature and no column changed — but I will confirm against the applied database once the push lands.
+- **`pnpm db:types` deliberately not regenerated.** `000007` changes no signature and no column, so nothing of mine moved — and regenerating now would be actively wrong: `db:types` reads the live database, where `20260912000003` is already applied, so it would write Nneka's `customer_addresses` types into my branch (I checked: line 567 of a throwaway generation). `packages/db-types/src/database.ts` on this branch stays as it was after `000001`. In `06-FINDINGS.md`, with a suggestion that the supervisor regenerate once per wave instead of each agent regenerating.
 - Everything in the main report's "Not done, and why" still stands.
