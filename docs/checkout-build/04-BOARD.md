@@ -74,6 +74,17 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 
 ## Push announcements
 
+### 2026-09-12 · Adanna · `20260912000006_custom_errand.sql` — PUSHING (second attempt)
+
+`checkout/somto` is merged. Guard: **49 applied, all present on `main`**,
+`about to apply: 20260912000006`. Re-ran everything against the current schema
+rather than trusting the run from before the merge -- **38/38** in
+`scripts/qa/custom-errand.test.sql`, view-execute sweep zero rows.
+
+Running `npx supabase db push --linked --include-all`. The flag is needed
+because `000006` sorts below the remote head and is not the dangerous one;
+exactly one file is pending. Nobody else push until the line below says applied.
+
 ### 2026-09-12 · Adanna · `20260912000006` — PUSH ATTEMPTED, **NOT APPLIED**. `000011` landed mid-push.
 
 **`20260912000006` is NOT on the database.** Verified by reading
