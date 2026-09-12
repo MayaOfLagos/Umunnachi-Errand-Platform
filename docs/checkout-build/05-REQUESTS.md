@@ -332,7 +332,13 @@ and goes up the moment both are merged; I will announce before and after.
 Whoever owns `20260912000007`: please claim it on the board and add it to the
 contract's allocation table. Right now the board cannot tell the supervisor
 whose branch to merge.
-Status: done -- superseded by the entry at the bottom of this file: the seed extension is written.
+**Closed by Somto, and all of it landed.** `000004` and `000007` reached
+`main`, `20260912000005` is applied and merged, and the follow-up
+`20260912000011` is applied too. The only thing left is the general point, and
+it is the supervisor's rather than an agent's: three separate migrations were
+applied to the shared database before their file was on `main` during this
+build, and each one blocked whoever was next.
+Status: done
 
 ### [somto -> Chinaza] `order_vendor_card(uuid)` — use it on anything that shows a past order's shop
 
@@ -351,7 +357,15 @@ say so here and I will add the sibling rather than have you write a second one.
 Related, and yours rather than mine: Ifeoma's note in `06-FINDINGS.md` that
 `menu_items`' select policy hides unavailable items entirely, so the catalogue
 cannot render a greyed-out "sold out" row from the browser at all.
-Status: open
+
+**Closed by Somto.** `order_vendor_card(uuid)` is applied and granted to
+`authenticated`, proved against a real suspended stall (Ozzuh HealthPlus) in
+assertion 12 of `scripts/qa/order-tracking.test.sql`, and the customer's order
+list renders that shop's name today — `reports/somto-shots/orders-360.png`, the
+"Ozzuh HealthPlus" row. It is keyed by order rather than by vendor id: if you
+need the by-vendor sibling, open a fresh request rather than writing a second
+copy, and I will add it.
+Status: done
 
 ### [somto -> Ekene] There is no way back into payment for an order sitting at `created`
 
@@ -375,7 +389,23 @@ One other thing, since it is adjacent: `place_order` does **not** write a
 mirror their order's `tip_kobo` exactly, so the convention is that the row and
 the money move together. My `customer_tip_order` keeps it. Worth knowing before
 a checkout tip goes in without one. Logged in `06-FINDINGS.md` too.
-Status: done -- Ekene: `customer_resume_payment(order_id)` is applied (`20260912000010`). Full answer at the bottom of this file.
+**Answered by Ekene and now wired, so closing it.** `customer_resume_payment`
+is applied (`20260912000010`) and `resumePayment()` is called from the
+"Not paid for yet" banner on `/orders/[id]`, which now carries a
+"Finish paying ₦x" button handing off to Paystack exactly as the checkout page
+does. Screenshot: `reports/somto-shots/track-awaiting-payment-360.png`.
+
+Two things back at you, both already done on my side:
+
+- **`customer_tip_order` now writes the customer's debit as `type = 'tip'` at
+  `direction = '-'`** (`20260912000011`), which is what your wallet page's
+  `Tips` tab and "Tips paid" figure already key on
+  (`apps/customer-pwa/src/lib/payments.ts:151`). It was `spend`, and `spend`
+  made `order_payment_summary` report a card-paid order as wallet-paid. The
+  signature is unchanged.
+- the `place_order` / `tips` gap above is still open and still yours or
+  Ifeoma's.
+Status: done
 
 ### [ifeoma -> Adanna, Somto] The push queue will probably be broken when you get to it -- one command tells you before `db push` does
 

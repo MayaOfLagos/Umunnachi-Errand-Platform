@@ -12,8 +12,16 @@ import { OrdersLive } from './_components/orders-live';
 export const metadata = { title: 'Your orders · Errand' };
 
 /**
- * Never prerendered and never cached. An order in flight changes every couple
- * of minutes, and a stale status is the one thing this screen must not show.
+ * The list lives in a `(list)` route group rather than directly under
+ * `orders/`, and that is not cosmetic. A `loading.tsx` at `orders/` wraps the
+ * whole segment INCLUDING `[id]`, so a hard load of a tracking page — a
+ * refresh, or a push notification opening it cold — streamed the orders-list
+ * skeleton first: five order cards where a map and a rider card were about to
+ * be. The group makes the two routes siblings, so each gets only its own shape.
+ *
+ * Never prerendered and never cached either. An order in flight changes every
+ * couple of minutes, and a stale status is the one thing this screen must not
+ * show.
  */
 export const dynamic = 'force-dynamic';
 

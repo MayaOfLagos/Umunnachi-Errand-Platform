@@ -403,3 +403,84 @@ Everything after the distance is Nkiru's, through her own helpers: base + round(
 
 One thing I restated rather than shared, and it is a drift risk I want on the record: the base + per-km + clamp arithmetic is written out inside `quote_errand_pricing` because `quote_order_pricing` keeps it inline and exports no `pricing__delivery_fee_kobo(distance, village, at)` helper. Every multiplier, every setting and the runner's share are shared calls; only those eight lines are duplicated. Extracting them would give one formula for both and is written up in `06-FINDINGS.md` — it is Nkiru's function and not mine to refactor.
 -- Adanna, 2026-09-12
+
+
+### A post-delivery tip moves three things or it moves none
+
+`runner_confirm_delivery` credits the rider `orders.tip_kobo` at delivery, and
+`settle__components` then counts that wallet row against `orders.total_kobo`.
+So a tip added afterwards that wrote only a `tips` row and a wallet credit would
+make `order_settlement_check` raise `settlement_imbalance` on an order that was
+correct a minute earlier — the slice would have broken the invariant it was
+told not to break, and the first anyone would have heard of it is a
+reconciliation run.
+
+`customer_tip_order` therefore moves the rider's wallet, `orders.tip_kobo` and
+`orders.total_kobo` by the same amount in one transaction, debits the customer's
+wallet for it, and calls `order__price_check` and `order_settlement_check` last,
+inside the transaction, unwrapped. Both invariants then hold by construction
+rather than by luck. Proved on a real ₦100 tip through the real UI: E14351 went
+787,000 → 797,000 kobo total with `accounted_kobo` following it exactly, and a
+second attempt was refused rather than charged.
+
+The alternative — leaving `orders.total_kobo` alone and accepting a drift — was
+never open. The invariant is that every kobo the customer was charged lands
+somewhere; a tip the customer paid that the order does not admit to is exactly
+the hole it exists to catch.
+-- Somto, 2026-09-12
+
+### 100% of a tip reaching the rider is three structural facts, not a promise
+
+The screen says it, so it has to be true by construction rather than by anyone
+remembering. It is: `settle__runner_commission` is handed a delivery fee and is
+given no way to reach `orders.tip_kobo` (`20260911000003:19`); no
+`platform_ledger` row is written for a tip, so the platform's take cannot
+include one; and `runner__auto_apply_debt` exits on its first line for anything
+that is not an `earning` at `+`, so a rider who owes Errand money still keeps
+the whole tip. That last one is the sharpest: assertion 27 proves it against a
+rider carrying ₦7,995 of debt, who kept all ₦200.
+
+Three separate mechanisms, none of which I wrote, all pointing the same way.
+That is what makes the sentence on the tip sheet safe to print without hedging.
+-- Somto, 2026-09-12
+
+### `created` is rendered as "not paid for yet", never as "confirmed"
+
+`vendor_orders_queue` ends `where o.status <> 'created'`, so an order at
+`created` is invisible to the kitchen by construction. The tracking page says
+exactly that — the vendor has not seen it, nobody has started, nothing has been
+charged — rather than showing a reassuring first timeline step. A customer who
+is told "confirmed" and gets nothing learns that the screen lies; a customer who
+is told the truth can act on it, and since Ekene's `customer_resume_payment`
+landed there is a button for them to act with.
+
+The corollary is in the receipt: on that order the money card reads "What you
+will pay" and drops the "paid with" line. A receipt headed "What you paid" two
+cards below a banner reading "Not paid for yet" is a small contradiction, and
+small contradictions are how a screen loses the benefit of the doubt.
+-- Somto, 2026-09-12
+
+### Dispatch's offer chatter is not the customer's timeline
+
+`customer_order_detail` filters `runner_offered` and `runner_declined` out of
+the events it exposes. A customer reading "a rider declined your order" three
+times learns nothing they can act on and something they will worry about, and
+the honest summary of all of it is the one line the stage already gives them:
+we are finding you a rider. Admin and the dispatch monitor see every one of
+them, and `dispatch_events` is where that detail belongs.
+
+The milestones still to come are drawn greyed rather than omitted, which is the
+difference between "not yet" and "never" — except on an order that ended badly,
+where the remaining steps are dropped, because showing them greyed on a
+cancelled order suggests it might still get there.
+-- Somto, 2026-09-12
+
+### The orders list is not paginated, deliberately
+
+The busiest seeded customer has twenty orders. A market town's heaviest user
+might have a few hundred after a year, and `orders_customer_idx` is already
+`(customer_id, placed_at desc)`. A cursor would be machinery in front of a
+problem nobody has, and every tab count on the screen would need a second query
+to stay honest. Revisit when somebody crosses a few hundred; the query is one
+line from `.range()`.
+-- Somto, 2026-09-12

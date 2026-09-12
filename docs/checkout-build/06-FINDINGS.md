@@ -608,3 +608,106 @@ I ship `subtotal_kobo = 0`, so the branch is not load-bearing for anything the n
 `place_order` writes `pickup_location = v_vendor.location`, which is null when there is no vendor — correct, and unchanged by me. But dispatch and the runner surfaces read `orders.pickup_location`, and an errand now has a *notional* pickup that the quote resolved and recorded: `breakdown.pickup_market_id` and `breakdown.pickup_source` on the priced result, the market the delivery fee was measured from.
 
 I deliberately did not write it to the column. `pickup_location` means "where the goods are waiting for the rider", and on an errand nothing is waiting anywhere — the rider chooses where to buy. Putting a market there would make dispatch's distance arithmetic look right while sending the rider somewhere nobody asked them to go. But the consequence is worth naming: any dispatch or ETA calculation that assumes `pickup_location is not null` sees nothing for an errand. That was already true of the seven existing ones, so it is not a regression — but somebody who owns dispatch should confirm an errand still offers correctly before errands are sold. Confidence: medium — I read the column's writers, not every one of its readers.
+
+
+### [somto] A tip filed as `spend` silently rewrites how the order was paid
+
+Mine, found and fixed, and written down because the shape of it will recur.
+`order_payment_summary` (`20260908000002_vendor_order_parties.sql:81`) decides
+`paid_with` by asking whether any `wallet_transactions` row with
+`related_order_id = <order>` has `type = 'spend'`. That is a reasonable rule
+while the only wallet debit against an order is the order itself — and it
+stops being reasonable the moment anything else attaches a debit to an order.
+My `customer_tip_order` did, and E14351 changed from "paid with card" to "paid
+with your Errand wallet" between two screenshots four minutes apart, in the
+customer app, the vendor app and the admin console at once.
+
+Fixed in `20260912000011` by filing the customer's side as `type = 'tip'`, which
+is also what Ekene's wallet page already keys its `Tips` tab on. **The general
+point for whoever comes next: `related_order_id` is not "this paid for the
+order", and anything that attaches a money row to an order should check what
+else reads that column first.** A refund, a surcharge or a partial capture would
+all trip the same wire. Confident; the regression is assertions 40 and 41 in
+`scripts/qa/order-tracking.test.sql`, which fail on the unfixed database.
+
+### [somto] The admin dashboard decides a transaction's sign from its type, not its direction
+
+`apps/admin-web/src/app/(admin)/page.tsx:57` has
+`const CREDIT_TYPES = new Set(['fund', 'refund', 'referral_credit', 'tip'])` and
+line 233 draws each recent transaction as a credit or a debit from that set
+alone. `wallet_transactions.direction` is on the row and is the actual answer.
+Any debit of a "credit-ish" type is drawn with the wrong sign — my customer-side
+tip (`tip` at `-`) is the first, and a reversal of a `fund` would be the next.
+One line: `const credit = t.direction === '+'`. Not my app, not my slice, and I
+have deliberately left it alone. Confident.
+
+### [somto] `place_order` does not write a `tips` row for a checkout tip
+
+All 72 tips the seed created mirror their order's `tip_kobo` exactly, so the
+established convention is that the `tips` row and the money are one fact.
+`place_order` (`20260912000001`) writes `orders.tip_kobo` from the payload and
+no `tips` row, so a tip taken at checkout is invisible to the `tips` table, to
+`tips_runner_idx`, and to anything built on it later — a rider's "tips this
+month", say. My `customer_tip_order` keeps the convention, and guards on
+`orders.tip_kobo > 0` **as well as** an existing `tips` row, so the gap cannot
+become a double tip. IFEOMA/EKENE: four lines in `place_order` would close it.
+Confident, and I have not touched `place_order`.
+
+### [somto] `orders.max_active_per_customer` is still a setting nothing reads
+
+Ifeoma flagged this above and it is still true after my slice. I mention it
+again only because the orders list is now the screen that would make it visible:
+a customer with four live orders sees four live orders, and the setting that
+claims to cap them at three has no effect anywhere. A switch on the settings
+page that does nothing is worse than no switch.
+
+### [somto] `order_events.payload.village_overridden` has no reader
+
+Ifeoma's `20260912000008` records it when a client names a delivery village that
+disagrees with the dropoff point, and her note that an honest order never sets
+it is right — it is a fraud signal, not a status. I have deliberately **not**
+surfaced it on the customer's timeline: it is a signal *about* that customer,
+and showing "we corrected your village" to the person who may have tried it on
+tells them exactly what to avoid next time. It belongs on the admin order
+detail, beside the dispatch monitor. Nobody reads it today. Confident.
+
+### [somto] I wrote a second `scripts/qa/customer-login.mjs` before finding the first
+
+Two of us independently discovered that the seed gives customers a phone and no
+password (`seed-demo.mjs:575`) and wrote the same harness. Theirs was on `main`
+first and theirs won the merge — rightly: it refuses to touch a user without
+`user_metadata.demo`, which mine did not check. I kept two small additions to it
+and they are worth knowing about:
+
+- `--who` now takes a uuid or a fragment of a name, not only an index. The
+  states this app has to be photographed in belong to particular accounts — the
+  one order awaiting payment and the one delivery in flight are each on exactly
+  one — and the index that reaches them changes every reseed.
+- the QA email is keyed on the customer's id rather than on their index, because
+  two customers minted at different times collided on one address whenever the
+  ordering moved under them.
+
+The real lesson is for the coordinator rather than for either of us: a shared
+harness needs an owner, or it gets written twice. Low confidence it is worth a
+process change on a build this size; recording it so the pattern is visible.
+
+### [somto] `ratings.tags` has gained a fifth runner value, `good_comms`
+
+The approved rating mockup (`Errand-app-UI-UX-resumed (8) copy.html`) offers five
+chips; the database's 366 seeded ratings use four — `fast`, `polite`, `careful`,
+`knows_area` — and have nothing for "Good communication". `tags` is `text[]`, so
+the fifth value costs no migration and I shipped it. ADMIN: if anything ever
+aggregates tag counts, `good_comms` needs a label beside the other four. Noted
+rather than raised, because it is a string in an array and not a schema change.
+
+### [somto] The customer can read `orders.pickup_code` directly, and always could
+
+`orders_customer_read` is `customer_id = auth.uid()` over the whole row, so the
+four-digit code the vendor reads out to the rider has been visible to the
+customer since the first schema. My view narrows it to the window where it is
+live (`ready_for_pickup` / `runner_offered` / `runner_accepted`) because that is
+the only time it means anything, but that is a courtesy of the view and not a
+control — the table is still there. It is probably fine (the code proves the
+right rider is collecting, and the customer is not the threat), but it is a
+security property nobody has written down, so here it is. Medium confidence it
+matters; zero work if the answer is "fine".

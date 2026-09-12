@@ -131,7 +131,9 @@ function Line({
     <div className="flex items-baseline justify-between gap-3">
       <dt className={tone === 'emerald' ? 'text-emerald-700' : 'text-ink-muted'}>
         {label}
-        {note && <span className="text-ink-faint ml-1.5 text-xs">{note}</span>}
+        {/* Its own line, not a trailing span: at 320px an inline note orphans
+            its last word under the label and the row reads as broken. */}
+        {note && <span className="text-ink-faint block text-xs">{note}</span>}
       </dt>
       <dd className={tone === 'emerald' ? 'font-semibold text-emerald-700' : 'text-ink-soft'}>
         {formatNaira(value)}

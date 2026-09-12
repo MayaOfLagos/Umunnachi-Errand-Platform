@@ -54,6 +54,9 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | Ekene   | Payment                | `checkout/ekene`   | `20260912000004` | migration **applied to the database, not yet on `main`** — see the queue below |
 | Somto   | Order tracking         | `checkout/somto`   | `20260912000005` | slice built and green: 40/40 assertions, typecheck and build clean, fixture deleted. Push blocked on `000004`/`000007` reaching `main`. |
 | Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006` | **APPLIED 2026-09-12** — on `checkout/adanna`, not yet on `main` |
+
+| Somto   | Order tracking         | `checkout/somto`   | `20260912000005` + `20260912000011` | **done** — both applied; 42/42 assertions green, a real tip and a real rating driven through the UI, `data/orders.ts` deleted, screenshots at 360/320/430. Report in `reports/somto.md`. Both migrations merged. |
+| Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006` | not started                                                                                                     |
 | ?       | (unallocated)          | ?                  | `20260912000007` | `order_cart_inventory` is **applied to the database** and is not in `01-CONTRACT.md` §0 or on `main` |
 
 ## Migration push queue
