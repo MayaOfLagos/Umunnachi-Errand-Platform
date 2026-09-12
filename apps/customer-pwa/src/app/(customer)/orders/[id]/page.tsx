@@ -29,6 +29,7 @@ import { cn } from '@/lib/cn';
 import { MoneyBreakdown } from './_components/money-breakdown';
 import { RateAndTip } from './_components/rate-and-tip';
 import { OrderLive } from './_components/order-live';
+import { FinishPaying } from './_components/finish-paying';
 
 export const dynamic = 'force-dynamic';
 
@@ -384,6 +385,7 @@ function AwaitingPayment({ order }: { order: OrderDetailRow }) {
             If you were taken to your bank and came back without finishing, nothing has been
             charged.
           </p>
+          <FinishPaying orderId={order.id} totalKobo={order.total_kobo} />
         </div>
       </div>
     </div>
