@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { ActiveOrderBanner } from '@/components/active-order-banner';
 import { CategoryTile } from '@/components/category-tile';
 import { DiasporaHero } from '@/components/diaspora-hero';
@@ -23,7 +24,12 @@ export default function HomePage() {
 
       <div className="grid gap-6 px-5 pt-4 md:grid-cols-3 md:gap-8 md:px-8 md:pt-8">
         <div className="min-w-0 space-y-6 md:col-span-2 md:space-y-8">
-          <ActiveOrderBanner />
+          {/* Reads the customer's live order through RLS, so it is per-request
+              rather than static. The boundary keeps the rest of the home
+              screen from waiting on it. -- Somto */}
+          <Suspense fallback={null}>
+            <ActiveOrderBanner />
+          </Suspense>
 
           <DiasporaHero />
 

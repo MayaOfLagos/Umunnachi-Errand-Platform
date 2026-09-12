@@ -3,10 +3,11 @@ import { TopBar } from '@/components/layout/top-bar';
 import { BottomNav } from '@/components/layout/bottom-nav';
 import { DesktopSidebar } from '@/components/layout/desktop-sidebar';
 import { DesktopTopBar } from '@/components/layout/desktop-topbar';
+import { Toaster } from '@/components/toaster';
 
 export default function CustomerLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-cream text-ink">
+    <div className="bg-cream text-ink min-h-screen">
       <DesktopSidebar />
       <TopBar />
       <div className="md:pl-64">
@@ -14,6 +15,7 @@ export default function CustomerLayout({ children }: { children: ReactNode }) {
         <main className="overflow-x-hidden pb-28 md:pb-8">{children}</main>
       </div>
       <BottomNav />
+      <Toaster />
     </div>
   );
 }

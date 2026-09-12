@@ -1,96 +1,111 @@
-'use client';
-
-import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
-import { ChevronRight, Package } from 'lucide-react';
+import { ChevronRight, Package, Pill, ShoppingBasket, Store, Utensils, Wallet } from 'lucide-react';
+import { requireUser } from '@errand/api-client/server';
 import { Badge } from '@/components/ui/badge';
-import { orders, type Order, type OrderStatus } from '@/data/orders';
+import { getOrders, type OrderRow } from '@/lib/orders';
+import { categoryGlyph, orderTitle, stageMeta } from '@/lib/order-display';
 import { formatNaira, formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { OrdersLive } from './_components/orders-live';
 
-const tabs = [
+export const metadata = { title: 'Your orders · Errand' };
+
+/**
+ * Never prerendered and never cached. An order in flight changes every couple
+ * of minutes, and a stale status is the one thing this screen must not show.
+ */
+export const dynamic = 'force-dynamic';
+
+const TABS = [
   { id: 'all', label: 'All' },
   { id: 'active', label: 'Active' },
   { id: 'completed', label: 'Completed' },
   { id: 'cancelled', label: 'Cancelled' },
 ] as const;
 
-const isActive = (s: OrderStatus) => s !== 'delivered' && s !== 'cancelled';
+type TabId = (typeof TABS)[number]['id'];
 
-const statusTone = (s: OrderStatus): 'orange' | 'emerald' | 'muted' | 'ink' => {
-  if (isActive(s)) return 'orange';
-  if (s === 'delivered') return 'emerald';
-  return 'muted';
-};
+function inTab(o: OrderRow, tab: TabId): boolean {
+  if (tab === 'active') return o.is_active;
+  if (tab === 'completed') return o.stage === 'delivered';
+  if (tab === 'cancelled') return !o.is_active && o.stage !== 'delivered';
+  return true;
+}
 
-const statusLabel = (s: OrderStatus) => {
-  const map: Record<OrderStatus, string> = {
-    created: 'Confirmed',
-    vendor_accepted: 'Preparing',
-    runner_accepted: 'Runner en route',
-    picked_up: 'Picked up',
-    en_route: 'On the way',
-    delivered: 'Delivered',
-    cancelled: 'Cancelled',
-  };
-  return map[s];
-};
+export default async function OrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const user = await requireUser('/login?next=/orders');
+  const { tab: rawTab } = await searchParams;
+  const tab: TabId = (TABS.find((t) => t.id === rawTab)?.id ?? 'all') as TabId;
 
-export default function OrdersPage() {
-  const [tab, setTab] = useState<(typeof tabs)[number]['id']>('all');
-
-  const filtered = useMemo(() => {
-    if (tab === 'active') return orders.filter((o) => isActive(o.status));
-    if (tab === 'completed') return orders.filter((o) => o.status === 'delivered');
-    if (tab === 'cancelled') return orders.filter((o) => o.status === 'cancelled');
-    return orders;
-  }, [tab]);
+  const orders = await getOrders();
+  const filtered = orders.filter((o) => inTab(o, tab));
+  const completed = orders.filter((o) => o.stage === 'delivered').length;
 
   return (
     <div className="mx-auto max-w-3xl px-5 pt-4 md:px-8 md:pt-8">
+      <OrdersLive customerId={user.id} />
+
       <div className="mb-6">
-        <h1 className="font-display text-2xl font-bold text-ink md:text-3xl">Your orders</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          {orders.length} orders · {user_ordersCompleted()} completed all-time
+        <h1 className="font-display text-ink text-2xl font-bold md:text-3xl">Your orders</h1>
+        <p className="text-ink-muted mt-1 text-sm">
+          {orders.length === 0
+            ? 'Nothing here yet'
+            : `${orders.length} ${orders.length === 1 ? 'order' : 'orders'} · ${completed} delivered`}
         </p>
       </div>
 
       <div className="scroll-x -mx-5 mb-6 flex gap-2 px-5 md:mx-0 md:px-0">
-        {tabs.map((t) => {
+        {TABS.map((t) => {
           const active = tab === t.id;
+          const count = orders.filter((o) => inTab(o, t.id)).length;
           return (
-            <button
+            <Link
               key={t.id}
-              onClick={() => setTab(t.id)}
+              href={(t.id === 'all' ? '/orders' : `/orders?tab=${t.id}`) as Route}
+              scroll={false}
+              aria-current={active ? 'page' : undefined}
               className={cn(
                 'shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition',
-                active
-                  ? 'bg-ink text-white'
-                  : 'bg-white text-ink shadow-soft hover:bg-cream-100',
+                active ? 'bg-ink text-white' : 'text-ink shadow-soft hover:bg-cream-100 bg-white',
               )}
             >
               {t.label}
-            </button>
+              {count > 0 && (
+                <span className={cn('ml-1.5 text-xs', active ? 'text-white/60' : 'text-ink-faint')}>
+                  {count}
+                </span>
+              )}
+            </Link>
           );
         })}
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl2 bg-white p-10 text-center shadow-soft">
-          <div className="mb-3 grid h-14 w-14 place-items-center mx-auto rounded-full bg-cream-200 text-ink-muted">
+        <div className="rounded-xl2 shadow-soft bg-white p-10 text-center">
+          <div className="bg-cream-200 text-ink-muted mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full">
             <Package className="h-6 w-6" />
           </div>
-          <p className="font-display text-lg font-bold text-ink">No orders yet</p>
-          <p className="mt-1 text-sm text-ink-muted">
-            When you place an order, it will show up here.
+          <p className="font-display text-ink text-lg font-bold">
+            {tab === 'all'
+              ? 'No orders yet'
+              : `Nothing ${TABS.find((t) => t.id === tab)!.label.toLowerCase()}`}
+          </p>
+          <p className="text-ink-muted mt-1 text-sm">
+            {tab === 'all'
+              ? 'When you place an order, it will show up here.'
+              : 'Your other orders are under the tabs above.'}
           </p>
         </div>
       ) : (
         <ul className="space-y-3">
           {filtered.map((o) => (
             <li key={o.id}>
-              <OrderRow order={o} />
+              <OrderRowCard order={o} />
             </li>
           ))}
         </ul>
@@ -99,45 +114,67 @@ export default function OrdersPage() {
   );
 }
 
-function OrderRow({ order }: { order: Order }) {
-  const active = isActive(order.status);
+const GLYPHS = {
+  package: Package,
+  utensils: Utensils,
+  'shopping-basket': ShoppingBasket,
+  pill: Pill,
+  store: Store,
+} as const;
+
+function OrderRowCard({ order }: { order: OrderRow }) {
+  const meta = stageMeta(order.stage);
+  const Glyph = GLYPHS[categoryGlyph(order) as keyof typeof GLYPHS] ?? Store;
+  const unpaid = order.stage === 'awaiting_payment';
+
   return (
     <Link
       href={`/orders/${order.id}` as Route}
-      className="group flex items-center gap-4 rounded-xl2 bg-white p-4 shadow-soft transition hover:-translate-y-0.5 hover:shadow-pop"
+      className="rounded-xl2 shadow-soft hover:shadow-pop group flex items-center gap-4 bg-white p-4 transition hover:-translate-y-0.5"
     >
-      <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-cream-100 text-3xl">
-        {order.vendorEmoji ?? '📦'}
+      <div
+        className={cn(
+          'grid h-14 w-14 shrink-0 place-items-center rounded-2xl',
+          unpaid ? 'bg-cream-200 text-ink-faint' : 'bg-cream-100 text-ink-soft',
+        )}
+      >
+        {unpaid ? <Wallet className="h-6 w-6" /> : <Glyph className="h-6 w-6" />}
       </div>
+
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <p className="min-w-0 truncate font-display text-sm font-bold text-ink">
-            {order.vendorName ?? 'Custom errand'}
-          </p>
-          {order.type === 'diaspora' && (
-            <Badge tone="diaspora">🌍 Diaspora</Badge>
+        <p className="font-display text-ink min-w-0 truncate text-sm font-bold">
+          {orderTitle(order)}
+        </p>
+        <p className="text-ink-muted mt-0.5 truncate text-xs">
+          #{order.ref}
+          {order.items_count > 0 && (
+            <>
+              {' '}
+              · {order.units_count} {order.units_count === 1 ? 'item' : 'items'}
+            </>
+          )}{' '}
+          · {formatRelativeTime(order.placed_at)}
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Badge tone={meta.tone}>
+            {meta.live && (
+              <span className="animate-pulse-soft mr-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-500" />
+            )}
+            {meta.label}
+          </Badge>
+          <span className="text-ink text-xs font-bold">{formatNaira(order.total_kobo)}</span>
+          {order.can_rate && (
+            <span className="text-xs font-semibold text-orange-600">Rate your rider</span>
+          )}
+          {order.refunded_kobo > 0 && (
+            <span className="text-xs font-semibold text-emerald-600">
+              {formatNaira(order.refunded_kobo)} refunded
+            </span>
           )}
         </div>
-        <p className="mt-0.5 truncate text-xs text-ink-muted">
-          #{order.ref} · {order.items.length}{' '}
-          {order.items.length === 1 ? 'item' : 'items'} · {formatRelativeTime(order.placedAt)}
-        </p>
-        <div className="mt-2 flex items-center gap-2">
-          <Badge tone={statusTone(order.status)}>
-            {active && (
-              <span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse-soft rounded-full bg-orange-500" />
-            )}
-            {statusLabel(order.status)}
-          </Badge>
-          <span className="text-xs font-bold text-ink">{formatNaira(order.totalKobo)}</span>
-        </div>
       </div>
-      <ChevronRight className="h-4 w-4 text-ink-faint transition group-hover:translate-x-0.5" />
+
+      <ChevronRight className="text-ink-faint h-4 w-4 shrink-0 transition group-hover:translate-x-0.5" />
     </Link>
   );
-}
-
-function user_ordersCompleted() {
-  // stubbed — real number would come from user data
-  return 24;
 }
