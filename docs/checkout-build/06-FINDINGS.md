@@ -74,3 +74,224 @@ Seam 1 emits both `subtotal_kobo` (the real column, and the contract's since §5
 ### [ifeoma] Regenerating `db:types` mid-build pulls in other agents' unmerged schemas
 
 `pnpm db:types` reads the live database, not your branch. With `20260912000003` applied, regenerating right now writes Nneka's `customer_addresses` types into whichever agent runs it -- I checked, and a throwaway generation produced her table at line 567. Six agents each regenerating a 15,000-line generated file against a database that contains everybody's work is a merge conflict per agent, and worse, it silently attributes her schema to somebody else's commit. I did not regenerate for `20260912000007` (it changes no signature and no column, so nothing of mine moved), and `packages/db-types/src/database.ts` on my branch stays as it was after `000001`. Suggestion for the merge protocol: `db:types` is regenerated **once, by the supervisor, after the last migration of a wave lands** -- not by each agent. Confident; this will bite more than once otherwise.
+
+### [chinaza] `vendors_ranked_for_user` returns zero rows for every customer alive
+
+The personalised ranker in `20260905000011_recommendations.sql:16` opens with
+
+    with weights as (select … from public.admin_settings where key = 'recs.weights')
+
+and then `cross join weights`. `recs.weights` is `is_public = false`, and the
+function is `language sql stable` with no `security definer`, so it runs as the
+caller: under `admin_settings_public_read` a customer reads nothing, the
+`weights` CTE is empty, the cross join kills every row and the function returns
+an empty set. Same for `user_loc` if the caller's profile has no village.
+
+Proven live, not by reading: as the seeded customer Adaeze Nnaji through a real
+JWT, `rpc/vendors_ranked_for_user` returns `[]` while the same call as the
+service role returns the full ranking. It is the exact shape of the trap in
+02-GUIDELINES — a dry run as superuser says it works.
+
+This is why the home page does its own ordering (distance, then rating) off
+`customer_vendors` rather than calling the ranker. **High confidence.** The fix
+is one line — `security definer` plus `set search_path = public, extensions` —
+but it is somebody's migration, not mine, and it would want a look at whether
+exposing a personalised ranking as definer leaks another customer's order
+history through `past_orders` (it would not: `_user_id` is an argument, so a
+definer version must resolve the caller from the JWT instead, per contract §5).
+
+### [chinaza] Opening hours are declared everywhere and enforced nowhere
+
+`vendors.opens_at` / `closes_at` are set on all twelve seeded vendors
+(`20260905000005_vendors.sql:41`), editable through `vendor_update_store` and
+`admin_update_vendor`, and shown to the vendor in their own settings page — and
+nothing in nine migrations ever compares them to `now()`. The only thing that
+decides whether a stall is open is `vendors.status`, flipped by `vendor_set_open`.
+
+I kept it that way deliberately: the customer app shows the hours as information
+and reads `status` for open/closed, because a second rule would drift from the
+vendor's own screen the first time someone forgot to flip the switch. But it
+means a stall whose hours say 08:00–20:00 will happily take an order at 03:00
+if the vendor left it open, and `hours.platform_open` / `hours.platform_close`
+(06:00–23:00, both public settings) are not checked either.
+
+**Ifeoma** — worth deciding in `place_order` whether an order outside
+`hours.platform_open..platform_close` should be refused, or whether the answer
+is that `opens_at`/`closes_at` are decoration and should be dropped. Either is
+fine; both being true at once is not. **Medium-high confidence** that this bites
+someone eventually.
+
+### [chinaza] A shelf item inserted at zero stock stays "available"
+
+`check_inventory_availability` (`20260905000005_vendors.sql:111`) is a
+`before update of stock_qty` trigger, so it flips `is_available = false` when a
+stock _update_ takes an item to zero — but a row _inserted_ at zero keeps
+`is_available = true`. The seed has no such row today (its one zero-stock item,
+`Bread · loaf`, went to zero by update), but an import, a bulk restock script or
+a vendor adding tomorrow's delivery early all produce one.
+
+The customer side is safe: `customer_catalogue_items.can_order` checks
+`stock_qty = 0` independently, so the item is listed and cannot be added — the
+assertion for it is `catalogue-reads.test.sql` §12, which inserts exactly that
+row inside the dry-run transaction. The vendor's own inventory screen will still
+say "available", though. A `before insert or update of stock_qty` trigger fixes
+it in one word. **High confidence, low urgency.**
+
+### [chinaza] `vendors_public_read` hands `commission_pct` to anyone
+
+Broadening that policy to `status in ('open','closed')` did not change the
+exposure class, so I left it — but it is worth writing down that `select *` on
+`public.vendors` as `anon` returns `owner_id`, `commission_pct`, `phone` and
+`suspended_reason`. Bank details were pulled out of that row in
+`20260908000003`; commission was not. Our own two catalogue views leave all four
+off, so nothing in the customer app depends on them. The clean fix is
+column-level `grant select (…)`. **High confidence**, not my slice.
+
+### [chinaza] There is no measured delivery ETA anywhere
+
+`orders.eta_minutes` is written by the runner app once a rider is en route and
+cleared on delivery, so there is nothing to average per vendor — and a customer
+cannot read another customer's orders, so a `security_invoker` view could not
+compute one either. The vendor cards therefore show a _derived_ range:
+preparation by category plus the real distance at ~20 km/h
+(`lib/catalogue/presentation.ts`, `etaRange`). The distance is real; the speed
+is an assumption, and it is documented as one at the call site.
+
+A definer view returning `median(delivered_at - placed_at)` per vendor over 30
+days would be strictly better and is about fifteen lines. Not in this build's
+scope; noting it so nobody assumes the number on the card is measured.
+
+### [chinaza] The customer PWA has no service worker
+
+`apps/runner-pwa/public/sw.js` and `apps/vendor-pwa/public/sw.js` exist;
+`apps/customer-pwa/public/` has only `icons/` and `manifest.json`, and nothing
+registers a worker. The customer app is the one that will be opened on the worst
+connection of the three. Not my slice and not in the contract, but it is the
+kind of gap that gets found after launch.
+
+### [chinaza] What is left in `src/data/` after this slice
+
+`categories.ts`, `menu.ts` and `vendors.ts` are deleted. Still standing, all
+still imported, none of them mine:
+
+- `orders.ts` — `/orders`, `/orders/[id]`, and `ActiveOrderBanner` on the home
+  page, which is why the home page still shows a fictional order in progress
+  (**Somto**).
+- `wallet.ts` — `/wallet` and `/checkout` (**Ekene**).
+- `user.ts` — still supplies `notificationsCount` to the top bar and sidebar,
+  and `addresses` to `/checkout` and `/profile` (**Nneka** for the addresses).
+  Its `user.name` / `user.location` are gone: the chrome now reads the real
+  profile through `lib/viewer.ts`, because the vendor cards measure distance
+  from the customer's actual village and the header said Ozzuh for everybody.
+- `notifications.ts` — `/notifications`.
+
+### [chinaza] Two category tiles were pointing at nothing, and ops had already said so
+
+The home page shipped six category tiles including Fuel and Parcels. There is no
+`fuel` or `parcels` value in the `vendor_category` enum, so both pages rendered
+"Coming soon" forever — and `admin_settings` has carried
+`features.fuel_category = false` and `features.parcels_category = false`,
+both public, since `20260905000010`. The tiles are now built from the enum,
+filtered by those flags and by whether any stall is actually behind them, so ops
+switching a flag changes the app with no deploy. The reference mockups in
+`errand app/` show four tiles (Food, Groceries, Pharmacy, Zipu m), which is what
+this converges on plus "Gas & home" for the one `other` stall.
+
+### [Nneka] The `db push` failure hands the next agent a command that would corrupt the shared history
+
+When a migration is applied to the shared project but missing locally, the Supabase CLI does
+not just refuse - it suggests `supabase migration repair --status reverted <version>`.
+
+On a one-database, eight-agent build that is a loaded gun. It rewrites
+`supabase_migrations.schema_migrations` on the **shared** project to claim a migration that
+really did run never ran, and the next `db push` would then apply it again over a schema
+that already has its tables and types. Four of us are going to meet this message over the
+next day, at the moment we are most impatient to push. I hit it against `20260912000001`
+and did not run it; the fix was Ifeoma's file reaching `main`.
+
+Worth a line in `02-GUIDELINES.md` under the push rules: _the CLI will suggest
+`migration repair --status reverted`; never run it. The mismatch is a git problem._
+Confidence: high - reproduced with `db push --linked --dry-run`.
+
+### [Nneka] `dropoff.village_id` in the `place_order` payload lets a client choose its own surge multiplier
+
+Contract 2 has the client send `dropoff.village_id`. `pricing.surge_zones` is keyed by
+village name or id (`20260911000002_pricing_engine.sql:195-228`), and `quote_order_pricing`
+trusts `_village_id` when it is given - its boundary and nearest-village fallbacks run only
+when the argument is null (`:395-422`). So a client naming a village outside the surge zone
+pays the un-surged delivery fee for a delivery inside it.
+
+It ships harmless: `pricing.surge_zones` is `{}`, so every multiplier is 1.0. It stops being
+harmless the first time an operator types a surge zone into the settings editor, which is
+exactly when nobody will be looking at this code.
+
+`customer_addresses` does not have the hole - `address__village()` derives the village from
+the point on every write and ignores any `village_id` in the payload, which is why
+`customer_add_address` documents `village_id` as ignored. **Ifeoma**: the same treatment in
+`place_order` closes it - derive from `dropoff.lng/lat`, or take the saved address's own
+`village_id`, rather than passing the client's value to `quote_order_pricing`. Since an
+order placed from a saved address now carries a server-derived village anyway, the exposure
+is only the ad-hoc-dropoff path. I have not touched `place_order`. Confidence: high on the
+mechanism, low on whether it matters before surge zones are configured.
+
+### [Nneka] The customer app has no server-action wrapper, and four more slices are about to want one
+
+`runner-pwa` has `runnerAction` (`src/lib/actions.ts`) and the vendor app has its
+equivalent: parse with zod, resolve the caller, run, `revalidatePath`, return
+`{ ok, data } | { ok, error, code }`, with raise-code translation in one file. The customer
+app has none, so my `_lib/address-actions.ts` hand-rolls the small part I needed and
+`src/lib/addresses.ts` hand-rolls the copy table.
+
+Ekene, Somto and Adanna each need the same thing. I deliberately did **not** build a shared
+`customerAction`, because four agents editing one new framework file in four worktrees is a
+worse problem than four small duplicates - but somebody should own consolidating it after
+the merges, and the runner version is the model. Confidence: high.
+
+### [Nneka] `customer-pwa` had no toast library at all
+
+`00-BRIEF.md` 6 says the customer app uses `react-hot-toast`, and it was not in
+`apps/customer-pwa/package.json` - only runner and vendor had it. I added it (^2.6.0, the
+version the other two pin) plus `src/components/ui/toast.tsx`, mounted once in the customer
+layout above the bottom nav. Flagging because it moves `pnpm-lock.yaml`, which everyone else
+is also editing: expect a small conflict there and take both sides.
+
+### [Nneka] There was no way for a script to sign in as a customer, and now there is
+
+`runner-login.mjs` and `vendor-login.mjs` exist because the seed gives every rider and
+vendor owner a QA email identity. Customers get `{ phone, phone_confirm }` and nothing else
+(`scripts/seed-demo.mjs:575`), and phone OTP is disabled on the project - so until now
+**nobody could screenshot an authenticated customer page at all**, which is most of this
+build. I wrote `scripts/qa/customer-login.mjs`: it attaches a QA email identity to a seeded
+demo customer through the GoTrue admin API, refuses any user the seed did not mark
+`user_metadata.demo`, caches the credentials in `.qa/customer-credentials.json` so repeat
+runs do not rotate a password out from under somebody's state file, and writes a Playwright
+state the way the other two do. Ekene, Somto and Adanna should use it rather than writing a
+third one. Worth folding into the seed properly, next to the runner and vendor blocks.
+
+### [Nneka] `menu_items_public_read` hides sold-out items, which anything holding an item id must handle
+
+`menu_items_public_read` (`20260905000005_vendors.sql:162`) selects only `is_available = true`
+from vendors whose `status = 'open'`. An item that sells out, or a vendor that closes for the
+evening, simply stops coming back from `select ... in (ids)` - it does not come back with
+`is_available = false`.
+
+Right policy, but it means any surface holding item ids over time cannot tell "withdrawn"
+from "sold out" from "vendor closed", and must treat all three the same. The cart does:
+`reconcile()` drops lines the database no longer returns and the page says so. Ifeoma found
+the same thing from the other end (`order__validate_cart`), which is a good sign it is real.
+**Chinaza and Adanna**: worth knowing before either of you caches an item id.
+
+### [Nneka] A delivery fee on a cart is unanswerable without an address, and pretending otherwise is the expensive kind of wrong
+
+Not a bug - a design note, because three slices will face it. `customer_price_cart` and
+`quote_order_pricing` both need a dropoff point, because the delivery fee is a function of
+distance, time of day, surge, rain and market day. A customer who has not saved an address
+genuinely cannot be shown a delivery fee on the cart page.
+
+The old fixture cart papered over this with a hardcoded `service = 20000` and the vendor's
+`deliveryFeeKobo` (`cart/page.tsx`, before this slice). That reads fine and is the worst
+possible behaviour: the customer learns a number on the cart page, meets a different one at
+checkout, and stops believing either. The cart now prices through `customer_price_cart` when
+there is a default address, and shows the item total with "delivery and service fee added at
+checkout" when there is not. **Adanna**, the custom errand flow has the same shape and the
+same temptation.
