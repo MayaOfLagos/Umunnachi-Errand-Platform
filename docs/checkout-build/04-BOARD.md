@@ -6,7 +6,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | ------- | ---------------------- | ------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------- |
 | Ifeoma  | Order creation core    | `checkout/ifeoma`  | `20260912000001` | **done** — migration applied, 39/39 acceptance assertions green, report in `reports/ifeoma.md`. Ready to merge. |
 | Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002` | not started                                                                                                     |
-| Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003` | **migration APPLIED 2026-09-12** — 27/27 access cases green under `set local role authenticated`; cart + address UI built, typecheck and lint clean |
+| Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003` | **done** — migration applied, 27/27 access cases green under `set local role authenticated`, cart priced by `customer_price_cart`, screenshots at 360/320/430, report in `reports/nneka.md`. Ready to merge. |
 | Ekene   | Payment                | `checkout/ekene`   | `20260912000004` | not started                                                                                                     |
 | Somto   | Order tracking         | `checkout/somto`   | `20260912000005` | not started                                                                                                     |
 | Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006` | not started                                                                                                     |
