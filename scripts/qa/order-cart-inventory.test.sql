@@ -325,14 +325,46 @@ select public.qa__expect(14, 'a client price on an inventory line is still refus
     'idempotency_key', 'qa-inv-price'))
 $$);
 
+-- A found line followed by a missing one. `select ... into` a row variable is
+-- documented to null every field when no row matches, but this is the loop where
+-- a stale record from the previous iteration would be invisible and wrong -- it
+-- would price a line as whatever the customer happened to order before it.
+select public.qa__expect(24, 'a good line followed by a missing one still raises', 'item_not_found', $$
+  select public.place_order(jsonb_build_object(
+    'type', 'vendor_order',
+    'vendor_id', (select v ->> 'id' from qa_fx where k = 'grocer'),
+    'items', jsonb_build_array(
+      jsonb_build_object('inventory_item_id', (select v ->> 'id' from qa_fx where k = 'inv_big'), 'qty', 1),
+      jsonb_build_object('inventory_item_id', gen_random_uuid(), 'qty', 1)),
+    'dropoff', jsonb_build_object('line1', 'x',
+       'lng', (select v ->> 'lng' from qa_fx where k = 'drop'),
+       'lat', (select v ->> 'lat' from qa_fx where k = 'drop')),
+    'idempotency_key', 'qa-inv-stale'))
+$$);
+
+select public.qa__expect(25, 'and a menu line followed by a missing menu line', 'item_not_found', $$
+  select public.place_order(jsonb_build_object(
+    'type', 'vendor_order',
+    'vendor_id', (select v ->> 'vendor_id' from qa_fx where k = 'menu_elsewhere'),
+    'items', jsonb_build_array(
+      jsonb_build_object('menu_item_id', (select v ->> 'id' from qa_fx where k = 'menu_elsewhere'), 'qty', 1),
+      jsonb_build_object('menu_item_id', gen_random_uuid(), 'qty', 1)),
+    'dropoff', jsonb_build_object('line1', 'x',
+       'lng', (select v ->> 'lng' from qa_fx where k = 'drop'),
+       'lat', (select v ->> 'lat' from qa_fx where k = 'drop')),
+    'idempotency_key', 'qa-menu-stale'))
+$$);
+
 insert into qa_out
 select 15, 'every refused inventory payload left nothing behind',
        (select count(*) from public.orders
          where idempotency_key in ('qa-inv-stock','qa-inv-cum','qa-inv-soldout','qa-inv-both',
-                                   'qa-inv-neither','qa-inv-crossed','qa-inv-wrongvendor','qa-inv-price')) = 0,
+                                   'qa-inv-neither','qa-inv-crossed','qa-inv-wrongvendor','qa-inv-price',
+                                   'qa-inv-stale','qa-menu-stale')) = 0,
        jsonb_build_object('rows_for_refused_keys', (select count(*) from public.orders
          where idempotency_key in ('qa-inv-stock','qa-inv-cum','qa-inv-soldout','qa-inv-both',
-                                   'qa-inv-neither','qa-inv-crossed','qa-inv-wrongvendor','qa-inv-price')));
+                                   'qa-inv-neither','qa-inv-crossed','qa-inv-wrongvendor','qa-inv-price',
+                                   'qa-inv-stale','qa-menu-stale')));
 
 -- =============================================================================
 -- A vendor that stocks both, and the grocery category floor.
