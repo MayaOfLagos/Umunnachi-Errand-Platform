@@ -2012,6 +2012,7 @@ export type Database = {
           dropoff_location: unknown
           eta_minutes: number | null
           id: string
+          idempotency_key: string | null
           notes_for_runner: string | null
           notes_for_vendor: string | null
           payment_method: Database["public"]["Enums"]["payment_method"]
@@ -2051,6 +2052,7 @@ export type Database = {
           dropoff_location: unknown
           eta_minutes?: number | null
           id?: string
+          idempotency_key?: string | null
           notes_for_runner?: string | null
           notes_for_vendor?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"]
@@ -2090,6 +2092,7 @@ export type Database = {
           dropoff_location?: unknown
           eta_minutes?: number | null
           id?: string
+          idempotency_key?: string | null
           notes_for_runner?: string | null
           notes_for_vendor?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"]
@@ -13227,13 +13230,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["wallet_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -13243,8 +13239,8 @@ export type Database = {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
@@ -13256,13 +13252,20 @@ export type Database = {
           {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["runner_id"]
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -15206,6 +15209,7 @@ export type Database = {
         Returns: Json
       }
       admin_order_money_trail: { Args: { _order_id: string }; Returns: Json }
+      admin_order_price_check: { Args: { _order_id: string }; Returns: Json }
       admin_order_settlement_check: {
         Args: { _order_id: string }
         Returns: Json
@@ -15416,6 +15420,7 @@ export type Database = {
         Returns: Json
       }
       billing_expire_due: { Args: never; Returns: number }
+      customer_price_cart: { Args: { _payload: Json }; Returns: Json }
       debt__auto_apply: { Args: never; Returns: boolean }
       debt__cash_enabled: { Args: never; Returns: boolean }
       debt__ceiling_kobo: { Args: never; Returns: number }
@@ -15470,7 +15475,48 @@ export type Database = {
         Returns: boolean
       }
       market_day: { Args: { _date?: string }; Returns: string }
+      order__audit: {
+        Args: {
+          _action: string
+          _after?: Json
+          _entity_id: string
+          _entity_type: string
+        }
+        Returns: string
+      }
       order__caller_is_party: { Args: { _order_id: string }; Returns: boolean }
+      order__payment_view: { Args: { _order_id: string }; Returns: Json }
+      order__prepare: {
+        Args: { _customer_id: string; _payload: Json }
+        Returns: Json
+      }
+      order__price: { Args: { _lines: Json; _payload: Json }; Returns: Json }
+      order__price_check: { Args: { _order_id: string }; Returns: Json }
+      order__resolve_dropoff: {
+        Args: { _customer_id: string; _dropoff: Json }
+        Returns: Json
+      }
+      order__response: {
+        Args: { _order_id: string; _payment: Json; _replayed: boolean }
+        Returns: Json
+      }
+      order__scan_client_prices: {
+        Args: { _node: Json; _path?: string }
+        Returns: string
+      }
+      order__take_payment: {
+        Args: {
+          _amount_kobo: number
+          _idem: string
+          _method: Database["public"]["Enums"]["payment_method"]
+          _order_id: string
+        }
+        Returns: Json
+      }
+      order__validate_cart: {
+        Args: { _items: Json; _vendor_id: string }
+        Returns: Json
+      }
       order_party: {
         Args: { _order_id: string; _user_id: string }
         Returns: {
@@ -15491,6 +15537,7 @@ export type Database = {
       }
       order_settlement_check: { Args: { _order_id: string }; Returns: Json }
       orders_auto_decline_stale: { Args: never; Returns: number }
+      place_order: { Args: { _payload: Json }; Returns: Json }
       platform__backfill_ledger: { Args: { _limit?: number }; Returns: Json }
       platform__backfill_subscriptions: { Args: never; Returns: Json }
       platform__write: {
@@ -15579,6 +15626,7 @@ export type Database = {
           dropoff_location: unknown
           eta_minutes: number | null
           id: string
+          idempotency_key: string | null
           notes_for_runner: string | null
           notes_for_vendor: string | null
           payment_method: Database["public"]["Enums"]["payment_method"]
@@ -15719,6 +15767,7 @@ export type Database = {
           dropoff_location: unknown
           eta_minutes: number | null
           id: string
+          idempotency_key: string | null
           notes_for_runner: string | null
           notes_for_vendor: string | null
           payment_method: Database["public"]["Enums"]["payment_method"]
