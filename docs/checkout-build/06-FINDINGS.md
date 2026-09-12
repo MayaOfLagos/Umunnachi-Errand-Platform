@@ -711,3 +711,14 @@ control — the table is still there. It is probably fine (the code proves the
 right rider is collecting, and the customer is not the threat), but it is a
 security property nobody has written down, so here it is. Medium confidence it
 matters; zero work if the answer is "fine".
+
+### [supervisor] A vendor's negotiated commission rate was public, and the obvious fix did nothing
+`vendors_public_read` grants row access to `anon`, and RLS is row-level — it does not restrict columns. So an unauthenticated request carrying only the anon key that ships in the app bundle returned `commission_pct` for every open vendor. A null is the platform default and a number is a negotiated rate, so the column published exactly who got a better deal: Mama Chika's Store 8.5, Chidera Pharmacy 12, everyone else null. `owner_id` went with it, linking each business to a user id.
+
+`20260908000003` found this same shape for bank details — its own header says "lets anon and every signed-in user read the whole vendors row" — and moved them out. It listed `commission_pct` as something an owner could *write* and closed that by dropping `vendors_owner_update`. Reading it was never addressed.
+
+**The first fix did not work, and that is the more useful half of this entry.** `20260912000012` wrote `revoke select (commission_pct, owner_id) on public.vendors from anon` and changed nothing: `has_table_privilege('anon','vendors','SELECT')` stayed true, the column privilege stayed true, and the request still returned 200. **A column-level `REVOKE` does nothing against a table-wide `SELECT` grant** — Postgres holds them separately and the table grant keeps authorising every column. `20260912000013` inverts it: revoke the table grant, then grant an explicit column allowlist. Verified after: 401 on `commission_pct`, `owner_id` and the bank columns; catalogue, shop pages and cart query unaffected.
+
+That is the third privilege bug in this project found only by probing as the real role after applying — after the revoke that forgot `PUBLIC` and the view that could not launder function `EXECUTE`. The pattern is the same every time: the statement reads as though it worked.
+
+**Still open, deliberately.** `authenticated` keeps the table grant, so any signed-in user — including a rival vendor — can still read `commission_pct`. `admin_vendors` and a dozen other admin views are `security_invoker` and an admin is `authenticated`; column privileges are role-based and ignore RLS, so revoking there breaks the admin console. Closing it means making those views definer-gated with their own guard, in the pattern `20260911000001` established for `admin_settlement_recon`. That is a change to admin access and needs its own verification rather than a line at the end of an unrelated migration.
