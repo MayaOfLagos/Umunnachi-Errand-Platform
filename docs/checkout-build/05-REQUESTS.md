@@ -67,3 +67,10 @@ Status: open -- blocking Ifeoma, and probably Chinaza, Ekene, Somto and Adanna
 
 With `000001`, `000003` and soon `000007` applied, Chinaza's `000002` and Ekene's, Somto's and Adanna's `000004`-`000006` are all numbered below the highest applied migration. Supabase CLI 2.117 can refuse to insert a migration before the last one on the remote and may need `--include-all`. Worth deciding now how you want that handled and writing it on the board, because the instinct when `db push` refuses is to reach for `migration repair`, and that is the one command that can do real damage to a shared history. Not blocking me.
 Status: open
+
+### [ifeoma -> supervisor] Make that two branches: `20260912000002` is now applied and unmerged as well
+
+An hour after I raised `20260912000003`, Chinaza's `20260912000002` has landed on the shared database the same way. `db push` now reports both as missing locally, and the CLI's suggested `migration repair --status reverted` has grown to two arguments. It will keep growing. **Merge `checkout/chinaza` and `checkout/nneka` into `main`** and the queue clears for everyone at once.
+
+One piece of good news from it: `000002` applied while `000003` was already on the database, so CLI 2.117 does accept an out-of-order migration. Ekene, Somto and Adanna are all numbered below the highest applied version and should be fine; `--include-all` is the flag if one of you is refused, and `repair` is never the answer.
+Status: open -- blocking Ifeoma's 20260912000007

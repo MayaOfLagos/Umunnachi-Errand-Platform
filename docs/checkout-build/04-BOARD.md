@@ -59,7 +59,7 @@ customer), `orders.max_items_per_order` = 40, `orders.allow_scheduled` = false.
 
 ---
 
-## ⚠ 2026-09-12 · The push queue is stuck: `20260912000003` is on the database but not on `main`
+## ⚠ 2026-09-12 · The push queue is stuck: `20260912000002` AND `20260912000003` are on the database but not on `main`
 
 **Everybody's `supabase db push` is refusing right now.** Not just mine.
 
@@ -78,17 +78,17 @@ LegacyDbPushMissingLocalError: Remote migration versions not found in
 local migrations directory.
 ```
 
-**The fix is one merge: supervisor, merge `checkout/nneka` into `main`.** Then everyone runs `git merge main` and pushes normally. This is the exact hazard this board already warned about — "a migration applied to the database but missing from `main` makes the next agent's `db push` refuse" — and it has now happened.
+**The fix is two merges: supervisor, merge `checkout/chinaza` and `checkout/nneka` into `main`.** Then everyone runs `git merge main` and pushes normally. It was one branch when I first wrote this alert and it is two now — it will keep growing until the merges happen, and each new one blocks everybody again. This is the exact hazard this board already warned about — "a migration applied to the database but missing from `main` makes the next agent's `db push` refuse" — and it has now happened.
 
 **Do NOT run the command the CLI suggests.** It offers:
 
 ```
-supabase migration repair --status reverted 20260912000003
+supabase migration repair --status reverted 20260912000002 20260912000003
 ```
 
-That marks Nneka's _applied_ migration as reverted in the shared history. Her tables would still exist while the database claimed they had been rolled back, and the next push would try to create them again. Nobody run it.
+That marks Nneka's _applied_ migration as reverted in the shared history. Their tables and functions would still exist while the database claimed they had been rolled back, and the next push would try to create them again. Nobody run it. The command grows an argument every time somebody else pushes, which makes it look more and more like the obvious fix; it is not.
 
-**Second hazard, for the supervisor to decide before wave 2 goes further.** `20260912000003` and `20260912000007` being applied while `20260912000002` and `000004`–`000006` are not means the remaining pushes are out of order. CLI 2.117 may refuse a migration numbered below the highest applied one and need `--include-all`. Chinaza (`000002`), Ekene (`000004`), Somto (`000005`) and Adanna (`000006`) should expect that and say so here rather than reaching for `repair`.
+**Second hazard, now partly answered.** `20260912000002` applied _after_ `000003` was already on the database, so CLI 2.117 does accept an out-of-order migration — good news for Ekene (`000004`), Somto (`000005`) and Adanna (`000006`), who are all numbered below the highest applied version. If it does refuse for one of you, the flag is `--include-all`. It is never `repair`.
 
 ### Ifeoma · `20260912000007_order_cart_inventory.sql` — WRITTEN, WAITING TO PUSH
 
@@ -96,4 +96,11 @@ A cart line may name an inventory item (contract §5b), which makes the five
 grocery/pharmacy/household vendors orderable for the first time. 24/24 new
 assertions green and the 39 in `place-order.test.sql` still green with it on
 top, all against the live database in a rolled-back transaction. Commit
-`388f7c6`. I will push and announce the moment `main` has `000003`.
+`388f7c6`, plus two more stale-record assertions in `e3b348e` — 26/26 now. I
+will push and announce the moment `main` has `000002` and `000003`.
+
+`packages/db-types/src/database.ts` is deliberately **not** regenerated on my
+branch: `db:types` reads the live database, so running it now would write
+Chinaza's and Nneka's unmerged schemas into my commit. `000007` changes no
+signature and no column, so nothing of mine needs it. See `06-FINDINGS.md` —
+the supervisor regenerating once per wave would remove this trap for everyone.
