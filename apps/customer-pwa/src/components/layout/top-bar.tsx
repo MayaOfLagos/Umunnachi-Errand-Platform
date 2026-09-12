@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Bell, ChevronDown, MapPin, Search } from 'lucide-react';
 import { Avatar } from '@/components/ui/avatar';
-import { user, notificationsCount } from '@/data/user';
+import { notificationsCount } from '@/data/user';
+import type { Viewer } from '@/lib/viewer';
 
 // Pages with their own hero + back button don't need the sticky top bar.
 const HIDE_ON_PREFIXES = ['/vendor/', '/category/', '/orders/', '/cart', '/checkout', '/errand'];
@@ -13,7 +14,7 @@ const HIDE_ON_PREFIXES = ['/vendor/', '/category/', '/orders/', '/cart', '/check
  * Sticky top bar for mobile. On desktop this bar is hidden (sidebar takes over).
  * Also hidden on deep-flow pages that render their own hero.
  */
-export function TopBar() {
+export function TopBar({ viewer }: { viewer: Viewer | null }) {
   const pathname = usePathname();
   const hidden = HIDE_ON_PREFIXES.some((p) => pathname === p || pathname.startsWith(p));
   if (hidden) return null;
@@ -23,7 +24,7 @@ export function TopBar() {
       <div className="safe-top">
         <div className="flex items-center justify-between gap-3 px-5 pt-3 pb-3">
           <Link href="/profile" aria-label="Profile" className="shrink-0">
-            <Avatar name={user.name} size="md" />
+            <Avatar name={viewer?.name ?? 'You'} size="md" />
           </Link>
 
           <button
@@ -35,7 +36,7 @@ export function TopBar() {
             </span>
             <span className="flex items-center gap-1 text-sm font-bold text-ink">
               <MapPin className="h-3.5 w-3.5 text-orange-500" />
-              <span className="truncate">{user.location.label}</span>
+              <span className="truncate">{viewer?.villageName ?? 'Umunnachi'}</span>
               <ChevronDown className="h-3.5 w-3.5 text-ink-muted" />
             </span>
           </button>
