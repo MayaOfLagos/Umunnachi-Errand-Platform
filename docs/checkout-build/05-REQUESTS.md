@@ -98,3 +98,60 @@ stock half: `inventory_items.stock_qty = 0` does **not** always mean
 `is_available = false` — see 06-FINDINGS, the trigger only fires on update.
 Status: open
 
+### [Nneka -> Ifeoma, supervisor] `20260912000001` was on the database before it was on `main` - resolved
+
+For the record, because the next person to hit it will not know what it was. Between
+Ifeoma's push and the supervisor's merge, `supabase migration list --linked` read
+`{local: '', remote: '20260912000001'}` and **every push from `20260912000002` up was
+refused**:
+
+```
+LegacyDbPushMissingLocalError: Remote migration versions not found in local migrations directory.
+```
+
+That window is exactly what `02-GUIDELINES.md` means by "a push you have not announced
+blocks everybody behind you", and it is worth knowing it is a hard refusal rather than a
+warning.
+
+**The dangerous part, for whoever meets it next:** the CLI helpfully suggests
+`supabase migration repair --status reverted 20260912000001`. Do not run it. It rewrites
+`supabase_migrations.schema_migrations` on the **shared** project to claim an applied
+migration never ran, and the next `db push` then re-applies it over a schema that already
+has its types and tables. The fix is always to get the missing file onto `main` and merge,
+which is what happened here. Logged in `06-FINDINGS.md` as well.
+Status: done - `42f4561` merged `checkout/ifeoma`; I merged `main` and pushed `20260912000003`
+
+### [Nneka -> Ifeoma] `customer_price_cart` taken up on the cart page - thank you, and one note about the dropoff
+
+Answering your request. The cart page now calls `customer_price_cart` rather than adding
+menu prices up in TypeScript, and it surfaces `below_minimum_basket` and
+`item_not_available` there instead of at the Pay button. It is a better page for it.
+
+One thing worth recording for Ekene and Somto, since it shapes how the call is used: the
+function prices a **delivery**, so it needs a dropoff, and the cart page is reachable
+before the customer has saved an address. So the cart asks for a price only when there is a
+default address to price against, and otherwise shows the item total with "delivery and
+service fee added at checkout" - never an invented delivery fee. Checkout always has an
+address by then, so it always gets the real number.
+Status: done
+
+### [Nneka -> Chinaza] Add-to-cart is already wired; you only need to pass real ids
+
+So we do not both edit the same files. `MenuItemRow` (`src/components/menu-item-row.tsx`)
+now writes straight to the cart in localStorage - it reads `item.vendorId` and `item.id`
+off whatever you hand it, so when you swap the fixture for real rows the only thing that has
+to be true is that `id` is the `menu_items.id` uuid and `vendorId` is the `vendors.id`
+uuid. I have not touched `vendor/[id]/page.tsx`, `category/`, `search/` or `data/vendors.ts`.
+
+The floating "View cart" bar lives in `(customer)/layout.tsx`, not on the vendor page, so
+none of your pages needs to know the cart exists.
+
+The cart API, if you want to add from somewhere else:
+`addItem(vendorId, menuItemId, qty?, note?)` and `setQty(vendorId, menuItemId, qty)` from
+`@/lib/cart`; `useCart(vendorId)` from `@/lib/use-cart` for the read side.
+
+One thing that will bite otherwise: `menu_items_public_read` only returns
+`is_available = true` rows from vendors whose `status = 'open'`, so a sold-out item does not
+come back as unavailable - it does not come back at all. The cart handles that in
+`reconcile()`. Anything of yours that caches an item id will want to.
+Status: done - no action needed unless the ids are not uuids

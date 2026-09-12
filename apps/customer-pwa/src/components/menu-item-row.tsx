@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
 import { Flame, Plus, Sparkles } from 'lucide-react';
 import type { CatalogueItem } from '@/lib/catalogue/types';
 import { itemGradient, itemIcon, unitLabel } from '@/lib/catalogue/presentation';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { formatNaira } from '@/lib/format';
+import { addItem, setQty as writeQty } from '@/lib/cart';
+import { useCart } from '@/lib/use-cart';
 import { cn } from '@/lib/cn';
 
 interface MenuItemRowProps {
@@ -20,11 +21,27 @@ interface MenuItemRowProps {
  * stall being open, the item being switched on, and — for a shop's shelf — the
  * stock count. It is never re-derived here, so the page, the search results and
  * the cart cannot disagree about it.
+ *
+ * The stepper writes straight to the cart in localStorage rather than to local
+ * React state, so a customer who taps + and then navigates away still has the
+ * item when they come back. `useCart` is the read side of the same store, which
+ * is what keeps this row, the floating cart bar and a second tab in agreement.
+ *
+ * Nothing about the price is written. The cart holds the item id and the
+ * quantity; `formatNaira(item.priceKobo)` here is display only, and the number
+ * that is charged comes from the server at checkout.
  */
 export function MenuItemRow({ item }: MenuItemRowProps) {
-  const [qty, setQty] = useState(0);
+  const cart = useCart(item.vendorId);
+  const qty = cart?.lines.find((l) => l.menuItemId === item.id)?.qty ?? 0;
   const Icon = itemIcon(item);
   const unit = unitLabel(item.unit);
+
+  function setQty(next: number) {
+    if (next <= 0) writeQty(item.vendorId, item.id, 0);
+    else if (qty === 0) addItem(item.vendorId, item.id, next);
+    else writeQty(item.vendorId, item.id, next);
+  }
 
   return (
     <div
