@@ -17,7 +17,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | ---------------- | ------- | ------------------------ | ----------------------------------------------------------------------------- |
 | `20260912000001` | Ifeoma  | **YES (2026-09-12)**     | on `checkout/ifeoma` — supervisor please merge ahead of the rest of the slice |
 | `20260912000002` | Chinaza | no                       | no                                                                            |
-| `20260912000003` | Nneka   | no                       | no                                                                            |
+| `20260912000003` | Nneka   | **pushing now** (2026-09-12)  | on `checkout/nneka`                                                           |
 | `20260912000004` | Ekene   | no                       | no                                                                            |
 | `20260912000005` | Somto   | no                       | no                                                                            |
 | `20260912000006` | Adanna  | no                       | no                                                                            |
