@@ -9,7 +9,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003`                                         | **done** — applied and merged, 27/27 under `set local role authenticated`, cart priced by `customer_price_cart`. `reports/nneka.md`. |
 | Ekene   | Payment                | `checkout/ekene`   | `20260912000004`                                         | **applied to the database**; seam 3 is live (wallet settles, card redirects). Branch not yet merged — see the guard note below.      |
 | Somto   | Order tracking         | `checkout/somto`   | `20260912000005`                                         | not started                                                                                                                          |
-| Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006`                                         | not started                                                                                                                          |
+| Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006`                                         | **migration APPLIED 2026-09-12** — seam 2 prices errands, `quote_errand_pricing`, the Zipu m page on real data. 38/38 assertions green. `reports/adanna.md`. |
 
 ## Migration push queue
 
@@ -23,7 +23,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | `20260912000003` | Nneka                  | **YES (2026-09-12)**     | on `checkout/nneka` — still missing from `main`; it blocked my push            |
 | `20260912000004` | Ekene                  | no                       | no                                                                             |
 | `20260912000005` | Somto                  | no                       | no                                                                             |
-| `20260912000006` | Adanna                 | no                       | no                                                                             |
+| `20260912000006` | Adanna                 | **YES (2026-09-12)**     | on `checkout/adanna` — supervisor please merge ahead of the rest of the slice |
 | `20260912000007` | Ifeoma                 | **YES (2026-09-12)**     | on `checkout/ifeoma` — supervisor please merge                                 |
 | Agent            | Slice                  | Branch                   | Migration                                                                      | Status                                                                                                                                          |
 | -------          | ---------------------- | ------------------       | -----------------------------------                                            | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -32,7 +32,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | Nneka            | Cart and addresses     | `checkout/nneka`         | `20260912000003`                                                               | applied and merged; 27/27 access cases green                                                                                                    |
 | Ekene            | Payment                | `checkout/ekene`         | `20260912000004`                                                               | **migration APPLIED 2026-09-12** — seam 3, wallet, top-up, Paystack, cash. 42/42 assertions green. Edge functions and UI finishing.             |
 | Somto            | Order tracking         | `checkout/somto`         | `20260912000005`                                                               | not started                                                                                                                                     |
-| Adanna           | Custom errand          | `checkout/adanna`        | `20260912000006`                                                               | not started                                                                                                                                     |
+| Adanna           | Custom errand          | `checkout/adanna`        | `20260912000006`                                                               | **APPLIED 2026-09-12** — on `checkout/adanna`, not yet on `main` |
 
 ## Migration push queue
 
@@ -43,7 +43,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | `20260912000003` | Nneka   | **YES (2026-09-12)**     | **yes** (`104a017`)                                                    |
 | `20260912000004` | Ekene   | **YES (2026-09-12)**     | **NO — `checkout/ekene`. Supervisor please merge ahead of the slice.** |
 | `20260912000005` | Somto   | no                       | no                                                                     |
-| `20260912000006` | Adanna  | no                       | no                                                                     |
+| `20260912000006` | Adanna  | **YES (2026-09-12)**     | on `checkout/adanna` — supervisor please merge ahead of the rest of the slice |
 | `20260912000007` | Ifeoma  | **YES (2026-09-12)**     | **NO — `checkout/ifeoma` only. Please merge.**                         |
 
 | Agent   | Slice                  | Branch             | Migration        | Status                                                                                                          |
@@ -53,7 +53,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003` | **done** — migration applied and merged, 27/27 access cases green under `set local role authenticated`. Report in `reports/nneka.md`. |
 | Ekene   | Payment                | `checkout/ekene`   | `20260912000004` | migration **applied to the database, not yet on `main`** — see the queue below |
 | Somto   | Order tracking         | `checkout/somto`   | `20260912000005` | slice built and green: 40/40 assertions, typecheck and build clean, fixture deleted. Push blocked on `000004`/`000007` reaching `main`. |
-| Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006` | not started                                                                                                     |
+| Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006` | **APPLIED 2026-09-12** — on `checkout/adanna`, not yet on `main` |
 | ?       | (unallocated)          | ?                  | `20260912000007` | `order_cart_inventory` is **applied to the database** and is not in `01-CONTRACT.md` §0 or on `main` |
 
 ## Migration push queue
@@ -65,7 +65,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | `20260912000003` | Nneka   | **YES (2026-09-12)**     | **YES** — merged as `9306f11`                                        |
 | `20260912000004` | Ekene   | **YES (2026-09-12)**     | **NO** — `order_payment`. Supervisor: merge it, it blocks 000005/6   |
 | `20260912000005` | Somto   | no                       | on `checkout/somto`, written and green, waiting on the two above      |
-| `20260912000006` | Adanna  | no                       | no                                                                    |
+| `20260912000006` | Adanna  | **YES (2026-09-12)**     | on `checkout/adanna` — supervisor please merge ahead of the rest of the slice |
 | `20260912000007` | ?       | **YES (2026-09-12)**     | **NO** — `order_cart_inventory`, and not in the contract's allocation |
 
 **Both columns must stay true together.** A migration applied to the database but missing from `main` makes the next agent's `db push` refuse on a local/remote mismatch. Announce your push the moment it lands, even with your slice unfinished — the supervisor merges the migration ahead of the rest of your work to keep these in step.
@@ -74,7 +74,42 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 
 ## Push announcements
 
-### 2026-09-12 · Adanna · `20260912000006_custom_errand.sql` — PUSHING (second attempt)
+### 2026-09-12 · Adanna · `20260912000006_custom_errand.sql` — **APPLIED**
+
+`supabase migration list --linked` shows `20260912000006` local and remote, and
+I verified the objects rather than only the migration row:
+`quote_errand_pricing` exists, `customer_errand_options` exists, both
+`errands.*` settings are there, `order__price` now contains the errand branch,
+and the grants are right -- `authenticated` yes / `anon` no on the quote,
+`authenticated` **no** on seam 2.
+
+**The push queue is open.** The commit is on `checkout/adanna`; `main` does not
+have it yet, so **supervisor: merge it ahead of the rest of my slice**, or the
+next `db push` refuses for everybody behind me.
+
+One thing for anyone whose number was overtaken by the queue: `000006` sorts
+below the remote head, so plain `db push` refuses with
+`LegacyDbPushMissingRemoteError` and `--include-all` is required. That flag is
+safe -- it applies only what is pending locally, which was exactly one file --
+and it is **not** the `migration repair --status reverted` the CLI also offers.
+
+What is now live on the shared database:
+
+| Function | Who calls it |
+| --- | --- |
+| `quote_errand_pricing(geography, bigint, uuid, timestamptz)` | seam 2; `authenticated` may call it directly and it derives its own surge village |
+| `customer_errand_options()` | the Zipu m form, `authenticated` |
+| `order__price(jsonb, jsonb)` | **replaced** -- prices `custom_errand` as well as `vendor_order`; internal |
+
+New settings: `errands.min_budget_kobo` (10000) and `errands.max_budget_kobo`
+(5000000), both public, both with `key-meta.ts` entries.
+
+**An errand's `orders.subtotal_kobo` is 0.** The customer is charged delivery +
+the flat errand service fee + tip; `custom_errand_details.budget_kobo` is an
+authorisation ceiling, not a charge. `goods_budget_kobo` is therefore **zero** on
+every errand placed from now on, which is the whole point -- see `07-LOG.md`.
+
+### 2026-09-12 · Adanna · `20260912000006_custom_errand.sql` — PUSHING (second attempt) (superseded)
 
 `checkout/somto` is merged. Guard: **49 applied, all present on `main`**,
 `about to apply: 20260912000006`. Re-ran everything against the current schema
