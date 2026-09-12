@@ -2,53 +2,34 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, Check, CreditCard, MapPin, Wallet, Plus } from 'lucide-react';
+import { ChevronLeft, Check, MapPin, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Drawer } from '@/components/drawer';
+import { PaymentPicker } from '@/components/payment/payment-picker';
+import { TopUpDrawer } from '@/components/payment/top-up-drawer';
 import { formatNaira } from '@/lib/format';
 import { addresses } from '@/data/user';
-import { savedPaymentMethods, wallet } from '@/data/wallet';
+import type { PaymentConfig, PaymentMethodId } from '@/lib/payments';
 import { cn } from '@/lib/cn';
 
 const orderTotal = 900000;
 
 export default function CheckoutPage() {
   const [addressId, setAddressId] = useState<string>(addresses[0]!.id);
-  const [payment, setPayment] = useState<'wallet' | 'card' | 'transfer' | 'cash'>('wallet');
+  // Null until the picker has loaded the config and chosen a default it knows
+  // the server will accept. The Pay button must refuse a null rather than
+  // guessing 'wallet' — guessing is how a customer is sent to a method that is
+  // switched off.
+  const [payment, setPayment] = useState<PaymentMethodId | null>(null);
+  const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
   const [addressDrawer, setAddressDrawer] = useState(false);
+  const [topUp, setTopUp] = useState(false);
   const [placed, setPlaced] = useState(false);
 
   const address = addresses.find((a) => a.id === addressId) ?? addresses[0]!;
-
-  type PaymentId = 'wallet' | 'card' | 'transfer' | 'cash';
-  const paymentOptions: Array<{
-    id: PaymentId;
-    label: string;
-    hint: string;
-    icon: typeof Wallet;
-    badge?: string;
-  }> = [
-    {
-      id: 'wallet',
-      label: 'Errand wallet',
-      hint: `${formatNaira(wallet.balanceKobo)} available`,
-      icon: Wallet,
-      badge: 'Instant',
-    },
-    ...savedPaymentMethods.map((pm) => ({
-      id: (pm.kind === 'card' ? 'card' : 'transfer') as PaymentId,
-      label: pm.label,
-      hint: `•••• ${pm.last4}`,
-      icon: CreditCard,
-      badge: pm.default ? 'Default' : undefined,
-    })),
-    {
-      id: 'cash',
-      label: 'Cash on delivery',
-      hint: 'Pay runner in cash',
-      icon: Wallet,
-    },
-  ];
+  const shortfall = paymentConfig
+    ? Math.max(0, orderTotal - paymentConfig.walletBalanceKobo)
+    : 0;
 
   return (
     <div className="mx-auto max-w-3xl px-5 pb-32 pt-4 md:px-8 md:pt-8">
@@ -98,56 +79,17 @@ export default function CheckoutPage() {
           </div>
         </section>
 
-        {/* Payment */}
-        <section className="rounded-xl2 bg-white p-5 shadow-soft">
-          <h2 className="mb-3 font-display text-sm font-bold uppercase tracking-wide text-ink-muted">
-            Payment method
-          </h2>
-          <div className="space-y-2">
-            {paymentOptions.map((p) => {
-              const Icon = p.icon;
-              const active = payment === p.id;
-              return (
-                <button
-                  key={p.id}
-                  onClick={() => setPayment(p.id)}
-                  className={cn(
-                    'flex w-full items-center gap-3 rounded-xl border-2 p-3 text-left transition',
-                    active
-                      ? 'border-orange-500 bg-orange-50/50'
-                      : 'border-ink/5 bg-white hover:bg-cream-100',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'grid h-10 w-10 place-items-center rounded-lg',
-                      active ? 'bg-orange-500 text-white' : 'bg-cream-100 text-ink-muted',
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-ink">{p.label}</p>
-                    <p className="text-xs text-ink-muted">{p.hint}</p>
-                  </div>
-                  {p.badge && (
-                    <span className="rounded-full bg-ink/5 px-2 py-0.5 text-[10px] font-bold text-ink-muted">
-                      {p.badge}
-                    </span>
-                  )}
-                  {active && (
-                    <span className="grid h-6 w-6 place-items-center rounded-full bg-orange-500 text-white">
-                      <Check className="h-3.5 w-3.5" />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <button className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-orange-500 hover:text-orange-600">
-            <Plus className="h-4 w-4" /> Add new card
-          </button>
-        </section>
+        {/* Payment — Ekene's slice. The options are read from
+            `customer_payment_config`: wallet and card follow `payments.*`, and
+            cash appears only while `runner.cash_enabled` is true, which it is
+            not by default. Nothing here is hardcoded on or off. */}
+        <PaymentPicker
+          selected={payment}
+          onSelect={setPayment}
+          totalKobo={orderTotal}
+          onConfig={setPaymentConfig}
+          onTopUp={() => setTopUp(true)}
+        />
 
         {/* Summary */}
         <section className="rounded-xl2 bg-white p-5 shadow-soft">
@@ -169,11 +111,22 @@ export default function CheckoutPage() {
         <Button
           size="lg"
           className="w-full md:w-auto md:ml-auto md:flex"
+          disabled={!payment}
           onClick={() => setPlaced(true)}
         >
           Place order · {formatNaira(orderTotal)}
         </Button>
       </div>
+
+      {/* Add money — offered with the exact shortfall pre-filled, so a wallet
+          that is a few hundred naira short is a two-tap fix rather than a dead
+          end at the Pay button. */}
+      <TopUpDrawer
+        open={topUp}
+        onOpenChange={setTopUp}
+        minTopUpKobo={paymentConfig?.minTopUpKobo ?? 50000}
+        suggestedKobo={shortfall}
+      />
 
       {/* Address drawer */}
       <Drawer

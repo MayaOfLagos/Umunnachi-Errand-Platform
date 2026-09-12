@@ -1,0 +1,203 @@
+/**
+ * Reading the customer's money, server-side.
+ *
+ * Every read here is wrapped in React `cache()`, which is the convention across
+ * the platform: one request renders a layout and a page that both want the
+ * balance, and the cache collapses that into one round trip. It lives for one
+ * request, so there is nothing to invalidate and nothing can go stale — there
+ * is deliberately no data cache in front of a wallet balance.
+ *
+ * There is no service-role key in this app. Everything below runs as the
+ * signed-in customer: `wallets`, `wallet_transactions` and `payment_intents`
+ * each carry a self-read RLS policy (20260905000008:153), so a customer reads
+ * their own rows and no query here can return anybody else's.
+ */
+import { cache } from 'react';
+import { createServerClient } from '@errand/api-client/server';
+
+export type PaymentMethodId = 'wallet' | 'card' | 'transfer' | 'cash';
+
+export interface PaymentConfig {
+  walletEnabled: boolean;
+  cardEnabled: boolean;
+  /** From `runner.cash_enabled`, which ships false. When false, cash is not rendered at all. */
+  cashEnabled: boolean;
+  minTopUpKobo: number;
+  walletBalanceKobo: number;
+  /** False only when the profile has somehow never had a wallet row created. */
+  hasWallet: boolean;
+}
+
+const FALLBACK: PaymentConfig = {
+  walletEnabled: false,
+  cardEnabled: false,
+  cashEnabled: false,
+  minTopUpKobo: 50000,
+  walletBalanceKobo: 0,
+  hasWallet: false,
+};
+
+/**
+ * What checkout may render. A failed read falls back to everything OFF rather
+ * than everything on: offering a payment method the server will refuse is worse
+ * than offering none, and cash in particular must never appear because a read
+ * failed.
+ */
+export const getPaymentConfig = cache(async function getPaymentConfig(): Promise<PaymentConfig> {
+  const sb = await createServerClient();
+  const { data, error } = await sb.rpc('customer_payment_config');
+  if (error || !data) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn('[payments] customer_payment_config failed:', error?.message);
+    }
+    return FALLBACK;
+  }
+  const c = data as Record<string, unknown>;
+  return {
+    walletEnabled: c.wallet_enabled === true,
+    cardEnabled: c.card_enabled === true,
+    cashEnabled: c.cash_enabled === true,
+    minTopUpKobo: Number(c.min_topup_kobo ?? 50000),
+    walletBalanceKobo: Number(c.wallet_balance_kobo ?? 0),
+    hasWallet: c.has_wallet === true,
+  };
+});
+
+export type WalletTxKind = 'fund' | 'spend' | 'tip' | 'refund' | 'referral_credit' | 'other';
+
+export interface WalletTx {
+  id: string;
+  kind: WalletTxKind;
+  title: string;
+  subtitle: string;
+  amountKobo: number;
+  credit: boolean;
+  at: string;
+  status: 'completed' | 'pending' | 'failed' | 'reversed';
+  orderRef: string | null;
+}
+
+export interface WalletView {
+  balanceKobo: number;
+  spentThisMonthKobo: number;
+  tipsPaidKobo: number;
+  errandsThisMonth: number;
+  transactions: WalletTx[];
+}
+
+const EMPTY_WALLET: WalletView = {
+  balanceKobo: 0,
+  spentThisMonthKobo: 0,
+  tipsPaidKobo: 0,
+  errandsThisMonth: 0,
+  transactions: [],
+};
+
+/**
+ * The wallet page: the balance, the month's summary and the ledger.
+ *
+ * The month figures are computed here from the rows rather than by a second
+ * round trip, because they are three sums over the same list the page is
+ * already fetching and a separate aggregate could disagree with what is on
+ * screen underneath it.
+ */
+export const getWallet = cache(async function getWallet(limit = 40): Promise<WalletView> {
+  const sb = await createServerClient();
+  const [{ data: walletRow }, { data: rows, error }] = await Promise.all([
+    sb.from('wallets').select('balance_kobo').maybeSingle(),
+    sb
+      .from('wallet_transactions')
+      .select('id, type, status, amount_kobo, direction, created_at, note, related_order_id, orders(ref, status)')
+      .order('created_at', { ascending: false })
+      .limit(limit),
+  ]);
+
+  if (error) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn('[payments] wallet_transactions read failed:', error.message);
+    }
+    return { ...EMPTY_WALLET, balanceKobo: Number(walletRow?.balance_kobo ?? 0) };
+  }
+
+  const monthStart = new Date();
+  monthStart.setDate(1);
+  monthStart.setHours(0, 0, 0, 0);
+
+  let spent = 0;
+  let tips = 0;
+  const errandIds = new Set<string>();
+
+  const transactions: WalletTx[] = (rows ?? []).map((r) => {
+    const row = r as unknown as {
+      id: string;
+      type: string;
+      status: WalletTx['status'];
+      amount_kobo: number;
+      direction: string;
+      created_at: string;
+      note: string | null;
+      related_order_id: string | null;
+      orders: { ref: string; status: string } | { ref: string; status: string }[] | null;
+    };
+    const order = Array.isArray(row.orders) ? (row.orders[0] ?? null) : row.orders;
+    const credit = row.direction === '+';
+    const inMonth = new Date(row.created_at) >= monthStart && row.status === 'completed';
+    if (inMonth && row.type === 'spend') {
+      spent += row.amount_kobo;
+      if (row.related_order_id) errandIds.add(row.related_order_id);
+    }
+    if (inMonth && row.type === 'tip') tips += row.amount_kobo;
+
+    return {
+      id: row.id,
+      kind: kindOf(row.type),
+      title: titleFor(row.type, row.note, order?.ref ?? null),
+      subtitle: order?.ref ? `Order ${order.ref}` : (row.note ?? 'Errand wallet'),
+      amountKobo: row.amount_kobo,
+      credit,
+      at: row.created_at,
+      status: row.status,
+      orderRef: order?.ref ?? null,
+    };
+  });
+
+  return {
+    balanceKobo: Number(walletRow?.balance_kobo ?? 0),
+    spentThisMonthKobo: spent,
+    tipsPaidKobo: tips,
+    errandsThisMonth: errandIds.size,
+    transactions,
+  };
+});
+
+function kindOf(type: string): WalletTxKind {
+  switch (type) {
+    case 'fund':
+    case 'spend':
+    case 'tip':
+    case 'refund':
+    case 'referral_credit':
+      return type;
+    default:
+      return 'other';
+  }
+}
+
+function titleFor(type: string, note: string | null, orderRef: string | null): string {
+  switch (type) {
+    case 'fund':
+      return 'Wallet top-up';
+    case 'spend':
+      return orderRef ? `Order ${orderRef}` : 'Errand';
+    case 'tip':
+      return 'Tip to your runner';
+    case 'refund':
+      return orderRef ? `Refund · ${orderRef}` : 'Refund';
+    case 'referral_credit':
+      return 'Referral bonus';
+    case 'adjustment':
+      return note?.trim() || 'Adjustment by Errand';
+    default:
+      return note?.trim() || 'Wallet movement';
+  }
+}

@@ -88,6 +88,26 @@ Every one of these is read by **`public.quote_order_pricing`**, and only by it. 
 multipliers are combined and rounded **once**. The night window comes from `hours.night_surge_start`
 / `hours.night_surge_end` in `hours.timezone`, not from the description of `pricing.night_multiplier`.
 
+### Payments
+
+| Key | Type | Default | Public | Description |
+|---|---|---|---|---|
+| `payments.wallet_enabled` | bool | `true` | yes | Whether a customer may pay for an order from their Errand wallet |
+| `payments.card_enabled` | bool | `true` | yes | Whether card and bank transfer are offered — and, because a top-up is a card payment, whether wallet top-ups work |
+| `payments.min_topup_kobo` | int | `50000` | yes | The smallest wallet top-up Errand accepts (₦500) |
+
+Read through **`public.pay__config`** and surfaced to the customer app by
+**`public.customer_payment_config`**, which adds the caller's own balance. Both
+are enforced server-side inside `order__take_payment` and
+`customer_start_topup`, so a client that sends the payload by hand is refused
+the same way the UI is.
+
+**Cash on delivery is not here.** It is `runner.cash_enabled` on the Runner tab,
+ships `false`, needs two admins to change, and a trigger on `orders` refuses a
+cash order while it is off from every path including the service role. Checkout
+reads it and renders nothing for cash when it is false — not a greyed-out
+option, nothing at all.
+
 ### Dispatch
 
 | Key | Type | Default | Description |

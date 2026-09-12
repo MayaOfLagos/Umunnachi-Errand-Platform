@@ -39,6 +39,28 @@ export function adminClient(): SupabaseClient {
   return cachedAdmin;
 }
 
+/**
+ * A client that acts AS THE CALLER, not as the service role: the user's own
+ * bearer token is forwarded, so `auth.uid()` inside an RPC is them and RLS
+ * applies exactly as it would from the browser.
+ *
+ * `payments-checkout` needs this and `adminClient()` will not do. `place_order`
+ * resolves the customer from the JWT and never from an argument (contract §5),
+ * so calling it with the service key would place the order as nobody at all.
+ * Additive: nothing that existed before this uses it.
+ */
+export function userClient(req: Request): SupabaseClient {
+  const url = Deno.env.get('SUPABASE_URL');
+  const anon = Deno.env.get('SUPABASE_ANON_KEY');
+  const token = bearerToken(req);
+  if (!url || !anon) throw new HttpError(500, 'not_configured', 'SUPABASE_URL / SUPABASE_ANON_KEY are missing.');
+  if (!token) throw new HttpError(401, 'unauthenticated', 'Sign in and try again.');
+  return createClient(url, anon, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+}
+
 export function bearerToken(req: Request): string | null {
   const header = req.headers.get('authorization') ?? req.headers.get('Authorization') ?? '';
   const match = /^Bearer\s+(.+)$/i.exec(header.trim());
