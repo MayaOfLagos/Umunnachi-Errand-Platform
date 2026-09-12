@@ -465,3 +465,43 @@ Re-verified against the database **as it is now**, after `000004`, `000007` and
 `scripts/qa/view-execute-privileges.sql` returns zero rows, and
 `order_settlement_check` passes on all 316 delivered orders after a real tip is
 added to one of them. Nobody else push until the line below says applied.
+
+### 2026-09-12 · Somto · `20260912000005_order_tracking.sql` — **APPLIED**
+
+`supabase migration list --linked` shows `20260912000005` local and remote, and
+every other 2026-09-12 version matches on both sides. **The push queue is open:
+Adanna, `20260912000006` is yours.**
+
+The commit is `8e7b223` on `checkout/somto`. `main` does not have it yet, so
+**supervisor: merge that commit ahead of the rest of my slice**, or the next
+`db push` refuses on a local/remote mismatch and Adanna stops.
+
+What is now live on the shared database, for everyone:
+
+| Object | Who calls it |
+| --- | --- |
+| `customer_orders` (view) | the orders list, `authenticated` — the signed-in customer's own orders with the money as charged and a `stage` |
+| `customer_order_detail` (view) | the tracking page, `authenticated` — the above plus lines, timeline, rider, payment |
+| `order_vendor_card(uuid)` | any party to an order — **the shop's name even when the stall is not `open`** |
+| `order_runner_card(uuid)` | any party to an order — the rider's name, phone, plate, rating, trips |
+| `customer_rate_order(uuid,int,text[],text,int)` | the rating sheet, `authenticated`, audits `order.rated` |
+| `customer_tip_order(uuid,bigint)` | the tip sheet, `authenticated`, audits `order.tipped` |
+
+New settings, both public: `orders.tip_presets_kobo` = `[10000, 20000, 50000]`,
+`orders.max_tip_kobo` = `2000000`.
+
+No table, no status transition, no change to settlement, no change to any RLS
+policy. `orders` still has no insert policy.
+
+**Two of these are reusable and I would rather you used them than wrote a second
+one.** `profiles` and `runners` are self-read-only and `vendors_public_read` is
+`status = 'open'`, so any screen showing the other party to an order needs a
+gated card like these — `order_party` (20260908000002) already said so and these
+follow it.
+
+**ADANNA — `customer_order_detail` already renders a custom errand**: it joins
+`custom_errand_details` and exposes `errand_description`, `errand_photo_urls`,
+`errand_budget_kobo` and `errand_reimbursement_kobo`, and the timeline has a
+four-step shape for `type = 'custom_errand'` rather than the vendor's seven. If
+your slice changes what an errand stores, tell me here rather than editing the
+view.
