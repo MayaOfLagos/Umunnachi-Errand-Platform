@@ -27,6 +27,21 @@ create temp table qa_out (n int, label text, pass boolean, data jsonb) on commit
 grant select, insert on qa_fx to authenticated;
 grant select, insert on qa_out to authenticated;
 
+create or replace function public.qa__expect(_n int, _label text, _code text, _sql text)
+returns void language plpgsql as $qa$
+declare v_msg text;
+begin
+  begin
+    execute _sql;
+    insert into qa_out values (_n, _label, false, jsonb_build_object('expected', _code, 'got', 'NO ERROR'));
+  exception when others then
+    get stacked diagnostics v_msg = message_text;
+    insert into qa_out values (_n, _label, v_msg = any(string_to_array(_code, '|')),
+      jsonb_build_object('expected', _code, 'got', v_msg));
+  end;
+end;
+$qa$;
+
 -- -----------------------------------------------------------------------------
 -- Fixtures
 -- -----------------------------------------------------------------------------
@@ -330,6 +345,43 @@ select 11, 'the internals stay internal',
          'price',           has_function_privilege('authenticated', 'public.order__price(jsonb, jsonb)', 'EXECUTE'),
          'prepare',         has_function_privilege('authenticated', 'public.order__prepare(uuid, jsonb)', 'EXECUTE'),
          'place_order',     has_function_privilege('authenticated', 'public.place_order(jsonb)', 'EXECUTE'));
+
+-- 12-14. An ad-hoc dropoff is now validated exactly as a saved address is.
+set local role authenticated;
+select set_config('request.jwt.claims',
+       json_build_object('sub', (select v ->> 'id' from qa_fx where k = 'customer'),
+                         'role', 'authenticated')::text, true);
+
+-- lng and lat the wrong way round. For Umunnachi (6.90, 6.18) this is a real,
+-- in-range coordinate about 100 km away — the case a bounds check waves through.
+select public.qa__expect(12, 'swapped lng/lat is refused, not priced', 'point_outside_service_area', $$
+  select public.customer_price_cart(jsonb_build_object(
+    'type', 'vendor_order',
+    'vendor_id', (select v ->> 'id' from qa_fx where k = 'vendor'),
+    'items', jsonb_build_array(jsonb_build_object('menu_item_id', (select v ->> 'id' from qa_fx where k = 'item'), 'qty', 1)),
+    'dropoff', jsonb_build_object('line1', 'x',
+       'lng', (select v ->> 'lat' from qa_fx where k = 'drop'),
+       'lat', (select v ->> 'lng' from qa_fx where k = 'drop'))))
+$$);
+
+select public.qa__expect(13, 'null island from a dropped form field is refused', 'invalid_point', $$
+  select public.customer_price_cart(jsonb_build_object(
+    'type', 'vendor_order',
+    'vendor_id', (select v ->> 'id' from qa_fx where k = 'vendor'),
+    'items', jsonb_build_array(jsonb_build_object('menu_item_id', (select v ->> 'id' from qa_fx where k = 'item'), 'qty', 1)),
+    'dropoff', jsonb_build_object('line1', 'x', 'lng', 0, 'lat', 0)))
+$$);
+
+select public.qa__expect(14, 'an order to a point nobody delivers to is refused', 'point_outside_service_area', $$
+  select public.place_order(jsonb_build_object(
+    'type', 'vendor_order',
+    'vendor_id', (select v ->> 'id' from qa_fx where k = 'vendor'),
+    'items', jsonb_build_array(jsonb_build_object('menu_item_id', (select v ->> 'id' from qa_fx where k = 'item'), 'qty', 1)),
+    'dropoff', jsonb_build_object('line1', 'Lagos', 'lng', 3.3792, 'lat', 6.5244),
+    'idempotency_key', 'qa-far-away'))
+$$);
+
+reset role;
 
 select jsonb_pretty(jsonb_build_object(
   'total',    count(*),

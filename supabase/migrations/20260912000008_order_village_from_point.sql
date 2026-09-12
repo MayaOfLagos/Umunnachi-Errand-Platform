@@ -150,12 +150,15 @@ begin
       hint = 'The delivery fee is measured with PostGIS from the vendor to this point, so it cannot be guessed.';
   end if;
 
-  if v_lat < -90 or v_lat > 90 or v_lng < -180 or v_lng > 180 then
-    raise exception 'dropoff_point_out_of_range' using errcode = 'P0001',
-      detail = format('lng %s, lat %s', v_lng, v_lat);
-  end if;
-
-  v_point := ST_SetSRID(ST_MakePoint(v_lng::double precision, v_lat::double precision), 4326)::geography;
+  -- Validated by Nneka's `address__point`, not by a range check of my own.
+  -- A range check accepts the two cases that actually happen: 0,0 from a dropped
+  -- form field, and lng/lat the wrong way round, which for Umunnachi (6.90,
+  -- 6.18) is a real point about 100 km away -- a plausible-looking coordinate
+  -- that produces a large delivery fee for a place no runner can reach. It also
+  -- closes an inconsistency: until now you could not SAVE such an address but
+  -- you could ORDER to one.
+  -- Raises invalid_point or point_outside_service_area.
+  v_point := public.address__point(v_lng::double precision, v_lat::double precision);
 
   return jsonb_build_object(
     'lng',             v_lng,
@@ -171,7 +174,7 @@ end;
 $fn$;
 
 comment on function public.order__resolve_dropoff(uuid, jsonb) is
-  'Turns a place_order dropoff block into { lng, lat, line1, line2, label, village_id, village_source, village_claimed, address_id }. The village is DERIVED — from the saved address row (itself derived from its point) or from address__village(point) — and a client-supplied dropoff.village_id is recorded as village_claimed and otherwise ignored, because pricing.surge_zones is keyed by village and a client-chosen village is a client-chosen price. Codes: dropoff_required, bad_address_id, addresses_not_available, address_not_found, dropoff_line1_required, dropoff_point_required, dropoff_point_out_of_range.';
+  'Turns a place_order dropoff block into { lng, lat, line1, line2, label, village_id, village_source, village_claimed, address_id }. The village is DERIVED — from the saved address row (itself derived from its point) or from address__village(point) — and a client-supplied dropoff.village_id is recorded as village_claimed and otherwise ignored, because pricing.surge_zones is keyed by village and a client-chosen village is a client-chosen price. Codes: dropoff_required, bad_address_id, addresses_not_available, address_not_found, dropoff_line1_required, dropoff_point_required, plus invalid_point and point_outside_service_area from address__point.';
 
 -- ----------------------------------------------------------------------------
 -- 2. SEAM 2 — order__price, deriving the village itself
