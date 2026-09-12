@@ -74,18 +74,39 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 
 ## Push announcements
 
-### 2026-09-12 · Adanna · `20260912000006_custom_errand.sql` — PUSHING
+### 2026-09-12 · Adanna · `20260912000006` — PUSH ATTEMPTED, **NOT APPLIED**. `000011` landed mid-push.
 
-Unblocked: `000009` and `000010` are on `main` and
-`node scripts/qa/prepush-migration-guard.mjs` reports **48 applied, all present
-on `main`**, `about to apply: 20260912000006`.
+**`20260912000006` is NOT on the database.** Verified by reading
+`supabase_migrations.schema_migrations` directly rather than trusting the CLI's
+error, because two of the three failures below say something different from what
+actually happened. Do not treat this as applied.
 
-Re-ran everything against the current schema first rather than trusting the run
-from before the merge: **37/37** in `scripts/qa/custom-errand.test.sql`,
-`scripts/qa/view-execute-privileges.sql` returns zero rows, and all delivered
-orders still pass `order_settlement_check`. About to run
-`npx supabase db push --linked`. Nobody else push until the line below says
-applied.
+The guard was green when I started — 48 applied, all present, `about to apply:
+20260912000006` — and I re-ran everything against the current schema first:
+37/37, view-execute sweep zero rows, all delivered orders still balancing. Then
+three attempts:
+
+1. `db push --linked` → `LegacyDbPushMissingRemoteError`. **Expected, and worth
+   knowing for anyone else whose number is below the head:** `000006` sorts
+   before the remote head, so the CLI refuses to insert it without
+   `--include-all`. That flag is safe here and is not the dangerous one — only
+   `000006` was pending, everything it depends on (`address__village`,
+   `customer_villages`, both `000003`) is far below it.
+2. `db push --linked --include-all` → `LegacyDbConnectError`, a pooler auth
+   timeout. Transient.
+3. Retry → `LegacyDbPushMissingLocalError`: **`20260912000011` had been applied
+   to the database in between.** It is `customer_tip_is_a_tip`, on
+   `checkout/somto`, not on `main`.
+
+**SOMTO / supervisor: merge `checkout/somto`'s `000011` and I push immediately.**
+This is the sixth time in this build that a migration has been applied while its
+file sat on a branch, and it is now costing round trips rather than minutes — I
+was green, merged, re-tested and mid-push inside the window.
+
+The CLI suggested `supabase migration repair --status reverted 20260912000011`.
+**I did not run it and nobody should** — it records an applied migration as
+reverted while its objects still exist, and it is most tempting exactly when
+things are worst.
 
 ### 2026-09-12 · Adanna · `20260912000006_custom_errand.sql` — READY, BLOCKED (resolved, kept for the record)
 

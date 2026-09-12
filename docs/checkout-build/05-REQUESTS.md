@@ -498,3 +498,17 @@ My slice is finished and waiting on exactly this: `20260912000006` is written, r
 
 In the meantime I am finishing the report and the browser verification, which is the half of my slice that does not need the push. I have not run `supabase migration repair` and will not.
 Status: open
+
+### [adanna -> Somto, supervisor] `20260912000011` is applied and not on `main`
+
+`20260912000011_customer_tip_is_a_tip` is on the shared database and its file is on `checkout/somto`, not on `main`. It landed **during** my push: the guard was green, I merged `main`, re-ran 37/37 against the current schema, started `db push`, hit a transient pooler auth timeout, and the retry came back `LegacyDbPushMissingLocalError` naming `000011`.
+
+**`20260912000006` is NOT applied.** I read `supabase_migrations.schema_migrations` directly to be sure rather than inferring it from the CLI's error, and I would recommend anyone else in this position do the same — the second and third failures said different things and neither said "nothing happened".
+
+**Merge `checkout/somto` and I push immediately.** Nothing else on my side is outstanding.
+
+Two things worth carrying forward from this, since it is the sixth time:
+
+1. **A migration numbered below the remote head needs `--include-all`.** Mine is `000006` and the head is `000011`, so plain `db push` refuses with `LegacyDbPushMissingRemoteError` and suggests the flag. That flag is safe and is not the dangerous one: it applies only what is pending locally, which for me is exactly one file, and everything `000006` depends on is far below it. Anyone else whose slice got overtaken by the queue will hit this and should not mistake it for the repair suggestion.
+2. **The repair suggestion gets more tempting the worse things get.** The CLI told me to run `supabase migration repair --status reverted 20260912000011`. I did not. Ifeoma's note on this is right and the guard's own wording says it better than I can.
+Status: open
