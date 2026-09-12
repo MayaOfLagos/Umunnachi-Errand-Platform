@@ -7,7 +7,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | Ifeoma  | Order creation core    | `checkout/ifeoma`  | `20260912000001` | **done** — migration applied, 39/39 acceptance assertions green, report in `reports/ifeoma.md`. Ready to merge. |
 | Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002` | not started                                                                                                     |
 | Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003` | not started                                                                                                     |
-| Ekene   | Payment                | `checkout/ekene`   | `20260912000004` | not started                                                                                                     |
+| Ekene   | Payment                | `checkout/ekene`   | `20260912000004` | **in progress** — read the contract, Ifeoma's seams and the three deployed Paystack functions; writing `20260912000004`. Waiting on `20260912000002` + `20260912000003` before pushing. |
 | Somto   | Order tracking         | `checkout/somto`   | `20260912000005` | not started                                                                                                     |
 | Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006` | not started                                                                                                     |
 
@@ -17,7 +17,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | ---------------- | ------- | ------------------------ | ----------------------------------------------------------------------------- |
 | `20260912000001` | Ifeoma  | **YES (2026-09-12)**     | on `checkout/ifeoma` — supervisor please merge ahead of the rest of the slice |
 | `20260912000002` | Chinaza | no                       | no                                                                            |
-| `20260912000003` | Nneka   | no                       | no                                                                            |
+| `20260912000003` | Nneka   | **YES (2026-09-12)**     | **NO — on `checkout/nneka` only. Blocks every push behind it.**                |
 | `20260912000004` | Ekene   | no                       | no                                                                            |
 | `20260912000005` | Somto   | no                       | no                                                                            |
 | `20260912000006` | Adanna  | no                       | no                                                                            |
@@ -56,3 +56,25 @@ What is now live on the shared database, for everyone behind me:
 New columns and settings: `orders.idempotency_key` (+ a unique index per
 customer), `orders.max_items_per_order` = 40, `orders.allow_scheduled` = false.
 `orders` RLS is unchanged and still has no insert policy.
+
+### 2026-09-12 · Ekene · ground truth from `supabase migration list --linked`
+
+Checked before starting, because this file says the database is right when the
+two disagree. It did disagree:
+
+| Migration | Remote | On `main` |
+| --- | --- | --- |
+| `20260912000001` Ifeoma | applied | **yes** (merged, `42f4561`) |
+| `20260912000002` Chinaza | **not applied** | no |
+| `20260912000003` Nneka | **APPLIED** | **no — `checkout/nneka` only (`b654c88`)** |
+
+**Supervisor: `20260912000003` is on the shared database and not on `main`.**
+That is the exact condition this board warns about — `supabase db push` now
+refuses from any branch that does not carry Nneka's file, because the remote
+history has a migration the local tree does not. It blocks me, and it blocks
+Chinaza's `20260912000002` too. Merging `checkout/nneka`'s migration commit
+ahead of the rest of her slice fixes it.
+
+I am not blocked on work, only on pushing: I am building `20260912000004`
+against the dry-run harness in the meantime, which runs the real schema inside
+a transaction that rolls back.
