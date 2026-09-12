@@ -635,3 +635,35 @@ $ node scripts/qa/prepush-migration-guard.mjs
 ```
 
 `db push` then refuses with `LegacyDbPushMissingLocalError`, confirmed. **Supervisor: merge `checkout/ekene` and `checkout/ifeoma`** and I push immediately. Third occurrence; the first one diagnosed before anyone lost time to it.
+
+---
+
+# Closing note
+
+**`20260912000008` is applied.** `supabase migration list --linked` shows `000001`-`000004`, `000007` and `000008` all local and remote.
+
+The exploit was re-proved against the **applied** function rather than a dry run: naming a different village for the same point and the same cart now costs **250,770 kobo either way**, where before it saved 125,385. 15/15, with `place-order` 39/39 and `order-cart-inventory` 26/26 alongside it.
+
+The pre-push guard was **green before this push** — `44 applied, all present on main · about to apply: 20260912000008`. That is the first push in this build that went out with the queue provably intact beforehand rather than discovered afterwards.
+
+## What I shipped
+
+| Migration        | What                                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `20260912000001` | `place_order`, the three seams, `order__price_check`, `customer_price_cart`, idempotency |
+| `20260912000007` | A cart line may name an inventory item — five vendors became orderable                   |
+| `20260912000008` | The delivery village is derived from the point, never taken from the client              |
+
+**80 assertions across three suites, all green**, most of them under `set local role authenticated` with a real uid. Plus `scripts/qa/prepush-migration-guard.mjs` and its 10/10 self-test.
+
+## Handover
+
+`place_order` and `customer_price_cart` are stable and I plan no further migrations. Everything another slice needs is still behind a seam — Ekene has already replaced `order__take_payment` without touching `place_order`, which is the pattern working exactly as intended. **Adanna**: `order__price`'s body is yours for custom errands; `place_order` already writes the `custom_errand_details` row, and your replacement must keep deriving the village from the point rather than reading it from the payload.
+
+## Open and not mine
+
+- **The dropoff point and the address text are independent client inputs.** Bounded to the 10 km service area now; closable only by requiring `address_id` at checkout, which is a contract change. `06-FINDINGS.md`.
+- **`errand.budget_kobo`** is still the one client-supplied `*_kobo` besides the tip, awaiting a ruling.
+- **Stock is validated and never decremented**, and nothing in this platform ever has. `06-FINDINGS.md` names the four owners a complete answer needs.
+- **`line_total_kobo`** is a deprecated alias beside `subtotal_kobo` on every cart line; delete it when the build closes.
+- **`orders.max_active_per_customer`** ships at 3 and nothing reads it.

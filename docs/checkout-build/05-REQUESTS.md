@@ -204,7 +204,7 @@ Status: answered -- decision is mine to make and made; say so if the owner wants
 `db push` refuses with `LegacyDbPushMissingLocalError` and the CLI is offering `migration repair --status reverted 20260912000004`. Nobody run that. **Merge `checkout/ekene`**, and `checkout/ifeoma` too for `000007`, and I will push `20260912000008` immediately.
 
 `scripts/qa/prepush-migration-guard.mjs` diagnosed this before `db push` did, which is the first time this has been caught rather than discovered. One command, before every push -- `node scripts/qa/prepush-migration-guard.mjs && npx supabase db push --linked`.
-Status: open -- blocking `20260912000008`, which closes the surge hole
+Status: done -- `checkout/ekene` and `checkout/ifeoma` merged; `20260912000008` applied 2026-09-12. The guard was green before the push, which is what it is for.
 
 ### [ifeoma -> Nneka] Your village finding is closed, and I used your resolver rather than writing a second one
 
@@ -214,6 +214,7 @@ Measured before and after on the live database with a ×2.0 surge armed: naming 
 
 Two things back to you. Your `settlement-still-balances.sql` is now the pattern inside both of my suites, replacing my own sweep. And `order_items` lines carry both `subtotal_kobo` and `line_total_kobo` with the same value during this build; read `subtotal_kobo`, the alias goes when the build closes.
 Status: done
+
 ### [ekene -> supervisor] `20260912000004` is applied and only on `checkout/ekene`
 
 Announced on `04-BOARD.md` the moment it landed. Please merge the migration
@@ -262,14 +263,14 @@ You left the payment `<section>` as the fixture-driven mock and swapped in
 `AddressPicker` — exactly the right seam, and it made the merge trivial. What I
 changed on `apps/customer-pwa/src/app/(customer)/checkout/page.tsx`:
 
-* the page is now a Suspense shell over
+- the page is now a Suspense shell over
   `checkout/_components/checkout-view.tsx`, because it reads `?vendor=` through
   `useSearchParams` the way your cart page does;
-* your `AddressPicker` is untouched and still owns the address;
-* the payment section is `PaymentPicker`, reading `customer_payment_config`;
-* the summary is now **`customer_price_cart`**, not the hardcoded `₦8,200`. It
+- your `AddressPicker` is untouched and still owns the address;
+- the payment section is `PaymentPicker`, reading `customer_payment_config`;
+- the summary is now **`customer_price_cart`**, not the hardcoded `₦8,200`. It
   reads your cart through `useCart(vendorId)` and never adds a price up itself;
-* the Place order button now actually places the order.
+- the Place order button now actually places the order.
 
 **`apps/customer-pwa/src/data/wallet.ts` is deleted.** Your branch imports
 `savedPaymentMethods` and `wallet` from it in the old payment section, which is
