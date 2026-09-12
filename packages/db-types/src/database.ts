@@ -15766,9 +15766,14 @@ export type Database = {
       customer_add_address: { Args: { _payload: Json }; Returns: Json }
       customer_addresses_list: { Args: never; Returns: Json }
       customer_delete_address: { Args: { _address_id: string }; Returns: Json }
+      customer_payment_config: { Args: never; Returns: Json }
       customer_price_cart: { Args: { _payload: Json }; Returns: Json }
       customer_set_default_address: {
         Args: { _address_id: string }
+        Returns: Json
+      }
+      customer_start_topup: {
+        Args: { _amount_kobo: number; _idem: string }
         Returns: Json
       }
       customer_update_address: {
@@ -15892,6 +15897,85 @@ export type Database = {
       }
       order_settlement_check: { Args: { _order_id: string }; Returns: Json }
       orders_auto_decline_stale: { Args: never; Returns: number }
+      pay__attach_checkout_url: {
+        Args: { _intent_id: string; _meta?: Json; _url: string }
+        Returns: Json
+      }
+      pay__config: { Args: never; Returns: Json }
+      pay__event: {
+        Args: {
+          _from: Database["public"]["Enums"]["payment_intent_status"]
+          _intent_id: string
+          _raw?: Json
+          _to: Database["public"]["Enums"]["payment_intent_status"]
+          _type: string
+        }
+        Returns: string
+      }
+      pay__intent_upsert: {
+        Args: {
+          _amount_kobo: number
+          _meta?: Json
+          _order_id: string
+          _provider: Database["public"]["Enums"]["payment_provider"]
+          _purpose: string
+          _reference: string
+          _status: Database["public"]["Enums"]["payment_intent_status"]
+          _user_id: string
+        }
+        Returns: {
+          amount_minor: number
+          authorized_at: string | null
+          captured_at: string | null
+          created_at: string
+          currency: Database["public"]["Enums"]["currency"]
+          external_ref: string
+          hosted_checkout_url: string | null
+          id: string
+          order_id: string | null
+          provider: Database["public"]["Enums"]["payment_provider"]
+          purpose: string
+          raw_metadata: Json | null
+          refunded_at: string | null
+          settled_at: string | null
+          status: Database["public"]["Enums"]["payment_intent_status"]
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payment_intents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      pay__reference: {
+        Args: { _id: string; _prefix: string }
+        Returns: string
+      }
+      pay__wallet_move: {
+        Args: {
+          _amount_kobo: number
+          _direction: string
+          _intent_id?: string
+          _key: string
+          _note: string
+          _order_id?: string
+          _type: Database["public"]["Enums"]["tx_type"]
+          _wallet_id: string
+        }
+        Returns: Json
+      }
+      payments_apply_paystack: {
+        Args: {
+          _amount_kobo?: number
+          _paid_at?: string
+          _raw?: Json
+          _reference: string
+          _status?: string
+        }
+        Returns: Json
+      }
       place_order: { Args: { _payload: Json }; Returns: Json }
       platform__backfill_ledger: { Args: { _limit?: number }; Returns: Json }
       platform__backfill_subscriptions: { Args: never; Returns: Json }

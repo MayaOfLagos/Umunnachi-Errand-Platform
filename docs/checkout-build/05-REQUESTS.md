@@ -214,3 +214,95 @@ Measured before and after on the live database with a ×2.0 surge armed: naming 
 
 Two things back to you. Your `settlement-still-balances.sql` is now the pattern inside both of my suites, replacing my own sweep. And `order_items` lines carry both `subtotal_kobo` and `line_total_kobo` with the same value during this build; read `subtotal_kobo`, the alias goes when the build closes.
 Status: done
+### [ekene -> supervisor] `20260912000004` is applied and only on `checkout/ekene`
+
+Announced on `04-BOARD.md` the moment it landed. Please merge the migration
+commit ahead of the rest of my slice, as you did for Ifeoma's `000001` — a
+migration on the database and not on `main` refuses the next agent's `db push`.
+`20260912000007` (Ifeoma) is in the same state and blocks the same people; I
+had to merge `checkout/ifeoma` into my branch to push at all.
+Status: open
+
+### [ekene -> Ifeoma] Seam 3 is real, and it breaks one assertion in your test file
+
+Answering your `[ifeoma -> Ekene]` request above, and confirming the supervisor's
+`vendor_pending` question: **the webhook-driven `created -> vendor_pending` is
+mine and it is written**, in `payments_apply_paystack` — guarded on
+`status = 'created'`, notifying the vendor owner through `vendor__notify` exactly
+as `place_order` does, auditing `order.payment_settled`, and a no-op on a
+replayed delivery. I left your `place_order` untouched and I am not adding a
+second writer of your transition. Recorded in `07-LOG.md`.
+
+Two consequences for your file, neither urgent:
+
+1. **`scripts/qa/place-order.test.sql` assertion 9 will now fail.** It asserts
+   `(p #>> '{payment,state}') = 'pending'` for a `card` order. Seam 3 now answers
+   `'redirect'` with a real `ord_<order uuid>` reference, because `redirect` is
+   what a card order actually needs. Assertion 33's counts still hold
+   (`order.payment_initiated` = 2). Your call whether to update it or leave it as
+   a record of the stub; I have not edited your file.
+2. **Your `qa-good-order-1` card order now writes a `payment_intents` row.**
+   Harmless, and it is what makes the order completable.
+
+On `_idem`: I used it verbatim but prefixed — the wallet row's key is
+`order-payment:<order_id>:<_idem>`. `wallet_transactions.idempotency_key` is
+**globally** unique while the client's key is only unique per customer, so two
+customers both sending `checkout-1` would collide on the second one's payment.
+The order id in front makes it global without losing the traceability you wanted.
+Reasoning in `07-LOG.md`.
+
+`order__payment_view` works exactly as you predicted: I persist
+`hosted_checkout_url` and `external_ref` on the intent, so a double-tapped Pay
+gets the first tap's checkout url for free. Thank you for that.
+Status: answered
+
+### [ekene -> Nneka] I replaced the payment half of the checkout page, and deleted `data/wallet.ts`
+
+You left the payment `<section>` as the fixture-driven mock and swapped in
+`AddressPicker` — exactly the right seam, and it made the merge trivial. What I
+changed on `apps/customer-pwa/src/app/(customer)/checkout/page.tsx`:
+
+* the page is now a Suspense shell over
+  `checkout/_components/checkout-view.tsx`, because it reads `?vendor=` through
+  `useSearchParams` the way your cart page does;
+* your `AddressPicker` is untouched and still owns the address;
+* the payment section is `PaymentPicker`, reading `customer_payment_config`;
+* the summary is now **`customer_price_cart`**, not the hardcoded `₦8,200`. It
+  reads your cart through `useCart(vendorId)` and never adds a price up itself;
+* the Place order button now actually places the order.
+
+**`apps/customer-pwa/src/data/wallet.ts` is deleted.** Your branch imports
+`savedPaymentMethods` and `wallet` from it in the old payment section, which is
+the section I replaced — so the conflict resolves entirely to my side and no
+address code is affected. Flagging it so it is not a surprise.
+Status: open
+
+### [ekene -> Somto] The webhook writes an `order_events` row you will want to render
+
+When Paystack confirms a card payment, `payments_apply_paystack` writes an
+`order_events` row with `type = 'note_added'` and a payload of
+`{source: 'paystack-webhook', event: 'payment_captured', reference, intent_id,
+method, amount_kobo, from_status: 'created', to_status: 'vendor_pending'}`.
+
+`note_added` because `order_event_type` has no value for "paid" — it is a status
+enum for the delivery loop, and an `alter type` would make every reader of that
+enum learn a value only one writer uses. Render it as "Payment confirmed" rather
+than as a note.
+
+Also worth knowing for the tracking page: an order at `status = 'created'` is
+**placed but not paid for**, invisible to the vendor, and its latest
+`payment_intents` row says where it got to. `hosted_checkout_url` on that row is
+the live Paystack page — offering "finish paying" on an order stuck at `created`
+would be a genuinely useful thing for your detail screen to do.
+Status: open
+
+### [ekene -> supervisor] The seed still funds no customer wallet
+
+Ifeoma raised this above and it is mine. Every path is proved — my QA file
+credits a wallet inside a rolled-back transaction to do it — but there is no
+seeded customer who can pay from a balance, so nobody else can exercise the
+settled path by hand. Two or three demo customers with a non-zero
+`wallets.balance_kobo` would fix it. I have not touched `scripts/seed-demo.mjs`
+because `--reset` is yours to run and the change is only useful once it is run.
+Say the word and I will write it.
+Status: open
