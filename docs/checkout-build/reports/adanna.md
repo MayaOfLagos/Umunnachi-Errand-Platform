@@ -292,11 +292,18 @@ stitched full-page capture paints them over the middle of the page.
 | | |
 | --- | --- |
 | `errand-empty-*` | the form as it opens |
-| `errand-filled-top-*`, `errand-filled-bottom-*` | filled in, location shared |
+| `errand-filled-top-*`, `errand-filled-bottom-*` | filled in, location shared, village picker on real villages |
+| `errand-payment-*` | the payment card as `customer_payment_config()` returns it |
 | `errand-budget-guard-*` | a budget below the floor, refused inline with the real bounds |
 
 No horizontal overflow at any of the three widths (`scrollWidth` equals the
 viewport in every case — the script prints it).
+
+The payment shots are worth looking at for one thing in particular: **cash is
+absent, not greyed out.** `runner.cash_enabled` is false, `customer_payment_config()`
+says so, and the option is filtered out of the list rather than rendered
+disabled — which is what `00-BRIEF.md` asks for and what nobody could verify
+from a typecheck.
 
 **One gap, stated plainly: these were taken before `20260912000006` was applied,
 so the price block shows its unpriced state.** `customer_price_cart` on an
@@ -304,7 +311,8 @@ errand still raises `custom_errand_pricing_not_implemented` against the live
 database, because that is Ifeoma's stub and my replacement is the thing that is
 blocked. The priced numbers are in the evidence above, from the dry run against
 the same database. **I will retake them the moment the push lands** — the layout,
-the copy and the widths are all verifiable now and are what these prove.
+the copy, the villages, the payment options and the widths are all verifiable
+now and are what these prove.
 
 ---
 

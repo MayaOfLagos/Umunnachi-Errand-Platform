@@ -17,8 +17,13 @@
 --
 --   2. The BODY of `order__price` (contract §2.1, seam 2), replaced with one
 --      that prices both kinds. The vendor branch is Ifeoma's, carried across
---      unchanged. `place_order` is NOT touched — it already writes the
---      `custom_errand_details` row from `_payload -> 'errand'`.
+--      from **`20260912000008`** — the newest text, not the `000001` this file
+--      was started against — unchanged. `place_order` is NOT touched: it
+--      already writes the `custom_errand_details` row from
+--      `_payload -> 'errand'`.
+--
+--   …and one small door, `customer_errand_options()`, so the form can ask what
+--      it will be judged against before the customer types anything.
 --
 -- ============================================================================
 -- THE MONEY DECISION, AND WHY IT IS THIS ONE
@@ -454,7 +459,7 @@ begin
   end if;
 
   -- ==========================================================================
-  -- VENDOR ORDER — Ifeoma, 20260912000001, unchanged
+  -- VENDOR ORDER — Ifeoma's, carried across from 20260912000008 unchanged
   -- ==========================================================================
   begin
     v_vendor_id := (_payload ->> 'vendor_id')::uuid;
