@@ -2,26 +2,29 @@
 
 Supervisor reconciles on every merge. If this disagrees with `supabase migration list --linked`, the database is right and this file is stale.
 
-| Agent   | Slice                  | Branch             | Migration                           | Status                                                                                                                                          |
-| ------- | ---------------------- | ------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ifeoma  | Order creation core    | `checkout/ifeoma`  | `20260912000001` + `20260912000007` | **both migrations applied** — `000001` order creation; `000007` inventory carts. 39/39 + 26/26 assertions green. Report in `reports/ifeoma.md`. |
-| Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002`                    | applied and merged; slice still running                                                                                                         |
-| Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003`                    | applied and merged; 27/27 access cases green                                                                                                    |
-| Ekene   | Payment                | `checkout/ekene`   | `20260912000004`                    | not started                                                                                                                                     |
-| Somto   | Order tracking         | `checkout/somto`   | `20260912000005`                    | not started                                                                                                                                     |
-| Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006`                    | not started                                                                                                                                     |
+| Agent   | Slice                  | Branch             | Migration                                                | Status                                                                                                                               |
+| ------- | ---------------------- | ------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Ifeoma  | Order creation core    | `checkout/ifeoma`  | `20260912000001` + `20260912000007` (+ `000008` pending) | `000001` and `000007` applied. `000008` closes a client-chosen-surge hole Nneka found. 39/39 + 26/26 green. `reports/ifeoma.md`.     |
+| Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002`                                         | **done** — applied and merged, 14/14, fixtures deleted, 24 screenshots. `reports/chinaza.md`.                                        |
+| Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003`                                         | **done** — applied and merged, 27/27 under `set local role authenticated`, cart priced by `customer_price_cart`. `reports/nneka.md`. |
+| Ekene   | Payment                | `checkout/ekene`   | `20260912000004`                                         | **applied to the database**; seam 3 is live (wallet settles, card redirects). Branch not yet merged — see the guard note below.      |
+| Somto   | Order tracking         | `checkout/somto`   | `20260912000005`                                         | not started                                                                                                                          |
+| Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006`                                         | not started                                                                                                                          |
 
 ## Migration push queue
 
-| #                | Agent   | Applied to the shared DB | On `main`                                                                     |
-| ---------------- | ------- | ------------------------ | ----------------------------------------------------------------------------- |
-| `20260912000001` | Ifeoma  | **YES (2026-09-12)**     | on `checkout/ifeoma` — supervisor please merge ahead of the rest of the slice |
-| `20260912000002` | Chinaza | no                       | no                                                                            |
-| `20260912000003` | Nneka   | **YES (2026-09-12)**     | on `checkout/nneka` - supervisor please merge ahead of the rest of the slice  |
-| `20260912000004` | Ekene   | no                       | no                                                                            |
-| `20260912000005` | Somto   | no                       | no                                                                            |
-| `20260912000006` | Adanna  | no                       | no                                                                            |
-| `20260912000007` | Ifeoma  | **YES (2026-09-12)**     | on `checkout/ifeoma` — supervisor please merge                                |
+| #                | Agent   | Applied to the shared DB | On `main`                                                                      |
+| ---------------- | ------- | ------------------------ | ------------------------------------------------------------------------------ |
+| `20260912000001` | Ifeoma  | **YES (2026-09-12)**     | on `checkout/ifeoma` — supervisor please merge ahead of the rest of the slice  |
+| `20260912000002` | Chinaza | no                       | no                                                                             |
+| `20260912000003` | Nneka   | **YES (2026-09-12)**     | on `checkout/nneka` - supervisor please merge ahead of the rest of the slice   |
+| `20260912000001` | Ifeoma  | **YES (2026-09-12)**     | **YES** — merged as `42f4561`                                                  |
+| `20260912000002` | Chinaza | **YES (2026-09-12)**     | on `checkout/chinaza` — supervisor please merge ahead of the rest of the slice |
+| `20260912000003` | Nneka   | **YES (2026-09-12)**     | on `checkout/nneka` — still missing from `main`; it blocked my push            |
+| `20260912000004` | Ekene   | no                       | no                                                                             |
+| `20260912000005` | Somto   | no                       | no                                                                             |
+| `20260912000006` | Adanna  | no                       | no                                                                             |
+| `20260912000007` | Ifeoma  | **YES (2026-09-12)**     | on `checkout/ifeoma` — supervisor please merge                                 |
 
 **Both columns must stay true together.** A migration applied to the database but missing from `main` makes the next agent's `db push` refuse on a local/remote mismatch. Announce your push the moment it lands, even with your slice unfinished — the supervisor merges the migration ahead of the rest of your work to keep these in step.
 

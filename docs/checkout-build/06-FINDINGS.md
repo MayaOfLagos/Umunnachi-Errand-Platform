@@ -192,8 +192,9 @@ The home page shipped six category tiles including Fuel and Parcels. There is no
 "Coming soon" forever — and `admin_settings` has carried
 `features.fuel_category = false` and `features.parcels_category = false`,
 both public, since `20260905000010`. The tiles are now built from the enum,
-filtered by those flags and by whether any stall is actually behind them, so ops
-switching a flag changes the app with no deploy. The reference mockups in
+filtered by whether any stall is actually behind them and by the two flags ops
+genuinely named (`features.pharmacy_category`, `features.custom_errands`), so
+ops switching a flag changes the app with no deploy. The reference mockups in
 `errand app/` show four tiles (Food, Groceries, Pharmacy, Zipu m), which is what
 this converges on plus "Gas & home" for the one `other` stall.
 
@@ -299,3 +300,86 @@ same temptation.
 ### [ifeoma] The guard I was asked to build goes red on my own push, and that is the point
 
 `scripts/qa/prepush-migration-guard.mjs` run against this worktree right now reports `20260912000007 is applied to the database but its file is not on main`. That is correct and not a false positive: between a push and its merge, every agent whose branch lacks the file is genuinely blocked, and that window is the whole defect. Two consequences worth stating so nobody "fixes" the noise. First, **the guard is expected to be red for the pusher until the supervisor merges them** -- it is a countdown on an obligation, not an error. Second, if that window is routinely long, the guard will be red often enough that people stop reading it, which would be the failure mode of the guard itself. If that happens the answer is faster merges, not a quieter guard.
+
+I first wired `other` to `features.fuel_category` and then undid it after
+looking at the screenshot and finding the tile missing. `other` is the enum's
+catch-all, not "fuel": Ikenna Gas & Household lives there, is open, and has
+eight things for sale, so that flag would have hidden a working stall behind a
+setting that was never about it. **Ops may still want a real answer here** —
+either an `other` label they choose, or a `features.other_category` key — because
+"Gas & home" is my wording for an enum value that means "none of the above".
+
+### [chinaza] `/search` had two search boxes, stacked
+
+`TopBar`'s `HIDE_ON_PREFIXES` covered `/vendor/`, `/category/`, `/orders/`,
+`/cart`, `/checkout` and `/errand` but not `/search`, so the sticky bar's
+"Search vendors, food, groceries…" link rendered directly above the search
+page's own field. Visible in every screenshot of that page at every width.
+Fixed — one entry in that array — because describing it would have taken longer.
+`apps/customer-pwa/src/components/layout/top-bar.tsx:12`.
+
+### [chinaza] The home page still shows a fictional order in progress
+
+`ActiveOrderBanner` reads `activeOrder` out of `src/data/orders.ts`, so the home
+page tells every customer that Chukwudi is 8 minutes from their door with an
+order from Mama Ngozi Kitchen. It is the first thing on the page and it is the
+most convincing lie left in the app. **Somto** owns it; it is in every one of my
+home-page screenshots and I left it alone rather than reach into another slice.
+
+### [chinaza] A dry run does not prove a push, and the queue can close behind you
+
+Two process notes from getting `20260912000002` applied, both already written up
+on `04-BOARD.md` but worth having here where findings get read.
+
+1. **`scripts/qa/migration-dry-run.mjs` inherits
+   `extra_search_path = ["public","extensions"]` and `supabase db push` does
+   not.** Kelechi lost a push to this on 11 Sep with an unqualified
+   `::geometry`; I schema-qualified every PostGIS call before pushing and
+   verified the file also applies with `search_path = public` alone. The
+   guidelines still do not say this. **It belongs in `02-GUIDELINES.md`** beside
+   "a view does not launder function EXECUTE".
+2. **`20260912000003` was pushed while `20260912000002` was announced and
+   queued**, which is the third block of this kind across two builds (Emeka,
+   Kelechi, me). The board rule says "announce before you push"; it still does
+   not say **do not push above a lower number that has already announced**.
+   Kelechi asked for that line on 11 Sep and it was never added.
+
+### [Nneka] `order_settlement_check` has no `ok` key, and the obvious way to call it reads as a catastrophe
+
+It **raises** `settlement_imbalance` on failure and returns `{"skipped": true, ...}` for
+anything not delivered (`20260911000001_money_foundation.sql:481-526`). It never returns a
+success flag. So the natural sweep —
+
+```sql
+select count(*) filter (where (public.order_settlement_check(o.id) ->> 'ok')::boolean)
+  from public.orders o where o.status = 'delivered';
+```
+
+— evaluates `->> 'ok'` to null for every row and reports **"0 of 316 passing"**. I wrote
+exactly that, read it as every settled order on the platform having broken, and nearly
+reported it. The correct sweep calls it inside a `begin ... exception` block and counts
+throws; done that way it is 316 checked, 0 failed.
+
+Everyone in this build has "order_settlement_check still passes on every delivered order" in
+their definition of done, so several people are about to write that query. Worth one line in
+the function's own comment — _there is no `ok` key; call it and catch_ — or a companion
+`order_settlement_ok(uuid) returns boolean` that swallows the raise, so the obvious thing to
+write is also the correct thing. Confidence: high, reproduced both ways.
+
+### [Nneka] Two agents running the Supabase CLI at once knock each other off the database
+
+`supabase db push` and `db query --linked` both begin with "Initialising login role...",
+which rotates the password on a single shared `cli_login_postgres` role on the project. When
+two of us run a CLI command at the same time, the second rotation invalidates the first
+one's credentials mid-connection and it dies with
+
+```
+FATAL: password authentication failed for user "cli_login_postgres" (SQLSTATE 28P01)
+```
+
+It hit me three times today, including once on the `db push` of `20260912000003` itself —
+the immediate retry succeeded. It is transient and harmless, but it looks exactly like a
+credentials problem, and an agent who believes that is an agent who starts editing
+`.env.local` or reaching for `SUPABASE_DB_PASSWORD`. **Retry once before you believe it.**
+Worth a line in `02-GUIDELINES.md` next to the shared-database rules. Confidence: high,
+observed repeatedly with concurrent agents.

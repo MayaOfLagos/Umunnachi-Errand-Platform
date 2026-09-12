@@ -12,35 +12,20 @@ import { addressError, type AddressResult, type SavedAddress, type Village } fro
  * there is no "whose address is this?" decision for this file to get wrong, and
  * nothing here ever touches the service-role key.
  *
- * The `rpc` call is cast once, in `rpcClient()` below, because
- * `packages/db-types` does not know about these functions until
- * `pnpm db:types` is regenerated against the applied migration. That cast is
- * the only untyped seam in this slice and it disappears the moment the types
- * are regenerated.
+ * `packages/db-types` knows these functions, so every call here is typed end to
+ * end: a wrong argument name or a misspelt RPC is a compile error rather than a
+ * PostgREST 404 discovered by a customer.
  */
 
-type RpcName =
-  | 'customer_addresses_list'
-  | 'customer_villages'
-  | 'customer_add_address'
-  | 'customer_update_address'
-  | 'customer_set_default_address'
-  | 'customer_delete_address';
+import type { Database } from '@errand/db-types';
 
-interface RpcClient {
-  rpc(name: RpcName, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: PgError | null }>;
-}
+/** `Database` exports no `Json` alias, so it is taken off a real jsonb argument. */
+type Json = Database['public']['Functions']['customer_add_address']['Args']['_payload'];
 
 interface PgError {
   message: string;
   details?: string | null;
   code?: string;
-}
-
-async function rpcClient() {
-  const sb = await createServerClient();
-  // See the note above: one cast, one place, removed when db:types catches up.
-  return sb as unknown as RpcClient;
 }
 
 function fail(error: PgError): { ok: false; error: string } {
@@ -59,10 +44,10 @@ function fail(error: PgError): { ok: false; error: string } {
 export async function listAddresses(): Promise<SavedAddress[]> {
   const user = await getUser();
   if (!user) return [];
-  const sb = await rpcClient();
+  const sb = await createServerClient();
   const { data, error } = await sb.rpc('customer_addresses_list');
   if (error || !Array.isArray(data)) return [];
-  return data as SavedAddress[];
+  return data as unknown as SavedAddress[];
 }
 
 /**
@@ -76,10 +61,10 @@ export async function listAddresses(): Promise<SavedAddress[]> {
  * end.
  */
 export async function listVillages(): Promise<Village[]> {
-  const sb = await rpcClient();
+  const sb = await createServerClient();
   const { data, error } = await sb.rpc('customer_villages');
   if (error || !Array.isArray(data)) return [];
-  return data as Village[];
+  return data as unknown as Village[];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -102,7 +87,7 @@ function revalidate(): void {
 }
 
 export async function addAddress(input: AddressInput): Promise<AddressResult<SavedAddress>> {
-  const sb = await rpcClient();
+  const sb = await createServerClient();
   const { data, error } = await sb.rpc('customer_add_address', {
     _payload: {
       label: input.label,
@@ -111,11 +96,11 @@ export async function addAddress(input: AddressInput): Promise<AddressResult<Sav
       lng: input.lng,
       lat: input.lat,
       is_default: input.isDefault ?? false,
-    },
+    } as Json,
   });
   if (error) return fail(error);
   revalidate();
-  return { ok: true, data: data as SavedAddress };
+  return { ok: true, data: data as unknown as SavedAddress };
 }
 
 export async function updateAddress(
@@ -133,26 +118,26 @@ export async function updateAddress(
     payload.lat = input.lat;
   }
 
-  const sb = await rpcClient();
+  const sb = await createServerClient();
   const { data, error } = await sb.rpc('customer_update_address', {
     _address_id: id,
-    _payload: payload,
+    _payload: payload as Json,
   });
   if (error) return fail(error);
   revalidate();
-  return { ok: true, data: data as SavedAddress };
+  return { ok: true, data: data as unknown as SavedAddress };
 }
 
 export async function setDefaultAddress(id: string): Promise<AddressResult<SavedAddress>> {
-  const sb = await rpcClient();
+  const sb = await createServerClient();
   const { data, error } = await sb.rpc('customer_set_default_address', { _address_id: id });
   if (error) return fail(error);
   revalidate();
-  return { ok: true, data: data as SavedAddress };
+  return { ok: true, data: data as unknown as SavedAddress };
 }
 
 export async function deleteAddress(id: string): Promise<AddressResult<{ id: string }>> {
-  const sb = await rpcClient();
+  const sb = await createServerClient();
   const { error } = await sb.rpc('customer_delete_address', { _address_id: id });
   if (error) return fail(error);
   revalidate();

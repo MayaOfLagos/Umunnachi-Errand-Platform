@@ -101,10 +101,17 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
             <Icon className="h-11 w-11 text-ink md:h-12 md:w-12" strokeWidth={1.5} />
           </div>
           <div className="min-w-0 text-white">
-            <h1 className="flex items-center gap-1.5 font-display text-2xl font-bold leading-tight md:text-3xl">
-              <span className="min-w-0 truncate">{vendor.displayName}</span>
+            {/* The name wraps rather than truncating: at 360px "Oyeagu
+                Provisions" and "Mama Ngozi Kitchen" both lose their last word
+                to an ellipsis, and the stall's name is the one thing on this
+                page a customer came for. */}
+            <h1 className="font-display text-2xl font-bold leading-tight md:text-3xl">
+              <span className="[overflow-wrap:anywhere]">{vendor.displayName}</span>
               {vendor.isVerified && (
-                <BadgeCheck className="h-5 w-5 shrink-0" aria-label="Verified vendor" />
+                <BadgeCheck
+                  className="ml-1.5 inline h-5 w-5 shrink-0 align-[-2px]"
+                  aria-label="Verified vendor"
+                />
               )}
             </h1>
             {vendor.tagline && <p className="mt-1 text-sm text-white/85">{vendor.tagline}</p>}
