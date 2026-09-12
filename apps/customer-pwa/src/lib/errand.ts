@@ -169,11 +169,24 @@ export function readFailure(error: unknown): RpcFailure {
 }
 
 export async function callErrandOptions(supabase: Client): Promise<ErrandOptions | null> {
-  const rpc = supabase.rpc as unknown as (
+  // `.bind` matters: `supabase.rpc` pulled off the client loses `this` and dies
+  // on the first property access inside it. The cast is only about the name not
+  // being in the generated types yet.
+  const rpc = supabase.rpc.bind(supabase) as unknown as (
     fn: 'customer_errand_options',
   ) => PromiseLike<{ data: unknown; error: unknown }>;
 
-  const { data, error } = await rpc('customer_errand_options');
+  // Returning null rather than throwing: this is the page's opening render, and
+  // whatever is wrong with the options call, the form below still works — every
+  // figure on it comes from `customer_price_cart` and the server refuses
+  // anything out of bounds itself.
+  let data: unknown;
+  let error: unknown;
+  try {
+    ({ data, error } = await rpc('customer_errand_options'));
+  } catch {
+    return null;
+  }
   if (error || !data) return null;
 
   const o = record(data);

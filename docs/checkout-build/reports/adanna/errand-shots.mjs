@@ -1,0 +1,82 @@
+/**
+ * Screenshots for the Zipu m flow at the three widths 02-GUIDELINES.md asks
+ * for: 360 first (the cheap Androids this market carries), then 320 and 430.
+ *
+ * Viewport shots, not fullPage: this page has a sticky CTA and a fixed bottom
+ * nav, and Chromium paints fixed elements over the middle of a stitched
+ * fullPage capture. What a customer actually sees is a viewport.
+ */
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { chromium } from 'playwright';
+
+const root = process.cwd();
+const base = process.env.BASE ?? 'http://localhost:3910';
+const out = resolve(root, '.qa/shots');
+mkdirSync(out, { recursive: true });
+
+const widths = [360, 320, 430];
+const browser = await chromium.launch();
+
+const hideDevTools = () => {
+  const css = document.createElement('style');
+  css.textContent =
+    'nextjs-portal,[data-nextjs-toast],#__next-build-watcher{display:none!important}';
+  const put = () => document.head?.appendChild(css);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put);
+  else put();
+};
+
+for (const width of widths) {
+  const context = await browser.newContext({
+    storageState: resolve(root, '.qa/customer-state.json'),
+    viewport: { width, height: 780 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    permissions: ['geolocation'],
+    geolocation: { longitude: 6.9089, latitude: 6.1823 },
+    locale: 'en-NG',
+  });
+  await context.addInitScript(hideDevTools);
+  const page = await context.newPage();
+  page.on('console', (m) => {
+    if (m.type() === 'error') console.log(`  [${width}] ${m.text().slice(0, 170)}`);
+  });
+
+  const shot = (name) => page.screenshot({ path: `${out}/${name}-${width}.png` });
+
+  await page.goto(`${base}/errand/new`, { waitUntil: 'load', timeout: 120_000 });
+  await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {});
+  await shot('errand-empty');
+
+  await page
+    .locator('#errand-description')
+    .fill(
+      'Buy 2 loaves of Agege bread from Sunrise Bakery and 1 tin of Peak milk from Oye Market. Leave them with the gateman if I do not answer.',
+    );
+  await page.locator('#errand-budget').fill('4500');
+  await page.locator('#errand-line1').fill('12 Market Road');
+  await page.locator('#errand-line2').fill('Blue gate, beside the church');
+  await page.locator('#errand-label').fill('Home');
+  await page.locator('button:has-text("Use my exact location")').click();
+  await page.waitForTimeout(2500);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot('errand-filled-top');
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(400);
+  await shot('errand-filled-bottom');
+
+  await page.locator('#errand-budget').fill('10');
+  await page.waitForTimeout(600);
+  await page.locator('#errand-budget').scrollIntoViewIfNeeded();
+  await shot('errand-budget-guard');
+
+  await page.goto(`${base}/errand/new`, { waitUntil: 'load', timeout: 60_000 }).catch(() => {});
+  const o = await page
+    .evaluate(() => ({ doc: document.documentElement.scrollWidth, win: window.innerWidth }))
+    .catch(() => null);
+  console.log(`✓ ${width}px  scrollWidth ${o?.doc} vs viewport ${o?.win}`);
+  await context.close();
+}
+await browser.close();
