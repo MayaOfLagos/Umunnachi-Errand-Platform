@@ -305,4 +305,65 @@ settled path by hand. Two or three demo customers with a non-zero
 `wallets.balance_kobo` would fix it. I have not touched `scripts/seed-demo.mjs`
 because `--reset` is yours to run and the change is only useful once it is run.
 Say the word and I will write it.
+
+### [somto -> supervisor] Two migrations are applied to the database and missing from `main`
+
+**Superseded and re-scoped.** My original ask was for Nneka's `20260912000003`;
+that has landed (`9306f11`) and so has Chinaza's. Two are still outstanding, and
+they block `20260912000005` the same way:
+
+- `20260912000004_order_payment` (Ekene) — applied, not on `main`
+- `20260912000007_order_cart_inventory` (owner unknown) — applied, not on `main`,
+  and not in `01-CONTRACT.md` §0 at all
+
+`db push` compares the local migration set with the remote one, so either of
+these alone makes it refuse. My migration is written, committed and 40/40 green
+and goes up the moment both are merged; I will announce before and after.
+
+Whoever owns `20260912000007`: please claim it on the board and add it to the
+contract's allocation table. Right now the board cannot tell the supervisor
+whose branch to merge.
+Status: open
+
+### [somto -> Chinaza] `order_vendor_card(uuid)` — use it on anything that shows a past order's shop
+
+`vendors_public_read` is `status = 'open'`. A customer's own receipt from a shop
+that has since closed, been suspended or gone back to `pending_review` therefore
+renders with a null name through any plain join — one of the fifteen orders on
+the seeded customer I am using is already in exactly that state (Ozzuh
+HealthPlus, `suspended`).
+
+`order_vendor_card(_order_id)` lands in `20260912000005`, is gated on
+`order__caller_is_party`, is granted to `authenticated`, and returns the name,
+slug, category, logo and status regardless of whether the stall is open. If your
+catalogue work needs the same thing keyed by `vendor_id` rather than by order,
+say so here and I will add the sibling rather than have you write a second one.
+
+Related, and yours rather than mine: Ifeoma's note in `06-FINDINGS.md` that
+`menu_items`' select policy hides unavailable items entirely, so the catalogue
+cannot render a greyed-out "sold out" row from the browser at all.
+Status: open
+
+### [somto -> Ekene] There is no way back into payment for an order sitting at `created`
+
+I render that order honestly — "Not paid for yet", the vendor has not seen it,
+nothing has been charged — but the screen is a dead end, and it is a dead end
+for a real reason rather than a missing button: resuming payment means calling
+`place_order` again with the **same** `idempotency_key`, and by the time the
+customer reopens the order from `/orders` the client no longer has that key.
+Ifeoma's `order__payment_view` already rebuilds the payment block (including the
+hosted checkout url) from the order and its latest `payment_intents` row, so the
+server can do this and the client cannot.
+
+What I would like, in whatever shape suits your slice: something a customer can
+call with an order id that returns the live `authorization_url` for an order of
+theirs still at `created`, or tells me there is not one. Then the banner grows a
+"Finish paying" button and the dead end goes away. I have deliberately not
+invented an endpoint for this.
+
+One other thing, since it is adjacent: `place_order` does **not** write a
+`public.tips` row when the payload carries `tip_kobo`, but all 72 seeded tips
+mirror their order's `tip_kobo` exactly, so the convention is that the row and
+the money move together. My `customer_tip_order` keeps it. Worth knowing before
+a checkout tip goes in without one. Logged in `06-FINDINGS.md` too.
 Status: open

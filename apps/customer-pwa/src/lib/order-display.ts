@@ -1,0 +1,279 @@
+/**
+ * How an order is described to the customer.
+ *
+ * Pure data and pure functions, no server imports, so the list, the tracking
+ * page and the client-side sheets all read from the same vocabulary. The
+ * `stage` these key off is computed in SQL (`customer_orders`), so the two
+ * pages cannot drift apart either.
+ *
+ * The one rule that matters here: **`created` is not "placed"**. An order at
+ * `created` has not been paid for, `vendor_orders_queue` filters it out, and no
+ * kitchen has seen it. Calling it confirmed would be a lie the customer finds
+ * out about when nothing arrives.
+ */
+import type { OrderDetailRow, OrderEvent, OrderRow, OrderStage } from '@/lib/orders';
+
+export type Tone = 'orange' | 'emerald' | 'ink' | 'muted' | 'diaspora';
+
+interface StageMeta {
+  label: string;
+  /** The line under the heading on the tracking page. */
+  blurb: string;
+  tone: Tone;
+  /** Whether to show the pulsing "live" dot. */
+  live: boolean;
+}
+
+const STAGES: Record<OrderStage, StageMeta> = {
+  awaiting_payment: {
+    label: 'Awaiting payment',
+    blurb: 'Nobody has started on this yet — finish paying and it goes straight to the vendor.',
+    tone: 'muted',
+    live: false,
+  },
+  placed: {
+    label: 'Sent to the vendor',
+    blurb: 'Paid for and waiting for the vendor to accept.',
+    tone: 'orange',
+    live: true,
+  },
+  preparing: {
+    label: 'Being prepared',
+    blurb: 'The vendor has your order and is putting it together.',
+    tone: 'orange',
+    live: true,
+  },
+  finding_rider: {
+    label: 'Finding a rider',
+    blurb: 'Your order is ready. We are matching it to a rider nearby.',
+    tone: 'orange',
+    live: true,
+  },
+  delivering: {
+    label: 'On the way',
+    blurb: 'A rider has your order and is heading to you.',
+    tone: 'orange',
+    live: true,
+  },
+  delivered: {
+    label: 'Delivered',
+    blurb: 'Delivered. Thanks for ordering.',
+    tone: 'emerald',
+    live: false,
+  },
+  disputed: {
+    label: 'Under review',
+    blurb: 'Something went wrong with this one and our team is looking at it.',
+    tone: 'ink',
+    live: false,
+  },
+  no_rider: {
+    label: 'No rider found',
+    blurb: 'We could not find a rider for this order. You have not been charged for the delivery.',
+    tone: 'muted',
+    live: false,
+  },
+  cancelled: {
+    label: 'Cancelled',
+    blurb: 'This order was cancelled.',
+    tone: 'muted',
+    live: false,
+  },
+};
+
+export function stageMeta(stage: OrderStage): StageMeta {
+  return STAGES[stage] ?? STAGES.cancelled;
+}
+
+/** "Mama Ngozi Kitchen", or what a custom errand should be called instead. */
+export function orderTitle(o: Pick<OrderRow, 'vendor_name' | 'type'>): string {
+  if (o.vendor_name) return o.vendor_name;
+  return o.type === 'custom_errand' ? 'Custom errand' : 'Errand';
+}
+
+/** Vendors have no logo in the seed, so the category picks the placeholder. */
+export function categoryGlyph(o: Pick<OrderRow, 'vendor_category' | 'type'>): string {
+  if (o.type === 'custom_errand') return 'package';
+  switch (o.vendor_category) {
+    case 'food':
+      return 'utensils';
+    case 'groceries':
+      return 'shopping-basket';
+    case 'pharmacy':
+      return 'pill';
+    default:
+      return 'store';
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The timeline
+// ---------------------------------------------------------------------------
+
+export interface TimelineEntry {
+  key: string;
+  label: string;
+  sub: string;
+  at: string | null;
+  state: 'done' | 'active' | 'upcoming' | 'problem';
+}
+
+interface StepDef {
+  /** The `order_events.type` that completes this step. */
+  event: string;
+  label: string;
+  sub: (o: OrderDetailRow) => string;
+}
+
+const VENDOR_STEPS: StepDef[] = [
+  { event: 'created', label: 'Order placed', sub: (o) => `Sent to ${orderTitle(o)}` },
+  { event: 'vendor_accepted', label: 'Vendor accepted', sub: () => 'They have your order' },
+  {
+    event: 'preparing_started',
+    label: 'Being prepared',
+    sub: () => 'Your order is being put together',
+  },
+  { event: 'ready_for_pickup', label: 'Ready', sub: () => 'Waiting for a rider to collect it' },
+  {
+    event: 'runner_accepted',
+    label: 'Rider assigned',
+    sub: (o) =>
+      o.runner_name
+        ? `${o.runner_name} is on the way to collect it`
+        : 'A rider is on the way to collect it',
+  },
+  {
+    event: 'picked_up',
+    label: 'On the way',
+    sub: (o) => (o.eta_minutes ? `About ${o.eta_minutes} min away` : 'Heading to you'),
+  },
+  { event: 'delivered', label: 'Delivered', sub: () => 'Thanks for ordering' },
+];
+
+const ERRAND_STEPS: StepDef[] = [
+  { event: 'created', label: 'Errand placed', sub: () => 'We are finding someone to run it' },
+  {
+    event: 'runner_accepted',
+    label: 'Rider assigned',
+    sub: (o) => (o.runner_name ? `${o.runner_name} took it on` : 'A rider took it on'),
+  },
+  { event: 'picked_up', label: 'Shopping done', sub: () => 'On the way to you' },
+  { event: 'delivered', label: 'Delivered', sub: () => 'Thanks for using Errand' },
+];
+
+/** Events that are news in their own right rather than a milestone. */
+const NOTABLE: Record<string, { label: string; sub: string }> = {
+  vendor_declined: { label: 'Vendor could not take it', sub: 'You have been refunded in full' },
+  cancelled_by_customer: { label: 'You cancelled this order', sub: '' },
+  cancelled_by_vendor: { label: 'The vendor cancelled', sub: 'You have been refunded in full' },
+  failed_no_runner: {
+    label: 'No rider was available',
+    sub: 'You have not been charged for delivery',
+  },
+  refunded: { label: 'Refunded', sub: 'The money is back in your Errand wallet' },
+  disputed: { label: 'Raised for review', sub: 'Our team is looking into this order' },
+  en_route: { label: 'Left the vendor', sub: '' },
+};
+
+/**
+ * The timeline, built from `order_events` rather than from the timestamps on
+ * `orders`: the events are what actually happened, in the order they happened.
+ * The milestones a customer expects are laid out in advance so the ones still
+ * to come can be drawn greyed rather than simply missing — which is the
+ * difference between "not yet" and "never".
+ *
+ * `runner_offered` and `runner_declined` never reach here; the view filters
+ * them. A customer reading "a rider declined your order" three times learns
+ * nothing they can act on.
+ */
+export function buildTimeline(o: OrderDetailRow): TimelineEntry[] {
+  const steps = o.type === 'custom_errand' ? ERRAND_STEPS : VENDOR_STEPS;
+  const firstOf = new Map<string, OrderEvent>();
+  for (const e of o.events) if (!firstOf.has(e.type)) firstOf.set(e.type, e);
+
+  const out: TimelineEntry[] = [];
+  let lastDone = -1;
+
+  steps.forEach((step, i) => {
+    const ev = firstOf.get(step.event);
+    if (ev) lastDone = i;
+    out.push({
+      key: step.event,
+      label: step.label,
+      sub: step.sub(o),
+      at: ev?.created_at ?? null,
+      state: ev ? 'done' : 'upcoming',
+    });
+  });
+
+  // The furthest completed step is the one still happening, unless the order
+  // has actually arrived.
+  if (lastDone >= 0 && o.stage !== 'delivered' && o.is_active) {
+    out[lastDone]!.state = 'active';
+  }
+
+  // Anything that is news rather than a milestone, dropped into place by time.
+  for (const e of o.events) {
+    const notable = NOTABLE[e.type];
+    if (!notable) {
+      if (e.type === 'note_added') {
+        out.push({
+          key: `tip-${e.id}`,
+          label: 'You added a tip',
+          sub: 'All of it went to your rider',
+          at: e.created_at,
+          state: 'done',
+        });
+      }
+      continue;
+    }
+    if (e.type === 'en_route') {
+      // Not a step of its own — it refines "On the way".
+      const onTheWay = out.find((x) => x.key === 'picked_up');
+      if (onTheWay && e.eta_minutes) onTheWay.sub = `About ${e.eta_minutes} min away`;
+      continue;
+    }
+    out.push({
+      key: `${e.type}-${e.id}`,
+      label: notable.label,
+      sub: e.reason ?? notable.sub,
+      at: e.created_at,
+      state: 'problem',
+    });
+  }
+
+  // An order that ended badly never reaches its remaining milestones; showing
+  // them greyed suggests it still might.
+  if (!o.is_active && o.stage !== 'delivered') {
+    return out.filter((x) => x.state !== 'upcoming');
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Rating
+// ---------------------------------------------------------------------------
+
+/**
+ * The chips on the rating sheet. The values are the vocabulary already in
+ * `ratings.tags` across 366 seeded rows — `fast`, `polite`, `careful`,
+ * `knows_area` — plus `good_comms`, which the approved rating mockup asks for
+ * ("Good communication") and which nothing in the database had yet. `tags` is
+ * `text[]`, so a fifth value costs no migration; it is noted in
+ * `06-FINDINGS.md` so the admin console can pick it up.
+ */
+export const RUNNER_TAGS: { value: string; label: string }[] = [
+  { value: 'fast', label: 'Fast delivery' },
+  { value: 'polite', label: 'Very polite' },
+  { value: 'careful', label: 'Careful with items' },
+  { value: 'good_comms', label: 'Good communication' },
+  { value: 'knows_area', label: 'Knows the area' },
+];
+
+export const TAG_LABELS: Record<string, string> = {
+  ...Object.fromEntries(RUNNER_TAGS.map((t) => [t.value, t.label])),
+  tasty: 'Tasty',
+  fresh: 'Fresh',
+  well_packed: 'Well packed',
+  good_portion: 'Good portion',
+};

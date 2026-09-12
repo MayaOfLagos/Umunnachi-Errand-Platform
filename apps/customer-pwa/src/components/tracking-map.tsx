@@ -1,29 +1,38 @@
-export function TrackingMap() {
+/**
+ * The tracking illustration behind the live order card.
+ *
+ * It is a drawing, not a map: there is no map provider wired into the customer
+ * app and `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is still empty. The two pins and
+ * the route are decoration, but the two LABELS are not — they used to be
+ * hard-coded to "Mama Ngozi Kitchen" and "12 Market Rd", which on a real order
+ * from a different vendor is simply wrong, so they now come from the order.
+ *
+ * When a real map lands, this component's props are already the right shape:
+ * the caller passes the two endpoints and their names.
+ */
+export function TrackingMap({ fromLabel, toLabel }: { fromLabel: string; toLabel: string }) {
   return (
-    <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-emerald-50 to-cream-100">
+    <div className="to-cream-100 relative h-full w-full overflow-hidden bg-gradient-to-br from-emerald-50">
       {/* Grid pattern */}
       <svg
         className="absolute inset-0 h-full w-full opacity-40"
         xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
       >
         <defs>
           <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
-            <path
-              d="M 24 0 L 0 0 0 24"
-              fill="none"
-              stroke="rgba(10,92,54,0.12)"
-              strokeWidth="1"
-            />
+            <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(10,92,54,0.12)" strokeWidth="1" />
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#grid)" />
       </svg>
 
-      {/* Fake roads */}
+      {/* Roads and the route */}
       <svg
         viewBox="0 0 400 260"
         preserveAspectRatio="xMidYMid slice"
         className="absolute inset-0 h-full w-full"
+        aria-hidden="true"
       >
         <path
           d="M -20 200 Q 100 180 200 190 T 420 170"
@@ -44,7 +53,6 @@ export function TrackingMap() {
           fill="none"
         />
 
-        {/* Route line */}
         <path
           d="M 60 210 Q 140 180 200 170 T 340 90"
           stroke="#FF7A00"
@@ -63,24 +71,15 @@ export function TrackingMap() {
           strokeDashoffset="80"
         />
 
-        {/* Pickup pin */}
         <g transform="translate(60 210)">
           <circle r="9" fill="#FF7A00" stroke="white" strokeWidth="3" />
         </g>
-        {/* Dropoff pin */}
         <g transform="translate(340 90)">
           <circle r="11" fill="#0A5C36" stroke="white" strokeWidth="3" />
         </g>
-        {/* Runner marker */}
         <g transform="translate(200 170)">
           <circle r="18" fill="rgba(255,122,0,0.2)">
-            <animate
-              attributeName="r"
-              from="18"
-              to="26"
-              dur="1.4s"
-              repeatCount="indefinite"
-            />
+            <animate attributeName="r" from="18" to="26" dur="1.4s" repeatCount="indefinite" />
             <animate
               attributeName="opacity"
               from="0.4"
@@ -94,12 +93,13 @@ export function TrackingMap() {
         </g>
       </svg>
 
-      {/* Pill labels */}
-      <div className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold text-ink shadow-soft backdrop-blur">
-        <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-500" /> Mama Ngozi Kitchen
+      <div className="text-ink shadow-soft absolute left-3 top-3 max-w-[45%] truncate rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold backdrop-blur">
+        <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-500" />
+        {fromLabel}
       </div>
-      <div className="absolute right-3 top-3 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold text-ink shadow-soft backdrop-blur">
-        <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-600" /> 12 Market Rd
+      <div className="text-ink shadow-soft absolute right-3 top-3 max-w-[45%] truncate rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold backdrop-blur">
+        <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-600" />
+        {toLabel}
       </div>
     </div>
   );

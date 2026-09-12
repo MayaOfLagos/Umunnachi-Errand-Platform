@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { ActiveOrderBanner } from '@/components/active-order-banner';
 import { CategoryTile } from '@/components/category-tile';
@@ -45,7 +46,12 @@ export default async function HomePage() {
 
       <div className="grid gap-6 px-5 pt-4 md:grid-cols-3 md:gap-8 md:px-8 md:pt-8">
         <div className="min-w-0 space-y-6 md:col-span-2 md:space-y-8">
-          <ActiveOrderBanner />
+          {/* Reads the customer's live order through RLS, so it is per-request
+              rather than static; the boundary keeps the rest of the home
+              screen from waiting on it. -- Somto */}
+          <Suspense fallback={null}>
+            <ActiveOrderBanner />
+          </Suspense>
 
           {marketDay && (
             <div className="flex items-start gap-3 rounded-xl2 border border-ink/5 bg-cream-100 px-4 py-3">

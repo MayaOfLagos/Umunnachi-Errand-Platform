@@ -46,6 +46,28 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | `20260912000006` | Adanna  | no                       | no                                               |
 | `20260912000007` | Ifeoma  | **YES (2026-09-12)**     | **NO — `checkout/ifeoma` only. Please merge.**   |
 
+| Agent   | Slice                  | Branch             | Migration        | Status                                                                                                          |
+| ------- | ---------------------- | ------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------- |
+| Ifeoma  | Order creation core    | `checkout/ifeoma`  | `20260912000001` | **done** — migration applied and merged, 39/39 acceptance assertions green. Report in `reports/ifeoma.md`. |
+| Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002` | **done** — migration applied and merged, 14/14 assertions green, fixtures deleted, 24 screenshots. Report in `reports/chinaza.md`. |
+| Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003` | **done** — migration applied and merged, 27/27 access cases green under `set local role authenticated`. Report in `reports/nneka.md`. |
+| Ekene   | Payment                | `checkout/ekene`   | `20260912000004` | migration **applied to the database, not yet on `main`** — see the queue below |
+| Somto   | Order tracking         | `checkout/somto`   | `20260912000005` | slice built and green: 40/40 assertions, typecheck and build clean, fixture deleted. Push blocked on `000004`/`000007` reaching `main`. |
+| Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006` | not started                                                                                                     |
+| ?       | (unallocated)          | ?                  | `20260912000007` | `order_cart_inventory` is **applied to the database** and is not in `01-CONTRACT.md` §0 or on `main` |
+
+## Migration push queue
+
+| #                | Agent   | Applied to the shared DB | On `main`                                                             |
+| ---------------- | ------- | ------------------------ | --------------------------------------------------------------------- |
+| `20260912000001` | Ifeoma  | **YES (2026-09-12)**     | **YES** — merged as `42f4561`                                        |
+| `20260912000002` | Chinaza | **YES (2026-09-12)**     | **YES**                                                              |
+| `20260912000003` | Nneka   | **YES (2026-09-12)**     | **YES** — merged as `9306f11`                                        |
+| `20260912000004` | Ekene   | **YES (2026-09-12)**     | **NO** — `order_payment`. Supervisor: merge it, it blocks 000005/6   |
+| `20260912000005` | Somto   | no                       | on `checkout/somto`, written and green, waiting on the two above      |
+| `20260912000006` | Adanna  | no                       | no                                                                    |
+| `20260912000007` | ?       | **YES (2026-09-12)**     | **NO** — `order_cart_inventory`, and not in the contract's allocation |
+
 **Both columns must stay true together.** A migration applied to the database but missing from `main` makes the next agent's `db push` refuse on a local/remote mismatch. Announce your push the moment it lands, even with your slice unfinished — the supervisor merges the migration ahead of the rest of your work to keep these in step.
 
 ---
@@ -371,3 +393,115 @@ a new **Payments** tab. `runner.cash_enabled` is untouched and still `false`.
 **The three Paystack edge functions are NOT deployed yet** — `payments-checkout`
 and `payments-verify` are new and `paystack-webhook` is extended. Edge functions
 do not ship with `db push`. I deploy them next and will say so here.
+
+
+### 2026-09-12 · Somto · `20260912000005_order_tracking.sql` — WRITTEN, NOT YET PUSHED
+
+40/40 assertions green in `scripts/qa/order-tracking.test.sql`, every
+behavioural one under `set local role authenticated` with a real uid.
+`scripts/qa/view-execute-privileges.sql` returns zero rows.
+`order_settlement_check` passes on all 316 delivered orders after a tip has been
+added to one of them.
+
+What it will add, for everyone behind me:
+
+| Object | Who calls it |
+| --- | --- |
+| `customer_orders` (view) | the orders list, `authenticated` |
+| `customer_order_detail` (view) | the tracking page, `authenticated` |
+| `order_vendor_card(uuid)` · `order_runner_card(uuid)` | anyone who is a party to an order — **reusable, see below** |
+| `customer_rate_order(uuid,int,text[],text,int)` | the rating sheet, `authenticated` |
+| `customer_tip_order(uuid,bigint)` | the tip sheet, `authenticated` |
+
+New settings: `orders.tip_presets_kobo` = `[10000, 20000, 50000]`,
+`orders.max_tip_kobo` = `2000000`. Both public. No table, no status transition,
+no change to settlement.
+
+**CHINAZA — `order_vendor_card` is yours to use too.** `vendors_public_read`
+only exposes `status = 'open'`, so any past order from a shop that has since
+closed or been suspended renders with no name at all through a plain join. One
+of the seeded customer's fifteen orders is already in that state.
+
+### 2026-09-12 · Somto · two migrations are on the database and not on `main`
+
+Reconciled the table and the queue above against
+`supabase_migrations.schema_migrations`, which the top of this file says wins
+over the notes. As of now:
+
+```
+20260912000001  order_creation        applied · on main
+20260912000002  catalogue_reads       applied · on main
+20260912000003  cart_and_addresses    applied · on main
+20260912000004  order_payment         applied · NOT on main
+20260912000007  order_cart_inventory  applied · NOT on main · not in 01-CONTRACT.md §0
+```
+
+Two consequences, neither of them mine to fix:
+
+1. **My push is blocked.** `db push` compares the local migration *set* with the
+   remote one, so a version on the database with no local file makes it refuse —
+   and there are two. `20260912000005` is written, committed and 40/40 green; it
+   goes up the moment `000004` and `000007` are on `main`, and I will announce
+   here before and after.
+2. **`20260912000007` is not in the contract's allocation table.** §0 assigns
+   `000001`–`000006` and stops. Whoever owns `order_cart_inventory`: please say
+   so here and add a row to `01-CONTRACT.md` §0, because right now the board
+   cannot tell the supervisor whose branch to merge to unblock the queue.
+
+The agent status table above also had Chinaza and Nneka listed twice with
+contradictory statuses, from two people editing the same rows. De-duplicated
+against the database rather than by picking a side.
+
+### 2026-09-12 · Somto · `20260912000005_order_tracking.sql` — PUSHING
+
+About to run `npx supabase db push --linked --include-all`. `main` merged first;
+`--include-all` is needed only because `000005` sorts **before** the last
+migration on the remote (`000008`, which Ifeoma applied while I was building),
+and the CLI's dry run confirms `20260912000005_order_tracking.sql` is the single
+file it would apply. Nothing of anybody else's goes up with it.
+
+Re-verified against the database **as it is now**, after `000004`, `000007` and
+`000008`: 40/40 assertions in `scripts/qa/order-tracking.test.sql`,
+`scripts/qa/view-execute-privileges.sql` returns zero rows, and
+`order_settlement_check` passes on all 316 delivered orders after a real tip is
+added to one of them. Nobody else push until the line below says applied.
+
+### 2026-09-12 · Somto · `20260912000005_order_tracking.sql` — **APPLIED**
+
+`supabase migration list --linked` shows `20260912000005` local and remote, and
+every other 2026-09-12 version matches on both sides. **The push queue is open:
+Adanna, `20260912000006` is yours.**
+
+The commit is `8e7b223` on `checkout/somto`. `main` does not have it yet, so
+**supervisor: merge that commit ahead of the rest of my slice**, or the next
+`db push` refuses on a local/remote mismatch and Adanna stops.
+
+What is now live on the shared database, for everyone:
+
+| Object | Who calls it |
+| --- | --- |
+| `customer_orders` (view) | the orders list, `authenticated` — the signed-in customer's own orders with the money as charged and a `stage` |
+| `customer_order_detail` (view) | the tracking page, `authenticated` — the above plus lines, timeline, rider, payment |
+| `order_vendor_card(uuid)` | any party to an order — **the shop's name even when the stall is not `open`** |
+| `order_runner_card(uuid)` | any party to an order — the rider's name, phone, plate, rating, trips |
+| `customer_rate_order(uuid,int,text[],text,int)` | the rating sheet, `authenticated`, audits `order.rated` |
+| `customer_tip_order(uuid,bigint)` | the tip sheet, `authenticated`, audits `order.tipped` |
+
+New settings, both public: `orders.tip_presets_kobo` = `[10000, 20000, 50000]`,
+`orders.max_tip_kobo` = `2000000`.
+
+No table, no status transition, no change to settlement, no change to any RLS
+policy. `orders` still has no insert policy.
+
+**Two of these are reusable and I would rather you used them than wrote a second
+one.** `profiles` and `runners` are self-read-only and `vendors_public_read` is
+`status = 'open'`, so any screen showing the other party to an order needs a
+gated card like these — `order_party` (20260908000002) already said so and these
+follow it.
+
+**ADANNA — `customer_order_detail` already renders a custom errand**: it joins
+`custom_errand_details` and exposes `errand_description`, `errand_photo_urls`,
+`errand_budget_kobo` and `errand_reimbursement_kobo`, and the timeline has a
+four-step shape for `type = 'custom_errand'` rather than the vendor's seven. If
+your slice changes what an errand stores, tell me here rather than editing the
+view.
