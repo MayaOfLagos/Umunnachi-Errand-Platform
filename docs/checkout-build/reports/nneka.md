@@ -93,6 +93,22 @@ Cases 3 and 4 are the ones the brief asked for: **one customer reading their own
 
 `scripts/qa/view-execute-privileges.sql`: **zero rows.** (I add no views, but the migration is new and the sweep is cheap.)
 
+### Settlement still balances
+
+My slice adds no orders, no money rows and no settlement code, so this should be untouched — but "should be" is not evidence, so I ran it over every delivered order on the shared database:
+
+```
+checked 316 delivered orders, 0 failed
+```
+
+Worth knowing how that has to be called, because I got it wrong first:
+`order_settlement_check` **raises** `settlement_imbalance` and returns a jsonb with no `ok`
+key. `(order_settlement_check(id) ->> 'ok')::boolean` therefore evaluates to null for every
+order — which reads as "0 of 316 passing" and looks exactly like a catastrophic regression.
+The only honest test is to call it and catch. Written up in `06-FINDINGS.md`, and left behind
+as `scripts/qa/settlement-still-balances.sql` so the other five slices do not each rediscover
+it — every one of them has this line in its definition of done.
+
 ---
 
 ## The cart
@@ -154,6 +170,7 @@ That address is left on the shared database on purpose — **Ekene and Somto now
 | --- | --- |
 | Screenshots | `reports/shots/` — 25 frames at **360**, then 320 and 430, viewport frames plus a bottom frame on scrolling pages |
 | Access proof | `scripts/qa/customer-addresses-access.sql` — 27/27 |
+| Settlement | `scripts/qa/settlement-still-balances.sql` — 316 delivered orders checked, 0 failed |
 | View/EXECUTE sweep | zero rows |
 | Typecheck | **9/9 packages** |
 | Lint | `customer-pwa` clean, no warnings |
@@ -179,7 +196,7 @@ Two new QA harnesses, both reusable by the slices behind me:
 - [x] RLS with real policies, no `using (true)`
 - [x] `scripts/qa/view-execute-privileges.sql` returns zero rows
 - [x] Access proven under `set local role authenticated`, for each role that should and should not have it
-- [x] `order_settlement_check` untouched — I add no orders, no money rows and no settlement code
+- [x] `order_settlement_check` passes on **all 316 delivered orders** (checked, not assumed — see below)
 - [x] The fixture my slice replaced is deleted
 - [x] Screenshots at 360, then 320 and 430, in `reports/` — and looked at
 - [x] Findings written up in `06-FINDINGS.md`

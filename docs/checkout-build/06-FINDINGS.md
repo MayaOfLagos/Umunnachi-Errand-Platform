@@ -150,3 +150,41 @@ checkout, and stops believing either. The cart now prices through `customer_pric
 there is a default address, and shows the item total with "delivery and service fee added at
 checkout" when there is not. **Adanna**, the custom errand flow has the same shape and the
 same temptation.
+
+### [Nneka] `order_settlement_check` has no `ok` key, and the obvious way to call it reads as a catastrophe
+It **raises** `settlement_imbalance` on failure and returns `{"skipped": true, ...}` for
+anything not delivered (`20260911000001_money_foundation.sql:481-526`). It never returns a
+success flag. So the natural sweep —
+
+```sql
+select count(*) filter (where (public.order_settlement_check(o.id) ->> 'ok')::boolean)
+  from public.orders o where o.status = 'delivered';
+```
+
+— evaluates `->> 'ok'` to null for every row and reports **"0 of 316 passing"**. I wrote
+exactly that, read it as every settled order on the platform having broken, and nearly
+reported it. The correct sweep calls it inside a `begin ... exception` block and counts
+throws; done that way it is 316 checked, 0 failed.
+
+Everyone in this build has "order_settlement_check still passes on every delivered order" in
+their definition of done, so several people are about to write that query. Worth one line in
+the function's own comment — *there is no `ok` key; call it and catch* — or a companion
+`order_settlement_ok(uuid) returns boolean` that swallows the raise, so the obvious thing to
+write is also the correct thing. Confidence: high, reproduced both ways.
+
+### [Nneka] Two agents running the Supabase CLI at once knock each other off the database
+`supabase db push` and `db query --linked` both begin with "Initialising login role...",
+which rotates the password on a single shared `cli_login_postgres` role on the project. When
+two of us run a CLI command at the same time, the second rotation invalidates the first
+one's credentials mid-connection and it dies with
+
+```
+FATAL: password authentication failed for user "cli_login_postgres" (SQLSTATE 28P01)
+```
+
+It hit me three times today, including once on the `db push` of `20260912000003` itself —
+the immediate retry succeeded. It is transient and harmless, but it looks exactly like a
+credentials problem, and an agent who believes that is an agent who starts editing
+`.env.local` or reaching for `SUPABASE_DB_PASSWORD`. **Retry once before you believe it.**
+Worth a line in `02-GUIDELINES.md` next to the shared-database rules. Confidence: high,
+observed repeatedly with concurrent agents.
