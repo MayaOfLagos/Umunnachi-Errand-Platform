@@ -19,41 +19,10 @@ import {
   type CatalogueCategory,
   type CatalogueItem,
   type CatalogueVendor,
-  type CustomerCatalogueItemRow,
-  type CustomerVendorRow,
   type VendorCategory,
 } from './types';
 
-type ServerClient = Awaited<ReturnType<typeof createServerClient>>;
-
 type PostgrestError = { message: string; code?: string } | null;
-type Result<Row> = { data: Row[] | null; error: PostgrestError };
-
-/** Just the operators the catalogue actually uses. */
-interface Query<Row> extends PromiseLike<Result<Row>> {
-  eq(column: string, value: string | number | boolean): Query<Row>;
-  in(column: string, values: readonly (string | number)[]): Query<Row>;
-  or(filters: string): Query<Row>;
-  order(column: string, options?: { ascending?: boolean; nullsFirst?: boolean }): Query<Row>;
-  limit(count: number): Query<Row>;
-}
-
-type CatalogueView = 'customer_vendors' | 'customer_catalogue_items';
-
-/**
- * `customer_vendors` and `customer_catalogue_items` reach `@errand/db-types`
- * when `20260912000002` is pushed and `pnpm db:types` runs. Until then the
- * generated `Database` does not know their names, so `sb.from()` cannot be
- * called against them without this one cast. The row types are hand-written in
- * `types.ts` and match the views column for column; when the generated types
- * land, this function becomes `sb.from(view)` and the cast goes.
- */
-function view<Row>(sb: ServerClient, name: CatalogueView) {
-  const untyped = sb as unknown as {
-    from(relation: string): { select(columns: string): Query<Row> };
-  };
-  return untyped.from(name).select('*');
-}
 
 /**
  * PostgREST's `or=` is a comma-and-parenthesis grammar and `ilike` treats `%`
@@ -109,7 +78,9 @@ function warn(where: string, error: PostgrestError): void {
  */
 export const getVendors = cache(async function getVendors(): Promise<CatalogueVendor[]> {
   const sb = await createServerClient();
-  const { data, error } = await view<CustomerVendorRow>(sb, 'customer_vendors')
+  const { data, error } = await sb
+    .from('customer_vendors')
+    .select('*')
     .order('distance_meters', { ascending: true, nullsFirst: false })
     .order('rating_avg', { ascending: false });
   fail('getVendors', error);
@@ -147,7 +118,9 @@ export const getVendorItems = cache(async function getVendorItems(
   vendorId: string,
 ): Promise<CatalogueItem[]> {
   const sb = await createServerClient();
-  const { data, error } = await view<CustomerCatalogueItemRow>(sb, 'customer_catalogue_items')
+  const { data, error } = await sb
+    .from('customer_catalogue_items')
+    .select('*')
     .eq('vendor_id', vendorId)
     .order('display_order', { ascending: true })
     .order('name', { ascending: true });
@@ -179,14 +152,25 @@ export const searchCatalogue = cache(async function searchCatalogue(
 
   const needle = term.toLowerCase();
   const sb = await createServerClient();
-  const { data, error } = await view<CustomerCatalogueItemRow>(sb, 'customer_catalogue_items')
+  const { data, error } = await sb
+    .from('customer_catalogue_items')
+    .select('*')
     .or(`name.ilike.%${term}%,description.ilike.%${term}%,section.ilike.%${term}%`)
     .order('can_order', { ascending: false })
     .order('is_popular', { ascending: false })
     .order('name', { ascending: true })
     .limit(60);
   fail('searchCatalogue', error);
-  const items = (data ?? []).map(toCatalogueItem);
+
+  // The view carries `vendors.name`; the cards next to these rows carry
+  // `display_name`, which is what the vendor calls the stall today. Showing
+  // "Chef Obinna's Grill" under an item and "Obinna's Grill" on the card above
+  // it reads as two different shops.
+  const byId = new Map(vendors.map((v) => [v.id, v]));
+  const items = (data ?? []).map(toCatalogueItem).map((i) => {
+    const v = byId.get(i.vendorId);
+    return v ? { ...i, vendorName: v.displayName } : i;
+  });
 
   const matchedVendorIds = new Set(items.map((i) => i.vendorId));
   const matched = vendors.filter(

@@ -445,3 +445,225 @@ Second hazard flagged for the supervisor: with `000001`, `000003` and then `0000
 
 - **`pnpm db:types` deliberately not regenerated.** `000007` changes no signature and no column, so nothing of mine moved — and regenerating now would be actively wrong: `db:types` reads the live database, where `20260912000003` is already applied, so it would write Nneka's `customer_addresses` types into my branch (I checked: line 567 of a throwaway generation). `packages/db-types/src/database.ts` on this branch stays as it was after `000001`. In `06-FINDINGS.md`, with a suggestion that the supervisor regenerate once per wave instead of each agent regenerating.
 - Everything in the main report's "Not done, and why" still stands.
+
+---
+
+# Addendum 2 · `20260912000007` is applied, and the pre-push guard
+
+## `20260912000007_order_cart_inventory.sql` — **APPLIED 2026-09-12**
+
+`main` merged first (doc-only conflicts in the three append-only coordination
+files, resolved by keeping both sides; the board's status table had a duplicated
+Chinaza/Nneka row pair from an earlier merge, de-duplicated). Both suites re-run
+against the database **as it now stands**, with Chinaza's `000002` and Nneka's
+`000003` applied:
+
+- `scripts/qa/order-cart-inventory.test.sql` — **26/26**
+- `scripts/qa/place-order.test.sql` — **39/39** (regression)
+- `scripts/qa/view-execute-privileges.sql` — zero rows
+- `supabase migration list --linked` — `000001`, `000002`, `000003`, `000007` all local **and** remote
+
+Announced on `04-BOARD.md` before and after. **Five vendors — Eke Market Fresh,
+Mama Chika's Store, Oyeagu Provisions, Chidera Pharmacy and Ikenna Gas &
+Household — can be ordered from for the first time.**
+
+Worth noting: Nneka's `customer_addresses` now exists, so the `to_regclass`
+branch in `order__resolve_dropoff` has gone live on its own, exactly as designed
+— test 21 now returns `address_not_found` where it previously returned
+`addresses_not_available`, and the assertion accepted either from the start.
+
+## `scripts/qa/prepush-migration-guard.mjs` — the rule, enforced
+
+```
+node scripts/qa/prepush-migration-guard.mjs && npx supabase db push --linked
+```
+
+Exit **0** safe to push · **1** the queue is broken · **2** could not check.
+
+It refuses when a version applied to the database has no local file (you are
+already blocked) or has one that is not on `main` (everyone else is, or is about
+to be). Those are the same rule from two sides, and the second is the one worth
+catching because it fires while the damage is still one merge away.
+
+Three decisions inside it:
+
+- **It fails closed.** If the remote state cannot be read — not linked, no
+  network, CLI error — it exits 2 and says it did not check. A guard that returns
+  green when it is broken launders "I did not check" into "I checked and it is
+  fine", which is worse than no guard.
+- **It names the trap it must never recommend.** The CLI offers
+  `migration repair --status reverted` at exactly the moment that looks sensible,
+  and the suggestion grows an argument every time another agent pushes. The
+  guard's failure text says the fix is a merge, and the self-test asserts that
+  text is there so it cannot be quietly dropped.
+- **It does not fire on your own unpushed migration.** A guard that cried wolf
+  about the file you are about to push would be switched off within a day.
+
+### The self-test
+
+`node scripts/qa/prepush-migration-guard.selftest.mjs` — **10/10.**
+
+It runs the shipped script as a child process through `--fixture`, so exit codes
+and the wording an agent actually reads are covered rather than a
+re-implementation of the rule that could drift from it.
+
+| Case                                  | Expect                                         |
+| ------------------------------------- | ---------------------------------------------- |
+| Aligned, nothing to push              | pass                                           |
+| Your own unpushed migration           | pass, and names what it will apply             |
+| On `main`, not yet applied anywhere   | pass                                           |
+| Applied with no local file            | **caught**, says you are blocked               |
+| Applied, file local but not on `main` | **caught**, says every agent is blocked        |
+| The real incident, the moment before  | green                                          |
+| The real incident, one branch in      | red, naming `000003`                           |
+| The real incident, both branches in   | red, naming **both**, and "The fix is a merge" |
+| After the two merges                  | green, `000007` ready                          |
+| Remote state unreadable               | **exit 2**, "not a pass" — never 0             |
+
+The three healthy cases are there deliberately: a guard hard-wired to fail passes
+every "it catches the bug" test and no others.
+
+**Verified live.** Run against this worktree right now it goes red on
+`20260912000007`, which I pushed minutes ago and which is not yet on `main`. That
+is correct, not a false positive — during that window every agent whose branch
+lacks the file is genuinely blocked, and being told so is the nudge that would
+have prevented the incident. It goes green the moment this branch is merged. The
+one risk, noted in `06-FINDINGS.md`: if that window is routinely long the guard
+will be red often enough that people stop reading it, and the answer to that is
+faster merges, not a quieter guard.
+
+## Chinaza's two questions, answered
+
+- **`can_order` and seam 1.** All three of her conditions match mine
+  (`vendor_not_open`, `item_not_available`, stock), so nothing can pass her UI
+  and then fail for a reason the customer was never shown. She was right about
+  the availability trigger firing only on update, and seam 1 checks availability
+  before stock so an item created at zero gives `insufficient_stock` rather than
+  falling through. One extra rule only checkout can apply: **quantity**, counted
+  cumulatively across the cart. Full answer in `05-REQUESTS.md`.
+- **Opening hours.** My decision: **`place_order` does not enforce them**, and
+  `vendors.status` stays the only rule. The platform already answers "it is late"
+  with `pricing.night_multiplier` rather than refusal — my first real order was
+  priced at 03:17 Lagos with the ×1.3 on it — and a pharmacy at 03:00 is exactly
+  the order a hard hours rule would wrongly refuse. If hours are ever enforced it
+  belongs in a job flipping `status`, so the vendor's screen and checkout tell the
+  same story. Reasoning in `07-LOG.md`.
+
+## State of the checklist
+
+- `pnpm typecheck` — **9/9.** It failed once immediately after merging `main` on
+  a missing `react-hot-toast`; that was Chinaza's merged `package.json` declaring
+  a dependency I had not installed yet, fixed by `pnpm install`. I changed none of
+  her code.
+- `prettier --check` — clean on everything I touched. `00-BRIEF.md`,
+  `01-CONTRACT.md` and `02-GUIDELINES.md` are unformatted on `main`; they are the
+  supervisor's files and I left them alone.
+- **`pnpm db:types` deliberately not regenerated**, per the supervisor — it is now
+  a once-per-wave supervisor action.
+- Requests: mine that are resolved are now closed, including the two about the
+  stuck queue. Chinaza's to me is answered and closed.
+
+---
+
+# Addendum 3 · `20260912000008` — the client could choose its own surge
+
+Found by Nneka. **Written, 15/15 green, committed, and blocked on the push queue for the third time.**
+
+## The bug
+
+`place_order` took `dropoff.village_id` from the payload and handed it to `quote_order_pricing`, which applies `pricing.surge_zones` **by village**. A customer ordering into a surged village could name a cheaper one and pay the lower delivery fee. The rider still rides to the real address; only the price moves.
+
+Measured on the live database with a ×2.0 surge armed on Nkwelle:
+
+|                                              | delivery fee     |
+| -------------------------------------------- | ---------------- |
+| Honest — the point really is in Nkwelle      | **250,770 kobo** |
+| Naming Mgbuke instead, same point, same cart | **125,385 kobo** |
+
+Half off, for one field in a JSON body. It is harmless today only because `pricing.surge_zones` ships `{}` — that is a fuse, not a mitigation. The first operator who surges a village during a downpour arms it, using a feature that already exists, with no code change anywhere.
+
+**This is the same rule as "the client never sends a price", failed on the input side.** `20260912000001` walks the whole payload recursively to refuse any `*_kobo`, on the reasoning that an unknown key becomes a silent acceptance the moment something reads it — then fed a client-supplied village straight into the multiplier. A client that can choose an _input_ to the price has chosen the price, and guarding the output while leaving the input open is the more embarrassing half of the same mistake.
+
+## The fix
+
+The village is derived from the point, **in two places on purpose**:
+
+- `order__resolve_dropoff` derives it — from the saved address's stored village when `address_id` is given (Nneka derives that from the point on every write), and from `address__village(point)` otherwise.
+- `order__price` derives it **again** from the point it is pricing, ignoring any village in the payload it was handed. Seam 2 is the one function here somebody else replaces (Adanna), and a seam that trusts its caller would reopen the hole sideways with `place_order` unchanged and every test still green.
+
+I call **Nneka's** `address__village` rather than writing a second resolver, for the same reason a second minimum-basket key was refused earlier in this build: two functions answering "which village is this point in" will eventually disagree, and then an address and the order placed against it disagree about where the customer lives.
+
+The claim is **ignored, not rejected** — rejecting would break apps that send it for display, for no security gain — and recorded as `village_claimed` / `village_overridden` on the `created` event and the `order.placed` audit row, so a probe leaves a trail instead of a silent discount.
+
+`place_order` differs from its `20260912000007` text by **six added lines**, all of them that record. The diff was generated mechanically and checked before splicing.
+
+## A second thing, while I was in there
+
+`order__resolve_dropoff` validated `lng`/`lat` only against the coordinate bounds. That waves through the two cases that actually happen: `0,0` from a dropped form field, and **lng/lat the wrong way round** — for Umunnachi (6.90, 6.18) that is a valid, plausible-looking point about 100 km away, and it would have produced a large delivery fee for a place no runner can reach. It also meant you could not _save_ such an address but you could _order_ to one. Both paths now go through Nneka's `address__point`, raising `invalid_point` or `point_outside_service_area`. Unasked; logged in `06-FINDINGS.md` as the guidelines require.
+
+## Evidence — `scripts/qa/order-village-from-point.test.sql`, 15/15
+
+| #     | What                                                                                                                      |
+| ----- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1     | The surge is armed on the real village and not the claimed one.                                                           |
+| 2     | **The hole was real** — the old path really was cheaper (125,385 vs 250,770). Without this the test could pass vacuously. |
+| 3     | An honest cart is surged, because the point really is in the surged village.                                              |
+| 4     | **THE EXPLOIT** — naming a cheaper village does not move the price by one kobo.                                           |
+| 5     | The order is charged the surged fee and filed under the real village.                                                     |
+| 6     | The lie is recorded: `village_overridden: true`, both ids kept.                                                           |
+| 7     | An honest order is not flagged and pays the same fee, so the signal means something.                                      |
+| 8     | Claiming a _surged_ village from an unsurged point does not raise the price either — the field cannot be used to grief.   |
+| 9     | The saved-address path prices on the stored village, not a claim sent beside it.                                          |
+| 10–11 | `order__price_check` still balances; the internals stay internal.                                                         |
+| 12–14 | Swapped coordinates, null island, and an order to Lagos — all refused.                                                    |
+
+Regressions: `place-order` **39/39**, `order-cart-inventory` **26/26**. `internal-function-grants.sql` returns three `admin__*` rows and **no `order__*`**. `settlement-still-balances.sql`: **316 checked, 0 failed** — using Nneka's call-and-catch script, and both my suites now use that pattern internally instead of my own sweep.
+
+## Ekene's migration landed mid-run, and the seam held
+
+While I was working, `20260912000004` replaced `order__take_payment`. Two of my assertions failed — and they were **my** fault, not his: they hard-coded the stub's `pending`, which is the one part of this path guaranteed to be replaced. They now assert the invariant I actually own: whatever state seam 3 returns, the status must agree with it — `settled` ⇒ `vendor_pending`, anything else ⇒ `created`, and the queue shows an order if and only if its money is real.
+
+`place_order` was not touched. Card → redirect → `created`; wallet → settled → `vendor_pending`. The seam pattern did exactly what it was for.
+
+## Blocked
+
+```
+$ node scripts/qa/prepush-migration-guard.mjs
+✗ the push queue is broken — do not push
+  · 20260912000004 is applied to the database but there is no migration file for it in your working tree.
+  · 20260912000007 is applied to the database but its file is not on `main`.
+```
+
+`db push` then refuses with `LegacyDbPushMissingLocalError`, confirmed. **Supervisor: merge `checkout/ekene` and `checkout/ifeoma`** and I push immediately. Third occurrence; the first one diagnosed before anyone lost time to it.
+
+---
+
+# Closing note
+
+**`20260912000008` is applied.** `supabase migration list --linked` shows `000001`-`000004`, `000007` and `000008` all local and remote.
+
+The exploit was re-proved against the **applied** function rather than a dry run: naming a different village for the same point and the same cart now costs **250,770 kobo either way**, where before it saved 125,385. 15/15, with `place-order` 39/39 and `order-cart-inventory` 26/26 alongside it.
+
+The pre-push guard was **green before this push** — `44 applied, all present on main · about to apply: 20260912000008`. That is the first push in this build that went out with the queue provably intact beforehand rather than discovered afterwards.
+
+## What I shipped
+
+| Migration        | What                                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `20260912000001` | `place_order`, the three seams, `order__price_check`, `customer_price_cart`, idempotency |
+| `20260912000007` | A cart line may name an inventory item — five vendors became orderable                   |
+| `20260912000008` | The delivery village is derived from the point, never taken from the client              |
+
+**80 assertions across three suites, all green**, most of them under `set local role authenticated` with a real uid. Plus `scripts/qa/prepush-migration-guard.mjs` and its 10/10 self-test.
+
+## Handover
+
+`place_order` and `customer_price_cart` are stable and I plan no further migrations. Everything another slice needs is still behind a seam — Ekene has already replaced `order__take_payment` without touching `place_order`, which is the pattern working exactly as intended. **Adanna**: `order__price`'s body is yours for custom errands; `place_order` already writes the `custom_errand_details` row, and your replacement must keep deriving the village from the point rather than reading it from the payload.
+
+## Open and not mine
+
+- **The dropoff point and the address text are independent client inputs.** Bounded to the 10 km service area now; closable only by requiring `address_id` at checkout, which is a contract change. `06-FINDINGS.md`.
+- **`errand.budget_kobo`** is still the one client-supplied `*_kobo` besides the tip, awaiting a ruling.
+- **Stock is validated and never decremented**, and nothing in this platform ever has. `06-FINDINGS.md` names the four owners a complete answer needs.
+- **`line_total_kobo`** is a deprecated alias beside `subtotal_kobo` on every cart line; delete it when the build closes.
+- **`orders.max_active_per_customer`** ships at 3 and nothing reads it.

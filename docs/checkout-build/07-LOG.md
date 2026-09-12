@@ -80,3 +80,134 @@ So seam 1 refuses a line that asks for more than is on the shelf, counted cumula
 
 `20260912000003` reached the shared database while its file stayed on `checkout/nneka`, and every other agent's `db push` began refusing with `LegacyDbPushMissingLocalError`. The rule that would have prevented it is already written on the board in bold, which is the interesting part: it was known, stated, and still did not hold. Worth remembering that the CLI's own suggested remedy -- `migration repair --status reverted` -- is the most damaging thing available at that moment, because it records an applied migration as reverted while its tables still exist. The fix is always a merge, never a repair.
 -- Ifeoma, 2026-09-12
+
+### Why `place_order` does not enforce opening hours
+
+Chinaza found that `vendors.opens_at`/`closes_at` and `hours.platform_open`/`platform_close` are declared on every vendor, editable in two consoles, shown to the vendor, and compared to `now()` by nothing -- and asked whether checkout should start enforcing them. The answer is no, and `vendors.status` stays the only rule.
+
+The platform already answers "it is late", and the answer is not refusal: `pricing.night_multiplier` applies from 22:00 to 06:00 and is enforced today inside `quote_order_pricing`. The first real order placed through this RPC was priced at 03:17 Lagos with the multiplier on it. Charging more for night _and_ refusing night orders is one question answered twice, which is precisely the drift worth avoiding.
+
+A pharmacy settles it. Chidera Pharmacy is one of the five vendors `20260912000007` made orderable, and 03:00 is when somebody needs one. A platform-hours rule would refuse that order on behalf of a vendor who deliberately left their stall open.
+
+And a rule the vendor cannot see is the wrong kind of rule. `vendor_set_open` is a switch the vendor throws and sees on their own screen. If hours are ever to be enforced, the right place is a scheduled job flipping `status` -- then the vendor's screen, the customer's screen and checkout all tell the same story, which they cannot do if checkout carries a second private rule.
+-- Ifeoma, 2026-09-12
+
+### Why the push-queue rule is now a script rather than a louder sentence
+
+"A migration applied to the database must also be on `main`" was written in bold on two build boards and failed four times anyway -- twice in the money build, twice here, once within an hour of being restated. At that point the honest reading is that the rule is fine and the enforcement is missing, so `scripts/qa/prepush-migration-guard.mjs` enforces it: it refuses when an applied version has no local file (you are blocked) or has one that is not on `main` (everyone else is, or is about to be).
+
+Two decisions inside it worth keeping. It **fails closed** -- if it cannot read the remote state it exits 2 and says it did not check, because a guard that returns green when it is broken launders "I did not check" into "I checked and it is fine", and that is worse than having no guard. And it **names the trap it must never recommend**: the CLI suggests `migration repair --status reverted` at exactly the moment that looks sensible, the suggestion grows an argument each time another agent pushes, and it records an applied migration as reverted while its tables still exist. The self-test asserts the guard's failure text says the fix is a merge.
+
+The self-test plants three healthy cases as well as the failures, because a guard hard-wired to fail passes every "it catches the bug" test and no others. It replays the real incident: green the moment before, red naming `000003`, red naming both, green again after the two merges.
+-- Ifeoma, 2026-09-12
+
+### `village_id` is derived from the point, and the client's value is thrown away
+
+The contract has the client send `dropoff.village_id`, and `customer_add_address` accepts a
+`village_id` key too. It ignores it. `pricing.surge_zones` is keyed by village name or id, and
+`quote_order_pricing` trusts an explicit `_village_id` over its own boundary and
+nearest-village lookups -- so a client that names its own village is a client that names its
+own surge multiplier. `address__village()` resolves it from `location` instead, in the same
+order the pricing engine would (boundary, then nearest active village within the service
+radius), so the answer is identical for an honest caller and unforgeable for a dishonest one.
+The picker anchors the pin on the village the customer chose, so deriving it back from that
+pin gives the same village without the hole. Documented on the column itself, because the
+next person to read the table will wonder why the column exists if nothing writes to it from
+the payload. The equivalent hole is still open on `place_order`'s ad-hoc dropoff path --
+written up in `06-FINDINGS.md` rather than fixed, because that function is Ifeoma's.
+-- Nneka, 2026-09-12
+
+### The service area is 10 km because that is the number already in the codebase
+
+`address__point()` refuses a point more than 10 km from any active village. I did not want a
+number I had chosen: 10,000 m is the radius `quote_order_pricing` already uses to decide
+which village a dropoff belongs to (`20260911000002:415`). Past it the pricing engine cannot
+name a surge zone and dispatch -- whose widest ring is `dispatch.radius_expansion_km` = 8 km
+-- has no runner to offer the job to. So the check is not a policy I invented; it is the
+boundary the rest of the platform already behaves as if it has. It also catches the two
+failures that actually happen: `0,0` from a dropped form field, and lng/lat swapped, which
+for Umunnachi's coordinates (6.90, 6.18) lands about 100 km away.
+-- Nneka, 2026-09-12
+
+### The advisory lock is not what enforces one default -- the index is
+
+Both are there and it is worth being clear about which does what. The partial unique index
+`(customer_id) where is_default` is the enforcement: it holds against any writer, including
+one that forgets to take the lock, and the access probe proves it by writing a second default
+around the RPC as a superuser and watching the database refuse. The per-customer advisory
+lock exists only so that two honest concurrent requests queue instead of one of them meeting
+a 23505 the customer did not deserve -- a first-time customer adding an address from two tabs
+would otherwise have both requests read "no default yet" and both write one. Application code
+alone cannot do the job; the index alone does the job but with a bad error message. Keyed on
+the first 32 bits of the customer's uuid, so a collision between two customers costs a moment
+of queueing and no correctness claim rests on it.
+-- Nneka, 2026-09-12
+
+### The cart holds no price, which is why there is nowhere for a stale one to live
+
+The obvious cart stores what the customer saw: name, price, quantity. Then a cart left open
+overnight while the vendor raises a price is a cart that can buy at yesterday's number, and
+you are relying on a revalidation step that somebody has to remember to write. Storing only
+`{ menuItemId, qty, note }` removes the failure mode rather than guarding it -- there is no
+stale price because there is nowhere to keep one. Names and prices are read from `menu_items`
+on every render, and every total comes from `customer_price_cart`. The cost is that the cart
+page cannot render offline, which for a page whose entire purpose is to start a transaction
+is the right trade.
+-- Nneka, 2026-09-12
+
+### No address means no total, not a plausible one
+
+`customer_price_cart` prices a delivery, so it needs a dropoff, and the cart page is reachable
+long before a customer has saved an address. The tempting answer is what the fixture did: a
+hardcoded service fee and the vendor's flat delivery rate, which renders beautifully. It is
+the worst available behaviour. The customer learns a number on the cart page, meets a
+different one at checkout, and from then on believes neither. So with no address the cart
+shows the items and asks for one, with the drawer right there, and shows no total at all.
+Adanna, the custom errand flow has the same shape and the same temptation.
+-- Nneka, 2026-09-12
+
+### The village chips start unselected on purpose
+
+They were pre-selected to the first village, which is alphabetical, which is Mgbuke -- and
+the button immediately below them reads "use the centre of Mgbuke". One careless tap and the
+address is pinned in a village the customer has never been to, and because the point is what
+dispatch measures against, that produces a real delivery fee for a place no rider can find.
+An address saved without a usable point is worse than no address at all, and a point that
+looks deliberate but is not is the worst kind. An unanswered question is safer than a wrong
+answer that looks answered.
+-- Nneka, 2026-09-12
+
+### `revoke ... from anon, authenticated` is not enough, and the probe is how I know
+
+First run of the access probe, case 11 failed: a signed-in customer could execute
+`customer__resolve`, `address__row` and `address__point` directly. Postgres grants EXECUTE on
+every new function to `PUBLIC`, and `authenticated` inherits it, so revoking from the two role
+names leaves the default grant standing. Every other slice on this platform already writes
+`from public, anon, authenticated`; I had not. Nothing but a role-switch probe could have
+found it -- `supabase db query --linked` connects as a superuser, where every revoke is a
+no-op. Cases 22/22b/22c now assert the same property straight off the catalogue with
+`has_function_privilege`, which takes an explicit role and so stays correct even from that
+superuser connection.
+-- Nneka, 2026-09-12
+
+### Why the village is derived twice, in two different functions
+
+`order__resolve_dropoff` derives it and `order__price` derives it again from the same point. That looks like duplication and is deliberate. Seam 2 is the one function in this path that somebody else replaces -- Adanna, for custom errands -- and a seam that took the village from the payload it was handed would reopen the hole through the side door, with `place_order` unchanged and every test still green. Deriving inside the seam means the property survives whoever rewrites it. The cost is one extra `address__village` call per order; the thing it buys is that the guarantee is not a convention anybody has to remember.
+
+I used Nneka's `address__village` rather than writing a second resolver for the same reason a second minimum-basket key was refused earlier in this build: two functions answering "which village is this point in" will eventually disagree, and when they do an address and the order placed against it will disagree about where the customer lives.
+
+And the client's `village_id` is ignored rather than rejected. Rejecting it would break whatever apps already send it for display purposes, for no security gain -- the value is simply not an input any more. It is recorded as `village_claimed` with a `village_overridden` flag, so a probe leaves a trail rather than a silent discount.
+-- Ifeoma, 2026-09-12
+
+### A client that can choose an input to the price has chosen the price
+
+Worth stating as a rule rather than an anecdote, because `20260912000001` got the output side exactly right and the input side exactly wrong in the same function. That migration walks the entire payload recursively to refuse any `*_kobo`, on the reasoning that ignoring an unknown key is safe today and becomes a silent acceptance the moment somebody adds a field that reads it. Then it took `dropoff.village_id` from that same payload and handed it to the surge multiplier.
+
+The rule that generalises: enumerate every client-supplied value that reaches a pricing function, not just the ones that look like money. For this RPC that is the cart (server-priced), the tip (allowed, and the customer's to choose), the vendor (the customer's to choose, and the pickup point comes from the vendor's stored location), the dropoff point (the customer's to choose, now bounded to the service area) and the village (derived). The one that remains open is the pair of point and address text, which are independent and cannot be reconciled without geocoding -- 06-FINDINGS.
+-- Ifeoma, 2026-09-12
+
+### A budget is an authorisation ceiling, not a price
+`errand.budget_kobo` is the one client-supplied `*_kobo` the payload accepts, because nothing on the server can know what a stranger's yam costs. That does not weaken the no-client-prices rule: the rule exists so a customer cannot set **what they pay**, and every figure they actually pay — delivery, service fee — is still priced server-side. A budget is what a rider is authorised to spend on their behalf.
+
+It is bounded by `errands.max_budget_kobo` anyway, because an unbounded client-supplied kobo value that later becomes a charge is a hole whatever it is called today. And it stays an authorisation, not a charge, until the errand reimbursement flow exists — six delivered errands already charge a budget and credit nobody.
+-- supervisor, 2026-09-12

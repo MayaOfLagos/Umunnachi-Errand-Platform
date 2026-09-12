@@ -22,68 +22,14 @@ export type InventoryUnit = Database['public']['Enums']['inventory_unit'];
 // Raw view rows
 // ---------------------------------------------------------------------------
 //
-// `customer_vendors` and `customer_catalogue_items` land in `@errand/db-types`
-// the moment `20260912000002` is pushed and `pnpm db:types` runs. These two
-// interfaces are the stand-in until then, and they are the view's column list
-// verbatim — same names, same nullability. When the generated types catch up,
-// replace each with
-//   Database['public']['Views']['customer_vendors']['Row']
-// and delete nothing else: everything downstream speaks the domain types below.
+// Straight off the generated types, now that `20260912000002` is applied and
+// `pnpm db:types` has run. Postgres cannot prove a view column is NOT NULL, so
+// every field here is nullable even though almost none of them ever are — the
+// mappers below are where that gets resolved, once, instead of at 40 call sites.
 
-export interface CustomerVendorRow {
-  id: string;
-  slug: string;
-  name: string;
-  display_name: string;
-  tagline: string | null;
-  category: VendorCategory;
-  status: VendorStatus;
-  is_open: boolean;
-  is_verified: boolean;
-  is_featured: boolean;
-  rating_avg: number;
-  ratings_count: number;
-  min_order_kobo: number;
-  opens_at: string | null;
-  closes_at: string | null;
-  logo_url: string | null;
-  logo_path: string | null;
-  cover_url: string | null;
-  market_id: string | null;
-  market_name: string | null;
-  village_id: string | null;
-  village_name: string | null;
-  lat: number | null;
-  lng: number | null;
-  distance_meters: number | null;
-  items_count: number;
-  tags: string[];
-}
-
-export interface CustomerCatalogueItemRow {
-  kind: 'menu' | 'inventory';
-  id: string;
-  vendor_id: string;
-  vendor_name: string;
-  vendor_slug: string;
-  vendor_category: VendorCategory;
-  vendor_is_open: boolean;
-  name: string;
-  description: string | null;
-  section: string;
-  unit: InventoryUnit | null;
-  price_kobo: number;
-  is_available: boolean;
-  stock_qty: number | null;
-  is_out_of_stock: boolean;
-  can_order: boolean;
-  image_url: string | null;
-  image_path: string | null;
-  is_popular: boolean;
-  is_spicy: boolean;
-  is_new: boolean;
-  display_order: number;
-}
+export type CustomerVendorRow = Database['public']['Views']['customer_vendors']['Row'];
+export type CustomerCatalogueItemRow =
+  Database['public']['Views']['customer_catalogue_items']['Row'];
 
 // ---------------------------------------------------------------------------
 // Domain shapes
@@ -163,17 +109,18 @@ export interface CatalogueCategory {
 }
 
 export function toCatalogueVendor(row: CustomerVendorRow): CatalogueVendor {
+  const name = row.name ?? 'Unnamed stall';
   return {
-    id: row.id,
-    slug: row.slug,
-    name: row.name,
-    displayName: row.display_name || row.name,
+    id: row.id ?? '',
+    slug: row.slug ?? '',
+    name,
+    displayName: row.display_name || name,
     tagline: row.tagline,
-    category: row.category,
-    status: row.status,
-    isOpen: row.is_open,
-    isVerified: row.is_verified,
-    isFeatured: row.is_featured,
+    category: row.category ?? 'other',
+    status: row.status ?? 'closed',
+    isOpen: row.is_open ?? false,
+    isVerified: row.is_verified ?? false,
+    isFeatured: row.is_featured ?? false,
     rating: Number(row.rating_avg ?? 0),
     ratingsCount: row.ratings_count ?? 0,
     minOrderKobo: row.min_order_kobo ?? 0,
@@ -191,26 +138,28 @@ export function toCatalogueVendor(row: CustomerVendorRow): CatalogueVendor {
 
 export function toCatalogueItem(row: CustomerCatalogueItemRow): CatalogueItem {
   return {
-    kind: row.kind,
-    id: row.id,
-    vendorId: row.vendor_id,
-    vendorName: row.vendor_name,
-    vendorSlug: row.vendor_slug,
-    vendorCategory: row.vendor_category,
-    vendorIsOpen: row.vendor_is_open,
-    name: row.name,
+    kind: row.kind === 'inventory' ? 'inventory' : 'menu',
+    id: row.id ?? '',
+    vendorId: row.vendor_id ?? '',
+    vendorName: row.vendor_name ?? '',
+    vendorSlug: row.vendor_slug ?? '',
+    vendorCategory: row.vendor_category ?? 'other',
+    vendorIsOpen: row.vendor_is_open ?? false,
+    name: row.name ?? '',
     description: row.description,
-    section: row.section,
+    section: row.section ?? 'other',
     unit: row.unit,
-    priceKobo: row.price_kobo,
-    isAvailable: row.is_available,
+    priceKobo: row.price_kobo ?? 0,
+    isAvailable: row.is_available ?? false,
     stockQty: row.stock_qty,
-    isOutOfStock: row.is_out_of_stock,
-    canOrder: row.can_order,
+    // The safe default is "no": an item we cannot read properly is an item we
+    // must not let into a cart.
+    isOutOfStock: row.is_out_of_stock ?? false,
+    canOrder: row.can_order ?? false,
     imageUrl: row.image_url,
-    isPopular: row.is_popular,
-    isSpicy: row.is_spicy,
-    isNew: row.is_new,
+    isPopular: row.is_popular ?? false,
+    isSpicy: row.is_spicy ?? false,
+    isNew: row.is_new ?? false,
     displayOrder: row.display_order ?? 0,
   };
 }

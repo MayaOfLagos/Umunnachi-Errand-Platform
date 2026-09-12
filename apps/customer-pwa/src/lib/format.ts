@@ -1,14 +1,25 @@
-export function formatNaira(kobo: number): string {
-  const naira = kobo / 100;
+/** Umunnachi runs on Lagos time; a customer's phone may not be set to it. */
+const LAGOS = 'Africa/Lagos';
+
+function toDate(value: string | Date | null | undefined): Date | null {
+  if (!value) return null;
+  const d = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+export function formatNaira(kobo: number | null | undefined): string {
+  const naira = (kobo ?? 0) / 100;
   return `₦${naira.toLocaleString('en-NG', { maximumFractionDigits: 0 })}`;
 }
 
-export function formatDistance(meters: number): string {
+export function formatDistance(meters: number | null | undefined): string {
+  if (meters == null) return '—';
   if (meters < 1000) return `${Math.round(meters)} m`;
   return `${(meters / 1000).toFixed(1)} km`;
 }
 
-export function formatEta(minutes: number): string {
+export function formatEta(minutes: number | null | undefined): string {
+  if (minutes == null) return '—';
   if (minutes < 1) return 'less than 1 min';
   if (minutes < 60) return `${Math.round(minutes)} min`;
   const h = Math.floor(minutes / 60);
@@ -16,43 +27,84 @@ export function formatEta(minutes: number): string {
   return m ? `${h}h ${m}m` : `${h}h`;
 }
 
-export function formatRelativeTime(iso: string): string {
-  const then = new Date(iso).getTime();
-  const now = Date.now();
-  const diff = Math.max(0, now - then);
-  const min = Math.floor(diff / 60000);
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min}m ago`;
-  const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr}h ago`;
-  const day = Math.floor(hr / 24);
-  if (day < 7) return `${day}d ago`;
-  return new Date(iso).toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-  });
+/**
+ * Humanised distance from now, in **both** directions: "5m ago", "in 9d".
+ *
+ * The previous version clamped the future to zero (`Math.max(0, now - then)`),
+ * so anything ahead of the clock read "just now" — a delivery window twenty
+ * minutes away and a payment due next week both announced as already behind
+ * you. The same bug shipped twice in this codebase before: once on a rider's
+ * offer countdown and once on a billing period, which is why the runner app's
+ * `formatRelativeTime` was rewritten this way and why this one now matches it.
+ *
+ * Elapsed time rounds DOWN ("5d ago" means at least five days have passed);
+ * a countdown rounds UP ("in 9d" means within nine days, never a day more).
+ * Rounding the same way in both directions is what produces the bug: a
+ * countdown that floors says "in 0 days" for something happening this evening.
+ */
+export function formatRelativeTime(value: string | Date | null | undefined): string {
+  const d = toDate(value);
+  if (!d) return '—';
+
+  const signed = Date.now() - d.getTime();
+  const past = signed >= 0;
+  const ms = Math.abs(signed);
+  const round = past ? Math.floor : Math.ceil;
+  const say = (v: number, unit: string) => (past ? `${v}${unit} ago` : `in ${v}${unit}`);
+
+  const sec = round(ms / 1000);
+  if (sec < 45) return past ? 'just now' : `in ${Math.max(1, sec)}s`;
+  const min = round(ms / 60_000);
+  if (min < 60) return say(min, 'm');
+  const hr = round(ms / 3_600_000);
+  if (hr < 24) return say(hr, 'h');
+  const day = round(ms / 86_400_000);
+  if (day < 7) return say(day, 'd');
+
+  // Beyond a week, a date is more use than a count — but only looking back.
+  // "in 12d" still beats a bare date for something that has not happened.
+  if (!past) {
+    const months = round(ms / 2_592_000_000);
+    return months < 12 ? say(round(ms / 86_400_000), 'd') : say(round(ms / 31_536_000_000), 'y');
+  }
+  return d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', timeZone: LAGOS });
 }
 
-export function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-NG', {
+export function formatTime(value: string | Date | null | undefined): string {
+  const d = toDate(value);
+  if (!d) return '—';
+  return d.toLocaleTimeString('en-NG', {
     hour: 'numeric',
     minute: '2-digit',
+    timeZone: LAGOS,
   });
 }
 
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-NG', {
+export function formatDate(value: string | Date | null | undefined): string {
+  const d = toDate(value);
+  if (!d) return '—';
+  return d.toLocaleDateString('en-NG', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone: LAGOS,
   });
 }
 
-export function initials(name: string): string {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join('');
+export function formatDateTime(value: string | Date | null | undefined): string {
+  const d = toDate(value);
+  if (!d) return '—';
+  return `${formatDate(d)} · ${formatTime(d)}`;
+}
+
+export function initials(name: string | null | undefined): string {
+  if (!name) return '?';
+  return (
+    name
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]!.toUpperCase())
+      .join('') || '?'
+  );
 }

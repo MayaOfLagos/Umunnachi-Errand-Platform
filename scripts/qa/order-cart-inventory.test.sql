@@ -527,14 +527,31 @@ select 20, 'order__price_check balances every order this file placed',
        jsonb_agg(public.order__price_check(id))
   from (select (v ->> 'order_id')::uuid as id from qa_fx where k in ('grocery', 'mixed', 'settled')) x;
 
-insert into qa_out
-select 21, 'order_settlement_check still passes on every delivered order',
-       count(*) filter (where not ok) = 0,
-       jsonb_build_object('delivered', count(*), 'failed', count(*) filter (where not ok))
-  from (
-    select o.ref, coalesce((public.order_settlement_check(o.id) ->> 'balanced')::boolean, true) as ok
-      from public.orders o where o.status = 'delivered'
-  ) x;
+-- order_settlement_check RAISES on an imbalance and returns no `ok` key, so it
+-- must be called and caught, not selected from. Same pattern as
+-- scripts/qa/settlement-still-balances.sql (Nneka).
+do $settle$
+declare
+  r         record;
+  v_checked int := 0;
+  v_failed  int := 0;
+  v_first   text;
+begin
+  for r in select o.id, o.ref from public.orders o where o.status = 'delivered' loop
+    begin
+      perform public.order_settlement_check(r.id);
+      v_checked := v_checked + 1;
+    exception when others then
+      v_failed := v_failed + 1;
+      if v_first is null then v_first := format('%s: %s', r.ref, sqlerrm); end if;
+    end;
+  end loop;
+  insert into qa_out values (21, 'order_settlement_check still passes on every delivered order',
+    v_failed = 0,
+    jsonb_build_object('checked', v_checked, 'failed', v_failed,
+                       'first_failure', coalesce(v_first, '(none)')));
+end
+$settle$;
 
 insert into qa_out
 select 22, 'the three replaced functions kept their grants',
