@@ -108,6 +108,50 @@ export async function payForOrder(
   }
 }
 
+export interface ResumedPayment {
+  resumable: boolean;
+  state: string;
+  order_id: string;
+  ref: string;
+  reason?: string;
+  intent_id?: string;
+  reference?: string;
+  authorization_url?: string | null;
+  total_kobo?: number;
+}
+
+/**
+ * Finish paying for an order already sitting at `created`.
+ *
+ * A card customer who closes the Paystack tab leaves one behind: real, priced,
+ * invisible to the vendor, nothing charged. `place_order` cannot be replayed to
+ * rescue it — a replay needs the original idempotency key and the browser threw
+ * that away on navigation — so the server reads the order and its intents and
+ * hands back the live checkout url, or mints the next attempt.
+ *
+ * Answers `[somto -> Ekene]` in 05-REQUESTS.md.
+ */
+export async function resumePayment(orderId: string): Promise<PayResult<ResumedPayment>> {
+  if (!orderId) return { ok: false, code: 'order_id_required', message: 'No order to pay for.' };
+  try {
+    const res = await invokeEdgeFunction<{ configured: boolean; resume: ResumedPayment }>(
+      'payments-checkout',
+      { kind: 'resume', order_id: orderId, callback_url: `${await returnOrigin()}/payment/return` },
+    );
+    if (!res.configured && res.resume?.resumable) {
+      return {
+        ok: false,
+        code: 'not_configured',
+        message:
+          'Card payments are not set up on this server yet. Your order is saved and nothing has been charged.',
+      };
+    }
+    return { ok: true, data: res.resume };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
 /** Start a Paystack top-up. Returns the url the customer has to visit. */
 export async function startTopUp(
   amountKobo: number,
@@ -239,6 +283,10 @@ function humanMessage(code: string, detail: string | null, fallback?: string): s
       return 'That basket is larger than Errand accepts in one order.';
     case 'topup_key_reused':
       return 'That top-up already finished. Start a new one.';
+    case 'too_many_payment_attempts':
+      return 'That order has been tried too many times. Nothing has been charged — message Errand support, or place it again.';
+    case 'order_not_found':
+      return 'We could not find that order.';
     case 'not_configured':
       return 'Card payments are not set up on this server yet.';
     case 'timeout':

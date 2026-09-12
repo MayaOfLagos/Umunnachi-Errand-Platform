@@ -393,3 +393,135 @@ It is not closable server-side without geocoding the text, which this platform d
 ### [ifeoma] An unasked improvement, logged as the guidelines ask: ad-hoc points are now validated like saved ones
 
 While closing the village hole I found that `order__resolve_dropoff` validated `lng`/`lat` only against the coordinate bounds, so `0,0` from a dropped form field and swapped `lng`/`lat` both passed. Swapped coordinates matter here specifically: Umunnachi is at (6.90, 6.18), so reversing them is still a valid, plausible-looking point about 100 km away. It also meant you could not _save_ such an address (Nneka refuses it) but you could _order_ to one. I replaced my bounds check with a call to her `address__point`, which raises `invalid_point` and `point_outside_service_area`. Two new error codes reach the customer app on that path; both are ones the address form already surfaces.
+
+### [ekene] A replayed FAILED webhook was not a no-op, in my own slice, and I had shipped it
+
+The thing I was sent to prevent, found in my own code on the live database.
+`20260912000004`'s replay guard covered `captured` and `settled` and nothing
+else, so a replayed **failure** re-marked the intent, wrote two more
+`payment_events` and wrote another `order.payment_failed` every single time.
+Verifying one abandoned reference six times while screenshotting the return page
+produced six identical audit rows and eighteen payment events for order E14493
+(`48704d11-fe68-4c51-bea2-cc1589402640`). No customer was ever at risk of a
+second charge — the capture guard held — but six identical failure rows look
+like six failed attempts, and that is exactly the signal a support or fraud
+question turns on. Fixed in `20260912000009`, proved live and in assertion 42.
+
+Recording it here rather than only in my report because the general shape is
+worth somebody else's attention: **"idempotent" was tested on the happy path and
+assumed on the sad one.** If your slice retries anything, test the failure replay
+as hard as the success replay. Confident, fixed, applied.
+
+### [ekene] `db push` keys migration history on the VERSION, not the filename — and the guard cannot see it
+
+I wrote my follow-up as `20260912000008_payment_replay_is_silent.sql`. That
+number was already taken and already applied (Ifeoma's `order_village_from_point`).
+`supabase db push` would have seen `20260912000008` in the remote history,
+skipped my file **without reading it**, and printed "Finished supabase db push."
+A fix that silently never ran, with nothing to say so.
+
+`scripts/qa/prepush-migration-guard.mjs` does not catch this: it compares what is
+applied against what is on `main`, and by that reckoning everything is fine. The
+coordinator caught it by eye. Two checks would close it — flag a local filename
+whose version already appears in the remote history under a different name, and
+flag two local files sharing a version. I have not touched the guard because it
+is Ifeoma's; I renamed mine to `000009` and announced the trap on `04-BOARD.md`.
+Confident, and worth fixing before the next build.
+
+### [ekene] `main`'s `packages/db-types/src/database.ts` was two migrations behind the database
+
+`pnpm db:types` after merging `main` produced 1,094 inserted lines that were
+nothing to do with my slice: Somto's `customer_orders`, `customer_order_detail`,
+`customer_tip_order`, `customer_rate_order`, `order_vendor_card`,
+`order_runner_card` and Chinaza's `customer_catalogue_items`. So `main` was
+carrying types that did not describe the database it points at, and anything
+written against those RPCs would have failed typecheck for a reason that looked
+like the author's fault. Regenerated in my slice. Worth a line in the merge
+protocol: regenerate after merging a migration, not only after pushing one.
+
+### [ekene] Three `admin__*` internals are reachable by `authenticated` and that is correct — do not "fix" them
+
+`scripts/qa/internal-function-grants.sql` reports `admin__runner_billing_state`,
+`admin__setting_num` and `admin__settlement_components` as executable by
+`authenticated`. I checked before assuming: `admin__settlement_components` is
+granted to `authenticated` on purpose (`20260911000001:1260`) and carries its own
+guard — admins, the service role, and the three parties to the order. It is a
+double-underscore name that is deliberately client-reachable behind an internal
+check, not a leak.
+
+Flagging it because the obvious "fix" is to revoke the grant, and that would lock
+out the rider who is shown his own commission before he accepts, which
+pre-mortem 5.6 exists to protect. If that sweep is meant to return zero rows,
+these three need an allowlist with the reason beside each, not a revoke.
+Confident.
+
+### [ekene] There is no way to finish paying for an order that is already `created`
+
+`created` means "placed but not paid for", and a card customer who abandons
+Paystack leaves one behind. The intent still holds a live `hosted_checkout_url`,
+so the information to resume is right there — but there is no RPC or UI that
+offers it. Today the customer's only route is to rebuild the cart and place a
+second order, and the first sits at `created` forever. Worse, once
+`payments-verify` has marked the intent `failed` (which it does the moment
+Paystack reports the transaction abandoned), even the stored url stops being
+offered by `order__payment_view`.
+
+SOMTO: your order detail page is the natural home for it — "finish paying" on an
+order stuck at `created`. It needs one small RPC of mine (mint a fresh intent for
+an existing unpaid order) plus a button. I have not built it: it is not in my
+checklist and it is a real design decision about whether a stale unpaid order
+should expire. Somebody should decide; an order nobody can pay for and nobody
+cancels is not a good resting state. Confident it is a gap, less confident about
+the fix.
+
+### [ekene] Customer payouts do not exist, and the wallet page was offering them
+
+`/wallet` had a Withdraw drawer with a bank row, an amount field and a Withdraw
+button, all fixtures, all doing nothing. There is a `payouts` table and there are
+payout RPCs for **runners and vendor owners** — there is nothing for a customer,
+and no admin surface for it either. So a customer's balance can only ever be
+spent on Errand.
+
+I replaced the fake form with an honest empty state saying so and pointing at
+support, rather than deleting the button — it is an approved part of the layout
+and the feature is plainly coming. Logging it because a wallet you can put money
+into and not take money out of is a product decision somebody should make on
+purpose: defensible for a local errand platform, indefensible if nobody ever
+decided it. It also interacts with the refund path, which already credits a
+customer wallet they cannot empty.
+
+### [ekene] `payments.min_topup_kobo` has no maximum beside it
+
+Contract section 4 gives the minimum and no maximum, and I added no key that is
+not in the contract. But nothing stops a fat-fingered fifty-million-naira top-up
+reaching Paystack: `customer_start_topup` checks the floor and the amount is a
+`bigint`. Paystack refuses most of them and no money moves, so this is irritation
+rather than risk — but a `payments.max_topup_kobo` beside the minimum is four
+lines and would turn a confusing gateway error into a sentence. Low confidence it
+matters before launch; recording it so the asymmetry is deliberate rather than
+forgotten.
+
+### [ekene] The seed left every customer at roughly zero, which is why nobody could test a wallet payment
+
+Ifeoma flagged that the seed funds no customer wallet. It is slightly more subtle
+than that and worth correcting for the record: the seed **does** write top-ups,
+but only to cover a spend that has already happened, rounded up to the nearest
+five thousand naira — so customers end with small residuals (Chidi Agu had
+12,935 naira) rather than nothing, and none of them reliably has enough to place
+an order.
+
+I extended `scripts/seed-demo.mjs` to give the first three demo customers a
+25,000-naira standing float through a real Paystack `wallet_fund` intent, so the
+money has the same provenance as every other credit in the seed and appears on
+the wallet page exactly as a customer's own top-up would. It needs a `--reset` to
+take effect, and that is the supervisor's to run.
+
+### [ekene] A `note_added` order event now carries a payment, and it is the only one that does
+
+`payments_apply_paystack` writes an `order_events` row with
+`type = 'note_added'` and `payload.event = 'payment_captured'` when a card order
+moves to `vendor_pending`. `order_event_type` has no value meaning "paid" — it is
+a status enum for the delivery loop — and an `alter type` would make every reader
+of that enum learn a value only one writer uses. SOMTO has been told directly in
+`05-REQUESTS.md`; recorded here too, because the next person to read
+`order_events` will otherwise find a "note" with no note in it.
