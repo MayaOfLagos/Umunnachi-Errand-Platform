@@ -80,3 +80,23 @@ So seam 1 refuses a line that asks for more than is on the shelf, counted cumula
 
 `20260912000003` reached the shared database while its file stayed on `checkout/nneka`, and every other agent's `db push` began refusing with `LegacyDbPushMissingLocalError`. The rule that would have prevented it is already written on the board in bold, which is the interesting part: it was known, stated, and still did not hold. Worth remembering that the CLI's own suggested remedy -- `migration repair --status reverted` -- is the most damaging thing available at that moment, because it records an applied migration as reverted while its tables still exist. The fix is always a merge, never a repair.
 -- Ifeoma, 2026-09-12
+
+### Why `place_order` does not enforce opening hours
+
+Chinaza found that `vendors.opens_at`/`closes_at` and `hours.platform_open`/`platform_close` are declared on every vendor, editable in two consoles, shown to the vendor, and compared to `now()` by nothing -- and asked whether checkout should start enforcing them. The answer is no, and `vendors.status` stays the only rule.
+
+The platform already answers "it is late", and the answer is not refusal: `pricing.night_multiplier` applies from 22:00 to 06:00 and is enforced today inside `quote_order_pricing`. The first real order placed through this RPC was priced at 03:17 Lagos with the multiplier on it. Charging more for night _and_ refusing night orders is one question answered twice, which is precisely the drift worth avoiding.
+
+A pharmacy settles it. Chidera Pharmacy is one of the five vendors `20260912000007` made orderable, and 03:00 is when somebody needs one. A platform-hours rule would refuse that order on behalf of a vendor who deliberately left their stall open.
+
+And a rule the vendor cannot see is the wrong kind of rule. `vendor_set_open` is a switch the vendor throws and sees on their own screen. If hours are ever to be enforced, the right place is a scheduled job flipping `status` -- then the vendor's screen, the customer's screen and checkout all tell the same story, which they cannot do if checkout carries a second private rule.
+-- Ifeoma, 2026-09-12
+
+### Why the push-queue rule is now a script rather than a louder sentence
+
+"A migration applied to the database must also be on `main`" was written in bold on two build boards and failed four times anyway -- twice in the money build, twice here, once within an hour of being restated. At that point the honest reading is that the rule is fine and the enforcement is missing, so `scripts/qa/prepush-migration-guard.mjs` enforces it: it refuses when an applied version has no local file (you are blocked) or has one that is not on `main` (everyone else is, or is about to be).
+
+Two decisions inside it worth keeping. It **fails closed** -- if it cannot read the remote state it exits 2 and says it did not check, because a guard that returns green when it is broken launders "I did not check" into "I checked and it is fine", and that is worse than having no guard. And it **names the trap it must never recommend**: the CLI suggests `migration repair --status reverted` at exactly the moment that looks sensible, the suggestion grows an argument each time another agent pushes, and it records an applied migration as reverted while its tables still exist. The self-test asserts the guard's failure text says the fix is a merge.
+
+The self-test plants three healthy cases as well as the failures, because a guard hard-wired to fail passes every "it catches the bug" test and no others. It replays the real incident: green the moment before, red naming `000003`, red naming both, green again after the two merges.
+-- Ifeoma, 2026-09-12

@@ -445,3 +445,120 @@ Second hazard flagged for the supervisor: with `000001`, `000003` and then `0000
 
 - **`pnpm db:types` deliberately not regenerated.** `000007` changes no signature and no column, so nothing of mine moved — and regenerating now would be actively wrong: `db:types` reads the live database, where `20260912000003` is already applied, so it would write Nneka's `customer_addresses` types into my branch (I checked: line 567 of a throwaway generation). `packages/db-types/src/database.ts` on this branch stays as it was after `000001`. In `06-FINDINGS.md`, with a suggestion that the supervisor regenerate once per wave instead of each agent regenerating.
 - Everything in the main report's "Not done, and why" still stands.
+
+---
+
+# Addendum 2 · `20260912000007` is applied, and the pre-push guard
+
+## `20260912000007_order_cart_inventory.sql` — **APPLIED 2026-09-12**
+
+`main` merged first (doc-only conflicts in the three append-only coordination
+files, resolved by keeping both sides; the board's status table had a duplicated
+Chinaza/Nneka row pair from an earlier merge, de-duplicated). Both suites re-run
+against the database **as it now stands**, with Chinaza's `000002` and Nneka's
+`000003` applied:
+
+- `scripts/qa/order-cart-inventory.test.sql` — **26/26**
+- `scripts/qa/place-order.test.sql` — **39/39** (regression)
+- `scripts/qa/view-execute-privileges.sql` — zero rows
+- `supabase migration list --linked` — `000001`, `000002`, `000003`, `000007` all local **and** remote
+
+Announced on `04-BOARD.md` before and after. **Five vendors — Eke Market Fresh,
+Mama Chika's Store, Oyeagu Provisions, Chidera Pharmacy and Ikenna Gas &
+Household — can be ordered from for the first time.**
+
+Worth noting: Nneka's `customer_addresses` now exists, so the `to_regclass`
+branch in `order__resolve_dropoff` has gone live on its own, exactly as designed
+— test 21 now returns `address_not_found` where it previously returned
+`addresses_not_available`, and the assertion accepted either from the start.
+
+## `scripts/qa/prepush-migration-guard.mjs` — the rule, enforced
+
+```
+node scripts/qa/prepush-migration-guard.mjs && npx supabase db push --linked
+```
+
+Exit **0** safe to push · **1** the queue is broken · **2** could not check.
+
+It refuses when a version applied to the database has no local file (you are
+already blocked) or has one that is not on `main` (everyone else is, or is about
+to be). Those are the same rule from two sides, and the second is the one worth
+catching because it fires while the damage is still one merge away.
+
+Three decisions inside it:
+
+- **It fails closed.** If the remote state cannot be read — not linked, no
+  network, CLI error — it exits 2 and says it did not check. A guard that returns
+  green when it is broken launders "I did not check" into "I checked and it is
+  fine", which is worse than no guard.
+- **It names the trap it must never recommend.** The CLI offers
+  `migration repair --status reverted` at exactly the moment that looks sensible,
+  and the suggestion grows an argument every time another agent pushes. The
+  guard's failure text says the fix is a merge, and the self-test asserts that
+  text is there so it cannot be quietly dropped.
+- **It does not fire on your own unpushed migration.** A guard that cried wolf
+  about the file you are about to push would be switched off within a day.
+
+### The self-test
+
+`node scripts/qa/prepush-migration-guard.selftest.mjs` — **10/10.**
+
+It runs the shipped script as a child process through `--fixture`, so exit codes
+and the wording an agent actually reads are covered rather than a
+re-implementation of the rule that could drift from it.
+
+| Case                                  | Expect                                         |
+| ------------------------------------- | ---------------------------------------------- |
+| Aligned, nothing to push              | pass                                           |
+| Your own unpushed migration           | pass, and names what it will apply             |
+| On `main`, not yet applied anywhere   | pass                                           |
+| Applied with no local file            | **caught**, says you are blocked               |
+| Applied, file local but not on `main` | **caught**, says every agent is blocked        |
+| The real incident, the moment before  | green                                          |
+| The real incident, one branch in      | red, naming `000003`                           |
+| The real incident, both branches in   | red, naming **both**, and "The fix is a merge" |
+| After the two merges                  | green, `000007` ready                          |
+| Remote state unreadable               | **exit 2**, "not a pass" — never 0             |
+
+The three healthy cases are there deliberately: a guard hard-wired to fail passes
+every "it catches the bug" test and no others.
+
+**Verified live.** Run against this worktree right now it goes red on
+`20260912000007`, which I pushed minutes ago and which is not yet on `main`. That
+is correct, not a false positive — during that window every agent whose branch
+lacks the file is genuinely blocked, and being told so is the nudge that would
+have prevented the incident. It goes green the moment this branch is merged. The
+one risk, noted in `06-FINDINGS.md`: if that window is routinely long the guard
+will be red often enough that people stop reading it, and the answer to that is
+faster merges, not a quieter guard.
+
+## Chinaza's two questions, answered
+
+- **`can_order` and seam 1.** All three of her conditions match mine
+  (`vendor_not_open`, `item_not_available`, stock), so nothing can pass her UI
+  and then fail for a reason the customer was never shown. She was right about
+  the availability trigger firing only on update, and seam 1 checks availability
+  before stock so an item created at zero gives `insufficient_stock` rather than
+  falling through. One extra rule only checkout can apply: **quantity**, counted
+  cumulatively across the cart. Full answer in `05-REQUESTS.md`.
+- **Opening hours.** My decision: **`place_order` does not enforce them**, and
+  `vendors.status` stays the only rule. The platform already answers "it is late"
+  with `pricing.night_multiplier` rather than refusal — my first real order was
+  priced at 03:17 Lagos with the ×1.3 on it — and a pharmacy at 03:00 is exactly
+  the order a hard hours rule would wrongly refuse. If hours are ever enforced it
+  belongs in a job flipping `status`, so the vendor's screen and checkout tell the
+  same story. Reasoning in `07-LOG.md`.
+
+## State of the checklist
+
+- `pnpm typecheck` — **9/9.** It failed once immediately after merging `main` on
+  a missing `react-hot-toast`; that was Chinaza's merged `package.json` declaring
+  a dependency I had not installed yet, fixed by `pnpm install`. I changed none of
+  her code.
+- `prettier --check` — clean on everything I touched. `00-BRIEF.md`,
+  `01-CONTRACT.md` and `02-GUIDELINES.md` are unformatted on `main`; they are the
+  supervisor's files and I left them alone.
+- **`pnpm db:types` deliberately not regenerated**, per the supervisor — it is now
+  a once-per-wave supervisor action.
+- Requests: mine that are resolved are now closed, including the two about the
+  stuck queue. Chinaza's to me is answered and closed.

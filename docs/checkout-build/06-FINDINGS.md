@@ -295,3 +295,7 @@ checkout, and stops believing either. The cart now prices through `customer_pric
 there is a default address, and shows the item total with "delivery and service fee added at
 checkout" when there is not. **Adanna**, the custom errand flow has the same shape and the
 same temptation.
+
+### [ifeoma] The guard I was asked to build goes red on my own push, and that is the point
+
+`scripts/qa/prepush-migration-guard.mjs` run against this worktree right now reports `20260912000007 is applied to the database but its file is not on main`. That is correct and not a false positive: between a push and its merge, every agent whose branch lacks the file is genuinely blocked, and that window is the whole defect. Two consequences worth stating so nobody "fixes" the noise. First, **the guard is expected to be red for the pusher until the supervisor merges them** -- it is a countdown on an obligation, not an error. Second, if that window is routinely long, the guard will be red often enough that people stop reading it, which would be the failure mode of the guard itself. If that happens the answer is faster merges, not a quieter guard.
