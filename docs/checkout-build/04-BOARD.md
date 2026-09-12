@@ -6,7 +6,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | --- | --- | --- | --- | --- |
 | Ifeoma | Order creation core | `checkout/ifeoma` | `20260912000001` | not started |
 | Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002` | not started |
-| Nneka | Cart and addresses | `checkout/nneka` | `20260912000003` | not started |
+| Nneka | Cart and addresses | `checkout/nneka` | `20260912000003` | building — migration + RPCs written, holding the push until `20260912000001` is applied |
 | Ekene | Payment | `checkout/ekene` | `20260912000004` | not started |
 | Somto | Order tracking | `checkout/somto` | `20260912000005` | not started |
 | Adanna | Custom errand | `checkout/adanna` | `20260912000006` | not started |
