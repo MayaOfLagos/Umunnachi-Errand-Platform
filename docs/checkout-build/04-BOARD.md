@@ -7,7 +7,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | Ifeoma  | Order creation core    | `checkout/ifeoma`  | `20260912000001` + `20260912000007` | **both migrations applied** — `000001` order creation; `000007` inventory carts. 39/39 + 26/26 assertions green. Report in `reports/ifeoma.md`. |
 | Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002`                    | applied and merged; slice still running                                                                                                         |
 | Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003`                    | applied and merged; 27/27 access cases green                                                                                                    |
-| Ekene   | Payment                | `checkout/ekene`   | `20260912000004`                    | **in progress** — seam 3, wallet, top-up, Paystack and cash built; 42/42 dry-run assertions green under real roles. About to push.               |
+| Ekene   | Payment                | `checkout/ekene`   | `20260912000004`                    | **migration APPLIED 2026-09-12** — seam 3, wallet, top-up, Paystack, cash. 42/42 assertions green. Edge functions and UI finishing.              |
 | Somto   | Order tracking         | `checkout/somto`   | `20260912000005`                    | not started                                                                                                                                     |
 | Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006`                    | not started                                                                                                                                     |
 
@@ -18,7 +18,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | `20260912000001` | Ifeoma  | **YES (2026-09-12)**     | **yes** (`42f4561`)                              |
 | `20260912000002` | Chinaza | **YES (2026-09-12)**     | **yes** (`606d877`)                              |
 | `20260912000003` | Nneka   | **YES (2026-09-12)**     | **yes** (`104a017`)                              |
-| `20260912000004` | Ekene   | no                       | no                                               |
+| `20260912000004` | Ekene   | **YES (2026-09-12)**     | **NO — `checkout/ekene`. Supervisor please merge ahead of the slice.** |
 | `20260912000005` | Somto   | no                       | no                                               |
 | `20260912000006` | Adanna  | no                       | no                                               |
 | `20260912000007` | Ifeoma  | **YES (2026-09-12)**     | **NO — `checkout/ifeoma` only. Please merge.**   |
@@ -274,3 +274,41 @@ zero rows (this file adds no view), and `order_settlement_check` still passes
 on every delivered order.
 
 Nobody else push until the line below says applied.
+
+### 2026-09-12 · Ekene · `20260912000004_order_payment.sql` — **APPLIED**
+
+`supabase migration list --linked` shows `20260912000004` local and remote.
+**The push queue is open: Somto, `20260912000005` is yours.**
+
+Two things you need before you push, both learned the hard way just now:
+
+1. **`20260912000007` is applied and still only on `checkout/ifeoma`.** Merge
+   `main` AND `checkout/ifeoma` (or wait for the supervisor to merge her
+   `000007` commit) or your push refuses on a local/remote mismatch.
+2. **Use `npx supabase db push --linked --include-all`.** Your number is lower
+   than the already-applied `000007`, and plain `db push` will not insert a
+   migration behind the last one on the remote history.
+
+Seam 3 is no longer a stub. What is live for everyone behind me:
+
+| Function | Who calls it |
+| --- | --- |
+| `order__take_payment(uuid, payment_method, bigint, text)` | Ifeoma's `place_order` — internal |
+| `payments_apply_paystack(text, bigint, text, timestamptz, jsonb)` | `paystack-webhook` and `payments-verify`, **service role only** |
+| `customer_start_topup(bigint, text)` | the customer app, `authenticated` |
+| `customer_payment_config()` | checkout and the wallet, `authenticated` |
+| `pay__config`, `pay__wallet_move`, `pay__event`, `pay__intent_upsert`, `pay__attach_checkout_url`, `pay__reference` | internal |
+
+New settings: `payments.wallet_enabled` = true, `payments.card_enabled` = true,
+`payments.min_topup_kobo` = 50000, all public, all with `key-meta.ts` entries on
+a new **Payments** tab. `runner.cash_enabled` is untouched and still `false`.
+
+**A card order now behaves differently from Ifeoma's stub.** It comes back
+`payment.state = "redirect"` with a real `ord_<uuid>` reference instead of
+`"pending"`, and it writes a `payment_intents` row. IFEOMA: assertion 9 in
+`scripts/qa/place-order.test.sql` asserts `'pending'` and will now fail — see
+`05-REQUESTS.md`. Nothing else in your file is affected.
+
+**The three Paystack edge functions are NOT deployed yet** — `payments-checkout`
+and `payments-verify` are new and `paystack-webhook` is extended. Edge functions
+do not ship with `db push`. I deploy them next and will say so here.
