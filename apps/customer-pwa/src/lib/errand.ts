@@ -1,0 +1,240 @@
+/**
+ * The custom errand (Zipu m) — the client half.
+ *
+ * Three server calls and nothing else. Every figure on the page comes from one
+ * of them; nothing here adds money up.
+ *
+ *   customer_errand_options()   what the form needs before the customer types
+ *   customer_price_cart(...)    the price, from the same path place_order takes
+ *   place_order(...)            the order
+ *
+ * `customer_errand_options` lands in `20260912000006` and `pnpm db:types` is
+ * generated from the linked database, which cannot know about it until the push
+ * queue reaches this slice. `callErrandOptions` is the one place that stands in
+ * for the generated signature, and it stops needing to the moment types are
+ * regenerated after the push.
+ */
+import type { createBrowserClient } from '@errand/api-client/browser';
+
+/**
+ * Whatever `@supabase/ssr` builds for this app. Taken from the factory rather
+ * than imported from `@supabase/supabase-js`, which is a transitive dependency
+ * here and not one this app declares — the browser and server factories return
+ * the same shape, so both callers fit.
+ */
+type Client = ReturnType<typeof createBrowserClient>;
+
+export interface ErrandVillage {
+  id: string;
+  name: string;
+  lng: number;
+  lat: number;
+}
+
+export interface ErrandOptions {
+  enabled: boolean;
+  minBudgetKobo: number;
+  maxBudgetKobo: number;
+  serviceFeeKobo: number;
+  maxDescription: number;
+  villages: ErrandVillage[];
+}
+
+/** What the migration itself defaults to, for the window before it is applied. */
+export const ERRAND_FALLBACK: ErrandOptions = {
+  enabled: true,
+  minBudgetKobo: 10_000,
+  maxBudgetKobo: 20_000_000,
+  serviceFeeKobo: 50_000,
+  maxDescription: 500,
+  villages: [],
+};
+
+export interface ErrandQuote {
+  deliveryFeeKobo: number;
+  serviceFeeKobo: number;
+  tipKobo: number;
+  totalKobo: number;
+  distanceMeters: number | null;
+  pickupName: string | null;
+}
+
+export interface PlacedErrand {
+  orderId: string;
+  ref: string;
+  status: string;
+  totalKobo: number;
+  paymentState: string | null;
+}
+
+export interface ErrandDropoff {
+  line1: string;
+  line2?: string;
+  label?: string;
+  lng: number;
+  lat: number;
+  villageId?: string;
+}
+
+function n(value: unknown, fallback = 0): number {
+  const parsed = typeof value === 'string' ? Number(value) : value;
+  return typeof parsed === 'number' && Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+/**
+ * The payload `place_order` and `customer_price_cart` both take. Built in one
+ * place so the quote and the order cannot describe different errands — the
+ * whole reason `customer_price_cart` exists is that they are the same path, and
+ * two payload builders would undo that on the client side.
+ */
+export function errandPayload(input: {
+  description: string;
+  budgetKobo: number;
+  dropoff: ErrandDropoff;
+  tipKobo?: number;
+  notesForRunner?: string;
+}): Record<string, unknown> {
+  return {
+    type: 'custom_errand',
+    errand: {
+      description: input.description.trim(),
+      // The one *_kobo besides tip_kobo the server accepts from a client, and
+      // it is a spending cap rather than a price — see the migration header.
+      budget_kobo: Math.round(input.budgetKobo),
+    },
+    dropoff: {
+      line1: input.dropoff.line1.trim(),
+      line2: input.dropoff.line2?.trim() || null,
+      label: input.dropoff.label?.trim() || null,
+      lng: input.dropoff.lng,
+      lat: input.dropoff.lat,
+      village_id: input.dropoff.villageId ?? null,
+    },
+    tip_kobo: Math.round(input.tipKobo ?? 0),
+    notes_for_runner: input.notesForRunner?.trim() || null,
+  };
+}
+
+/**
+ * Errors come back as the RPC's own raise: `message` is the code and `hint` is
+ * a sentence — but the hints in these migrations are written for the next
+ * engineer ("Seam 2 prices vendor orders…"), not for somebody standing in a
+ * market with a phone. So the hint is kept for the console and never rendered;
+ * anything without an entry in the table below gets a sentence a customer can
+ * act on.
+ */
+export interface RpcFailure {
+  code: string;
+  message: string;
+  hint: string | null;
+}
+
+const PLAIN_ENGLISH: Record<string, string> = {
+  custom_errands_disabled: 'Custom errands are switched off right now. Try again later.',
+  errand_budget_required: 'Enter the most you want your runner to spend.',
+  errand_budget_too_small: 'That budget is below the smallest Errand accepts.',
+  errand_budget_too_large: 'That budget is above the most Errand accepts.',
+  errand_has_no_items: 'An errand is described, not itemised — put it in the description.',
+  errand_description_required: 'Tell your runner what to get.',
+  dropoff_line1_required: 'A runner has to be told where to knock. Add the address.',
+  dropoff_point_required: 'Pick a village, or share your location, so the fee can be measured.',
+  dropoff_required: 'Add where this is going.',
+  not_authenticated: 'Sign in again to place this errand.',
+  idempotency_key_required: 'Something went wrong sending that. Try again.',
+  cash_disabled: 'Cash on delivery is switched off.',
+  client_price_forbidden: 'Something went wrong sending that. Try again.',
+};
+
+export function readFailure(error: unknown): RpcFailure {
+  const e = record(error);
+  const code = typeof e.message === 'string' ? e.message : 'unknown_error';
+  const hint = typeof e.hint === 'string' && e.hint.trim() ? e.hint.trim() : null;
+  const known = PLAIN_ENGLISH[code];
+
+  if (!known && typeof console !== 'undefined') {
+    console.error('[errand]', code, hint ?? '', e.details ?? '');
+  }
+
+  return {
+    code,
+    hint,
+    message: known ?? 'We could not price that errand just now. Try again in a moment.',
+  };
+}
+
+export async function callErrandOptions(supabase: Client): Promise<ErrandOptions | null> {
+  const rpc = supabase.rpc as unknown as (
+    fn: 'customer_errand_options',
+  ) => PromiseLike<{ data: unknown; error: unknown }>;
+
+  const { data, error } = await rpc('customer_errand_options');
+  if (error || !data) return null;
+
+  const o = record(data);
+  const villages = Array.isArray(o.villages) ? o.villages : [];
+
+  return {
+    enabled: o.enabled !== false,
+    minBudgetKobo: n(o.min_budget_kobo, ERRAND_FALLBACK.minBudgetKobo),
+    maxBudgetKobo: n(o.max_budget_kobo, ERRAND_FALLBACK.maxBudgetKobo),
+    serviceFeeKobo: n(o.service_fee_kobo, ERRAND_FALLBACK.serviceFeeKobo),
+    maxDescription: n(o.max_description, ERRAND_FALLBACK.maxDescription),
+    villages: villages
+      .map((v) => record(v))
+      .filter((v) => typeof v.id === 'string' && typeof v.name === 'string')
+      .map((v) => ({
+        id: v.id as string,
+        name: v.name as string,
+        lng: n(v.lng),
+        lat: n(v.lat),
+      })),
+  };
+}
+
+export async function quoteErrand(
+  supabase: Client,
+  payload: Record<string, unknown>,
+): Promise<ErrandQuote> {
+  const { data, error } = await supabase.rpc('customer_price_cart', {
+    _payload: payload as never,
+  });
+  if (error) throw error;
+
+  const q = record(data);
+  const breakdown = record(q.breakdown);
+  return {
+    deliveryFeeKobo: n(q.delivery_fee_kobo),
+    serviceFeeKobo: n(q.service_fee_kobo),
+    tipKobo: n(q.tip_kobo),
+    totalKobo: n(q.total_kobo),
+    distanceMeters: q.distance_meters == null ? null : n(q.distance_meters),
+    pickupName: typeof breakdown.pickup_name === 'string' ? breakdown.pickup_name : null,
+  };
+}
+
+export async function placeErrand(
+  supabase: Client,
+  payload: Record<string, unknown>,
+  idempotencyKey: string,
+): Promise<PlacedErrand> {
+  const { data, error } = await supabase.rpc('place_order', {
+    _payload: { ...payload, payment_method: 'wallet', idempotency_key: idempotencyKey } as never,
+  });
+  if (error) throw error;
+
+  const p = record(data);
+  const payment = record(p.payment);
+  return {
+    orderId: String(p.order_id ?? ''),
+    ref: String(p.ref ?? ''),
+    status: String(p.status ?? ''),
+    totalKobo: n(p.total_kobo),
+    paymentState: typeof payment.state === 'string' ? payment.state : null,
+  };
+}

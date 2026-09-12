@@ -472,12 +472,26 @@ comment on function public.order__price(jsonb, jsonb) is
 -- ----------------------------------------------------------------------------
 -- 4. customer_errand_options — what the form needs before it can ask
 -- ----------------------------------------------------------------------------
--- The errand page has to know three things before the customer types anything:
--- whether Zipu m is switched on at all, and the budget bounds it will be judged
--- against. All three are public settings, so the page could read
--- `admin_settings` directly — but that is three keys, a jsonb cast per key and a
--- spelling the page would own a copy of. One call returns them already typed,
--- and the names stay in the database where an operator can move them.
+-- The errand page has to know four things before the customer types anything:
+-- whether Zipu m is switched on at all, the budget bounds it will be judged
+-- against, the flat service fee, and where in Umunnachi it can deliver to. The
+-- first three are public settings the page could read from `admin_settings`
+-- directly — but that is three keys, a jsonb cast per key and a spelling the
+-- page would own a copy of. One call returns them already typed, read through
+-- the same helpers `order__price` uses, so the form and the price cannot
+-- disagree.
+--
+-- The villages come back with `lng`/`lat` as plain numbers rather than the
+-- geography column, for two reasons: PostgREST hands a `geography` back as WKB
+-- hex, which a form cannot use, and the village centre is the fallback delivery
+-- point when a customer will not grant location permission. `villages` is
+-- publicly readable already (20260905000004) — this exposes nothing new, it
+-- just exposes it in a shape a form can read.
+--
+-- NNEKA: this is deliberately the smallest thing the errand form needs and not
+-- an address API. When `customer_addresses` lands, an errand should take an
+-- `address_id` like every other order — `order__resolve_dropoff` already
+-- accepts one and needs no change from me. Raised in 05-REQUESTS.md.
 --
 -- Customer-callable per contract §5 (`customer_*`), resolves nothing about the
 -- caller because it discloses nothing about them, and writes nothing — so no
@@ -488,7 +502,7 @@ returns jsonb
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = public, extensions
 as $fn$
 begin
   if auth.uid() is null then
@@ -501,12 +515,20 @@ begin
     'max_budget_kobo',    greatest(round(public.pricing__setting_num('errands.max_budget_kobo', 20000000))::bigint, 1),
     'service_fee_kobo',   greatest(round(public.pricing__setting_num('pricing.custom_errand_service_fee_kobo', 50000))::bigint, 0),
     'max_description',    500,
-    'budget_charged',     false);
+    'budget_charged',     false,
+    'villages',           coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'id',   v.id,
+               'name', v.name,
+               'lng',  ST_X(v.location::geometry),
+               'lat',  ST_Y(v.location::geometry))
+             order by v.name)
+        from public.villages v where v.active), '[]'::jsonb));
 end;
 $fn$;
 
 comment on function public.customer_errand_options() is
-  'What the Zipu m form needs before the customer types: whether custom errands are enabled, the budget bounds errand.budget_kobo will be judged against, and the flat service fee. Every figure is a public admin_settings value read through the same helpers order__price uses, so the form and the price agree by construction. budget_charged is false and says so out loud: the budget is a cap the rider may spend, not a charge.';
+  'What the Zipu m form needs before the customer types: whether custom errands are enabled, the budget bounds errand.budget_kobo will be judged against, the flat service fee, and the active villages with their centre points (the fallback dropoff when a customer declines location permission). Every figure is a public admin_settings value read through the same helpers order__price uses, so the form and the price agree by construction. budget_charged is false and says so out loud: the budget is a cap the rider may spend, not a charge.';
 
 -- ----------------------------------------------------------------------------
 -- 5. Grants (contract §5)
