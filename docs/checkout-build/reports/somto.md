@@ -2,7 +2,7 @@
 
 Branch `checkout/somto`. Migrations `20260912000005_order_tracking.sql` and
 `20260912000011_customer_tip_is_a_tip.sql`, **both applied to the shared
-database**; 000005 is merged to `main`, 000011 is not yet.
+database and both merged to `main`**.
 
 ---
 
@@ -246,7 +246,7 @@ with nine days left. Elapsed floors, countdowns ceil.
 ## Definition of done
 
 - [x] Migration applies, announced on `04-BOARD.md` before and after — twice
-- [ ] `pnpm db:types` regenerated — **see the note below**
+- [x] `pnpm db:types` — regenerated on `main` by the supervisor; this branch now carries that file verbatim (see below)
 - [x] `pnpm typecheck` across 9 packages
 - [x] `pnpm lint` clean for what I touched
 - [x] Every new RPC `security definer`, `set search_path`, caller from the JWT, audit row
@@ -258,17 +258,16 @@ with nine days left. Elapsed floors, countdowns ceil.
 - [x] Screenshots at 360, 320 and 430, in `reports/`, looked at
 - [x] `06-FINDINGS.md`, `07-LOG.md`, my three requests closed
 
-### Two things to check rather than take on trust
+### One thing I got wrong, and how it was put right
 
-1. **`packages/db-types/src/database.ts` on my branch is one regeneration ahead
-   of the `main` I branched from.** I ran `pnpm db:types` after `000005` was
-   applied and before being told not to. At the moment I ran it the database had
-   46 applied migrations and `main` carried exactly the same set, so the file
-   describes precisely what `main` says — but the rule exists for a good reason
-   and I would rather you confirmed that than assumed it. If you regenerate on
-   `main` after merging `000011`, take yours.
-2. **`20260912000011` is applied to the database and not yet on `main`.** Same
-   trap as the three that blocked this build. It is one commit.
+**I regenerated `pnpm db:types` myself**, after `000005` was applied and before
+being told that the supervisor does it once per wave on `main`. At the moment I
+ran it the database and `main` held the same 46 migrations, so the file was not
+wrong — but the rule is right and my running it was not my call to make. The
+supervisor has since regenerated on `main` with Adanna's `000006` in it, and
+**this branch now carries `packages/db-types/src/database.ts` byte-for-byte from
+`main`**; my version is gone. Nothing downstream of it changed: the app compiles
+against the supervisor's file.
 
 ### Not done, and not mine
 

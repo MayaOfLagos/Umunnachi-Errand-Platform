@@ -371,6 +371,39 @@ the summary rather than at the Pay button. Visible in the evidence — Ifeoma's
 `order_village_from_point` landed mid-slice and the same cart re-priced from
 12,478 naira to 12,200 with not a line of page code changing.
 -- Ekene, 2026-09-12
+### An errand's budget is not charged up front, and `orders.subtotal_kobo` is zero
+
+The task named three options — charge the budget up front, hold it, or settle it on delivery — and told me not to invent a settlement path for errands. Those two constraints together leave exactly one buildable answer, and it is worth writing down why the other two are not it.
+
+**Charging up front is the bug, rebuilt.** `settle__components` computes `goods_budget := orders.subtotal_kobo` for any order with no vendor. So whatever I write into `subtotal_kobo` on an errand is *automatically* declared accounted-for by `order_settlement_check`, and the check goes green whether or not a single kobo of it ever reaches anybody. That is not a check I would be passing, it is a check I would be evading. Seven delivered errands already sit in that state — ₦48,500 of shopping budget charged to customers, ₦46,756 spent out of riders' own pockets and never reimbursed, ₦1,744 of change never returned. Setting `subtotal_kobo = budget_kobo` on every new errand adds to that pile at the rate customers place them, and it does it behind a green tick.
+
+**Holding it needs a primitive that does not exist.** There is no authorise-and-capture anywhere in the payment path: `payment_intents` records an intent, seam 3 is still Ekene's stub, and a wallet hold would need a reserved-balance column, a release path and a reconciliation at delivery. Every one of those is the settlement path I was told not to invent.
+
+**Settling it on delivery needs the same missing machinery** — something that charges the true spend once it is known, credits the rider and returns the change. That is the decision the platform owner has pending. It is written up in `06-FINDINGS.md` with the flow I would build.
+
+So: **at placement the platform charges only what it can correctly distribute.** `order__price` returns `subtotal_kobo = 0` for an errand; the customer pays the delivery fee and the flat errand service fee (plus any tip), and every kobo of that lands somewhere real at delivery — the rider's wallet, the platform ledger, or the tip. `custom_errand_details.budget_kobo` is recorded as what it actually is: **a spending cap the rider must not exceed**, not a price the customer has paid. The goods money changes hands between customer and rider, off the ledger, until the reimbursement decision is made.
+
+The arithmetic falls out clean in both directions, which is how I know it is the right shape rather than a convenient one:
+
+- `order__price_check`: `0 + delivery + service + tip = total`. Balances, and there are no `order_items` to reconcile against — Ifeoma already skips that branch for errands.
+- `order_settlement_check`: `goods_budget` is `subtotal_kobo`, which is now zero, so the sixth component is **zero on every errand this flow places**. `total = runner_net + tip + platform_take`, exactly as it does for a vendor order. A new errand is the first errand on this platform that balances because its money went somewhere, not because a component was carved out to name money that went nowhere.
+
+The UI says this in plain words rather than burying it: "You pay now" is the fee, and a separate line says the customer pays the runner for the goods on delivery, up to the cap they set. The old mock said "Budget + ₦500 service fee. Runner keeps any change on approval." — which described the charge-up-front model and the unreturned change in one sentence. It is gone.
+
+The honest cost of this choice, stated so nobody discovers it: **the rider fronts the goods money and is repaid at the door.** That is a real risk to a rider and it is a reason to answer the reimbursement question rather than a reason to ship the broken alternative. Charging the customer up front does not remove that risk either — today it moves the loss onto the rider *and* keeps the customer's money.
+-- Adanna, 2026-09-12
+
+### The errand delivery fee is Nkiru's formula, measured from a market
+
+`quote_order_pricing` raises `vendor_required` because an errand has no vendor and therefore no pickup point, and Nkiru refused to guess a price rather than invent one. She is right that it needs a second function; her open request in `docs/money-build/07-REQUESTS.md` even names it `quote_errand_pricing`. I have shipped that name.
+
+The pickup an errand does not have is resolved server-side, never from the client: the nearest active **market** to the dropoff, falling back to the dropoff's village centre, falling back to the dropoff itself (distance zero, so the fee is the base fee). A market is the right proxy because a Zipu m errand is overwhelmingly "buy this from the market and bring it", and because it is a point the platform already stores and the client cannot influence. A client-supplied pickup would be a client-supplied distance, which is the thing `quote_order_pricing`'s comment exists to forbid.
+
+Everything after the distance is Nkiru's, through her own helpers: base + round(km × per_km), times night × surge × rain × market-day, rounded once, clamped to `[pricing.min_delivery_fee_kobo, pricing.max_delivery_fee_kobo]`, and `pricing__runner_fee_kobo` for the rider's share. The service fee is the flat `pricing.custom_errand_service_fee_kobo` that has been in `admin_settings` since the first schema — a percentage of a subtotal is meaningless when the subtotal is zero, and the setting's own description already says "Flat ₦500 on Zipu m".
+
+One thing I restated rather than shared, and it is a drift risk I want on the record: the base + per-km + clamp arithmetic is written out inside `quote_errand_pricing` because `quote_order_pricing` keeps it inline and exports no `pricing__delivery_fee_kobo(distance, village, at)` helper. Every multiplier, every setting and the runner's share are shared calls; only those eight lines are duplicated. Extracting them would give one formula for both and is written up in `06-FINDINGS.md` — it is Nkiru's function and not mine to refactor.
+-- Adanna, 2026-09-12
+
 
 ### A post-delivery tip moves three things or it moves none
 
