@@ -210,6 +210,24 @@ Two new QA harnesses, both reusable by the slices behind me:
 
 ---
 
+## Merged with Chinaza's catalogue, and re-verified
+
+`main` moved under me while I was writing this up: `20260912000002` landed and the catalogue
+fixtures (`data/menu.ts`, `data/vendors.ts`, `data/categories.ts`) are gone. I merged it in,
+and the seam held without a conflict — Chinaza kept the cart wiring in `MenuItemRow` and
+retyped it from the fixture's `MenuItem` to her real `CatalogueItem`, so `addItem`,
+`setQty` and `useCart` are now driven by real `menu_items` uuids off `customer_catalogue_items`.
+That is the whole reason the cart stores ids and quantities and nothing else.
+
+Everything in this report was re-run on the merged branch: typecheck 9/9, lint clean, all 25
+screenshots re-shot with no console or page errors. The cart in `cart-360.png` is real
+catalogue data, priced by the server, on the merged tree.
+
+*(If `tsc` complains about `.next/types/.../page.js` after a merge that moved a route file,
+it is stale build output from a dev server — `rm -rf apps/customer-pwa/.next` and re-run.)*
+
+---
+
 ## For whoever picks this up
 
 `dropoff: { address_id }` is all `place_order` needs — Ifeoma's `order__resolve_dropoff` reads `customer_addresses` through `to_regclass`-guarded dynamic SQL and matches on the caller's own `customer_id`, so it needs nothing further from me now the table exists.
