@@ -9,7 +9,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003` | not started                                                                                                     |
 | Ekene   | Payment                | `checkout/ekene`   | `20260912000004` | not started                                                                                                     |
 | Somto   | Order tracking         | `checkout/somto`   | `20260912000005` | not started                                                                                                     |
-| Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006` | not started                                                                                                     |
+| Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006` | **in progress** — seam 2 for errands + `quote_errand_pricing` written, dry-run green; blocked on the push queue (`000002`–`000005` unapplied) |
 
 ## Migration push queue
 
