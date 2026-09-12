@@ -702,3 +702,31 @@ after deliveries 2 and 3   intent=failed     order=created payment_failed_audit=
 they would have taken the audit count to 11 and the payment events to 8. The
 order is still `created`, still invisible to the vendor, and still owes nobody
 anything.
+
+### 2026-09-12 · Somto · `20260912000011_customer_tip_is_a_tip.sql` — PUSHING
+
+A correction to my own `20260912000005`, not a new slice. `customer_tip_order`
+debited the customer with `wallet_transactions.type = 'spend'`, and two things
+read that column:
+
+- `order_payment_summary` treats a `spend` row against an order as "this order
+  was paid from the wallet", so tipping a **card-paid** order rewrote its
+  receipt to say wallet — on the customer's screen, in the vendor app's order
+  detail and in the admin console. I watched E14351 flip between two
+  screenshots four minutes apart;
+- Ekene's customer wallet page keys its `Tips` tab and its "Tips paid" figure on
+  `type = 'tip'`, so a tip filed as `spend` would never have appeared in either.
+
+One word in the insert, plus a `type`-only repair of the single row I wrote
+while proving the money path (keyed on the `customer-tip:` idempotency prefix,
+so it cannot reach anything else; no balance moves and no trigger fires).
+
+Numbered 000011 because Ekene took 000009 and 000010 while I was building.
+Adanna's 000006 is untouched.
+
+Green: 42/42 in `scripts/qa/order-tracking.test.sql` with the fix, and
+assertions 40 and 41 **fail without it** (`before: paystack, after: wallet`), so
+they are a regression test rather than decoration.
+`scripts/qa/view-execute-privileges.sql` returns zero rows, and the migration's
+own `do` block re-runs `order_settlement_check` and `order__price_check` on
+every tipped delivered order inside the transaction.

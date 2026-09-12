@@ -18,7 +18,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getOrder, getTipSettings, type OrderDetailRow } from '@/lib/orders';
 import { buildTimeline, orderTitle, stageMeta } from '@/lib/order-display';
-import { formatEta, formatNaira, formatRelativeTime, formatTime } from '@/lib/format';
+import {
+  formatDateTime,
+  formatEta,
+  formatNaira,
+  formatRelativeTime,
+  formatTime,
+} from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { MoneyBreakdown } from './_components/money-breakdown';
 import { RateAndTip } from './_components/rate-and-tip';
@@ -43,6 +49,11 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
 
   const meta = stageMeta(order.stage);
   const timeline = buildTimeline(order);
+  const stamp = order.delivered_at
+    ? formatDateTime(order.delivered_at)
+    : order.cancelled_at
+      ? formatDateTime(order.cancelled_at)
+      : null;
   const showMap = order.is_active && order.stage !== 'awaiting_payment';
 
   return (
@@ -103,12 +114,18 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
                   <p className="text-ink-muted mt-1.5 text-sm italic">“{order.cancel_reason}”</p>
                 )}
               </div>
-              <Badge tone={meta.tone}>
-                {meta.live && (
-                  <span className="animate-pulse-soft mr-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-500" />
-                )}
-                {order.stage === 'delivered' ? 'Delivered' : meta.label}
-              </Badge>
+              {/* The heading beside this already says what state the order is
+                  in; repeating it in a badge is noise. WHEN it happened is not. */}
+              {stamp ? (
+                <span className="text-ink-faint shrink-0 pt-1 text-xs">{stamp}</span>
+              ) : (
+                <Badge tone={meta.tone}>
+                  {meta.live && (
+                    <span className="animate-pulse-soft mr-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-500" />
+                  )}
+                  {meta.label}
+                </Badge>
+              )}
             </div>
           </div>
         )}

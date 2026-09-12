@@ -93,13 +93,19 @@ export function TrackingMap({ fromLabel, toLabel }: { fromLabel: string; toLabel
         </g>
       </svg>
 
-      <div className="text-ink shadow-soft absolute left-3 top-3 max-w-[45%] truncate rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold backdrop-blur">
-        <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-500" />
-        {fromLabel}
-      </div>
-      <div className="text-ink shadow-soft absolute right-3 top-3 max-w-[45%] truncate rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold backdrop-blur">
-        <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-600" />
-        {toLabel}
+      {/* Along the BOTTOM, not the top: the page floats a back button over the
+          top-left corner and at 360px the pickup label landed underneath it,
+          reading "...binna's Grill". `bottom-12` rather than `bottom-3`
+          because the status card overlaps the last 32px of the map. */}
+      <div className="absolute inset-x-3 bottom-12 flex items-end justify-between gap-2">
+        <span className="text-ink shadow-soft max-w-[48%] truncate rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold backdrop-blur">
+          <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-500" />
+          {fromLabel}
+        </span>
+        <span className="text-ink shadow-soft max-w-[48%] truncate rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold backdrop-blur">
+          <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-600" />
+          {toLabel}
+        </span>
       </div>
     </div>
   );

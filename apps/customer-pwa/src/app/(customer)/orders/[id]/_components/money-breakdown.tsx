@@ -15,16 +15,27 @@ import type { OrderDetailRow } from '@/lib/orders';
  * went. A customer who is told "100% goes to your rider" at the moment they are
  * asked, and then never sees the line again, has been asked to take it on
  * trust. This is the receipt that makes it checkable.
+ *
+ * TENSE. On an order still at `created` nothing has been paid, so this says
+ * "What you will pay", drops the "paid with" line entirely, and puts the tip in
+ * the future. Heading a receipt "What you paid" two cards below a banner
+ * reading "Not paid for yet" is the kind of small contradiction that makes a
+ * customer stop believing the rest of the screen.
  */
 export function MoneyBreakdown({ order }: { order: OrderDetailRow }) {
   const isErrand = order.type === 'custom_errand';
+  const unpaid = order.stage === 'awaiting_payment';
+  const delivered = order.stage === 'delivered';
 
   return (
     <div className="rounded-xl2 shadow-soft bg-white p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="font-display text-ink text-base font-bold">What you paid</h2>
+        <h2 className="font-display text-ink text-base font-bold">
+          {unpaid ? 'What you will pay' : 'What you paid'}
+        </h2>
         <span className="text-ink-muted text-xs">
-          #{order.ref} · paid with {paidWithLabel(order.paid_with)}
+          #{order.ref}
+          {!unpaid && <> · paid with {paidWithLabel(order.paid_with)}</>}
         </span>
       </div>
 
@@ -38,9 +49,11 @@ export function MoneyBreakdown({ order }: { order: OrderDetailRow }) {
                     <span className="font-semibold">{line.qty} ×</span> {line.name}
                     {line.unit && <span className="text-ink-muted"> ({line.unit})</span>}
                   </p>
-                  <p className="text-ink-faint mt-0.5 text-xs">
-                    {formatNaira(line.unit_price_kobo)} each
-                  </p>
+                  {line.qty > 1 && (
+                    <p className="text-ink-faint mt-0.5 text-xs">
+                      {formatNaira(line.unit_price_kobo)} each
+                    </p>
+                  )}
                   {line.notes && (
                     <p className="text-ink-muted mt-0.5 text-xs italic">“{line.notes}”</p>
                   )}
@@ -77,7 +90,7 @@ export function MoneyBreakdown({ order }: { order: OrderDetailRow }) {
         {order.tip_kobo > 0 && (
           <Line
             label="Tip for your rider"
-            note="100% went to them"
+            note={delivered ? '100% went to them' : '100% goes to them'}
             value={order.tip_kobo}
             tone="emerald"
           />
