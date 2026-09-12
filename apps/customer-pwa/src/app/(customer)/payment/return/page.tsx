@@ -82,7 +82,9 @@ export default async function PaymentReturnPage({
         tone="wait"
         title="Still going through"
         body="Paystack has not finished with this payment yet. Give it a moment — you do not need to pay again, and this page is safe to close."
-        href={isOrder && state.order_id ? (`/orders/${state.order_id}` as Route) : ('/wallet' as Route)}
+        href={
+          isOrder && state.order_id ? (`/orders/${state.order_id}` as Route) : ('/wallet' as Route)
+        }
         cta={isOrder ? 'Open the order' : 'Go to your wallet'}
       />
     );
@@ -98,7 +100,9 @@ export default async function PaymentReturnPage({
             ? 'Nothing has been charged. Your order is saved but has not reached the vendor — open it and try paying again.'
             : 'Nothing has been charged and your balance is unchanged. You can start the top-up again whenever you like.'
         }
-        href={isOrder && state.order_id ? (`/orders/${state.order_id}` as Route) : ('/wallet' as Route)}
+        href={
+          isOrder && state.order_id ? (`/orders/${state.order_id}` as Route) : ('/wallet' as Route)
+        }
         cta={isOrder ? 'Open the order' : 'Back to your wallet'}
       />
     );
@@ -161,7 +165,13 @@ function Outcome({
   cta: string;
 }) {
   const Icon =
-    tone === 'good' ? CheckCircle2 : tone === 'bad' ? XCircle : tone === 'wait' ? Clock : TriangleAlert;
+    tone === 'good'
+      ? CheckCircle2
+      : tone === 'bad'
+        ? XCircle
+        : tone === 'wait'
+          ? Clock
+          : TriangleAlert;
   const ring =
     tone === 'good'
       ? 'bg-emerald-500 shadow-glow'
@@ -173,12 +183,14 @@ function Outcome({
 
   return (
     <div className="mx-auto max-w-md px-5 pb-24 pt-10 md:px-8 md:pt-16">
-      <div className="rounded-xl2 bg-white p-6 text-center shadow-soft md:p-8">
-        <div className={`mx-auto grid h-16 w-16 place-items-center rounded-full text-white ${ring}`}>
+      <div className="rounded-xl2 shadow-soft bg-white p-6 text-center md:p-8">
+        <div
+          className={`mx-auto grid h-16 w-16 place-items-center rounded-full text-white ${ring}`}
+        >
           <Icon className="h-8 w-8" />
         </div>
-        <h1 className="mt-4 font-display text-2xl font-bold text-ink">{title}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-ink-muted">{body}</p>
+        <h1 className="font-display text-ink mt-4 text-2xl font-bold">{title}</h1>
+        <p className="text-ink-muted mt-2 text-sm leading-relaxed">{body}</p>
         <Link href={href} className="mt-6 block">
           <Button size="lg" className="w-full">
             {cta}

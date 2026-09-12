@@ -45,7 +45,11 @@ import type { SavedAddress } from '@/lib/addresses';
 import type { PaymentConfig, PaymentMethodId } from '@/lib/payments';
 import { clearCart } from '@/lib/cart';
 import { useCart, useCartReady } from '@/lib/use-cart';
-import { newIdempotencyKey, payForOrder, type PlacedOrder } from '@/app/(customer)/_lib/payment-actions';
+import {
+  newIdempotencyKey,
+  payForOrder,
+  type PlacedOrder,
+} from '@/app/(customer)/_lib/payment-actions';
 
 interface QuoteLine {
   name: string;
@@ -93,7 +97,8 @@ export function CheckoutView() {
   const idemRef = useRef<string | null>(null);
 
   const lines = useMemo(
-    () => (cart?.lines ?? []).map((l) => ({ menu_item_id: l.menuItemId, qty: l.qty, note: l.note })),
+    () =>
+      (cart?.lines ?? []).map((l) => ({ menu_item_id: l.menuItemId, qty: l.qty, note: l.note })),
     [cart],
   );
   const empty = cartReady && lines.length === 0;
@@ -108,7 +113,7 @@ export function CheckoutView() {
       dropoff: { address_id: address.id },
       tip_kobo: 0,
       ...(cart?.noteForVendor ? { notes_for_vendor: cart.noteForVendor } : {}),
-    } as Record<string, unknown>;
+    };
   }, [vendorId, lines, address, cart?.noteForVendor]);
 
   const priceIt = useCallback(async () => {
@@ -210,14 +215,14 @@ export function CheckoutView() {
       <div className="mb-6 flex items-center gap-3">
         <Link
           href={`/cart?vendor=${vendorId}` as Route}
-          className="grid h-10 w-10 place-items-center rounded-full bg-white text-ink shadow-soft md:hidden"
+          className="text-ink shadow-soft grid h-10 w-10 place-items-center rounded-full bg-white md:hidden"
           aria-label="Back to your cart"
         >
           <ChevronLeft className="h-4 w-4" />
         </Link>
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Checkout</p>
-          <h1 className="font-display text-2xl font-bold text-ink md:text-3xl">Almost there</h1>
+          <p className="text-ink-muted text-xs font-semibold uppercase tracking-wider">Checkout</p>
+          <h1 className="font-display text-ink text-2xl font-bold md:text-3xl">Almost there</h1>
         </div>
       </div>
 
@@ -237,8 +242,8 @@ export function CheckoutView() {
         />
 
         {/* Summary — every number from customer_price_cart, none from here. */}
-        <section className="rounded-xl2 bg-white p-5 shadow-soft">
-          <h2 className="mb-3 font-display text-sm font-bold uppercase tracking-wide text-ink-muted">
+        <section className="rounded-xl2 shadow-soft bg-white p-5">
+          <h2 className="font-display text-ink-muted mb-3 text-sm font-bold uppercase tracking-wide">
             Order summary
           </h2>
 
@@ -259,8 +264,8 @@ export function CheckoutView() {
             <div className="space-y-2" aria-busy="true">
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="flex items-center justify-between">
-                  <div className="h-3.5 w-28 animate-pulse rounded bg-cream-200" />
-                  <div className="h-3.5 w-16 animate-pulse rounded bg-cream-200" />
+                  <div className="bg-cream-200 h-3.5 w-28 animate-pulse rounded" />
+                  <div className="bg-cream-200 h-3.5 w-16 animate-pulse rounded" />
                 </div>
               ))}
             </div>
@@ -274,12 +279,12 @@ export function CheckoutView() {
                   muted
                 />
               ))}
-              <div className="my-2 h-px bg-ink/5" />
+              <div className="bg-ink/5 my-2 h-px" />
               <Row label="Subtotal" value={formatNaira(quote.subtotal_kobo)} />
               <Row label="Delivery" value={formatNaira(quote.delivery_fee_kobo)} />
               <Row label="Service fee" value={formatNaira(quote.service_fee_kobo)} />
               {quote.tip_kobo > 0 && <Row label="Tip" value={formatNaira(quote.tip_kobo)} />}
-              <div className="my-2 h-px bg-ink/5" />
+              <div className="bg-ink/5 my-2 h-px" />
               <Row label="Total" value={formatNaira(quote.total_kobo)} strong />
             </div>
           )}
@@ -288,21 +293,21 @@ export function CheckoutView() {
         {payError && (
           <p
             role="alert"
-            className="rounded-xl2 bg-orange-50 px-5 py-4 text-sm font-semibold text-orange-700 shadow-soft"
+            className="rounded-xl2 shadow-soft bg-orange-50 px-5 py-4 text-sm font-semibold text-orange-700"
           >
             {payError}
           </p>
         )}
 
         {(payment === 'card' || payment === 'transfer') && (
-          <p className="flex items-start gap-2 px-1 text-xs text-ink-muted">
+          <p className="text-ink-muted flex items-start gap-2 px-1 text-xs">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
             You will finish on Paystack’s page and come straight back. Errand never sees your card
             number, and your order only reaches the vendor once the payment is confirmed.
           </p>
         )}
         {payment === 'cash' && (
-          <p className="px-1 text-xs text-ink-muted">
+          <p className="text-ink-muted px-1 text-xs">
             Your runner collects {quote ? formatNaira(quote.total_kobo) : 'the total'} at the door.
             Please have it ready.
           </p>
@@ -340,13 +345,13 @@ export function CheckoutView() {
       {/* Order placed — only ever shown over a payment that actually settled. */}
       <Drawer open={Boolean(placed)} onOpenChange={(o) => !o && setPlaced(null)} hideClose>
         <div className="py-4 text-center">
-          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500 text-white shadow-glow">
+          <div className="shadow-glow mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500 text-white">
             <Check className="h-8 w-8" />
           </div>
-          <h2 className="mt-4 font-display text-2xl font-bold text-ink">
+          <h2 className="font-display text-ink mt-4 text-2xl font-bold">
             Order placed{placed?.ref ? ` · ${placed.ref}` : ''}
           </h2>
-          <p className="mt-2 text-sm text-ink-muted">
+          <p className="text-ink-muted mt-2 text-sm">
             {placed?.payment.method === 'cash'
               ? `Paid at the door — have ${formatNaira(placed.total_kobo)} ready. The vendor has your order.`
               : `${formatNaira(placed?.total_kobo ?? 0)} paid from your Errand wallet. The vendor has your order.`}
@@ -383,9 +388,9 @@ function Row({
       <span
         className={
           strong
-            ? 'font-display text-base font-bold text-ink'
+            ? 'font-display text-ink text-base font-bold'
             : muted
-              ? 'min-w-0 truncate text-ink-muted'
+              ? 'text-ink-muted min-w-0 truncate'
               : 'text-ink-muted'
         }
       >
@@ -394,10 +399,10 @@ function Row({
       <span
         className={
           strong
-            ? 'font-display text-lg font-bold text-ink'
+            ? 'font-display text-ink text-lg font-bold'
             : muted
-              ? 'shrink-0 text-ink-muted'
-              : 'font-semibold text-ink'
+              ? 'text-ink-muted shrink-0'
+              : 'text-ink font-semibold'
         }
       >
         {value}
@@ -406,11 +411,21 @@ function Row({
   );
 }
 
-function Empty({ title, body, href, cta }: { title: string; body: string; href: Route; cta: string }) {
+function Empty({
+  title,
+  body,
+  href,
+  cta,
+}: {
+  title: string;
+  body: string;
+  href: Route;
+  cta: string;
+}) {
   return (
     <div className="mx-auto max-w-md px-5 pb-24 pt-16 text-center md:px-8">
-      <h1 className="font-display text-2xl font-bold text-ink">{title}</h1>
-      <p className="mt-2 text-sm text-ink-muted">{body}</p>
+      <h1 className="font-display text-ink text-2xl font-bold">{title}</h1>
+      <p className="text-ink-muted mt-2 text-sm">{body}</p>
       <Link href={href} className="mt-6 inline-block w-full">
         <Button size="lg" className="w-full">
           {cta}

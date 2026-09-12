@@ -181,7 +181,11 @@ export async function verifyPayment(
 function failure(e: unknown): { ok: false; code: string; message: string } {
   if (e instanceof EdgeFunctionError) {
     if (e.code === 'unauthenticated') {
-      return { ok: false, code: 'unauthenticated', message: 'Your session has expired. Sign in again.' };
+      return {
+        ok: false,
+        code: 'unauthenticated',
+        message: 'Your session has expired. Sign in again.',
+      };
     }
     const body = e.body as { error?: string; message?: string; detail?: string } | null;
     const code = body?.error ?? e.code;

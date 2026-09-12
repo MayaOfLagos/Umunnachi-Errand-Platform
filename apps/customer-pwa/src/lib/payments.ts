@@ -107,7 +107,9 @@ export const getWallet = cache(async function getWallet(limit = 40): Promise<Wal
     sb.from('wallets').select('balance_kobo').maybeSingle(),
     sb
       .from('wallet_transactions')
-      .select('id, type, status, amount_kobo, direction, created_at, note, related_order_id, orders(ref, status)')
+      .select(
+        'id, type, status, amount_kobo, direction, created_at, note, related_order_id, orders(ref, status)',
+      )
       .order('created_at', { ascending: false })
       .limit(limit),
   ]);

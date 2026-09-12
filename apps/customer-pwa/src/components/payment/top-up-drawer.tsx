@@ -79,9 +79,9 @@ export function TopUpDrawer({ open, onOpenChange, minTopUpKobo, suggestedKobo }:
     >
       <div className="pt-2">
         <div className="rounded-xl2 bg-cream-100 p-5 text-center">
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">How much?</p>
+          <p className="text-ink-muted text-xs font-semibold uppercase tracking-wider">How much?</p>
           <div className="mt-1 flex items-baseline justify-center gap-1">
-            <span className="font-display text-2xl font-bold text-ink-faint">₦</span>
+            <span className="font-display text-ink-faint text-2xl font-bold">₦</span>
             <input
               value={naira}
               onChange={(e) => setNaira(e.target.value.replace(/[^\d]/g, '').slice(0, 8))}
@@ -89,7 +89,7 @@ export function TopUpDrawer({ open, onOpenChange, minTopUpKobo, suggestedKobo }:
               inputMode="numeric"
               aria-label="Amount in naira"
               autoFocus
-              className="min-w-0 w-40 bg-transparent text-center font-display text-4xl font-bold text-ink placeholder:text-ink-faint focus:outline-none"
+              className="font-display text-ink placeholder:text-ink-faint w-40 min-w-0 bg-transparent text-center text-4xl font-bold focus:outline-none"
             />
           </div>
           <p
@@ -110,26 +110,26 @@ export function TopUpDrawer({ open, onOpenChange, minTopUpKobo, suggestedKobo }:
               key={n}
               type="button"
               onClick={() => setNaira(String(n / 100))}
-              className="rounded-xl bg-white py-2.5 text-sm font-bold text-ink shadow-soft transition hover:bg-cream-100 active:scale-[0.98]"
+              className="text-ink shadow-soft hover:bg-cream-100 rounded-xl bg-white py-2.5 text-sm font-bold transition active:scale-[0.98]"
             >
               {formatNaira(n)}
             </button>
           ))}
         </div>
 
-        <div className="mt-4 flex items-start gap-3 rounded-xl border-2 border-ink/5 bg-white p-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-cream-100 text-ink-muted">
+        <div className="border-ink/5 mt-4 flex items-start gap-3 rounded-xl border-2 bg-white p-3">
+          <span className="bg-cream-100 text-ink-muted grid h-9 w-9 shrink-0 place-items-center rounded-lg">
             <CreditCard className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-ink">Card or bank transfer</p>
-            <p className="text-xs text-ink-muted">
+            <p className="text-ink text-sm font-bold">Card or bank transfer</p>
+            <p className="text-ink-muted text-xs">
               You will finish on Paystack’s page and come straight back.
             </p>
           </div>
         </div>
 
-        <p className="mt-3 flex items-start gap-2 text-xs text-ink-muted">
+        <p className="text-ink-muted mt-3 flex items-start gap-2 text-xs">
           <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
           Errand never sees your card number. Paystack takes the card and tells us only that it
           worked.

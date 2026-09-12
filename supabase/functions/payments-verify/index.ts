@@ -48,22 +48,33 @@ Deno.serve(
       .eq('provider', 'paystack')
       .eq('external_ref', reference)
       .maybeSingle();
-    const intent = row as
-      | { id: string; user_id: string; order_id: string | null; amount_minor: number; status: string; purpose: string }
-      | null;
+    const intent = row as {
+      id: string;
+      user_id: string;
+      order_id: string | null;
+      amount_minor: number;
+      status: string;
+      purpose: string;
+    } | null;
 
     // An unknown reference and somebody else's reference answer the same way.
     // Telling the two apart is how a reference becomes an oracle for guessing at
     // other people's payments.
     const mayRead =
-      caller.kind === 'service' || (caller.kind === 'user' && (caller.isAdmin || intent?.user_id === caller.userId));
-    if (!intent || !mayRead) throw new HttpError(404, 'reference_not_found', 'We have no record of that payment.');
+      caller.kind === 'service' ||
+      (caller.kind === 'user' && (caller.isAdmin || intent?.user_id === caller.userId));
+    if (!intent || !mayRead)
+      throw new HttpError(404, 'reference_not_found', 'We have no record of that payment.');
 
     if (!paystackConfigured()) return json({ configured: false });
 
     const v = await paystack<Verified>(`/transaction/verify/${encodeURIComponent(reference)}`);
     if (!v.ok)
-      throw new HttpError(v.status === 404 ? 404 : 502, v.status === 404 ? 'reference_not_found' : 'paystack_error', v.body.message);
+      throw new HttpError(
+        v.status === 404 ? 404 : 502,
+        v.status === 404 ? 'reference_not_found' : 'paystack_error',
+        v.body.message,
+      );
     const tx = v.body.data;
 
     // 'ongoing' and 'pending' mean the customer has not finished. Recording

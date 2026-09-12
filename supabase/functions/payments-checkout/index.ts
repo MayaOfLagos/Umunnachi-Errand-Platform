@@ -81,7 +81,12 @@ interface Intent {
  * Anything unrecognised keeps its message and becomes a 400 rather than being
  * flattened into "something went wrong".
  */
-function rpcError(error: { message?: string; details?: string; hint?: string; code?: string }): never {
+function rpcError(error: {
+  message?: string;
+  details?: string;
+  hint?: string;
+  code?: string;
+}): never {
   const code = (error.message ?? 'rpc_failed').trim();
   throw new HttpError(code === 'not_authenticated' ? 401 : 400, code, error.hint ?? code, {
     detail: error.details ?? null,
@@ -94,7 +99,11 @@ Deno.serve(
     if (req.method !== 'POST') throw new HttpError(405, 'method_not_allowed');
     const caller = requireCaller(await resolveCaller(req));
     if (caller.kind !== 'user')
-      throw new HttpError(403, 'customer_only', 'This function acts for the signed-in customer, so it cannot be called with the service key.');
+      throw new HttpError(
+        403,
+        'customer_only',
+        'This function acts for the signed-in customer, so it cannot be called with the service key.',
+      );
 
     const body = await readJson<{
       kind?: string;
@@ -156,9 +165,18 @@ Deno.serve(
     // ------------------------------------------------------------ wallet topup
     const amount = Number(body.amount_kobo);
     if (!Number.isInteger(amount) || amount <= 0)
-      throw new HttpError(400, 'invalid_amount', 'amount_kobo must be a whole number of kobo above zero.');
+      throw new HttpError(
+        400,
+        'invalid_amount',
+        'amount_kobo must be a whole number of kobo above zero.',
+      );
     const idem = String(body.idempotency_key ?? '').trim();
-    if (!idem) throw new HttpError(400, 'idempotency_key_required', 'Send one key per top-up attempt and resend it on every retry.');
+    if (!idem)
+      throw new HttpError(
+        400,
+        'idempotency_key_required',
+        'Send one key per top-up attempt and resend it on every retry.',
+      );
 
     const { data, error } = await asUser.rpc('customer_start_topup', {
       _amount_kobo: amount,
@@ -223,7 +241,8 @@ async function checkoutUrlFor(
     .eq('id', intentId)
     .maybeSingle();
   const intent = row as Intent | null;
-  if (!intent) throw new HttpError(404, 'intent_not_found', 'The payment we just created has gone missing.');
+  if (!intent)
+    throw new HttpError(404, 'intent_not_found', 'The payment we just created has gone missing.');
   if (intent.hosted_checkout_url) {
     return { configured: true, authorization_url: intent.hosted_checkout_url };
   }
@@ -233,27 +252,33 @@ async function checkoutUrlFor(
     ? (intent.raw_metadata!.channels as string[])
     : undefined;
 
-  const init = await paystack<{ authorization_url: string; access_code: string; reference: string }>(
-    '/transaction/initialize',
-    {
-      method: 'POST',
-      body: {
-        email: await payableEmail(sb, ctx.email, ctx.userId),
-        amount: intent.amount_minor,
-        currency: 'NGN',
-        reference: intent.external_ref,
-        callback_url: ctx.callbackUrl,
-        channels,
-        metadata: { ...ctx.metadata, reference: intent.external_ref },
-      },
-    },
-  );
-  if (!init.ok)
-    throw new HttpError(502, 'paystack_error', init.body.message || 'Paystack could not start the payment.', {
-      paystack_status: init.status,
+  const init = await paystack<{
+    authorization_url: string;
+    access_code: string;
+    reference: string;
+  }>('/transaction/initialize', {
+    method: 'POST',
+    body: {
+      email: await payableEmail(sb, ctx.email, ctx.userId),
+      amount: intent.amount_minor,
+      currency: 'NGN',
       reference: intent.external_ref,
-      intent_id: intent.id,
-    });
+      callback_url: ctx.callbackUrl,
+      channels,
+      metadata: { ...ctx.metadata, reference: intent.external_ref },
+    },
+  });
+  if (!init.ok)
+    throw new HttpError(
+      502,
+      'paystack_error',
+      init.body.message || 'Paystack could not start the payment.',
+      {
+        paystack_status: init.status,
+        reference: intent.external_ref,
+        intent_id: intent.id,
+      },
+    );
 
   const { data: attached, error } = await sb.rpc('pay__attach_checkout_url', {
     _intent_id: intent.id,

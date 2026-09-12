@@ -99,9 +99,9 @@ export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig
   if (failed) {
     return (
       <Section>
-        <div className="rounded-xl border-2 border-dashed border-ink/15 p-4">
-          <p className="text-sm font-semibold text-ink">We could not load your payment options.</p>
-          <p className="mt-1 text-xs text-ink-muted">
+        <div className="border-ink/15 rounded-xl border-2 border-dashed p-4">
+          <p className="text-ink text-sm font-semibold">We could not load your payment options.</p>
+          <p className="text-ink-muted mt-1 text-xs">
             Nothing has been charged. Check your connection and try again.
           </p>
           <button
@@ -120,11 +120,11 @@ export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig
       <Section>
         <div className="space-y-2" aria-busy="true" aria-label="Loading payment options">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="flex items-center gap-3 rounded-xl border-2 border-ink/5 p-3">
-              <div className="h-10 w-10 shrink-0 animate-pulse rounded-lg bg-cream-200" />
+            <div key={i} className="border-ink/5 flex items-center gap-3 rounded-xl border-2 p-3">
+              <div className="bg-cream-200 h-10 w-10 shrink-0 animate-pulse rounded-lg" />
               <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="h-3.5 w-28 animate-pulse rounded bg-cream-200" />
-                <div className="h-3 w-20 animate-pulse rounded bg-cream-200/70" />
+                <div className="bg-cream-200 h-3.5 w-28 animate-pulse rounded" />
+                <div className="bg-cream-200/70 h-3 w-20 animate-pulse rounded" />
               </div>
             </div>
           ))}
@@ -174,9 +174,11 @@ export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig
   return (
     <Section>
       {options.length === 0 ? (
-        <div className="rounded-xl border-2 border-dashed border-ink/15 p-4">
-          <p className="text-sm font-semibold text-ink">No payment method is available right now.</p>
-          <p className="mt-1 text-xs text-ink-muted">
+        <div className="border-ink/15 rounded-xl border-2 border-dashed p-4">
+          <p className="text-ink text-sm font-semibold">
+            No payment method is available right now.
+          </p>
+          <p className="text-ink-muted mt-1 text-xs">
             Errand has paused payments. Nothing has been charged — please try again shortly.
           </p>
         </div>
@@ -195,10 +197,10 @@ export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig
                 className={cn(
                   'flex w-full items-center gap-3 rounded-xl border-2 p-3 text-left transition',
                   p.disabled
-                    ? 'cursor-not-allowed border-ink/5 bg-cream-100/60 opacity-70'
+                    ? 'border-ink/5 bg-cream-100/60 cursor-not-allowed opacity-70'
                     : active
                       ? 'border-orange-500 bg-orange-50/50'
-                      : 'border-ink/5 bg-white hover:bg-cream-100',
+                      : 'border-ink/5 hover:bg-cream-100 bg-white',
                 )}
               >
                 <span
@@ -210,7 +212,7 @@ export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig
                   <Icon className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-ink">{p.label}</p>
+                  <p className="text-ink text-sm font-bold">{p.label}</p>
                   <p
                     className={cn(
                       'text-xs',
@@ -221,7 +223,7 @@ export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig
                   </p>
                 </div>
                 {p.badge && (
-                  <span className="shrink-0 rounded-full bg-ink/5 px-2 py-0.5 text-[10px] font-bold text-ink-muted">
+                  <span className="bg-ink/5 text-ink-muted shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold">
                     {p.badge}
                   </span>
                 )}
@@ -243,7 +245,9 @@ export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig
           className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-orange-500 hover:text-orange-600"
         >
           <Plus className="h-4 w-4" />
-          {shortfall > 0 ? `Add ${formatNaira(shortfall)} to your wallet` : 'Add money to your wallet'}
+          {shortfall > 0
+            ? `Add ${formatNaira(shortfall)} to your wallet`
+            : 'Add money to your wallet'}
         </button>
       )}
     </Section>
@@ -252,8 +256,8 @@ export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig
 
 function Section({ children }: { children: React.ReactNode }) {
   return (
-    <section className="rounded-xl2 bg-white p-5 shadow-soft">
-      <h2 className="mb-3 font-display text-sm font-bold uppercase tracking-wide text-ink-muted">
+    <section className="rounded-xl2 shadow-soft bg-white p-5">
+      <h2 className="font-display text-ink-muted mb-3 text-sm font-bold uppercase tracking-wide">
         Payment method
       </h2>
       {children}
