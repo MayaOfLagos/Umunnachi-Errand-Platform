@@ -8,7 +8,17 @@ import { notificationsCount } from '@/data/user';
 import type { Viewer } from '@/lib/viewer';
 
 // Pages with their own hero + back button don't need the sticky top bar.
-const HIDE_ON_PREFIXES = ['/vendor/', '/category/', '/orders/', '/cart', '/checkout', '/errand'];
+// `/search` renders its own field and its own filter chips; the bar's search
+// link on top of them was two search boxes stacked.
+const HIDE_ON_PREFIXES = [
+  '/vendor/',
+  '/category/',
+  '/orders/',
+  '/cart',
+  '/checkout',
+  '/errand',
+  '/search',
+];
 
 /**
  * Sticky top bar for mobile. On desktop this bar is hidden (sidebar takes over).
