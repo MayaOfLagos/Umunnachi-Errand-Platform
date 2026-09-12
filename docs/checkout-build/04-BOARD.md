@@ -21,6 +21,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | `20260912000004` | Ekene   | no                       | no                                                                            |
 | `20260912000005` | Somto   | no                       | no                                                                            |
 | `20260912000006` | Adanna  | no                       | no                                                                            |
+| `20260912000007` | Ifeoma  | **YES (2026-09-12)**     | on `checkout/ifeoma` — supervisor please merge                                |
 
 **Both columns must stay true together.** A migration applied to the database but missing from `main` makes the next agent's `db push` refuse on a local/remote mismatch. Announce your push the moment it lands, even with your slice unfinished — the supervisor merges the migration ahead of the rest of your work to keep these in step.
 
@@ -218,3 +219,29 @@ applied: 26/26 in `scripts/qa/order-cart-inventory.test.sql`, 39/39 in
 `scripts/qa/place-order.test.sql` (regression), and
 `scripts/qa/view-execute-privileges.sql` returns zero rows. It adds no view and
 no table; three function bodies are replaced and no signature moves.
+
+### 2026-09-12 · Ifeoma · `20260912000007_order_cart_inventory.sql` — **APPLIED**
+
+`supabase migration list --linked` shows `000001`, `000002`, `000003` and
+`000007` all local **and** remote. The database and `main` agree again once this
+branch is merged.
+
+**Five vendors can be ordered from for the first time.** A cart line now names
+either `menu_item_id` or `inventory_item_id` (contract §5b), so Eke Market Fresh,
+Mama Chika's Store, Oyeagu Provisions, Chidera Pharmacy and Ikenna Gas &
+Household are reachable — eight inventory items each, zero menu rows between
+them.
+
+For everyone building on it:
+
+- A line names **one** id. Both is `bad_cart_line`, neither is `bad_cart_line`.
+- One order may mix a menu line and an inventory line where a vendor stocks both.
+- New error code **`insufficient_stock`**, counted cumulatively across the cart.
+- An inventory line carries its `unit` (`piece`, `bunch`, `litre`) into
+  `order_items`; a menu line's `unit` is null.
+- Seam 1 emits both `subtotal_kobo` and `line_total_kobo` per line, always equal.
+  `subtotal_kobo` is the real column and the one to read; the alias goes when the
+  build closes.
+- **Stock is validated and never decremented.** Reasons in the migration header
+  and `07-LOG.md`; the short version is that nothing in this platform has ever
+  decremented stock for an order and there is no path that gives it back.
