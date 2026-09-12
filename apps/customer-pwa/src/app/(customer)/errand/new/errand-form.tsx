@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
+  Banknote,
   Check,
+  CreditCard,
   Crosshair,
   Fuel,
   Loader2,
@@ -13,6 +15,7 @@ import {
   Pill,
   ShoppingBasket,
   Smartphone,
+  Wallet,
   Zap,
 } from 'lucide-react';
 import { createBrowserClient } from '@errand/api-client/browser';
@@ -26,6 +29,8 @@ import {
   readFailure,
   type ErrandOptions,
   type ErrandQuote,
+  type PaymentConfig,
+  type PaymentMethod,
   type PlacedErrand,
 } from '@/lib/errand';
 
@@ -40,7 +45,13 @@ const suggestions = [
 
 type Located = { lng: number; lat: number; source: 'device' | 'village' };
 
-export function ErrandForm({ options }: { options: ErrandOptions }) {
+export function ErrandForm({
+  options,
+  payment,
+}: {
+  options: ErrandOptions;
+  payment: PaymentConfig;
+}) {
   const supabase = useMemo(() => createBrowserClient(), []);
 
   const [text, setText] = useState('');
@@ -60,6 +71,44 @@ export function ErrandForm({ options }: { options: ErrandOptions }) {
   const [placing, setPlacing] = useState(false);
   const [placeError, setPlaceError] = useState<string | null>(null);
   const [placed, setPlaced] = useState<PlacedErrand | null>(null);
+
+  // Which methods exist is the server's answer, never this component's.
+  // `cash_enabled` ships false and the contract is explicit that the option is
+  // then ABSENT, not greyed out — so cash is filtered out of the list rather
+  // than rendered disabled, and nothing here hardcodes it either way.
+  const methods = useMemo(
+    () =>
+      (
+        [
+          {
+            id: 'wallet' as const,
+            label: 'Errand wallet',
+            hint: payment.hasWallet
+              ? `${formatNaira(payment.walletBalanceKobo)} available`
+              : 'No balance yet',
+            icon: Wallet,
+            enabled: payment.walletEnabled,
+          },
+          {
+            id: 'card' as const,
+            label: 'Card or bank transfer',
+            hint: 'Paystack · you finish paying on their page',
+            icon: CreditCard,
+            enabled: payment.cardEnabled,
+          },
+          {
+            id: 'cash' as const,
+            label: 'Cash on delivery',
+            hint: 'Pay your runner at the door',
+            icon: Banknote,
+            enabled: payment.cashEnabled,
+          },
+        ] as const
+      ).filter((m) => m.enabled),
+    [payment],
+  );
+
+  const [method, setMethod] = useState<PaymentMethod>(() => methods[0]?.id ?? 'wallet');
 
   // One key per attempt. The same key on every retry is what stops a
   // double-tapped Place from becoming two errands; a new one is minted only
@@ -94,7 +143,14 @@ export function ErrandForm({ options }: { options: ErrandOptions }) {
   const budgetOk = budgetKobo >= options.minBudgetKobo && budgetKobo <= options.maxBudgetKobo;
   const dropoffOk = line1.trim().length >= 3 && point !== null;
   const quotable = budgetOk && dropoffOk;
-  const ready = quotable && descriptionOk && quote !== null && !quoting;
+  const ready = quotable && descriptionOk && quote !== null && !quoting && methods.length > 0;
+
+  // Said before the button is pressed rather than discovered after it. The
+  // server refuses this too — `insufficient_wallet_balance`, with the exact
+  // shortfall in the raise — and that refusal is what actually protects the
+  // money; this only saves the customer the round trip.
+  const walletShortBy =
+    method === 'wallet' && quote ? Math.max(0, quote.totalKobo - payment.walletBalanceKobo) : 0;
 
   const payload = useMemo(() => {
     if (!point) return null;
@@ -173,7 +229,17 @@ export function ErrandForm({ options }: { options: ErrandOptions }) {
     setPlacing(true);
     setPlaceError(null);
     try {
-      const result = await placeErrand(supabase, payload, idempotencyKey);
+      const result = await placeErrand(supabase, payload, idempotencyKey, method);
+
+      // A card payment is not finished here: the order exists at `created`,
+      // invisible to any runner, and the customer has to go and pay. Sending
+      // them to Paystack IS the rest of the flow, so it happens before the
+      // success panel rather than being offered as a link they might not press.
+      if (result.paymentState === 'redirect' && result.authorizationUrl) {
+        window.location.assign(result.authorizationUrl);
+        return;
+      }
+
       setPlaced(result);
       setIdempotencyKey(crypto.randomUUID());
     } catch (err) {
@@ -181,10 +247,10 @@ export function ErrandForm({ options }: { options: ErrandOptions }) {
     } finally {
       setPlacing(false);
     }
-  }, [supabase, payload, idempotencyKey, placing]);
+  }, [supabase, payload, idempotencyKey, placing, method]);
 
   if (placed) {
-    return <ErrandPlaced placed={placed} budgetKobo={budgetKobo} />;
+    return <ErrandPlaced placed={placed} budgetKobo={budgetKobo} method={method} />;
   }
 
   return (
@@ -365,6 +431,65 @@ export function ErrandForm({ options }: { options: ErrandOptions }) {
         </div>
       </div>
 
+      {/* How it is paid for. The list comes from customer_payment_config: a
+          method the platform has switched off is absent, not greyed out. */}
+      <div className="rounded-xl2 shadow-soft bg-white p-4">
+        <p className="text-ink-muted text-xs font-semibold uppercase tracking-wider">
+          How you&apos;ll pay
+        </p>
+
+        {methods.length === 0 ? (
+          <p className="text-ink-muted mt-3 text-sm">
+            No payment method is available right now, so an errand cannot be placed. Try again
+            shortly.
+          </p>
+        ) : (
+          <div className="mt-3 space-y-2">
+            {methods.map((m) => {
+              const active = method === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setMethod(m.id)}
+                  aria-pressed={active}
+                  className={cn(
+                    'flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition',
+                    active
+                      ? 'border-orange-400 bg-orange-50/60'
+                      : 'border-ink/10 bg-cream-50 hover:border-orange-300',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'grid h-9 w-9 shrink-0 place-items-center rounded-xl',
+                      active ? 'bg-orange-500 text-white' : 'text-ink-muted bg-white',
+                    )}
+                  >
+                    <m.icon className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="text-ink block text-sm font-semibold">{m.label}</span>
+                    <span className="text-ink-muted block text-xs">{m.hint}</span>
+                  </span>
+                  {active ? <Check className="h-4 w-4 shrink-0 text-orange-500" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {walletShortBy > 0 ? (
+          <p className="mt-3 text-xs font-semibold text-orange-600">
+            {formatNaira(walletShortBy)} short.{' '}
+            <Link href="/wallet" className="underline">
+              Top up your wallet
+            </Link>{' '}
+            or pay by card.
+          </p>
+        ) : null}
+      </div>
+
       {/* What it costs */}
       <div className="rounded-xl2 bg-cream-100 p-4">
         <p className="text-ink-muted text-xs font-semibold uppercase tracking-wider">You pay now</p>
@@ -445,12 +570,21 @@ export function ErrandForm({ options }: { options: ErrandOptions }) {
   );
 }
 
-function ErrandPlaced({ placed, budgetKobo }: { placed: PlacedErrand; budgetKobo: number }) {
-  // `status` and `payment.state` are reported as the server returned them
-  // rather than assumed. Payment is Ekene's slice (seam 3, 20260912000004);
-  // until it lands every order settles to `created`, which honestly means
-  // "placed, not paid for, not yet visible to a runner".
+function ErrandPlaced({
+  placed,
+  budgetKobo,
+  method,
+}: {
+  placed: PlacedErrand;
+  budgetKobo: number;
+  method: PaymentMethod;
+}) {
+  // `status` is reported as the server returned it rather than assumed. An
+  // order still at `created` has not been paid for and is invisible to every
+  // runner, and saying so is the only honest copy for that state — an errand
+  // nobody has been sent on must not read as one on its way.
   const paid = placed.status !== 'created';
+  const cash = method === 'cash';
 
   return (
     <div className="space-y-5">
@@ -460,14 +594,18 @@ function ErrandPlaced({ placed, budgetKobo }: { placed: PlacedErrand; budgetKobo
         </span>
         <h2 className="font-display text-ink mt-4 text-xl font-bold">Errand {placed.ref} placed</h2>
         <p className="text-ink-muted mt-2 text-sm leading-relaxed">
-          {paid
-            ? 'A runner is being found now. You will see them on your orders page as soon as one accepts.'
-            : 'It is saved and waiting on payment. Nothing has been charged and no runner has been sent yet.'}
+          {!paid
+            ? 'It is saved and waiting on payment. Nothing has been charged and no runner has been sent yet.'
+            : cash
+              ? 'A runner is being found now. You pay them the fees and the goods together at the door.'
+              : 'A runner is being found now. You will see them on your orders page as soon as one accepts.'}
         </p>
 
         <dl className="border-ink/5 mt-5 space-y-2 border-t pt-4 text-sm">
           <div className="flex items-center justify-between gap-3">
-            <dt className="text-ink-muted">Fees paid through Errand</dt>
+            <dt className="text-ink-muted">
+              {cash ? 'Fees, paid at the door' : paid ? 'Fees paid through Errand' : 'Fees due'}
+            </dt>
             <dd className="text-ink font-semibold">{formatNaira(placed.totalKobo)}</dd>
           </div>
           {budgetKobo > 0 ? (

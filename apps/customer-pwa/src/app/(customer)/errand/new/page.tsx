@@ -2,7 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ChevronLeft, Send } from 'lucide-react';
 import { createServerClient, requireUser } from '@errand/api-client/server';
-import { callErrandOptions, ERRAND_FALLBACK } from '@/lib/errand';
+import {
+  callErrandOptions,
+  callPaymentConfig,
+  ERRAND_FALLBACK,
+  PAYMENT_FALLBACK,
+} from '@/lib/errand';
 import { ErrandForm } from './errand-form';
 
 export const metadata: Metadata = {
@@ -21,7 +26,10 @@ export default async function ErrandPage() {
   // refuses anything out of bounds with its own message. The one thing lost is
   // the up-front "switched off" state, and `order__price` raises
   // custom_errands_disabled for that case anyway.
-  const options = (await callErrandOptions(supabase)) ?? ERRAND_FALLBACK;
+  const [options, payment] = await Promise.all([
+    callErrandOptions(supabase).then((o) => o ?? ERRAND_FALLBACK),
+    callPaymentConfig(supabase).then((p) => p ?? PAYMENT_FALLBACK),
+  ]);
 
   return (
     <div className="mx-auto max-w-3xl px-5 pb-32 pt-4 md:px-8 md:pt-8">
@@ -49,7 +57,7 @@ export default async function ErrandPage() {
       </div>
 
       {options.enabled ? (
-        <ErrandForm options={options} />
+        <ErrandForm options={options} payment={payment} />
       ) : (
         <div className="rounded-xl2 shadow-soft bg-white p-6">
           <h2 className="font-display text-ink text-lg font-bold">Zipu m is paused</h2>

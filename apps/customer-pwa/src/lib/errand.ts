@@ -65,7 +65,33 @@ export interface PlacedErrand {
   status: string;
   totalKobo: number;
   paymentState: string | null;
+  authorizationUrl: string | null;
 }
+
+/**
+ * How the errand is being paid for. The list is the `payment_method` enum
+ * (`20260911000005`), and which of them a customer is *offered* is never
+ * decided here — `customer_payment_config()` says, and cash ships off.
+ */
+export type PaymentMethod = 'wallet' | 'card' | 'transfer' | 'cash';
+
+export interface PaymentConfig {
+  walletEnabled: boolean;
+  cardEnabled: boolean;
+  cashEnabled: boolean;
+  walletBalanceKobo: number;
+  hasWallet: boolean;
+  minTopupKobo: number;
+}
+
+export const PAYMENT_FALLBACK: PaymentConfig = {
+  walletEnabled: true,
+  cardEnabled: true,
+  cashEnabled: false,
+  walletBalanceKobo: 0,
+  hasWallet: false,
+  minTopupKobo: 50_000,
+};
 
 export interface ErrandDropoff {
   line1: string;
@@ -149,6 +175,14 @@ const PLAIN_ENGLISH: Record<string, string> = {
   idempotency_key_required: 'Something went wrong sending that. Try again.',
   cash_disabled: 'Cash on delivery is switched off.',
   client_price_forbidden: 'Something went wrong sending that. Try again.',
+  // Ekene's payment path, 20260912000004. The shortfall is in the raise's
+  // `detail`, and the form puts the number in front of the customer itself.
+  insufficient_wallet_balance: 'Your wallet is short for this one. Top it up, or pay by card.',
+  wallet_payments_disabled: 'Wallet payments are switched off right now. Pay by card instead.',
+  card_payments_disabled: 'Card payments are switched off right now. Pay from your wallet instead.',
+  payment_failed:
+    'That payment did not go through, so no errand was placed and nothing was charged.',
+  invalid_amount: 'Something went wrong sending that. Try again.',
 };
 
 export function readFailure(error: unknown): RpcFailure {
@@ -210,6 +244,41 @@ export async function callErrandOptions(supabase: Client): Promise<ErrandOptions
   };
 }
 
+/**
+ * Which payment methods this customer is offered, and what is in their wallet.
+ * Ekene's, from `20260912000004` — read rather than re-derived, because
+ * `runner.cash_enabled` and `payments.*_enabled` are operator switches and a
+ * second opinion about them in the browser is how a switched-off method ends up
+ * rendered. Not in the generated types yet for the same reason
+ * `customer_errand_options` is not; the cast goes when types are regenerated.
+ */
+export async function callPaymentConfig(supabase: Client): Promise<PaymentConfig | null> {
+  const rpc = supabase.rpc.bind(supabase) as unknown as (
+    fn: 'customer_payment_config',
+  ) => PromiseLike<{ data: unknown; error: unknown }>;
+
+  let data: unknown;
+  let error: unknown;
+  try {
+    ({ data, error } = await rpc('customer_payment_config'));
+  } catch {
+    return null;
+  }
+  if (error || !data) return null;
+
+  const c = record(data);
+  return {
+    walletEnabled: c.wallet_enabled !== false,
+    cardEnabled: c.card_enabled !== false,
+    // Cash is the one that defaults CLOSED. An unreadable config must not
+    // render a payment method the platform ships switched off.
+    cashEnabled: c.cash_enabled === true,
+    walletBalanceKobo: n(c.wallet_balance_kobo),
+    hasWallet: c.has_wallet === true,
+    minTopupKobo: n(c.min_topup_kobo, PAYMENT_FALLBACK.minTopupKobo),
+  };
+}
+
 export async function quoteErrand(
   supabase: Client,
   payload: Record<string, unknown>,
@@ -235,9 +304,10 @@ export async function placeErrand(
   supabase: Client,
   payload: Record<string, unknown>,
   idempotencyKey: string,
+  method: PaymentMethod,
 ): Promise<PlacedErrand> {
   const { data, error } = await supabase.rpc('place_order', {
-    _payload: { ...payload, payment_method: 'wallet', idempotency_key: idempotencyKey } as never,
+    _payload: { ...payload, payment_method: method, idempotency_key: idempotencyKey } as never,
   });
   if (error) throw error;
 
@@ -249,5 +319,7 @@ export async function placeErrand(
     status: String(p.status ?? ''),
     totalKobo: n(p.total_kobo),
     paymentState: typeof payment.state === 'string' ? payment.state : null,
+    authorizationUrl:
+      typeof payment.authorization_url === 'string' ? payment.authorization_url : null,
   };
 }

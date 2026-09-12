@@ -226,6 +226,7 @@ select 9, 'customer_errand_options tells the form what it will be judged against
    and (o ->> 'service_fee_kobo')::bigint = (select (value #>> '{}')::bigint from public.admin_settings
                                               where key = 'pricing.custom_errand_service_fee_kobo')
    and not (o ->> 'budget_charged')::boolean
+   and o -> 'villages' = public.customer_villages()   -- Nneka's list, not a second copy
    and jsonb_array_length(o -> 'villages') = (select count(*) from public.villages where active)
    and (o #>> '{villages,0,lng}')::numeric between -180 and 180
    and (o #>> '{villages,0,lat}')::numeric between -90 and 90,
@@ -355,11 +356,18 @@ select 'placed', public.place_order(jsonb_build_object(
   'notes_for_runner', 'Call when you reach the junction.',
   'idempotency_key', 'qa-errand-1'));
 
+-- The status is derived from what seam 3 answered rather than asserted flat.
+-- When this file was first written seam 3 was Ifeoma's stub, every order landed
+-- at `created`, and asserting that directly is exactly the assertion that broke
+-- the moment Ekene's wallet payment went live and started settling in the same
+-- transaction. The rule from the contract is what is under test: `settled`
+-- moves the order to vendor_pending, anything else leaves it created.
 insert into qa_out
 select 18, 'the errand is placed, and the price is the one the summary showed',
        (p ->> 'order_id') is not null
    and (p ->> 'ref') like 'E%'
-   and (p ->> 'status') = 'created'
+   and (p ->> 'status') = case when (p #>> '{payment,state}') = 'settled'
+                               then 'vendor_pending' else 'created' end
    and (p ->> 'subtotal_kobo')::bigint = 0
    and (p ->> 'total_kobo') = (select q ->> 'total_kobo' from (select v as q from qa_fx where k = 'quote') y)
    and not (p ->> 'replayed')::boolean,
