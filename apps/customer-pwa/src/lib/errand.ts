@@ -44,7 +44,7 @@ export interface ErrandOptions {
 export const ERRAND_FALLBACK: ErrandOptions = {
   enabled: true,
   minBudgetKobo: 10_000,
-  maxBudgetKobo: 20_000_000,
+  maxBudgetKobo: 5_000_000,
   serviceFeeKobo: 50_000,
   maxDescription: 500,
   villages: [],
@@ -171,6 +171,10 @@ const PLAIN_ENGLISH: Record<string, string> = {
   dropoff_line1_required: 'A runner has to be told where to knock. Add the address.',
   dropoff_point_required: 'Pick a village, or share your location, so the fee can be measured.',
   dropoff_required: 'Add where this is going.',
+  // Nneka's, from `address__point` (20260912000003) — they reach an errand
+  // because its dropoff is typed in rather than picked from a saved address.
+  invalid_point: 'That location does not look right. Pick a village, or share your location again.',
+  point_outside_service_area: 'Errand does not deliver there yet. Pick somewhere in Umunnachi.',
   not_authenticated: 'Sign in again to place this errand.',
   idempotency_key_required: 'Something went wrong sending that. Try again.',
   cash_disabled: 'Cash on delivery is switched off.',

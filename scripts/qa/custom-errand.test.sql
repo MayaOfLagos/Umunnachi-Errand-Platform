@@ -95,8 +95,37 @@ select 'pickup', jsonb_build_object(
  order by ST_Distance(m.location, d.p) asc
  limit 1;
 
+-- ARM THE SURGE FUSE, for assertion 36.
+--
+-- `pricing.surge_zones` ships `{}`, so every village's multiplier is 1.0 and a
+-- naive "all villages price the same" probe would pass whether the client-chosen
+-- village hole (`20260912000008`) is open or shut — it would test nothing and
+-- report green, which is worse than not testing it. So the fuse Ifeoma described
+-- is lit: the village this dropoff is actually in gets a 2.0 multiplier. Inside
+-- the transaction, rolled back with everything else, and done here because
+-- `address__village` is internal and the probe itself runs as a customer.
+--
+-- With this set, a seam that trusted `dropoff.village_id` would let a customer
+-- claim a neighbouring village and pay half, and assertion 36 would see two
+-- distinct fees instead of one.
+insert into qa_fx
+select 'surged_village', jsonb_build_object('id', v.id, 'name', v.name)
+  from public.villages v
+ where v.id = public.address__village(
+         ST_SetSRID(ST_MakePoint((select (x.v ->> 'lng')::double precision from qa_fx x where x.k = 'dropoff'),
+                                 (select (x.v ->> 'lat')::double precision from qa_fx x where x.k = 'dropoff')), 4326)::geography);
+
+update public.admin_settings
+   set value = jsonb_build_object((select v ->> 'name' from qa_fx where k = 'surged_village'), 2.0)
+ where key = 'pricing.surge_zones';
+
 insert into qa_out
-select 0, 'fixtures resolved', count(*) = 7, jsonb_object_agg(k, v) from qa_fx;
+select 0, 'fixtures resolved, surge fuse lit on the dropoff''s own village',
+       (select count(*) from qa_fx) = 8
+   and (select (s.value ->> (f.v ->> 'name'))::numeric
+          from public.admin_settings s, qa_fx f
+         where s.key = 'pricing.surge_zones' and f.k = 'surged_village') = 2.0,
+       (select jsonb_object_agg(k, v) from qa_fx);
 
 insert into qa_fx values
   ('counts_before', (select jsonb_build_object(
@@ -336,6 +365,47 @@ select public.qa__expect(17, 'seam 2 is internal: a signed-in customer cannot ca
   'permission denied for function order__price', $$
   select public.order__price('{"type":"custom_errand"}'::jsonb, '{}'::jsonb)
 $$);
+
+-- THE SURGE HOLE, on the errand path. `pricing.surge_zones` is keyed by village
+-- and an errand's fee takes the same multiplier a vendor order's does, so a
+-- client that could name the village could name a discount. `000008` closed
+-- that for vendor orders inside the very function I replace; this asserts I did
+-- not reopen it sideways.
+--
+-- The surge multiplier was armed in the fixtures, before the role switch --
+-- `pricing.surge_zones` ships `{}` and a probe against an unarmed setting would
+-- pass whether the hole is open or shut. See the note there.
+insert into qa_out
+select 36, 'with a village surged 2x, naming a different one changes nothing',
+       count(distinct fee) = 1
+   and count(distinct village) = 1
+   and count(*) >= 3
+   -- and the fuse really was lit: a 1.0 here would mean this proved nothing.
+   and min(surge)::numeric = 2.0,
+       jsonb_build_object(
+         'villages_claimed',  count(*),
+         'distinct_fees',     count(distinct fee),
+         'fee_kobo',          min(fee),
+         'village_derived',   min(village),
+         'village_from',      min(src),
+         'surge_applied',     min(surge),
+         'surge_zones_armed', (select value from public.admin_settings where key = 'pricing.surge_zones'))
+  from (
+    select (q ->> 'delivery_fee_kobo')::bigint      as fee,
+           q #>> '{breakdown,village_id}'           as village,
+           q #>> '{breakdown,village_from}'         as src,
+           q #>> '{breakdown,surge_multiplier}'     as surge
+      from public.villages v,
+      lateral (select public.customer_price_cart(jsonb_build_object(
+        'type', 'custom_errand',
+        'errand', jsonb_build_object('description', 'surge probe', 'budget_kobo', 450000),
+        'dropoff', jsonb_build_object(
+           'line1', '12 Market Road',
+           'village_id', v.id,          -- the claim, which must be ignored
+           'lng', (select x.v ->> 'lng' from qa_fx x where x.k = 'dropoff'),
+           'lat', (select x.v ->> 'lat' from qa_fx x where x.k = 'dropoff')))) as q) c
+     where v.active
+  ) probes;
 
 -- =============================================================================
 -- Part 3 · placing one, still as the customer.

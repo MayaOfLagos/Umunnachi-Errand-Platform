@@ -83,9 +83,9 @@ set local search_path = public, extensions;
 
 insert into public.admin_settings (key, value, description, is_public) values
   ('errands.min_budget_kobo', '10000'::jsonb,
-   'The smallest shopping budget a custom errand may authorise, in kobo. Ships at ₦100. This is the cap the rider may spend on the customer''s behalf, not a price the customer pays — the platform charges only the delivery and service fees on an errand.', true),
-  ('errands.max_budget_kobo', '20000000'::jsonb,
-   'The largest shopping budget a custom errand may authorise, in kobo. Ships at ₦200,000. A ceiling on a number the client supplies: errand.budget_kobo is the only *_kobo besides tip_kobo that place_order accepts from a client, and it is not a figure the server can derive.', true)
+   'The smallest shopping budget a custom errand may authorise, in kobo. Ships at ₦100. This is the ceiling on what the rider may spend on the customer''s behalf, not a price the customer pays — the platform charges only the delivery and service fees on an errand.', true),
+  ('errands.max_budget_kobo', '5000000'::jsonb,
+   'The largest shopping budget a custom errand may authorise, in kobo. Ships at ₦50,000. errand.budget_kobo is the only *_kobo besides tip_kobo that place_order accepts from a client and nothing on the server can derive it, so it is bounded here — and the number is really "how much of their own money may a rider be asked to front", because Errand does not reimburse them today.', true)
 on conflict (key) do nothing;
 
 -- ----------------------------------------------------------------------------
@@ -310,9 +310,33 @@ comment on function public.quote_errand_pricing(geography, bigint, uuid, timesta
 -- 3. SEAM 2 — order__price, now pricing both kinds (contract §2.1)
 -- ----------------------------------------------------------------------------
 -- Replaces the BODY only. The signature, the return shape and the vendor branch
--- are Ifeoma's and are carried across unchanged — a `create or replace` that
--- quietly altered the vendor path would break five other slices, and the vendor
--- half of this function is not mine to have opinions about.
+-- are Ifeoma's, carried across **from `20260912000008`** — not from `000001`,
+-- which is what this file was started against — and otherwise unchanged.
+-- Rebasing on the newest text matters twice over: `000007` changed how a line's
+-- total is read (an inventory line carries `subtotal_kobo`, a menu line
+-- `line_total_kobo`), and `000008` closed a surge hole. Replacing seam 2 from a
+-- stale copy would silently revert both, with every test still green.
+--
+-- THE SURGE HOLE, AND WHY BOTH BRANCHES DERIVE THE VILLAGE THEMSELVES
+--
+-- `pricing.surge_zones` is keyed by village, so a client that can name the
+-- village has named a multiplier on its own delivery fee. Nneka found it,
+-- Ifeoma measured it at 2,507.70 naira honest against 1,253.85 claimed — half
+-- off for one JSON field — and `000008` fixed it in two places on purpose, the
+-- second being right here, because **seam 2 is the function somebody else
+-- replaces**. That somebody is me. So:
+--
+--   BOTH branches call `public.address__village(v_point)` and NEITHER reads
+--   `_payload -> 'dropoff' -> 'village_id'`.
+--
+-- The errand branch needs saying separately because an errand's fee is measured
+-- from a market rather than from a vendor, which makes it look like a different
+-- calculation. It is not: it takes the same per-village surge multiplier from
+-- the same setting, so a client-chosen village is a client-chosen errand price
+-- exactly as it is a client-chosen delivery price. `quote_errand_pricing` takes
+-- a `_village_id` argument and this is its only caller; what it is handed is
+-- derived, never relayed. The claim is not rejected — it is ignored, and
+-- recorded in the breakdown as `village_claimed` so a probe leaves a trail.
 --
 -- The three things place_order relies on, unchanged in both branches:
 --   * total_kobo EXCLUDES the tip. place_order adds it and cross-checks that
@@ -353,7 +377,13 @@ begin
 
   v_point := ST_SetSRID(ST_MakePoint((_payload #>> '{dropoff,lng}')::double precision,
                                      (_payload #>> '{dropoff,lat}')::double precision), 4326)::geography;
-  v_village := nullif(_payload #>> '{dropoff,village_id}', '')::uuid;
+
+  -- Derived from the point, for BOTH kinds of order, and deliberately NOT read
+  -- from the payload — see the note above this function. `address__village` is
+  -- Nneka's (`20260912000003`), the same resolver a saved address is written
+  -- with, so an address and an order delivered to it can never disagree about
+  -- which village they are in.
+  v_village := public.address__village(v_point);
 
   -- ==========================================================================
   -- CUSTOM ERRAND — Adanna, 20260912000006
@@ -376,7 +406,7 @@ begin
 
     v_budget  := (_payload #>> '{errand,budget_kobo}')::bigint;
     v_min_bud := greatest(round(public.pricing__setting_num('errands.min_budget_kobo', 10000))::bigint, 1);
-    v_max_bud := greatest(round(public.pricing__setting_num('errands.max_budget_kobo', 20000000))::bigint, v_min_bud);
+    v_max_bud := greatest(round(public.pricing__setting_num('errands.max_budget_kobo', 5000000))::bigint, v_min_bud);
 
     if v_budget < v_min_bud then
       raise exception 'errand_budget_too_small' using errcode = 'P0001',
@@ -416,6 +446,8 @@ begin
       'breakdown',         coalesce(v_quote -> 'breakdown', '{}'::jsonb)
                            || jsonb_build_object('priced_by', 'quote_errand_pricing',
                                                  'quoted_at', v_quote -> 'quoted_at',
+                                                 'village_from', 'address__village(point)',
+                                                 'village_claimed', nullif(_payload #>> '{dropoff,village_id}', ''),
                                                  'budget_kobo', v_budget,
                                                  'min_budget_kobo', v_min_bud,
                                                  'max_budget_kobo', v_max_bud));
@@ -435,14 +467,19 @@ begin
   if jsonb_typeof(_lines) = 'object' and (_lines ? 'subtotal_kobo') then
     v_sub := (_lines ->> 'subtotal_kobo')::bigint;
   else
-    select coalesce(sum((l ->> 'line_total_kobo')::bigint), 0) into v_sub
+    -- Both spellings, from `20260912000007`: an inventory line carries
+    -- `subtotal_kobo` and a menu line `line_total_kobo`.
+    select coalesce(sum(coalesce((l ->> 'subtotal_kobo')::bigint,
+                                 (l ->> 'line_total_kobo')::bigint)), 0)
+      into v_sub
       from jsonb_array_elements(v_lines) l;
   end if;
 
   v_quote := public.quote_order_pricing(v_vendor_id, v_point, v_sub, v_village, now());
 
   -- The platform's category floor is the stricter of the two minimums and only
-  -- the quote knows it. Seam 1 has already applied the vendor's own.
+  -- the quote knows it. Seam 1 has already applied the vendor's own. It bites
+  -- hardest on groceries, whose floor is 200,000 kobo against food's 100,000.
   if not coalesce((v_quote ->> 'meets_minimum')::boolean, true) then
     raise exception 'below_minimum_basket' using errcode = 'P0001',
       detail = format('subtotal %s, minimum %s (%s)',
@@ -462,7 +499,8 @@ begin
     'min_order_kobo',    (v_quote ->> 'min_order_kobo')::bigint,
     'breakdown',         coalesce(v_quote -> 'breakdown', '{}'::jsonb)
                          || jsonb_build_object('priced_by', 'quote_order_pricing',
-                                               'quoted_at', v_quote -> 'quoted_at'));
+                                               'quoted_at', v_quote -> 'quoted_at',
+                                               'village_from', 'address__village(point)'));
 end;
 $fn$;
 
@@ -517,7 +555,7 @@ begin
   return jsonb_build_object(
     'enabled',            public.pricing__setting_bool('features.custom_errands', true),
     'min_budget_kobo',    greatest(round(public.pricing__setting_num('errands.min_budget_kobo', 10000))::bigint, 1),
-    'max_budget_kobo',    greatest(round(public.pricing__setting_num('errands.max_budget_kobo', 20000000))::bigint, 1),
+    'max_budget_kobo',    greatest(round(public.pricing__setting_num('errands.max_budget_kobo', 5000000))::bigint, 1),
     'service_fee_kobo',   greatest(round(public.pricing__setting_num('pricing.custom_errand_service_fee_kobo', 50000))::bigint, 0),
     'max_description',    500,
     'budget_charged',     false,

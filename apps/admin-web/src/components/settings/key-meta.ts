@@ -324,13 +324,13 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     key: 'errands.max_budget_kobo',
     group: 'pricing',
     label: 'Errand budget — largest',
-    type: { kind: 'kobo', minNaira: 0, maxNaira: 2000000 },
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 500000 },
     consequence: (v) => {
       const n = num(v);
       if (n === null) return null;
-      return n > 50000000
-        ? `A rider would be asked to front up to ${NAIRA(n)} of their own money on one errand, and Errand does not reimburse them today. Raise this only if that is genuinely the intent.`
-        : 'The ceiling on the one money figure a customer types in themselves. It bounds what a rider may be asked to spend out of pocket.';
+      return n > 5000000
+        ? `A rider would be asked to front up to ${NAIRA(n)} of their own money on one errand, and Errand does not reimburse them today. Raise this above ₦50,000 only if that is genuinely the intent.`
+        : 'The ceiling on the one money figure a customer types in themselves. It bounds what a rider may be asked to spend out of pocket, which is why it is set low.';
     },
   },
   {
