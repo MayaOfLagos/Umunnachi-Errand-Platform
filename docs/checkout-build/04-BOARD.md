@@ -56,3 +56,28 @@ What is now live on the shared database, for everyone behind me:
 New columns and settings: `orders.idempotency_key` (+ a unique index per
 customer), `orders.max_items_per_order` = 40, `orders.allow_scheduled` = false.
 `orders` RLS is unchanged and still has no insert policy.
+
+### 2026-09-12 · Chinaza · `20260912000002_catalogue_reads.sql` — PUSHING
+
+About to run `npx supabase db push --linked`. `main` merged first (Ifeoma's
+`20260912000001` and the contract correction are in). Dry-run green against the
+database **as it is now**: 14 assertions in `scripts/qa/catalogue-reads.test.sql`,
+almost all under `set local role authenticated` with a real seeded customer's
+uid, plus one under `anon`. `scripts/qa/view-execute-privileges.sql` with both
+views in place returns zero rows.
+
+What it changes, so nobody is surprised:
+
+* **`vendors_public_read` widens from `status = 'open'` to
+  `status in ('open','closed')`.** A stall that shut for the afternoon was
+  invisible to every customer and its page 404'd. Suspended and pending_review
+  stay invisible. The item policies follow the same vendor set; the
+  `is_available` half is untouched.
+* Adds `public.customer_vendors` and `public.customer_catalogue_items`, both
+  `security_invoker`, both granted to `anon, authenticated, service_role`.
+  Neither calls a `public.*` function.
+
+Nothing reads `public.vendors` directly in any app — they all go through views —
+so the widened policy adds rows to nobody's query but mine. Nobody else push
+until the line below says applied.
+
