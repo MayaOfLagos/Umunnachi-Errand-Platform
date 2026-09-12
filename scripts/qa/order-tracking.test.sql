@@ -211,6 +211,14 @@ select set_config('request.jwt.claims',
        json_build_object('sub', (select v ->> 'id' from qa_fx where k = 'customer'),
                          'role', 'authenticated')::text, true);
 
+-- How this order was paid, read as the customer and before anything tips it.
+-- `order_payment_summary` is gated on being a party to the order, so from the
+-- superuser connection above it returns no row at all -- which is exactly the
+-- kind of thing that makes a dry run look green while proving nothing.
+insert into qa_fx
+select 'paid_with_before', to_jsonb(coalesce(pm.paid_with, 'unknown'))
+  from public.order_payment_summary((select (v ->> 'order_id')::uuid from qa_fx where k = 'tippable')) pm;
+
 insert into qa_out
 select 6, 'the JWT really is the customer, and the role really is authenticated',
        auth.uid() = (select (v ->> 'id')::uuid from qa_fx where k = 'customer')
@@ -413,6 +421,22 @@ select 31, 'the receipt now shows the tip, and stops offering one',
   from public.customer_order_detail d
  where d.id = (select (v ->> 'order_id')::uuid from qa_fx where k = 'tippable');
 
+-- The reason assertion 40 matters. `order_payment_summary` answers "how was
+-- this order paid?" by looking for a `spend` row against the order, so a tip
+-- filed as `spend` rewrote a card-paid order's receipt to read "wallet" -- on
+-- the customer's screen, in the vendor app's order detail and in the admin
+-- console, all three of which read that one function.
+insert into qa_out
+select 41, 'and tipping does not rewrite how the order itself was paid',
+       (select coalesce(pm.paid_with, 'unknown') from public.order_payment_summary(d.id) pm)
+         = (select v #>> '{}' from qa_fx where k = 'paid_with_before'),
+       jsonb_build_object(
+         'before', (select v #>> '{}' from qa_fx where k = 'paid_with_before'),
+         'after',  (select coalesce(pm.paid_with, 'unknown') from public.order_payment_summary(d.id) pm),
+         'view_says', d.paid_with)
+  from public.customer_order_detail d
+ where d.id = (select (v ->> 'order_id')::uuid from qa_fx where k = 'tippable');
+
 -- =============================================================================
 -- Part 5 · somebody else's session sees none of it.
 -- =============================================================================
@@ -549,6 +573,17 @@ select 39, 'nothing else moved: exactly one tip, two ratings, three wallet rows'
          'tips_delta',    (select count(*) from public.tips)    - (select (v ->> 'tips')::int from qa_fx where k = 'before'),
          'ratings_delta', (select count(*) from public.ratings) - (select (v ->> 'ratings')::int from qa_fx where k = 'before'),
          'ledger_delta',  (select count(*) from public.platform_ledger) - (select (v ->> 'ledger')::int from qa_fx where k = 'before'));
+
+insert into qa_out
+select 40, 'the customer''s side of a tip is filed as a tip, never as a spend',
+       (select type::text from public.wallet_transactions
+         where idempotency_key = 'customer-tip:' || oid::text) = 'tip'
+   and (select direction from public.wallet_transactions
+         where idempotency_key = 'customer-tip:' || oid::text) = '-',
+       jsonb_build_object(
+         'type', (select type::text from public.wallet_transactions where idempotency_key = 'customer-tip:' || oid::text),
+         'direction', (select direction from public.wallet_transactions where idempotency_key = 'customer-tip:' || oid::text))
+  from (select (v ->> 'order_id')::uuid as oid from qa_fx where k = 'tippable') f;
 
 -- -----------------------------------------------------------------------------
 -- Result

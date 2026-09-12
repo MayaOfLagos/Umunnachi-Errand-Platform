@@ -82,27 +82,24 @@ export function RateAndTip(props: Props) {
       ) : (
         ratingStars != null && (
           <div className="rounded-xl2 shadow-soft bg-white p-5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-ink-muted text-xs font-semibold uppercase tracking-wide">
-                  You rated this delivery
-                </p>
-                <p className="font-display text-ink mt-1 text-base font-bold">
-                  {ratingStars} out of 5 for {rider}
-                </p>
-              </div>
-              <div className="flex shrink-0 gap-0.5">
+            <p className="text-ink-muted text-xs font-semibold uppercase tracking-wide">
+              You rated this delivery
+            </p>
+            <div className="mt-1.5 flex items-center gap-2">
+              <span className="flex shrink-0 gap-0.5">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <Star
                     key={n}
                     className={cn(
-                      'h-4 w-4',
+                      'h-5 w-5',
                       n <= ratingStars ? 'fill-orange-500 text-orange-500' : 'text-cream-200',
                     )}
                   />
                 ))}
-              </div>
+              </span>
+              <span className="font-display text-ink text-base font-bold">{ratingStars} of 5</span>
             </div>
+            <p className="text-ink-muted mt-0.5 text-sm">for {rider}</p>
             {props.ratingTags && props.ratingTags.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {props.ratingTags.map((t) => (
@@ -439,7 +436,7 @@ function Stars({
           <Star
             className={cn(
               size === 'lg' ? 'h-9 w-9' : 'h-7 w-7',
-              n <= value ? 'fill-orange-500 text-orange-500' : 'fill-cream-200 text-cream-200',
+              n <= value ? 'fill-orange-500 text-orange-500' : 'text-ink-faint fill-white',
             )}
           />
         </button>
