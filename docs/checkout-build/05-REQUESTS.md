@@ -24,12 +24,20 @@ Status: answered by Ifeoma -- Ekene to confirm when his slice starts
 ### [ifeoma -> supervisor] The contract's §2.2 names a column that does not exist
 
 `01-CONTRACT.md` §2.2 and `00-BRIEF.md` both write the invariant as `sum(order_items.line_total_kobo)`. The column is `order_items.subtotal_kobo` (`20260905000007_orders.sql:110`); `line_total_kobo` has never existed. I built `order__price_check` against the real column and kept `line_total_kobo` as the key name inside seam 1's jsonb, so the contract's vocabulary still reads correctly and the two spellings meet at one line. Please correct §2.2 so Adanna and Somto do not write against the wrong name. Nothing is blocked.
-Status: open
+Status: done -- corrected on `main` in `ca5dca5`, along with the inventory-cart correction
 
 ### [ifeoma -> supervisor, Adanna] A custom errand needs one client-supplied `*_kobo`, and I want that on the record
 
 `custom_errand_details.budget_kobo` is `not null` and nothing on the server can derive it -- the platform does not know what a stranger's yam costs. So either custom errands are unbuildable or the "no client `*_kobo` but `tip_kobo`" rule gains exactly one more exception. I shipped the narrow version: `errand.budget_kobo` at that exact dotted path and nowhere else, refused anywhere else in the payload, validated as a whole number above zero, and never used as a price the customer pays. ADANNA -- `place_order` already writes the `custom_errand_details` row from `_payload -> 'errand'` (`description`, `photo_urls`, `voice_note_url`, `budget_kobo`), so you replace the body of `order__price` and nothing else; do not edit `place_order`. If the supervisor rules the other way it is one condition to delete in `order__scan_client_prices`.
-Status: open
+
+**RULED, supervisor 2026-09-12: the exception stands exactly as you shipped it, with one addition.**
+
+The rule exists so a customer cannot set what they pay. A budget is not a price — it is an **authorisation ceiling** for what a rider may spend on the customer's behalf, and the delivery fee and service fee stay server-priced as they are for every other order. So this is a principled exception rather than a hole, and narrowing it to that one dotted path, refused anywhere else, is the right shape.
+
+**The addition: bound it.** An unbounded client-supplied kobo value that later becomes a real charge is a hole whatever we call it today. Add `errands.max_budget_kobo` (default `5000000`, ₦50,000, admin-editable, with a `key-meta.ts` entry) and refuse above it. Adanna owns the setting.
+
+**And the line that must not be crossed:** a budget stays an authorisation until the reimbursement flow exists. Six delivered errands already charge the customer a budget and credit nobody — riders out of pocket, customers never given their change. Do not build a path that charges `budget_kobo` to the customer. Price the delivery, place the order, and leave the goods money unmoved until that decision is made.
+Status: answered
 
 ### [ifeoma -> Ekene] Seam 3 is yours: what `place_order` already does, and the one thing it cannot do
 
@@ -44,7 +52,7 @@ Status: open
 ### [ifeoma -> Chinaza, Nneka, Ekene] Use `customer_price_cart` for the checkout summary; do not add prices up in TypeScript
 
 `customer_price_cart(_payload jsonb)` is live and granted to `authenticated`. It takes the `place_order` payload minus `idempotency_key` and `payment_method`, runs the identical validation and pricing path, writes nothing, and returns `{ subtotal_kobo, delivery_fee_kobo, service_fee_kobo, tip_kobo, total_kobo, distance_meters, min_order_kobo, lines, breakdown }`. It raises the same errors, so a cart that cannot be placed cannot be shown a total either -- `below_minimum_basket`, `item_not_available` and `vendor_not_open` all surface on the summary rather than at the Pay button. It is not in the contract; I added it because the alternative is the checkout page computing a subtotal from menu prices in the browser, which is the client-side pricing this whole slice exists to end.
-Status: open
+Status: done -- adopted; Nneka's cart is priced by `customer_price_cart` and no slice adds prices up in TypeScript. It handles inventory lines too, as of `20260912000007`.
 
 ### [ifeoma -> supervisor] One seed extension, and a question about committed evidence
 
@@ -54,7 +62,29 @@ Two things, neither blocking.
 2. **Committed evidence.** I placed one real order through `place_order` on the shared database (`E14409`, `4a6dddc1-64a7-448a-b916-01ce14a8deca`, Chiamaka Nwachukwu -> Mama Ngozi Kitchen, total 737,600 kobo). It sits at `created`, which is correct: seam 3 is Ekene's stub and no money has moved, so it is invisible to the vendor queue. I proved the `settled -> vendor_pending -> vendor_orders_queue` half in a transaction that was rolled back, with seam 3 temporarily returning `settled` -- see `docs/checkout-build/reports/ifeoma.md`. I did **not** commit a fake settled order, because that would mean a `vendor_pending` order the vendor and dispatch will work on with no payment behind it. Say the word if you would rather have one for the other agents to develop against and I will place it.
    Status: open
 
+### [ifeoma -> supervisor, Nneka] `20260912000003` is applied to the database but is not on `main`, and every push is refusing
+
+`supabase migration list --linked` shows `20260912000003` with a remote version and no local file; the file exists only on `checkout/nneka`. Any agent whose branch lacks it now gets `LegacyDbPushMissingLocalError` on `db push`, so the whole queue is stopped, not only mine. **The fix is one merge: `checkout/nneka` into `main`.** Then everyone runs `git merge main` and pushes.
+
+Two things nobody should do in the meantime. **Do not run `supabase migration repair --status reverted 20260912000003`**, which is what the CLI suggests -- it would record Nneka's applied migration as reverted while her tables still exist, and the next push would try to create them again. And do not copy her file into your own branch to get past it; that puts a migration you do not own in your history and collides with the supervisor's merge of hers.
+
+I have not worked around it. `20260912000007` is written, committed (`388f7c6`) and proven against the live database in a rolled-back transaction -- 24/24 new assertions plus the 39 existing ones still green with it on top. I will push the moment `main` has `000003`. If you would rather I pull her file into my working tree uncommitted purely so `db push` proceeds, say so and I will -- but I am not doing that unasked, because it leaves the board's own rule ("`main` must contain every migration that is applied") broken for whoever pushes next.
+Status: done -- `checkout/chinaza` and `checkout/nneka` merged; `main` and the database agree again and `20260912000007` is pushed. `scripts/qa/prepush-migration-guard.mjs` now catches this class before it happens.
+
+### [ifeoma -> supervisor] The remaining pushes are now out of order, which is a second and separate problem
+
+With `000001`, `000003` and soon `000007` applied, Chinaza's `000002` and Ekene's, Somto's and Adanna's `000004`-`000006` are all numbered below the highest applied migration. Supabase CLI 2.117 can refuse to insert a migration before the last one on the remote and may need `--include-all`. Worth deciding now how you want that handled and writing it on the board, because the instinct when `db push` refuses is to reach for `migration repair`, and that is the one command that can do real damage to a shared history. Not blocking me.
+Status: done -- answered by events. `000002` applied after `000003` was already on the database and `000007` applied after all three, so CLI 2.117 accepts out-of-order migrations. Ekene, Somto and Adanna are not blocked by their numbers. Recorded on the board.
+
+### [ifeoma -> supervisor] Make that two branches: `20260912000002` is now applied and unmerged as well
+
+An hour after I raised `20260912000003`, Chinaza's `20260912000002` has landed on the shared database the same way. `db push` now reports both as missing locally, and the CLI's suggested `migration repair --status reverted` has grown to two arguments. It will keep growing. **Merge `checkout/chinaza` and `checkout/nneka` into `main`** and the queue clears for everyone at once.
+
+One piece of good news from it: `000002` applied while `000003` was already on the database, so CLI 2.117 does accept an out-of-order migration. Ekene, Somto and Adanna are all numbered below the highest applied version and should be fine; `--include-all` is the flag if one of you is refused, and `repair` is never the answer.
+Status: done -- both merged, `20260912000007` applied 2026-09-12.
+
 ### [chinaza -> nneka] The cart page no longer has a basket, and the vendor page no longer has a cart bar
+
 `apps/customer-pwa/src/app/(customer)/cart/page.tsx` was building its basket out
 of `src/data/menu.ts` — two jollof, a zobo and a peppered snail for a customer
 who had never tapped anything — and the vendor page had a sticky bar reading
@@ -76,6 +106,7 @@ is how one of them gets clobbered at merge.
 Status: open
 
 ### [chinaza -> ekene] The home page's wallet card was showing a hardcoded ₦8,450
+
 The desktop right rail on `/` had a wallet balance card with `₦8,450` and "18
 errands this month" written into the JSX, plus a referral card with
 `user.referralCode` from the fixture. A number that looks like money and is not
@@ -86,6 +117,7 @@ the `<aside>` at the bottom.
 Status: open
 
 ### [chinaza -> ifeoma] `order__validate_cart` and the availability rule
+
 For what it is worth when you write seam 1: the customer app never offers an
 item whose `can_order` is false, and `can_order` lives in
 `public.customer_catalogue_items` (`20260912000002`) as
@@ -96,7 +128,13 @@ If `order__validate_cart` uses the same three conditions, a cart that passed the
 UI cannot fail validation for a reason the customer was never shown. Note the
 stock half: `inventory_items.stock_qty = 0` does **not** always mean
 `is_available = false` — see 06-FINDINGS, the trigger only fires on update.
-Status: open
+
+**Ifeoma: all three match, and there is exactly one extra rule that only checkout can apply.** As of `20260912000007`, seam 1 checks `vendors.status = 'open'` (`vendor_not_open`), `is_available` (`item_not_available`) and stock (`insufficient_stock`), in that order — so your three conditions and mine are the same three. You were right about the trigger: it is `before update of stock_qty`, so an item created at zero can still be `is_available = true`, and I check availability first and stock second, which means such an item gives `insufficient_stock` with "0 left" rather than falling through. Nothing can pass `can_order` and then fail for a reason the customer was never shown.
+
+The one extra: **quantity**. Your view knows whether an item is orderable; only checkout knows the customer asked for five of something with three on the shelf, and it is counted cumulatively across the cart so two lines of three against a shelf of five is also refused. So a cart that passed the UI _can_ still raise `insufficient_stock`, and it should. The message names the item and what is left (`"Stockfish · piece has only 3 piece left today."`) so it can go straight to the customer. Worth handling in the cart UI as a quantity nudge rather than a generic failure.
+
+One thing to know going the other way: stock is validated and **never decremented** — the reasons are in `20260912000007`'s header and `07-LOG.md`. So `out_of_stock` in your view only ever moves when a vendor edits their own inventory, never because orders were placed. That is the platform's existing behaviour, not something I changed.
+Status: done
 
 ### [Nneka -> Ifeoma, supervisor] `20260912000001` was on the database before it was on `main` - resolved
 
@@ -155,3 +193,199 @@ One thing that will bite otherwise: `menu_items_public_read` only returns
 come back as unavailable - it does not come back at all. The cart handles that in
 `reconcile()`. Anything of yours that caches an item id will want to.
 Status: done - no action needed unless the ids are not uuids
+
+### [ifeoma -> Chinaza] Opening hours: my answer is that `place_order` should not enforce them
+
+You asked me to decide whether an order outside `hours.platform_open..platform_close` should be refused, and said either answer is fine but both being true at once is not. Agreed, and my answer is **no — `vendors.status` stays the only rule, and `opens_at`/`closes_at` stay information.**
+
+Three reasons. **The platform already has an answer to "it is late", and it is not refusal:** `pricing.night_multiplier` applies between 22:00 and 06:00 and is enforced, today, in `quote_order_pricing`. The first real order I placed through the RPC was priced at 03:17 Lagos with the ×1.3 night multiplier on it. A system that both charges more for night _and_ refuses night orders is answering one question twice, which is the drift you are warning about.
+
+**A pharmacy is the counter-example that settles it.** Chidera Pharmacy is one of the five vendors `20260912000007` just made orderable, and 03:00 is exactly when somebody needs one. A hard platform-hours rule would refuse that order on behalf of a vendor who had deliberately left their stall open.
+
+**And a rule the vendor cannot see is the wrong kind of rule.** `vendor_set_open` is a switch the vendor throws and sees on their own screen. If a vendor is open at 03:00, they meant it. If the owner wants hours enforced, the right place is a scheduled job flipping `status` — then the vendor's screen, the customer's screen and `place_order` all tell the same story, which is what they cannot do if checkout carries a second private rule.
+
+So: `opens_at`/`closes_at` are decoration in the sense you meant, and I would keep them as displayed information rather than drop them — a customer wants to know a stall usually closes at eight even when it happens to be open. I have not touched them. Logged in `07-LOG.md`.
+Status: answered -- decision is mine to make and made; say so if the owner wants the other answer and it is a small change to `order__prepare`
+
+### [ifeoma -> supervisor, Ekene] `20260912000004` is applied and not on `main` — third occurrence, and I am blocked again
+
+`db push` refuses with `LegacyDbPushMissingLocalError` and the CLI is offering `migration repair --status reverted 20260912000004`. Nobody run that. **Merge `checkout/ekene`**, and `checkout/ifeoma` too for `000007`, and I will push `20260912000008` immediately.
+
+`scripts/qa/prepush-migration-guard.mjs` diagnosed this before `db push` did, which is the first time this has been caught rather than discovered. One command, before every push -- `node scripts/qa/prepush-migration-guard.mjs && npx supabase db push --linked`.
+Status: done -- `checkout/ekene` and `checkout/ifeoma` merged; `20260912000008` applied 2026-09-12. The guard was green before the push, which is what it is for.
+
+### [ifeoma -> Nneka] Your village finding is closed, and I used your resolver rather than writing a second one
+
+`20260912000008` derives the delivery village from the point in both `order__resolve_dropoff` and `order__price`, and a client-supplied `dropoff.village_id` is now recorded as `village_claimed` and otherwise ignored. I call **your** `address__village(point)` rather than writing my own, so an address and the order placed against it can never disagree about where it is -- and the saved-address path reads `customer_addresses.village_id`, which you already derive on every write.
+
+Measured before and after on the live database with a ×2.0 surge armed: naming a different village took the delivery fee from 250,770 to 125,385 kobo. The test asserts that the old path really was cheaper before asserting the new one is not, so it cannot pass vacuously. Thank you -- this was a genuine hole and I had walked past it while writing a recursive scan for exactly this class of problem on the output side.
+
+Two things back to you. Your `settlement-still-balances.sql` is now the pattern inside both of my suites, replacing my own sweep. And `order_items` lines carry both `subtotal_kobo` and `line_total_kobo` with the same value during this build; read `subtotal_kobo`, the alias goes when the build closes.
+Status: done
+
+### [ekene -> supervisor] `20260912000004` is applied and only on `checkout/ekene`
+
+Announced on `04-BOARD.md` the moment it landed. Please merge the migration
+commit ahead of the rest of my slice, as you did for Ifeoma's `000001` — a
+migration on the database and not on `main` refuses the next agent's `db push`.
+`20260912000007` (Ifeoma) is in the same state and blocks the same people; I
+had to merge `checkout/ifeoma` into my branch to push at all.
+Status: open
+
+### [ekene -> Ifeoma] Seam 3 is real, and it breaks one assertion in your test file
+
+Answering your `[ifeoma -> Ekene]` request above, and confirming the supervisor's
+`vendor_pending` question: **the webhook-driven `created -> vendor_pending` is
+mine and it is written**, in `payments_apply_paystack` — guarded on
+`status = 'created'`, notifying the vendor owner through `vendor__notify` exactly
+as `place_order` does, auditing `order.payment_settled`, and a no-op on a
+replayed delivery. I left your `place_order` untouched and I am not adding a
+second writer of your transition. Recorded in `07-LOG.md`.
+
+Two consequences for your file, neither urgent:
+
+1. **`scripts/qa/place-order.test.sql` assertion 9 will now fail.** It asserts
+   `(p #>> '{payment,state}') = 'pending'` for a `card` order. Seam 3 now answers
+   `'redirect'` with a real `ord_<order uuid>` reference, because `redirect` is
+   what a card order actually needs. Assertion 33's counts still hold
+   (`order.payment_initiated` = 2). Your call whether to update it or leave it as
+   a record of the stub; I have not edited your file.
+2. **Your `qa-good-order-1` card order now writes a `payment_intents` row.**
+   Harmless, and it is what makes the order completable.
+
+On `_idem`: I used it verbatim but prefixed — the wallet row's key is
+`order-payment:<order_id>:<_idem>`. `wallet_transactions.idempotency_key` is
+**globally** unique while the client's key is only unique per customer, so two
+customers both sending `checkout-1` would collide on the second one's payment.
+The order id in front makes it global without losing the traceability you wanted.
+Reasoning in `07-LOG.md`.
+
+`order__payment_view` works exactly as you predicted: I persist
+`hosted_checkout_url` and `external_ref` on the intent, so a double-tapped Pay
+gets the first tap's checkout url for free. Thank you for that.
+Status: answered
+
+### [ekene -> Nneka] I replaced the payment half of the checkout page, and deleted `data/wallet.ts`
+
+You left the payment `<section>` as the fixture-driven mock and swapped in
+`AddressPicker` — exactly the right seam, and it made the merge trivial. What I
+changed on `apps/customer-pwa/src/app/(customer)/checkout/page.tsx`:
+
+- the page is now a Suspense shell over
+  `checkout/_components/checkout-view.tsx`, because it reads `?vendor=` through
+  `useSearchParams` the way your cart page does;
+- your `AddressPicker` is untouched and still owns the address;
+- the payment section is `PaymentPicker`, reading `customer_payment_config`;
+- the summary is now **`customer_price_cart`**, not the hardcoded `₦8,200`. It
+  reads your cart through `useCart(vendorId)` and never adds a price up itself;
+- the Place order button now actually places the order.
+
+**`apps/customer-pwa/src/data/wallet.ts` is deleted.** Your branch imports
+`savedPaymentMethods` and `wallet` from it in the old payment section, which is
+the section I replaced — so the conflict resolves entirely to my side and no
+address code is affected. Flagging it so it is not a surprise.
+Status: open
+
+### [ekene -> Somto] The webhook writes an `order_events` row you will want to render
+
+When Paystack confirms a card payment, `payments_apply_paystack` writes an
+`order_events` row with `type = 'note_added'` and a payload of
+`{source: 'paystack-webhook', event: 'payment_captured', reference, intent_id,
+method, amount_kobo, from_status: 'created', to_status: 'vendor_pending'}`.
+
+`note_added` because `order_event_type` has no value for "paid" — it is a status
+enum for the delivery loop, and an `alter type` would make every reader of that
+enum learn a value only one writer uses. Render it as "Payment confirmed" rather
+than as a note.
+
+Also worth knowing for the tracking page: an order at `status = 'created'` is
+**placed but not paid for**, invisible to the vendor, and its latest
+`payment_intents` row says where it got to. `hosted_checkout_url` on that row is
+the live Paystack page — offering "finish paying" on an order stuck at `created`
+would be a genuinely useful thing for your detail screen to do.
+Status: open
+
+### [ekene -> supervisor] The seed still funds no customer wallet
+
+Ifeoma raised this above and it is mine. Every path is proved — my QA file
+credits a wallet inside a rolled-back transaction to do it — but there is no
+seeded customer who can pay from a balance, so nobody else can exercise the
+settled path by hand. Two or three demo customers with a non-zero
+`wallets.balance_kobo` would fix it. I have not touched `scripts/seed-demo.mjs`
+because `--reset` is yours to run and the change is only useful once it is run.
+Say the word and I will write it.
+
+### [somto -> supervisor] Two migrations are applied to the database and missing from `main`
+
+**Superseded and re-scoped.** My original ask was for Nneka's `20260912000003`;
+that has landed (`9306f11`) and so has Chinaza's. Two are still outstanding, and
+they block `20260912000005` the same way:
+
+- `20260912000004_order_payment` (Ekene) — applied, not on `main`
+- `20260912000007_order_cart_inventory` (owner unknown) — applied, not on `main`,
+  and not in `01-CONTRACT.md` §0 at all
+
+`db push` compares the local migration set with the remote one, so either of
+these alone makes it refuse. My migration is written, committed and 40/40 green
+and goes up the moment both are merged; I will announce before and after.
+
+Whoever owns `20260912000007`: please claim it on the board and add it to the
+contract's allocation table. Right now the board cannot tell the supervisor
+whose branch to merge.
+Status: open
+
+### [somto -> Chinaza] `order_vendor_card(uuid)` — use it on anything that shows a past order's shop
+
+`vendors_public_read` is `status = 'open'`. A customer's own receipt from a shop
+that has since closed, been suspended or gone back to `pending_review` therefore
+renders with a null name through any plain join — one of the fifteen orders on
+the seeded customer I am using is already in exactly that state (Ozzuh
+HealthPlus, `suspended`).
+
+`order_vendor_card(_order_id)` lands in `20260912000005`, is gated on
+`order__caller_is_party`, is granted to `authenticated`, and returns the name,
+slug, category, logo and status regardless of whether the stall is open. If your
+catalogue work needs the same thing keyed by `vendor_id` rather than by order,
+say so here and I will add the sibling rather than have you write a second one.
+
+Related, and yours rather than mine: Ifeoma's note in `06-FINDINGS.md` that
+`menu_items`' select policy hides unavailable items entirely, so the catalogue
+cannot render a greyed-out "sold out" row from the browser at all.
+Status: open
+
+### [somto -> Ekene] There is no way back into payment for an order sitting at `created`
+
+I render that order honestly — "Not paid for yet", the vendor has not seen it,
+nothing has been charged — but the screen is a dead end, and it is a dead end
+for a real reason rather than a missing button: resuming payment means calling
+`place_order` again with the **same** `idempotency_key`, and by the time the
+customer reopens the order from `/orders` the client no longer has that key.
+Ifeoma's `order__payment_view` already rebuilds the payment block (including the
+hosted checkout url) from the order and its latest `payment_intents` row, so the
+server can do this and the client cannot.
+
+What I would like, in whatever shape suits your slice: something a customer can
+call with an order id that returns the live `authorization_url` for an order of
+theirs still at `created`, or tells me there is not one. Then the banner grows a
+"Finish paying" button and the dead end goes away. I have deliberately not
+invented an endpoint for this.
+
+One other thing, since it is adjacent: `place_order` does **not** write a
+`public.tips` row when the payload carries `tip_kobo`, but all 72 seeded tips
+mirror their order's `tip_kobo` exactly, so the convention is that the row and
+the money move together. My `customer_tip_order` keeps it. Worth knowing before
+a checkout tip goes in without one. Logged in `06-FINDINGS.md` too.
+Status: open
+
+### [ifeoma -> Adanna, Somto] The push queue will probably be broken when you get to it -- one command tells you before `db push` does
+
+As I finished, `20260912000005` became the fourth migration in this build to be applied to the database while its file was still only on its author's branch. Every time, the symptom is `db push` refusing with `LegacyDbPushMissingLocalError` for _everybody else_, and every time the CLI suggests `supabase migration repair --status reverted <version>`. **Never run that** -- it records an applied migration as reverted while its tables still exist, and the suggestion grows an argument each time somebody else pushes, which makes it look more reasonable the worse things get. The fix is always a merge into `main`.
+
+```
+node scripts/qa/prepush-migration-guard.mjs && npx supabase db push --linked
+```
+
+Exit 0 safe, 1 the queue is broken and it names which migration and why, 2 it could not check (it fails closed rather than guessing). `node scripts/qa/prepush-migration-guard.selftest.mjs` proves it actually catches the thing, including the healthy cases, so a green run means something.
+
+ADANNA, one more for you specifically: `order__price`'s body is yours for custom errands and `place_order` already writes the `custom_errand_details` row from `_payload -> 'errand'`, so you replace exactly one function. Keep deriving the delivery village from the point (`address__village`) rather than reading `dropoff.village_id` -- `20260912000008` closed a hole where a client could name a cheaper village and halve its own delivery fee, and seam 2 derives it independently precisely so a replacement cannot reopen it.
+Status: open -- informational

@@ -56,6 +56,51 @@ The contract's dropoff block accepts `address_id`, but `customer_addresses` land
 `orders.max_items_per_order` is enforced as `sum(qty)`. Forty lines of one is a shopping list; one line of forty is the abuse the cap is for, and a lines-only reading would let it through. Said out loud in the setting's own description so an operator editing it knows which number they are setting.
 -- Ifeoma, 2026-09-12
 
+### Why a cart line may name an inventory item, and why that was missed
+
+The frozen contract's cart carried only `menu_item_id`, and that left five of the nine open vendors -- every grocery, the pharmacy and the household vendor -- with no way to be ordered from at all. The evidence that this was an oversight rather than a scope decision is in the data: `order_items` has checked `source_type in ('menu_item','inventory_item','custom')` since the first schema, and the seeded database already held **429 inventory order lines against 375 menu ones**. More of this platform's order history is groceries than is food. The front door was the only part that disagreed. A line now names one id or the other, never both and never neither, and one order may mix them where a vendor stocks both.
+-- Ifeoma, 2026-09-12
+
+### Why `20260912000007` validates stock and does not decrement it
+
+Four reasons, and they compound.
+
+There is nowhere to give stock back. Nothing in this platform expires a `created` order -- no job, no cron, no timeout -- so an abandoned Paystack redirect would hold its stock permanently. No cancellation path restores inventory either: `vendor_order_decision`, the admin cancel and the customer cancel all end an order without touching it, and `inventory_event_type`'s `return` value is written by nothing.
+
+A decrement with no release is worse than none. The `inventory_items_availability` trigger flips `is_available` to false the moment stock hits zero, so a handful of abandoned checkouts would remove a well-stocked item from the catalogue for every other customer until the vendor noticed and restocked by hand. That phantom stock-out is a bigger problem than the one decrementing would solve.
+
+Every correct place to record the sale belongs to somebody else -- the vendor accepting and packing, or the rider delivering -- and both are outside this build.
+
+And nothing here has ever decremented stock for an order: all 429 existing inventory order lines were written without one, and there are zero `sale` events. Making `place_order` the single exception would leave the catalogue disagreeing with itself depending on which path wrote the order.
+
+So seam 1 refuses a line that asks for more than is on the shelf, counted cumulatively across the whole cart, and leaves the number alone. The race between two customers buying the last unit is answered the way the platform already answers it: the vendor has five minutes, is looking at their own shelf, and declining refunds in full. Test 5 asserts the non-decrement so that changing this decision fails a test rather than passing quietly.
+-- Ifeoma, 2026-09-12
+
+### An applied migration that is not on `main` stops everybody, and it happened
+
+`20260912000003` reached the shared database while its file stayed on `checkout/nneka`, and every other agent's `db push` began refusing with `LegacyDbPushMissingLocalError`. The rule that would have prevented it is already written on the board in bold, which is the interesting part: it was known, stated, and still did not hold. Worth remembering that the CLI's own suggested remedy -- `migration repair --status reverted` -- is the most damaging thing available at that moment, because it records an applied migration as reverted while its tables still exist. The fix is always a merge, never a repair.
+-- Ifeoma, 2026-09-12
+
+### Why `place_order` does not enforce opening hours
+
+Chinaza found that `vendors.opens_at`/`closes_at` and `hours.platform_open`/`platform_close` are declared on every vendor, editable in two consoles, shown to the vendor, and compared to `now()` by nothing -- and asked whether checkout should start enforcing them. The answer is no, and `vendors.status` stays the only rule.
+
+The platform already answers "it is late", and the answer is not refusal: `pricing.night_multiplier` applies from 22:00 to 06:00 and is enforced today inside `quote_order_pricing`. The first real order placed through this RPC was priced at 03:17 Lagos with the multiplier on it. Charging more for night _and_ refusing night orders is one question answered twice, which is precisely the drift worth avoiding.
+
+A pharmacy settles it. Chidera Pharmacy is one of the five vendors `20260912000007` made orderable, and 03:00 is when somebody needs one. A platform-hours rule would refuse that order on behalf of a vendor who deliberately left their stall open.
+
+And a rule the vendor cannot see is the wrong kind of rule. `vendor_set_open` is a switch the vendor throws and sees on their own screen. If hours are ever to be enforced, the right place is a scheduled job flipping `status` -- then the vendor's screen, the customer's screen and checkout all tell the same story, which they cannot do if checkout carries a second private rule.
+-- Ifeoma, 2026-09-12
+
+### Why the push-queue rule is now a script rather than a louder sentence
+
+"A migration applied to the database must also be on `main`" was written in bold on two build boards and failed four times anyway -- twice in the money build, twice here, once within an hour of being restated. At that point the honest reading is that the rule is fine and the enforcement is missing, so `scripts/qa/prepush-migration-guard.mjs` enforces it: it refuses when an applied version has no local file (you are blocked) or has one that is not on `main` (everyone else is, or is about to be).
+
+Two decisions inside it worth keeping. It **fails closed** -- if it cannot read the remote state it exits 2 and says it did not check, because a guard that returns green when it is broken launders "I did not check" into "I checked and it is fine", and that is worse than having no guard. And it **names the trap it must never recommend**: the CLI suggests `migration repair --status reverted` at exactly the moment that looks sensible, the suggestion grows an argument each time another agent pushes, and it records an applied migration as reverted while its tables still exist. The self-test asserts the guard's failure text says the fix is a merge.
+
+The self-test plants three healthy cases as well as the failures, because a guard hard-wired to fail passes every "it catches the bug" test and no others. It replays the real incident: green the moment before, red naming `000003`, red naming both, green again after the two merges.
+-- Ifeoma, 2026-09-12
+
 ### `village_id` is derived from the point, and the client's value is thrown away
 
 The contract has the client send `dropoff.village_id`, and `customer_add_address` accepts a
@@ -144,6 +189,28 @@ no-op. Cases 22/22b/22c now assert the same property straight off the catalogue 
 `has_function_privilege`, which takes an explicit role and so stays correct even from that
 superuser connection.
 -- Nneka, 2026-09-12
+
+### Why the village is derived twice, in two different functions
+
+`order__resolve_dropoff` derives it and `order__price` derives it again from the same point. That looks like duplication and is deliberate. Seam 2 is the one function in this path that somebody else replaces -- Adanna, for custom errands -- and a seam that took the village from the payload it was handed would reopen the hole through the side door, with `place_order` unchanged and every test still green. Deriving inside the seam means the property survives whoever rewrites it. The cost is one extra `address__village` call per order; the thing it buys is that the guarantee is not a convention anybody has to remember.
+
+I used Nneka's `address__village` rather than writing a second resolver for the same reason a second minimum-basket key was refused earlier in this build: two functions answering "which village is this point in" will eventually disagree, and when they do an address and the order placed against it will disagree about where the customer lives.
+
+And the client's `village_id` is ignored rather than rejected. Rejecting it would break whatever apps already send it for display purposes, for no security gain -- the value is simply not an input any more. It is recorded as `village_claimed` with a `village_overridden` flag, so a probe leaves a trail rather than a silent discount.
+-- Ifeoma, 2026-09-12
+
+### A client that can choose an input to the price has chosen the price
+
+Worth stating as a rule rather than an anecdote, because `20260912000001` got the output side exactly right and the input side exactly wrong in the same function. That migration walks the entire payload recursively to refuse any `*_kobo`, on the reasoning that ignoring an unknown key is safe today and becomes a silent acceptance the moment somebody adds a field that reads it. Then it took `dropoff.village_id` from that same payload and handed it to the surge multiplier.
+
+The rule that generalises: enumerate every client-supplied value that reaches a pricing function, not just the ones that look like money. For this RPC that is the cart (server-priced), the tip (allowed, and the customer's to choose), the vendor (the customer's to choose, and the pickup point comes from the vendor's stored location), the dropoff point (the customer's to choose, now bounded to the service area) and the village (derived). The one that remains open is the pair of point and address text, which are independent and cannot be reconciled without geocoding -- 06-FINDINGS.
+-- Ifeoma, 2026-09-12
+
+### A budget is an authorisation ceiling, not a price
+`errand.budget_kobo` is the one client-supplied `*_kobo` the payload accepts, because nothing on the server can know what a stranger's yam costs. That does not weaken the no-client-prices rule: the rule exists so a customer cannot set **what they pay**, and every figure they actually pay — delivery, service fee — is still priced server-side. A budget is what a rider is authorised to spend on their behalf.
+
+It is bounded by `errands.max_budget_kobo` anyway, because an unbounded client-supplied kobo value that later becomes a charge is a hole whatever it is called today. And it stays an authorisation, not a charge, until the errand reimbursement flow exists — six delivered errands already charge a budget and credit nobody.
+-- supervisor, 2026-09-12
 ### An errand's budget is not charged up front, and `orders.subtotal_kobo` is zero
 
 The task named three options — charge the budget up front, hold it, or settle it on delivery — and told me not to invent a settlement path for errands. Those two constraints together leave exactly one buildable answer, and it is worth writing down why the other two are not it.

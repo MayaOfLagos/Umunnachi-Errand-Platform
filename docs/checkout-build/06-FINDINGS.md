@@ -59,7 +59,24 @@ Worth everyone knowing before somebody "fixes" it: `vendor_orders_queue` already
 
 `apps/customer-pwa/src/data/` still holds the static cart, checkout, home, category, vendor and search fixtures, and nothing in the customer app calls `place_order` yet -- my slice is the RPC, and Chinaza, Nneka and Ekene own the pages that will replace them. Flagged only so the "fixtures your slice replaced are deleted" box is not ticked prematurely by anybody reading my report: I replaced none of them, because I touched no page.
 
+### [ifeoma] The push-queue rule failed in practice within an hour of the build starting
+
+`04-BOARD.md` warns in bold that "a migration applied to the database but missing from `main` makes the next agent's `db push` refuse on a local/remote mismatch", and that is exactly what happened: `20260912000003` was pushed to the shared database while its file stayed on `checkout/nneka`, and every other agent's `db push` began failing with `LegacyDbPushMissingLocalError`. The rule was written down, in bold, and still did not hold -- which suggests the problem is not that people forget it but that nothing enforces it. A pre-push check would: a one-line script that refuses to run `db push` unless `git merge-base --is-ancestor` says `main` already contains every local migration file whose version is applied remotely. Cheap, and it converts a shared-database outage into a local error message. I have not written it because it is tooling for the whole build rather than my slice.
+
+### [ifeoma] Nothing in this platform has ever decremented stock for an order
+
+Worth stating plainly because it is invisible until you look: `inventory_events` holds 54 rows and **not one** of type `sale`, while `order_items` holds **429 `inventory_item` lines**. Every grocery order the seed ever wrote left the shelf count untouched, and `inventory_event_type`'s `return` value is written by nothing at all. So a grocery vendor's stock figures have never reflected their orders, and `vendor_inventory`'s low-stock and out-of-stock counts have been decorative. `20260912000007` validates stock and deliberately does not decrement it, for the reasons in that file's header -- but the gap it leaves is not new, it is the gap the platform has always had, and somebody should decide whether stock is a real number or a display field. The complete answer is: decrement in `vendor_order_decision` on accept with a `sale` event carrying `related_order`, restore on every terminal cancellation with a `return` event, and expire `created` orders on a timer so an abandoned checkout cannot hold anything. Four owners, none of them me.
+
+### [ifeoma] `order_items` will now carry two spellings of the same number, briefly
+
+Seam 1 emits both `subtotal_kobo` (the real column, and the contract's since §5b) and `line_total_kobo` (what `20260912000001` emitted), always equal. The alias exists so that anything already written against the old key during this build does not break mid-flight -- `customer_price_cart` returns these lines straight to the checkout page, so Chinaza and Nneka may already be rendering one of them. It should be deleted once the build closes and everyone reads `subtotal_kobo`. Recording it so the cleanup is not forgotten, because a duplicated field that is "always the same" is exactly the kind of thing that stops being the same.
+
+### [ifeoma] Regenerating `db:types` mid-build pulls in other agents' unmerged schemas
+
+`pnpm db:types` reads the live database, not your branch. With `20260912000003` applied, regenerating right now writes Nneka's `customer_addresses` types into whichever agent runs it -- I checked, and a throwaway generation produced her table at line 567. Six agents each regenerating a 15,000-line generated file against a database that contains everybody's work is a merge conflict per agent, and worse, it silently attributes her schema to somebody else's commit. I did not regenerate for `20260912000007` (it changes no signature and no column, so nothing of mine moved), and `packages/db-types/src/database.ts` on my branch stays as it was after `000001`. Suggestion for the merge protocol: `db:types` is regenerated **once, by the supervisor, after the last migration of a wave lands** -- not by each agent. Confident; this will bite more than once otherwise.
+
 ### [chinaza] `vendors_ranked_for_user` returns zero rows for every customer alive
+
 The personalised ranker in `20260905000011_recommendations.sql:16` opens with
 
     with weights as (select … from public.admin_settings where key = 'recs.weights')
@@ -84,6 +101,7 @@ history through `past_orders` (it would not: `_user_id` is an argument, so a
 definer version must resolve the caller from the JWT instead, per contract §5).
 
 ### [chinaza] Opening hours are declared everywhere and enforced nowhere
+
 `vendors.opens_at` / `closes_at` are set on all twelve seeded vendors
 (`20260905000005_vendors.sql:41`), editable through `vendor_update_store` and
 `admin_update_vendor`, and shown to the vendor in their own settings page — and
@@ -104,9 +122,10 @@ fine; both being true at once is not. **Medium-high confidence** that this bites
 someone eventually.
 
 ### [chinaza] A shelf item inserted at zero stock stays "available"
+
 `check_inventory_availability` (`20260905000005_vendors.sql:111`) is a
 `before update of stock_qty` trigger, so it flips `is_available = false` when a
-stock *update* takes an item to zero — but a row *inserted* at zero keeps
+stock _update_ takes an item to zero — but a row _inserted_ at zero keeps
 `is_available = true`. The seed has no such row today (its one zero-stock item,
 `Bread · loaf`, went to zero by update), but an import, a bulk restock script or
 a vendor adding tomorrow's delivery early all produce one.
@@ -119,6 +138,7 @@ say "available", though. A `before insert or update of stock_qty` trigger fixes
 it in one word. **High confidence, low urgency.**
 
 ### [chinaza] `vendors_public_read` hands `commission_pct` to anyone
+
 Broadening that policy to `status in ('open','closed')` did not change the
 exposure class, so I left it — but it is worth writing down that `select *` on
 `public.vendors` as `anon` returns `owner_id`, `commission_pct`, `phone` and
@@ -128,10 +148,11 @@ off, so nothing in the customer app depends on them. The clean fix is
 column-level `grant select (…)`. **High confidence**, not my slice.
 
 ### [chinaza] There is no measured delivery ETA anywhere
+
 `orders.eta_minutes` is written by the runner app once a rider is en route and
 cleared on delivery, so there is nothing to average per vendor — and a customer
 cannot read another customer's orders, so a `security_invoker` view could not
-compute one either. The vendor cards therefore show a *derived* range:
+compute one either. The vendor cards therefore show a _derived_ range:
 preparation by category plus the real distance at ~20 km/h
 (`lib/catalogue/presentation.ts`, `etaRange`). The distance is real; the speed
 is an assumption, and it is documented as one at the call site.
@@ -141,6 +162,7 @@ days would be strictly better and is about fifteen lines. Not in this build's
 scope; noting it so nobody assumes the number on the card is measured.
 
 ### [chinaza] The customer PWA has no service worker
+
 `apps/runner-pwa/public/sw.js` and `apps/vendor-pwa/public/sw.js` exist;
 `apps/customer-pwa/public/` has only `icons/` and `manifest.json`, and nothing
 registers a worker. The customer app is the one that will be opened on the worst
@@ -148,21 +170,23 @@ connection of the three. Not my slice and not in the contract, but it is the
 kind of gap that gets found after launch.
 
 ### [chinaza] What is left in `src/data/` after this slice
+
 `categories.ts`, `menu.ts` and `vendors.ts` are deleted. Still standing, all
 still imported, none of them mine:
 
-  * `orders.ts` — `/orders`, `/orders/[id]`, and `ActiveOrderBanner` on the home
-    page, which is why the home page still shows a fictional order in progress
-    (**Somto**).
-  * `wallet.ts` — `/wallet` and `/checkout` (**Ekene**).
-  * `user.ts` — still supplies `notificationsCount` to the top bar and sidebar,
-    and `addresses` to `/checkout` and `/profile` (**Nneka** for the addresses).
-    Its `user.name` / `user.location` are gone: the chrome now reads the real
-    profile through `lib/viewer.ts`, because the vendor cards measure distance
-    from the customer's actual village and the header said Ozzuh for everybody.
-  * `notifications.ts` — `/notifications`.
+- `orders.ts` — `/orders`, `/orders/[id]`, and `ActiveOrderBanner` on the home
+  page, which is why the home page still shows a fictional order in progress
+  (**Somto**).
+- `wallet.ts` — `/wallet` and `/checkout` (**Ekene**).
+- `user.ts` — still supplies `notificationsCount` to the top bar and sidebar,
+  and `addresses` to `/checkout` and `/profile` (**Nneka** for the addresses).
+  Its `user.name` / `user.location` are gone: the chrome now reads the real
+  profile through `lib/viewer.ts`, because the vendor cards measure distance
+  from the customer's actual village and the header said Ozzuh for everybody.
+- `notifications.ts` — `/notifications`.
 
 ### [chinaza] Two category tiles were pointing at nothing, and ops had already said so
+
 The home page shipped six category tiles including Fuel and Parcels. There is no
 `fuel` or `parcels` value in the `vendor_category` enum, so both pages rendered
 "Coming soon" forever — and `admin_settings` has carried
@@ -175,6 +199,7 @@ ops switching a flag changes the app with no deploy. The reference mockups in
 this converges on plus "Gas & home" for the one `other` stall.
 
 ### [Nneka] The `db push` failure hands the next agent a command that would corrupt the shared history
+
 When a migration is applied to the shared project but missing locally, the Supabase CLI does
 not just refuse - it suggests `supabase migration repair --status reverted <version>`.
 
@@ -185,11 +210,12 @@ that already has its tables and types. Four of us are going to meet this message
 next day, at the moment we are most impatient to push. I hit it against `20260912000001`
 and did not run it; the fix was Ifeoma's file reaching `main`.
 
-Worth a line in `02-GUIDELINES.md` under the push rules: *the CLI will suggest
-`migration repair --status reverted`; never run it. The mismatch is a git problem.*
+Worth a line in `02-GUIDELINES.md` under the push rules: _the CLI will suggest
+`migration repair --status reverted`; never run it. The mismatch is a git problem._
 Confidence: high - reproduced with `db push --linked --dry-run`.
 
 ### [Nneka] `dropoff.village_id` in the `place_order` payload lets a client choose its own surge multiplier
+
 Contract 2 has the client send `dropoff.village_id`. `pricing.surge_zones` is keyed by
 village name or id (`20260911000002_pricing_engine.sql:195-228`), and `quote_order_pricing`
 trusts `_village_id` when it is given - its boundary and nearest-village fallbacks run only
@@ -210,6 +236,7 @@ is only the ad-hoc-dropoff path. I have not touched `place_order`. Confidence: h
 mechanism, low on whether it matters before surge zones are configured.
 
 ### [Nneka] The customer app has no server-action wrapper, and four more slices are about to want one
+
 `runner-pwa` has `runnerAction` (`src/lib/actions.ts`) and the vendor app has its
 equivalent: parse with zod, resolve the caller, run, `revalidatePath`, return
 `{ ok, data } | { ok, error, code }`, with raise-code translation in one file. The customer
@@ -222,6 +249,7 @@ worse problem than four small duplicates - but somebody should own consolidating
 the merges, and the runner version is the model. Confidence: high.
 
 ### [Nneka] `customer-pwa` had no toast library at all
+
 `00-BRIEF.md` 6 says the customer app uses `react-hot-toast`, and it was not in
 `apps/customer-pwa/package.json` - only runner and vendor had it. I added it (^2.6.0, the
 version the other two pin) plus `src/components/ui/toast.tsx`, mounted once in the customer
@@ -229,6 +257,7 @@ layout above the bottom nav. Flagging because it moves `pnpm-lock.yaml`, which e
 is also editing: expect a small conflict there and take both sides.
 
 ### [Nneka] There was no way for a script to sign in as a customer, and now there is
+
 `runner-login.mjs` and `vendor-login.mjs` exist because the seed gives every rider and
 vendor owner a QA email identity. Customers get `{ phone, phone_confirm }` and nothing else
 (`scripts/seed-demo.mjs:575`), and phone OTP is disabled on the project - so until now
@@ -241,6 +270,7 @@ state the way the other two do. Ekene, Somto and Adanna should use it rather tha
 third one. Worth folding into the seed properly, next to the runner and vendor blocks.
 
 ### [Nneka] `menu_items_public_read` hides sold-out items, which anything holding an item id must handle
+
 `menu_items_public_read` (`20260905000005_vendors.sql:162`) selects only `is_available = true`
 from vendors whose `status = 'open'`. An item that sells out, or a vendor that closes for the
 evening, simply stops coming back from `select ... in (ids)` - it does not come back with
@@ -253,6 +283,7 @@ the same thing from the other end (`order__validate_cart`), which is a good sign
 **Chinaza and Adanna**: worth knowing before either of you caches an item id.
 
 ### [Nneka] A delivery fee on a cart is unanswerable without an address, and pretending otherwise is the expensive kind of wrong
+
 Not a bug - a design note, because three slices will face it. `customer_price_cart` and
 `quote_order_pricing` both need a dropoff point, because the delivery fee is a function of
 distance, time of day, surge, rain and market day. A customer who has not saved an address
@@ -265,6 +296,11 @@ checkout, and stops believing either. The cart now prices through `customer_pric
 there is a default address, and shows the item total with "delivery and service fee added at
 checkout" when there is not. **Adanna**, the custom errand flow has the same shape and the
 same temptation.
+
+### [ifeoma] The guard I was asked to build goes red on my own push, and that is the point
+
+`scripts/qa/prepush-migration-guard.mjs` run against this worktree right now reports `20260912000007 is applied to the database but its file is not on main`. That is correct and not a false positive: between a push and its merge, every agent whose branch lacks the file is genuinely blocked, and that window is the whole defect. Two consequences worth stating so nobody "fixes" the noise. First, **the guard is expected to be red for the pusher until the supervisor merges them** -- it is a countdown on an obligation, not an error. Second, if that window is routinely long, the guard will be red often enough that people stop reading it, which would be the failure mode of the guard itself. If that happens the answer is faster merges, not a quieter guard.
+
 I first wired `other` to `features.fuel_category` and then undid it after
 looking at the screenshot and finding the tile missing. `other` is the enum's
 catch-all, not "fuel": Ikenna Gas & Household lives there, is open, and has
@@ -274,6 +310,7 @@ either an `other` label they choose, or a `features.other_category` key — beca
 "Gas & home" is my wording for an enum value that means "none of the above".
 
 ### [chinaza] `/search` had two search boxes, stacked
+
 `TopBar`'s `HIDE_ON_PREFIXES` covered `/vendor/`, `/category/`, `/orders/`,
 `/cart`, `/checkout` and `/errand` but not `/search`, so the sticky bar's
 "Search vendors, food, groceries…" link rendered directly above the search
@@ -282,6 +319,7 @@ Fixed — one entry in that array — because describing it would have taken lon
 `apps/customer-pwa/src/components/layout/top-bar.tsx:12`.
 
 ### [chinaza] The home page still shows a fictional order in progress
+
 `ActiveOrderBanner` reads `activeOrder` out of `src/data/orders.ts`, so the home
 page tells every customer that Chukwudi is 8 minutes from their door with an
 order from Mama Ngozi Kitchen. It is the first thing on the page and it is the
@@ -289,6 +327,7 @@ most convincing lie left in the app. **Somto** owns it; it is in every one of my
 home-page screenshots and I left it alone rather than reach into another slice.
 
 ### [chinaza] A dry run does not prove a push, and the queue can close behind you
+
 Two process notes from getting `20260912000002` applied, both already written up
 on `04-BOARD.md` but worth having here where findings get read.
 
@@ -305,8 +344,8 @@ on `04-BOARD.md` but worth having here where findings get read.
    not say **do not push above a lower number that has already announced**.
    Kelechi asked for that line on 11 Sep and it was never added.
 
-
 ### [Nneka] `order_settlement_check` has no `ok` key, and the obvious way to call it reads as a catastrophe
+
 It **raises** `settlement_imbalance` on failure and returns `{"skipped": true, ...}` for
 anything not delivered (`20260911000001_money_foundation.sql:481-526`). It never returns a
 success flag. So the natural sweep —
@@ -323,11 +362,12 @@ throws; done that way it is 316 checked, 0 failed.
 
 Everyone in this build has "order_settlement_check still passes on every delivered order" in
 their definition of done, so several people are about to write that query. Worth one line in
-the function's own comment — *there is no `ok` key; call it and catch* — or a companion
+the function's own comment — _there is no `ok` key; call it and catch_ — or a companion
 `order_settlement_ok(uuid) returns boolean` that swallows the raise, so the obvious thing to
 write is also the correct thing. Confidence: high, reproduced both ways.
 
 ### [Nneka] Two agents running the Supabase CLI at once knock each other off the database
+
 `supabase db push` and `db query --linked` both begin with "Initialising login role...",
 which rotates the password on a single shared `cli_login_postgres` role on the project. When
 two of us run a CLI command at the same time, the second rotation invalidates the first
@@ -343,6 +383,16 @@ credentials problem, and an agent who believes that is an agent who starts editi
 `.env.local` or reaching for `SUPABASE_DB_PASSWORD`. **Retry once before you believe it.**
 Worth a line in `02-GUIDELINES.md` next to the shared-database rules. Confidence: high,
 observed repeatedly with concurrent agents.
+
+### [ifeoma] The delivery point and the address text are still two independent client inputs
+
+`20260912000008` closes the village hole, but the same class has one more face I cannot close from here. On the ad-hoc dropoff path a client sends `lng`/`lat` **and** `line1` separately, and nothing ties them together: the point decides the distance and therefore the fee, the text is what the rider actually reads. A client can send a point 200 m from the stall and a `line1` three villages away, pay the minimum delivery fee, and have a rider ride the real distance for it. Nneka's `address__point` now bounds it to the 10 km service area, which turns an unlimited free ride into a bounded one, but does not close it.
+
+It is not closable server-side without geocoding the text, which this platform does not have and should not acquire for this. The real fix is to **stop accepting ad-hoc dropoffs at checkout and require `address_id`** — a saved address binds the point and the text together at the moment it is created, and `customer_addresses` already exists. `place_order` would keep the literal-fields branch for seeds and admin tooling and refuse it from `authenticated`. That is a contract change and a customer-app change, so it is the supervisor's and Nneka's call rather than mine. Medium-high confidence it is worth doing before launch; the loss per order is capped at the delivery fee, so it is a slow leak rather than a hole, but it is the kind that shows up as riders quietly refusing jobs.
+
+### [ifeoma] An unasked improvement, logged as the guidelines ask: ad-hoc points are now validated like saved ones
+
+While closing the village hole I found that `order__resolve_dropoff` validated `lng`/`lat` only against the coordinate bounds, so `0,0` from a dropped form field and swapped `lng`/`lat` both passed. Swapped coordinates matter here specifically: Umunnachi is at (6.90, 6.18), so reversing them is still a valid, plausible-looking point about 100 km away. It also meant you could not _save_ such an address (Nneka refuses it) but you could _order_ to one. I replaced my bounds check with a call to her `address__point`, which raises `invalid_point` and `point_outside_service_area`. Two new error codes reach the customer app on that path; both are ones the address form already surfaces.
 ### [adanna] The errand reimbursement gap — what a correct flow looks like, and what it would cost
 
 **This is the finding the task sent me to write, and it is the thing that has to be answered before errands can honestly be sold.**

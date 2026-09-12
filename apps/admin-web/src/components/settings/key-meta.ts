@@ -35,6 +35,7 @@ export function isSecretShapedKey(key: string): boolean {
 
 export const SETTING_GROUPS = [
   'pricing',
+  'payments',
   'dispatch',
   'runner',
   'timings',
@@ -60,6 +61,12 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
     id: 'pricing',
     label: 'Pricing',
     description: 'What a delivery costs the customer and what the platform keeps.',
+  },
+  payments: {
+    id: 'payments',
+    label: 'Payments',
+    description:
+      'How a customer may pay for an order, and the floor on funding a wallet. Cash on delivery is not here — it is one switch on the Runner tab, because the money it moves is a rider debt rather than a customer payment.',
   },
   dispatch: {
     id: 'dispatch',
@@ -600,6 +607,41 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
       return total === 100
         ? 'Every rider is rescored on the next delivery and overnight. A component with no data in the window is left out rather than scored as zero.'
         : `These add up to ${total}, not 100. The score is scaled by the total, so it still lands between 0 and 100 — but the percentages riders are shown will not match what they were told.`;
+    },
+  },
+
+  // --- Payments ------------------------------------------------------------
+  {
+    key: 'payments.wallet_enabled',
+    group: 'payments',
+    label: 'Pay from Errand wallet',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? null
+        : 'Checkout stops offering the wallet and refuses a wallet payment from any client, including one sending the payload by hand. Balances are not frozen: refunds still land, and customers still see what they have. Every customer paying from a balance today will have to use a card instead.',
+  },
+  {
+    key: 'payments.card_enabled',
+    group: 'payments',
+    label: 'Pay by card or transfer',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? null
+        : 'Checkout stops offering card and bank transfer, AND wallet top-ups stop, because a top-up is a card payment. A customer with an empty wallet then has no way to pay at all unless cash is on. Use it when Paystack is down, rather than letting customers meet the failure at the Pay button.',
+  },
+  {
+    key: 'payments.min_topup_kobo',
+    group: 'payments',
+    label: 'Smallest wallet top-up',
+    type: { kind: 'kobo', minNaira: 50, maxNaira: 100000 },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n < 20000)
+        return `A top-up of ${NAIRA(n)} costs Errand more in Paystack's flat fee than it adds to the wallet. Every one of them loses money.`;
+      return `A customer topping up less than ${NAIRA(n)} is refused at the amount, before Paystack is involved. Raising it turns away small top-ups from exactly the customers most likely to make them.`;
     },
   },
 
