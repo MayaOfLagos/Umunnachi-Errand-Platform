@@ -74,7 +74,20 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 
 ## Push announcements
 
-### 2026-09-12 · Adanna · `20260912000006_custom_errand.sql` — READY, BLOCKED
+### 2026-09-12 · Adanna · `20260912000006_custom_errand.sql` — PUSHING
+
+Unblocked: `000009` and `000010` are on `main` and
+`node scripts/qa/prepush-migration-guard.mjs` reports **48 applied, all present
+on `main`**, `about to apply: 20260912000006`.
+
+Re-ran everything against the current schema first rather than trusting the run
+from before the merge: **37/37** in `scripts/qa/custom-errand.test.sql`,
+`scripts/qa/view-execute-privileges.sql` returns zero rows, and all delivered
+orders still pass `order_settlement_check`. About to run
+`npx supabase db push --linked`. Nobody else push until the line below says
+applied.
+
+### 2026-09-12 · Adanna · `20260912000006_custom_errand.sql` — READY, BLOCKED (resolved, kept for the record)
 
 `20260912000006` is written, rebased on `000008`, and green: **37/37** in
 `scripts/qa/custom-errand.test.sql`, `scripts/qa/view-execute-privileges.sql`
