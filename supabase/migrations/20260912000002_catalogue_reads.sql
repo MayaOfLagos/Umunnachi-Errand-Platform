@@ -38,6 +38,14 @@
 -- Both views are `security_invoker = true`: they narrow and join, they never
 -- launder RLS. They call no `public.*` function, so there is no view/EXECUTE
 -- trap to spring — `scripts/qa/view-execute-privileges.sql` returns zero rows.
+--
+-- Every PostGIS call and type below is schema-qualified (`extensions.ST_Y`,
+-- `::extensions.geometry`) rather than left to the search_path. Kelechi lost a
+-- push to exactly this on 11 Sep: `scripts/qa/migration-dry-run.mjs` inherits
+-- `extra_search_path = ["public", "extensions"]` from `supabase/config.toml`
+-- and `supabase db push` does not, so an unqualified `::geometry` applies
+-- cleanly in the dry run and then fails with `type "geometry" does not exist`.
+-- A clean dry run does not prove a clean push.
 -- ============================================================================
 
 set local search_path = public, extensions;
@@ -116,10 +124,10 @@ with (security_invoker = true) as
     m.name                                             as market_name,
     v.village_id,
     vil.name                                           as village_name,
-    ST_Y(v.location::geometry)                         as lat,
-    ST_X(v.location::geometry)                         as lng,
+    extensions.ST_Y(v.location::extensions.geometry)    as lat,
+    extensions.ST_X(v.location::extensions.geometry)    as lng,
     case when me.location is not null
-         then ST_Distance(v.location, me.location)::int
+         then extensions.ST_Distance(v.location, me.location)::int
     end                                                as distance_meters,
     coalesce(it.items_count, 0)::int                   as items_count,
     coalesce(it.tags, array[]::text[])                 as tags,
