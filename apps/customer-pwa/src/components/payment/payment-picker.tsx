@@ -33,7 +33,8 @@ import type { PaymentConfig, PaymentMethodId } from '@/lib/payments';
 
 interface Props {
   selected: PaymentMethodId | null;
-  onSelect: (method: PaymentMethodId) => void;
+  /** Null when nothing the server would accept is available — the Pay button must refuse it. */
+  onSelect: (method: PaymentMethodId | null) => void;
   /** The order total, so the wallet can say whether it covers it. Omit on a page with no cart yet. */
   totalKobo?: number;
   /** Called when the customer asks to top up, so the page can open its own drawer. */
@@ -88,13 +89,36 @@ export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig
     config && totalKobo !== undefined ? Math.max(0, totalKobo - config.walletBalanceKobo) : 0;
   const walletCovers = shortfall === 0;
 
-  // Pick a sensible default once, and never one the server would refuse.
+  /**
+   * Which methods the server would actually accept, in the order a customer
+   * would want them. The wallet drops out the moment the total exceeds the
+   * balance.
+   */
+  const usable: PaymentMethodId[] = [];
+  if (config?.walletEnabled && walletCovers && config.walletBalanceKobo > 0) usable.push('wallet');
+  if (config?.cardEnabled) usable.push('card', 'transfer');
+  if (config?.cashEnabled) usable.push('cash');
+  if (config?.walletEnabled && !usable.includes('wallet') && walletCovers) usable.push('wallet');
+
+  const usableKey = usable.join(',');
+
+  /**
+   * Keep the selection valid, not just set once.
+   *
+   * The first pass runs before the cart has a price, when the wallet looks like
+   * it covers everything because there is nothing to cover yet. The quote then
+   * arrives and the wallet can be short — and a selection left pointing at a
+   * method the server will refuse is a Pay button that looks ready and is not.
+   * So this re-picks whenever the usable set changes, rather than only when the
+   * selection is empty.
+   */
   useEffect(() => {
-    if (!config || selected) return;
-    if (config.walletEnabled && walletCovers && config.walletBalanceKobo > 0) onSelect('wallet');
-    else if (config.cardEnabled) onSelect('card');
-    else if (config.walletEnabled) onSelect('wallet');
-  }, [config, selected, walletCovers, onSelect]);
+    if (!config) return;
+    const ok = usableKey ? usableKey.split(',') : [];
+    if (selected && ok.includes(selected)) return;
+    if (ok.length > 0) onSelect(ok[0] as PaymentMethodId);
+    else onSelect(null);
+  }, [config, selected, usableKey, onSelect]);
 
   if (failed) {
     return (

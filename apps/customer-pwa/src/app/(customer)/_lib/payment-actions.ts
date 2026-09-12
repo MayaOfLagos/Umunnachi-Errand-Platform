@@ -166,8 +166,13 @@ export async function verifyPayment(
         message: 'Payments are not set up on this server yet.',
       };
     }
-    revalidatePath('/wallet');
-    revalidatePath('/orders');
+    // No `revalidatePath` here, deliberately. This one is awaited by the
+    // /payment/return SERVER COMPONENT, and revalidating during a render throws
+    // — which the catch below then reports as "we could not reach the payment
+    // service" over a payment that in fact went through perfectly. Nothing needs
+    // busting anyway: the wallet page is force-dynamic and the order pages read
+    // live. Cost me a screenshot to find; leaving the reason here so it is not
+    // re-added.
     return { ok: true, data: { applied: res.applied, status: res.status, state: res.state } };
   } catch (e) {
     return failure(e);
@@ -238,7 +243,9 @@ function humanMessage(code: string, detail: string | null, fallback?: string): s
       return 'Card payments are not set up on this server yet.';
     case 'timeout':
     case 'network':
-      return 'We could not reach the payment service. Nothing has been charged — try again.';
+      return 'We could not reach the payment service. Nothing has been charged twice — try again, or open your wallet and your orders to see where you stand.';
+    case 'reference_not_found':
+      return 'We have no record of that payment. If you did pay, the confirmation arrives on its own — check your orders in a moment.';
     default:
       return fallback?.trim() || 'That payment could not be started. Nothing has been charged.';
   }
