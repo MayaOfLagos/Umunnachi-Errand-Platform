@@ -247,20 +247,29 @@ select 'placed', public.place_order(jsonb_build_object(
   'notes_for_runner', 'Call when you reach the junction.',
   'idempotency_key', 'qa-good-order-1'));
 
+-- Seam 3 is Ekene's and its answer depends on the payment method and on which
+-- migration is installed. What place_order owes, and what this asserts, is the
+-- INVARIANT: whatever state comes back, the status must agree with it. A settled
+-- payment means vendor_pending; anything else means created, invisible to the
+-- vendor. Asserting 'pending' here instead would be asserting the stub, and the
+-- stub is the one part of this path guaranteed to be replaced.
 insert into qa_out
-select 9, 'a real order comes back with a ref it did not send and a server price',
+select 9, 'a real order: a ref it did not send, a server price, and a status that agrees with the payment',
        (p ->> 'order_id') is not null
    and (p ->> 'ref') like 'E%'
-   and (p ->> 'status') = 'created'
+   and (p #>> '{payment,state}') in ('settled', 'redirect', 'pending')
+   and (p ->> 'status') = case when (p #>> '{payment,state}') = 'settled'
+                               then 'vendor_pending' else 'created' end
    and (p ->> 'total_kobo') = (select q ->> 'total_kobo' from (select v as q from qa_fx where k = 'quote') y)
-   and (p #>> '{payment,state}') = 'pending'
    and not (p ->> 'replayed')::boolean,
-       p
+       p || jsonb_build_object('seam3_is_stub',
+              (select pg_get_functiondef(oid) like '%%''stub''%%' from pg_proc where proname = 'order__take_payment'))
   from (select v as p from qa_fx where k = 'placed') x;
 
 insert into qa_out
-select 10, 'the orders row: priced by the server, created, invisible to the vendor',
-       o.status = 'created'
+select 10, 'the orders row: priced by the server, and its status agrees with the payment',
+       o.status::text = case when (select v #>> '{payment,state}' from qa_fx where k = 'placed') = 'settled'
+                             then 'vendor_pending' else 'created' end
    and o.ref is not null
    and o.total_kobo = o.subtotal_kobo + o.delivery_fee_kobo + o.service_fee_kobo + o.tip_kobo
    and o.tip_kobo = 50000
@@ -436,11 +445,12 @@ $$);
 
 -- 25. The order the customer cannot yet see in a vendor's queue.
 insert into qa_out
-select 25, 'a created order is invisible to the vendor queue',
-       not exists (select 1 from public.vendor_orders_queue q
-                    where q.id = (select (v ->> 'order_id')::uuid from qa_fx where k = 'placed')),
-       jsonb_build_object('status', (select o.status from public.orders o
-                                      where o.id = (select (v ->> 'order_id')::uuid from qa_fx where k = 'placed')));
+select 25, 'an order is in the vendor queue if and only if its money is real',
+       exists (select 1 from public.vendor_orders_queue q where q.id = o.id) = (o.status <> 'created'),
+       jsonb_build_object('status', o.status, 'in_queue',
+                          exists (select 1 from public.vendor_orders_queue q where q.id = o.id))
+  from public.orders o
+ where o.id = (select (v ->> 'order_id')::uuid from qa_fx where k = 'placed');
 
 -- =============================================================================
 -- Part 3 · the server's price wins over the one the client last saw.
@@ -613,10 +623,13 @@ reset role;
 select set_config('request.jwt.claims', '', true);
 
 insert into qa_out
-select 33, 'every order placed here is audited',
+select 33, 'every order placed here is audited, with exactly one payment row each',
        count(*) filter (where action = 'order.placed') = 3
-   and count(*) filter (where action = 'order.payment_settled') = 1
-   and count(*) filter (where action = 'order.payment_initiated') = 2,
+   and count(*) filter (where action in ('order.payment_settled', 'order.payment_initiated')) = 3
+   and count(*) filter (where action = 'order.payment_settled')
+       = (select count(*) from public.orders o
+           where o.id in (select (v ->> 'order_id')::uuid from qa_fx where k in ('placed','stale','settled'))
+             and o.status <> 'created'),
        jsonb_agg(jsonb_build_object('action', action, 'entity_id', entity_id,
                                     'actor_id', actor_id, 'after', after) order by created_at)
   from public.audit_log
