@@ -417,6 +417,7 @@ insert into qa_fx values
       'wallet_tx',    (select count(*) from public.wallet_transactions),
       'audit',        (select count(*) from public.audit_log),
       'events',       (select count(*) from public.order_events),
+      'pay_events',   (select count(*) from public.payment_events),
       'notif',        (select count(*) from public.notification_log),
       'balance',      (select w.balance_kobo from public.wallets w
                         where w.user_id = (select (v ->> 'id')::uuid from qa_fx where k = 'customer')))));
@@ -463,6 +464,7 @@ insert into qa_fx values
       'wallet_tx',    (select count(*) from public.wallet_transactions),
       'audit',        (select count(*) from public.audit_log),
       'events',       (select count(*) from public.order_events),
+      'pay_events',   (select count(*) from public.payment_events),
       'notif',        (select count(*) from public.notification_log),
       'balance',      (select w.balance_kobo from public.wallets w
                         where w.user_id = (select (v ->> 'id')::uuid from qa_fx where k = 'customer')))));
@@ -497,18 +499,20 @@ select 27, 'the second and third deliveries are no-ops that say so',
 reset role;
 
 insert into qa_out
-select 28, 'and they changed NOTHING — no wallet row, no audit row, no event, no notification',
-       (a -> 'wallet_tx') = (n -> 'wallet_tx')
-   and (a -> 'audit')     = (n -> 'audit')
-   and (a -> 'events')    = (n -> 'events')
-   and (a -> 'notif')     = (n -> 'notif')
-   and (a -> 'balance')   = (n -> 'balance'),
+select 28, 'and they changed NOTHING — not a wallet row, an audit row, an order event, a PAYMENT event or a notification',
+       (a -> 'wallet_tx')  = (n -> 'wallet_tx')
+   and (a -> 'audit')      = (n -> 'audit')
+   and (a -> 'events')     = (n -> 'events')
+   and (a -> 'pay_events') = (n -> 'pay_events')
+   and (a -> 'notif')      = (n -> 'notif')
+   and (a -> 'balance')    = (n -> 'balance'),
        jsonb_build_object('after_first_delivery', a, 'after_three_deliveries', n)
   from (select v as a from qa_fx where k = 'after_first') x,
        (select jsonb_build_object(
           'wallet_tx',    (select count(*) from public.wallet_transactions),
           'audit',        (select count(*) from public.audit_log),
           'events',       (select count(*) from public.order_events),
+          'pay_events',   (select count(*) from public.payment_events),
           'notif',        (select count(*) from public.notification_log),
           'balance',      (select w.balance_kobo from public.wallets w
                             where w.user_id = (select (v ->> 'id')::uuid from qa_fx where k = 'customer'))) as n) y;
@@ -604,6 +608,63 @@ select 32, 'a failed payment is recorded as order.payment_failed — the action 
           from public.audit_log
          where entity_id = (select (v ->> 'order_id')::uuid from qa_fx where k = 'fail_order'))
   from (select v as f from qa_fx where k = 'failed') x;
+
+-- ---------------------------------------------------------------------------
+-- THE SAME FAILURE, DELIVERED AGAIN. 20260912000009.
+-- ---------------------------------------------------------------------------
+-- Paystack retries a charge.failed the same way it retries a charge.success,
+-- and `payments-verify` replays the reference every time the customer reloads
+-- the return page. Before 000009 each of those re-marked the intent, wrote two
+-- more payment_events and wrote ANOTHER order.payment_failed — so one customer
+-- who abandoned one checkout produced a history of failures that never
+-- happened. Found on the real database while screenshotting the return page:
+-- six identical audit rows for order E14493. The capture path was already a
+-- true no-op and nobody was ever at risk of a second charge; this is the other
+-- half of the same promise.
+
+insert into qa_fx values
+  ('before_refail', (select jsonb_build_object(
+      'audit',      (select count(*) from public.audit_log),
+      'pay_events', (select count(*) from public.payment_events),
+      'intent',     (select p.status::text from public.payment_intents p
+                      where p.external_ref = (select v #>> '{payment,reference}' from qa_fx where k = 'fail_order')))));
+
+set local role service_role;
+
+insert into qa_fx
+select 'failed_again', public.payments_apply_paystack(
+  (select v #>> '{payment,reference}' from qa_fx where k = 'fail_order'),
+  (select (v ->> 'total_kobo')::bigint from qa_fx where k = 'fail_order'),
+  'failed', now(),
+  jsonb_build_object('via', 'paystack-webhook', 'gateway_response', 'Insufficient funds'));
+
+-- And the shape the return page produces: an abandoned transaction, verified
+-- twice because the customer reloaded.
+insert into qa_fx
+select 'abandoned_again', public.payments_apply_paystack(
+  (select v #>> '{payment,reference}' from qa_fx where k = 'fail_order'),
+  null, 'abandoned', now(), jsonb_build_object('via', 'payments-verify'));
+
+reset role;
+
+insert into qa_out
+-- Numbered 42 rather than 33 because it was added after the rest, and
+-- renumbering nine assertions to insert one is how a diff stops being readable.
+select 42, 'a replayed FAILURE is a no-op too — one abandonment is not a history of them',
+       not (f2 ->> 'applied')::boolean and (f2 ->> 'already_failed')::boolean
+   and not (a2 ->> 'applied')::boolean and (a2 ->> 'already_failed')::boolean
+   and (b -> 'audit')      = to_jsonb((select count(*) from public.audit_log))
+   and (b -> 'pay_events') = to_jsonb((select count(*) from public.payment_events))
+   and (select count(*) from public.audit_log
+         where entity_id = (select (v ->> 'order_id')::uuid from qa_fx where k = 'fail_order')
+           and action = 'order.payment_failed') = 1,
+       jsonb_build_object('second_delivery', f2, 'third_delivery', a2, 'counts_before', b,
+         'counts_after', jsonb_build_object(
+           'audit', (select count(*) from public.audit_log),
+           'pay_events', (select count(*) from public.payment_events)))
+  from (select v as f2 from qa_fx where k = 'failed_again') x,
+       (select v as a2 from qa_fx where k = 'abandoned_again') y,
+       (select v as b  from qa_fx where k = 'before_refail') z;
 
 insert into qa_out
 select 33, 'a failed payment leaves the order alive and unpaid, not deleted',

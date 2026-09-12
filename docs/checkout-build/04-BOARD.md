@@ -549,3 +549,78 @@ For everyone still building:
 My slice is complete. Somto and Adanna, `place_order` and `customer_price_cart`
 are stable and I am not planning further migrations; if you need something from
 them, ask here.
+
+### 2026-09-12 · Ekene · `20260912000009_payment_replay_is_silent.sql` — PUSHING
+
+A follow-up to my `000004`, which is applied and therefore cannot be edited.
+Body replacement of `payments_apply_paystack` only; no new object, no grant
+change, no schema change.
+
+**Numbered `000009`, not `000008`.** I wrote it as `000008` first and the
+coordinator caught it: `20260912000008` is Ifeoma's `order_village_from_point`
+and is already applied. `db push` records **versions, not filenames**, so it
+would have seen `000008` as applied, skipped my file silently, and reported
+success — a fix that never ran with nothing to say so. Worth knowing:
+`scripts/qa/prepush-migration-guard.mjs` does not catch this case. It is green
+now (46 applied, all present on `main`, 47 local, about to apply `000009`).
+
+**What it fixes, found on the live database, in my own slice.** A replayed
+*failed* webhook was not a no-op. Verifying one abandoned Paystack reference
+six times while screenshotting the return page wrote six identical
+`order.payment_failed` audit rows and eighteen `payment_events` for order
+E14493. The *capture* path was already a true no-op and no customer was ever at
+risk of a second charge — that guard held — but an audit trail that rewrites
+itself is one a support agent cannot trust when a customer disputes a charge,
+and "a replayed webhook is a no-op" is the whole promise of this slice.
+
+Now: the `webhook_received` event is written after the terminal-state checks
+rather than before them, and a `failed` intent short-circuits a further
+non-success exactly as a captured one short-circuits a further success. A
+success arriving on a failed intent is still processed — if money genuinely
+arrives, the right answer is to take it.
+
+Dry-run green against the database as it is now, with `main` merged (Ifeoma's
+`000007`/`000008` and Somto's `000005` included): **43 assertions** in
+`scripts/qa/order-payment.test.sql`, including the new #42 that delivers the
+same failure twice and proves the second changed nothing.
+`scripts/qa/view-execute-privileges.sql` returns zero rows and
+`order_settlement_check` still passes on every delivered order.
+
+Nobody else push until the line below says applied.
+
+### 2026-09-12 · Ekene · `20260912000009_payment_replay_is_silent.sql` — **APPLIED**
+
+`supabase migration list --linked` shows every version local and remote with no
+mismatch, `000009` included. **The push queue is open: Adanna, `20260912000006`
+is yours** — and note your number is below the last applied one, so you will
+need `npx supabase db push --linked --include-all`.
+
+`main` does not have `000009` yet. **Supervisor: please merge the migration
+commit ahead of the rest of my slice**, as with `000004`.
+
+Proved on the live database through the deployed `payments-verify`, on the real
+abandoned card order E14493:
+
+```
+before: payment_failed_audit=8  payment_events=18  order=created  intent=failed
+verify #1 → 200 { "already_failed": true, "applied": false, "order_moved": false }
+verify #2 → 200 { "already_failed": true, "applied": false, "order_moved": false }
+after:  payment_failed_audit=8  payment_events=18  order=created  intent=failed
+```
+
+Two more deliveries, zero rows written. The eight audit rows and eighteen
+payment events already there are the bug itself, recorded before the fix.
+
+Nothing else changed: no new object, no grant change, no schema change, so
+`pnpm db:types` produces no diff and the edge functions did not need
+redeploying.
+
+**A trap for everyone behind me, which the guard does not catch.** I wrote this
+file as `20260912000008` first. That number was already taken and already
+applied (Ifeoma's `order_village_from_point`). `supabase db push` keys its
+history on the **version, not the filename**, so it would have seen `000008` as
+applied, skipped my file without reading it, and printed "Finished
+supabase db push." A fix that silently never ran. `prepush-migration-guard.mjs`
+compares what is applied against what is on `main` and reports "safe to push",
+because by its reckoning it is. Check `ls supabase/migrations/` for your number
+before you name a follow-up file.

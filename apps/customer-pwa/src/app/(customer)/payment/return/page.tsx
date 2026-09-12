@@ -64,7 +64,7 @@ export default async function PaymentReturnPage({
       <Outcome
         tone="warn"
         title="We could not check that payment"
-        body={`${result.message} Nothing has been charged twice — open your wallet or your orders to see where you stand.`}
+        body={result.message}
         href={'/wallet' as Route}
         cta="Go to your wallet"
       />

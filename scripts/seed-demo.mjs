@@ -1324,6 +1324,29 @@ async function main() {
   }
   txs.push(...fundsToAdd);
 
+  // A standing float, so somebody can actually pay from a wallet TODAY.
+  // ---------------------------------------------------------------------
+  // The top-ups above are all historical: each one funds a spend that has
+  // already happened, so every demo customer ends the seed at roughly zero and
+  // "Pay with Errand wallet" is unusable for all forty of them. That was fine
+  // while checkout was a mock; it is not fine now that `order__take_payment`
+  // debits a real balance (20260912000004), because it means no agent, QA run
+  // or demo can exercise the settled path without hand-crafting a credit first.
+  //
+  // Three customers, funded an hour ago through a real Paystack wallet_fund
+  // intent so the money has the same provenance as every other credit here and
+  // shows up on the wallet page exactly as a customer's own top-up would.
+  const WALLET_FLOAT_KOBO = 2500000; // ₦25,000 — two or three orders' worth
+  CUSTOMERS.slice(0, 3).forEach((c, i) => {
+    const key = `float-${i}`;
+    const ref = `T${between(100000000, 999999999)}F${i}L`;
+    const t = NOW - (1 + i) * HOUR;
+    intents.push({ _key: key, provider: 'paystack', external_ref: ref, user_id: c.id, amount_minor: WALLET_FLOAT_KOBO, currency: 'NGN', status: 'captured', purpose: 'wallet_fund', raw_metadata: { channel: 'card', kind: 'wallet_topup' }, authorized_at: iso(t - 20 * SEC), captured_at: iso(t - 10 * SEC), created_at: iso(t - 30 * SEC), updated_at: iso(t - 10 * SEC) });
+    paymentEvents.push({ _intentKey: key, type: 'webhook_received', from_status: 'pending', to_status: 'captured', raw_payload: { event: 'charge.success', reference: ref, amount: WALLET_FLOAT_KOBO }, created_at: iso(t - 10 * SEC) });
+    txs.push({ wallet_id: c.id, type: 'fund', direction: '+', amount_kobo: WALLET_FLOAT_KOBO, _ts: t, note: `Wallet top-up ${ref}`, _intentKey: key });
+  });
+  console.log(`· ₦${(WALLET_FLOAT_KOBO / 100).toLocaleString('en-NG')} standing float for ${CUSTOMERS.slice(0, 3).map((c) => c.name).join(', ')} — so the wallet payment path is usable out of the box`);
+
   // payouts: weekly for runners + vendor owners (paid), plus last week's pending / processing / failed
   const payees = [...RUNNERS.map((r) => ({ id: r.id, name: r.name })), ...VENDORS.map((v) => ({ id: v.ownerId, name: v.owner, bank: v.bankAccount ?? null, vendor: v }))];
   const payoutRows = [];
