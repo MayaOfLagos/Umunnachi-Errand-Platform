@@ -1,0 +1,352 @@
+# Ifeoma - order creation core
+
+Branch `checkout/ifeoma` · migration `20260912000001_order_creation.sql` · **applied to the shared database 2026-09-12**
+
+---
+
+## What this slice does
+
+Errand could not take an order from a customer. There was no order-creating RPC in thirty-nine migrations, `orders` has read policies and deliberately no insert policy, and every one of the 404 orders in the database was written by the seed or a QA script holding the service key.
+
+There is now a front door. `place_order(jsonb)` takes a cart, prices it on the server, writes the order, its items and its timeline in one transaction, and hands the money to a seam Ekene will implement. `quote_order_pricing`, which Nkiru built during the money build and which had no consumer anywhere in the platform, now has one.
+
+### Shipped
+
+| Function                                                                                                                          | Grant                        | What it is                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `place_order(jsonb)`                                                                                                              | `authenticated`              | Contract section 2. The front door.                                                                           |
+| `customer_price_cart(jsonb)`                                                                                                      | `authenticated`              | The checkout summary: the same numbers, from the same path, writing nothing. Not in the contract - see below. |
+| `admin_order_price_check(uuid)`                                                                                                   | `authenticated`, admin-gated | Audits one order's pricing without raising.                                                                   |
+| `order__validate_cart(uuid, jsonb)`                                                                                               | internal                     | **Seam 1.** Every price read from `menu_items`.                                                               |
+| `order__price(jsonb, jsonb)`                                                                                                      | internal                     | **Seam 2.** Delegates to `quote_order_pricing`. Adanna replaces the body for custom errands.                  |
+| `order__take_payment(uuid, payment_method, bigint, text)`                                                                         | internal                     | **Seam 3, stub.** Returns `{"state":"pending"}`. Ekene replaces the body.                                     |
+| `order__price_check(uuid)`                                                                                                        | internal                     | Contract section 2.2. Runs inside `place_order` and stands alone.                                             |
+| `order__prepare`, `order__resolve_dropoff`, `order__scan_client_prices`, `order__payment_view`, `order__response`, `order__audit` | internal                     | Supporting.                                                                                                   |
+
+New column `orders.idempotency_key` with a partial unique index on `(customer_id, idempotency_key)`. New settings `orders.max_items_per_order` = 40 and `orders.allow_scheduled` = false, both with `key-meta.ts` entries in the `timings` group. **No `orders.min_basket_kobo`** - the contract's own default for it is "reuse existing `pricing.min_order_kobo`", so I reused it rather than creating a second answer to one question (`07-LOG.md`).
+
+**`orders` RLS is unchanged and still has no insert policy.** `place_order` is the only writer.
+
+---
+
+## The three rules
+
+**The client never sends a price.** `order__scan_client_prices` walks the whole payload recursively - not just the keys `place_order` happens to read - and refuses it outright if any key ending in `kobo` appears anywhere except the exact dotted paths `tip_kobo` and `errand.budget_kobo`. Ignoring an unknown key is safe today and becomes a silent acceptance the moment somebody adds a field that reads it; refusing means the client cannot even ask. Proved two ways: a payload carrying `items[].unit_price_kobo` is refused, and so is a top-level `total_kobo`.
+
+**Idempotency is not optional.** The key is required, scoped to the customer, and a repeat returns the existing order having written nothing - not even an audit row. Two mechanisms: a `pg_advisory_xact_lock` on `(customer, key)` so the second of two simultaneous taps waits for the first and takes the replay path, and the partial unique index underneath as the structural guarantee. The replay's `payment` block is rebuilt from `orders.status` and the order's latest `payment_intents` row rather than cached, so a double-tapped Pay gets the same checkout url the first tap did, not a stale copy of the first reply.
+
+**An order never reaches a vendor before its money is real.** `settled` moves the order to `vendor_pending` in the same transaction, notifies the vendor owner and audits `order.payment_settled`. Anything else leaves it `created`. `vendor_orders_queue` already ended `where o.status <> 'created'`, written months before `created` meant anything - so giving it meaning cost zero lines in the vendor app.
+
+---
+
+## Evidence
+
+### A real order, committed to the shared database
+
+Placed through `place_order` as a real seeded customer, under `set local role authenticated` with that customer's uid in `request.jwt.claims`. Not from a superuser connection.
+
+```
+who: auth.uid() = 5586eb20-7235-492c-b09a-64109c30bdd8 (Chiamaka Nwachukwu)
+     current_user = authenticated
+     vendor = Mama Ngozi Kitchen
+```
+
+**`place_order` returned**
+
+```json
+{
+  "ref": "E14409",
+  "status": "created",
+  "order_id": "4a6dddc1-64a7-448a-b916-01ce14a8deca",
+  "subtotal_kobo": 580000,
+  "delivery_fee_kobo": 113100,
+  "service_fee_kobo": 14500,
+  "tip_kobo": 30000,
+  "total_kobo": 737600,
+  "currency": "NGN",
+  "replayed": false,
+  "payment": {
+    "state": "pending",
+    "method": "card",
+    "authorization_url": null,
+    "reference": null,
+    "intent_id": null
+  }
+}
+```
+
+**`orders`**
+
+```json
+{
+  "id": "4a6dddc1-64a7-448a-b916-01ce14a8deca",
+  "ref": "E14409",
+  "type": "vendor_order",
+  "status": "created",
+  "currency": "NGN",
+  "customer_id": "5586eb20-7235-492c-b09a-64109c30bdd8",
+  "vendor_id": "e4aeac0d-0652-43cc-a297-0f0e2aad6f6d",
+  "subtotal_kobo": 580000,
+  "delivery_fee_kobo": 113100,
+  "service_fee_kobo": 14500,
+  "tip_kobo": 30000,
+  "total_kobo": 737600,
+  "runner_fee_kobo": 113100,
+  "distance_meters": 1800,
+  "payment_method": "card",
+  "delivery_village_id": "49d94153-559f-4783-a0e4-72cd72f440df",
+  "dropoff_address_line1": "7 Nkwo Market Road",
+  "dropoff_address_line2": "Opposite the water tank",
+  "dropoff_label": "Home",
+  "notes_for_vendor": "Please pack the stew separately.",
+  "notes_for_runner": "Green gate.",
+  "idempotency_key": "ifeoma-evidence-2026-09-12",
+  "placed_at": "2026-09-12T02:22:06.989456+00:00",
+  "runner_id": null,
+  "pickup_code": null,
+  "eta_minutes": null
+}
+```
+
+`ref` was never sent and never set by me - `generate_order_ref` is a before-insert trigger. `distance_meters` is PostGIS measuring the vendor's stored point to the dropoff, not a number the client supplied.
+
+**`order_items`** - both prices read from `menu_items`, neither from the payload:
+
+```json
+[
+  {
+    "name": "Ofe nsala + fufu",
+    "qty": 1,
+    "unit_price_kobo": 420000,
+    "subtotal_kobo": 420000,
+    "notes": "no pepper",
+    "source_type": "menu_item",
+    "source_id": "66ff3203-74bd-463c-85b3-43ee9830ef18"
+  },
+  {
+    "name": "Moi moi",
+    "qty": 2,
+    "unit_price_kobo": 80000,
+    "subtotal_kobo": 160000,
+    "notes": null,
+    "source_type": "menu_item",
+    "source_id": "09187f1f-d80c-407f-be51-ca8c08d5fa7a"
+  }
+]
+```
+
+**`order_events`** - one row, the type the seed and every other writer on this platform use for this moment:
+
+```json
+[
+  {
+    "type": "created",
+    "actor_id": "5586eb20-7235-492c-b09a-64109c30bdd8",
+    "payload": {
+      "source": "place_order",
+      "type": "vendor_order",
+      "items": 2,
+      "units": 3,
+      "subtotal_kobo": 580000,
+      "delivery_fee_kobo": 113100,
+      "service_fee_kobo": 14500,
+      "tip_kobo": 30000,
+      "total_kobo": 737600,
+      "distance_meters": 1800,
+      "payment_method": "card",
+      "idempotency_key": "ifeoma-evidence-2026-09-12"
+    }
+  }
+]
+```
+
+**`audit_log`** - `order.placed` and `order.payment_initiated`, actor resolved from the JWT.
+
+### The double-tap
+
+The identical payload, sent again:
+
+```json
+{
+  "same_order": true,
+  "replayed": "true",
+  "orders_with_this_key": 1,
+  "order_items": 2,
+  "order_events": 1,
+  "audit_rows": 2
+}
+```
+
+Same `order_id`, same `ref`, same total, `replayed: true`, and every count unchanged. Nothing was written - not an order, not an item, not an event, not an audit row.
+
+### `order__price_check` on that order
+
+```json
+{
+  "balanced": true,
+  "ref": "E14409",
+  "lines": 2,
+  "items_sum_kobo": 580000,
+  "subtotal_kobo": 580000,
+  "delivery_fee_kobo": 113100,
+  "service_fee_kobo": 14500,
+  "tip_kobo": 30000,
+  "total_kobo": 737600,
+  "runner_fee_kobo": 113100
+}
+```
+
+### Arriving in `vendor_orders_queue`
+
+This is the half the stub cannot reach, so it is proved in a transaction that ends in `rollback`, with seam 3 temporarily returning `settled` - the only way to exercise my transition before Ekene's migration lands. Read **as the vendor's own owner**, under RLS, not from the superuser connection.
+
+`place_order` returned:
+
+```json
+{
+  "ref": "E14408",
+  "status": "vendor_pending",
+  "payment": { "state": "settled", "method": "wallet", "reference": "QA_qa-settled-1" },
+  "subtotal_kobo": 1605500,
+  "delivery_fee_kobo": 125385,
+  "service_fee_kobo": 30000,
+  "tip_kobo": 20000,
+  "total_kobo": 1780885
+}
+```
+
+and `select * from public.vendor_orders_queue` as the owner:
+
+```json
+[
+  {
+    "ref": "E14408",
+    "stage": "new",
+    "customer_name": "Somto Igwe",
+    "items_summary": "2x Chicken suya platter, 1x Grilled catfish",
+    "items_count": 2,
+    "units_count": 3,
+    "total_kobo": 1780885,
+    "dropoff_address": "12 Afor Igwe Road",
+    "village_name": "Nkwelle",
+    "distance_meters": 2430,
+    "age_seconds": 0,
+    "accept_seconds_left": 300
+  }
+]
+```
+
+and the vendor was told:
+
+```json
+[
+  { "channel": "in_app", "template_key": "order_placed", "status": "sent" },
+  { "channel": "push", "template_key": "order_placed", "status": "pending" }
+]
+```
+
+The same order at `status = 'created'` is **absent** from that view, asserted separately.
+
+### The acceptance suite
+
+`scripts/qa/place-order.test.sql` - **39 assertions, 39 pass, 0 fail.**
+
+```
+node scripts/qa/migration-dry-run.mjs   supabase/migrations/20260912000001_order_creation.sql   scripts/qa/place-order.test.sql
+```
+
+Everything the task asked for, plus the access proofs:
+
+| #     | What                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1-6   | Grants, policies and settings read from `pg_*`, so a superuser connection cannot make them look right. `authenticated` may execute `place_order`, `customer_price_cart` and `admin_order_price_check` and nothing else; `anon` may execute none; every `order__*` is unreachable from both; every new function is `security definer` with a pinned `search_path`; `orders` still has zero insert policies; the unique index is per customer. |
+| 7     | `auth.uid()` is the customer and `current_user` is `authenticated`.                                                                                                                                                                                                                                                                                                                                                                          |
+| 8-12  | The good order: `customer_price_cart` and `place_order` agree to the kobo; the row, the items and the event.                                                                                                                                                                                                                                                                                                                                 |
+| 13    | **The double-tap** - same order back, `replayed: true`, counts unchanged.                                                                                                                                                                                                                                                                                                                                                                    |
+| 14-15 | **A cart carrying a price** - `items[].unit_price_kobo` and a top-level `total_kobo`, both `client_price_forbidden`.                                                                                                                                                                                                                                                                                                                         |
+| 16    | **An item belonging to another vendor** - `item_wrong_vendor`.                                                                                                                                                                                                                                                                                                                                                                               |
+| 17    | **The item cap** - `too_many_items`.                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 18-21 | No idempotency key; cash while `runner.cash_enabled` is off; a dropoff with no point; someone else's saved address.                                                                                                                                                                                                                                                                                                                          |
+| 22-24 | A customer calling `order__validate_cart` or `order__price_check` directly gets `permission denied`; a customer calling the admin wrapper gets `forbidden`. Runtime, not catalogue.                                                                                                                                                                                                                                                          |
+| 25    | A `created` order is invisible to `vendor_orders_queue`.                                                                                                                                                                                                                                                                                                                                                                                     |
+| 26    | **A stale price** - the menu price moves between the cart being built and Pay being pressed; the customer is charged today's price.                                                                                                                                                                                                                                                                                                          |
+| 27-28 | **A basket under the minimum**; an item taken off the menu.                                                                                                                                                                                                                                                                                                                                                                                  |
+| 29    | Every refused payload left nothing behind.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 30-32 | The settled path, the queue arrival under the vendor's own JWT, the notification.                                                                                                                                                                                                                                                                                                                                                            |
+| 33-36 | The audit trail; `order__price_check` green on all three orders, and raising `price_mismatch` on a tampered total and on items that do not add up.                                                                                                                                                                                                                                                                                           |
+| 37    | **`order_settlement_check` passes on all 316 delivered orders.**                                                                                                                                                                                                                                                                                                                                                                             |
+| 38    | Nothing outside this file's own three orders was written.                                                                                                                                                                                                                                                                                                                                                                                    |
+
+Most of these run under `set local role authenticated`. A dry run proves arithmetic, not access.
+
+### PostgREST actually routes it
+
+The one class of bug a SQL-only test cannot see is the schema cache. `node .qa/rest-probe.mjs`:
+
+```
+anon key, no user session      HTTP 401  permission denied for function place_order
+service role, no JWT subject   HTTP 403  not_authenticated  (hint: place_order resolves the
+                                         customer from the JWT. It never takes a customer id.)
+customer_price_cart, anon      HTTP 401  permission denied for function customer_price_cart
+```
+
+Routed, not 404. `anon` refused at the grant. A caller with no JWT subject reaches the function and is refused by its own guard.
+
+### The other checks
+
+- `scripts/qa/view-execute-privileges.sql` - **zero rows.** I add no views, but a view of somebody else's over my revoked internals would show here.
+- `pnpm db:types` regenerated.
+- `pnpm typecheck` - **9 of 9 packages pass.**
+- `pnpm --filter @errand/admin-web lint` - clean, and `prettier --check` clean on `key-meta.ts` and every doc I touched. `packages/ui` and `prettier --check scripts/seed-demo.mjs` fail on `main` and I touched neither.
+
+---
+
+## Judgement calls, all logged in `07-LOG.md`
+
+- **No `orders.min_basket_kobo`.** The contract's default for it is "reuse `pricing.min_order_kobo`". Seam 1 enforces the vendor's own floor (early, no dropoff needed); seam 2 enforces the quote's `meets_minimum`, the stricter of vendor and category. One error code, `below_minimum_basket`.
+- **Seam 2's `total_kobo` excludes the tip**, and `place_order` recomputes the sum rather than trusting it. Seam 2 is the one part of this path somebody else rewrites; a body that folded the tip into its total would overcharge silently. It raises `price_mismatch` naming both figures instead.
+- **`customer_price_cart` is an addition nobody asked for.** Without it the checkout page has one way to show a total: add menu prices up in TypeScript, which is exactly the client-side pricing this slice exists to end. Logged, and announced to Chinaza, Nneka and Ekene in `05-REQUESTS.md`.
+- **`place_order` writes `custom_errand_details` itself.** Otherwise Adanna would have to edit `place_order` to write it, and one editor of that function is what makes the seams safe. She replaces the body of `order__price` and nothing else.
+- **A saved address is resolved through `to_regclass` and dynamic SQL**, because `customer_addresses` is `20260912000003` and mine is `20260912000001`. No dependency on a higher number; the branch starts working the moment Nneka lands, with no line changing in my file. Until then it raises `addresses_not_available` and names her migration.
+- **The item cap counts units, not lines.** Forty lines of one is a shopping list; one line of forty is the abuse.
+- **`orders.max_active_per_customer` is not enforced.** It exists, ships at 3, and nothing reads it - but it is not in my contract and enforcing it silently would break the next agent who places four test orders. In `06-FINDINGS.md`.
+
+---
+
+## Definition of done
+
+- [x] Migration applies with `supabase db push --linked`, announced on `04-BOARD.md` before and after
+- [x] `pnpm db:types` regenerated
+- [x] `pnpm typecheck` passes across all 9 packages
+- [x] `pnpm lint` clean for what I touched (`admin-web`; `packages/ui` and `seed-demo.mjs` fail on `main` and are not mine)
+- [x] Every new RPC is `security definer`, sets `search_path`, resolves the caller itself, and writes an audit row - asserted from `pg_proc`, test 3
+- [x] Every new table has RLS with real policies - **no new tables**; one new column on `orders`, whose RLS is unchanged
+- [x] `scripts/qa/view-execute-privileges.sql` returns zero rows
+- [x] Access proven under `set local role authenticated`, for roles that should and should not have it
+- [x] `order_settlement_check` still passes on every delivered order (316 of them, test 37)
+- [x] Anything outside my slice is in `06-FINDINGS.md` - eleven entries
+- [x] `place_order` to contract section 2, one transaction, idempotent
+- [x] Seams 1 and 2 real; seam 3 stubbed and commented with Ekene's name
+- [x] `order__price_check` raising `price_mismatch` and naming each component
+- [x] Settings and `key-meta.ts` entries for the `orders.*` keys
+- [x] RLS on `orders` unchanged - no insert policy added
+- [x] Audit action `order.placed`
+- [x] `scripts/qa/place-order.test.sql` proving all six named cases and thirty-three more
+
+**Not done, and why:**
+
+- **Screenshots at 360 / 320 / 430.** My slice has no UI. I touched one TypeScript file, `key-meta.ts`, which adds two rows to the admin settings table; the page renders them through the same integer and boolean editors every other row uses. There is nothing of mine to photograph.
+- **"The fixtures your slice replaced are deleted."** I replaced none. `apps/customer-pwa/src/data/` is untouched because I built no page - Chinaza, Nneka, Ekene and Somto own the pages that will delete those. Noted in `06-FINDINGS.md` so nobody ticks this box on my behalf.
+- **The committed settled order.** The order I placed for real sits at `created`, which is correct: seam 3 is a stub and no money has moved. I proved the settled half in a rolled-back transaction rather than committing a `vendor_pending` order with no payment behind it, which the vendor app and dispatch would then work on for real. Asked the supervisor in `05-REQUESTS.md` whether they would rather have one.
+- **Custom errands cannot yet be placed.** `order__price` raises `custom_errand_pricing_not_implemented` naming Adanna and her migration. Everything else on that path - the payload scan, the `custom_errand_details` row, the validation - is built and waiting.
+
+---
+
+## For whoever picks this up
+
+`place_order` is the one function only I edit. Everything another slice needs is behind a seam:
+
+- **Ekene** replaces the body of `order__take_payment`. Full brief in `05-REQUESTS.md`, including the one thing he cannot do from inside it - record a failed attempt, because the transaction is discarded.
+- **Adanna** replaces the body of `order__price`. `place_order` already writes her detail row.
+- **Nneka** needs to do nothing; `address_id` starts resolving the moment `customer_addresses` exists.
+- **Chinaza, Nneka, Ekene** should call `customer_price_cart` for the checkout summary rather than pricing anything in TypeScript.
