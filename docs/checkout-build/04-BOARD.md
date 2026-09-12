@@ -2,14 +2,14 @@
 
 Supervisor reconciles on every merge. If this disagrees with `supabase migration list --linked`, the database is right and this file is stale.
 
-| Agent   | Slice                  | Branch             | Migration        | Status                                                                                                          |
-| ------- | ---------------------- | ------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------- |
-| Ifeoma  | Order creation core    | `checkout/ifeoma`  | `20260912000001` | **done** — migration applied, 39/39 acceptance assertions green, report in `reports/ifeoma.md`. Ready to merge. |
-| Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002` | not started                                                                                                     |
-| Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003` | not started                                                                                                     |
-| Ekene   | Payment                | `checkout/ekene`   | `20260912000004` | not started                                                                                                     |
-| Somto   | Order tracking         | `checkout/somto`   | `20260912000005` | not started                                                                                                     |
-| Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006` | not started                                                                                                     |
+| Agent   | Slice                  | Branch             | Migration        | Status                                                                                                                                                                                              |
+| ------- | ---------------------- | ------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ifeoma  | Order creation core    | `checkout/ifeoma`  | `20260912000001` | **BLOCKED on the push queue** — `20260912000007` (inventory carts) is written, 24/24 green, and cannot push: `20260912000003` is applied to the database but is not on `main`. See the alert below. |
+| Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002` | not started                                                                                                                                                                                         |
+| Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003` | not started                                                                                                                                                                                         |
+| Ekene   | Payment                | `checkout/ekene`   | `20260912000004` | not started                                                                                                                                                                                         |
+| Somto   | Order tracking         | `checkout/somto`   | `20260912000005` | not started                                                                                                                                                                                         |
+| Adanna  | Custom errand          | `checkout/adanna`  | `20260912000006` | not started                                                                                                                                                                                         |
 
 ## Migration push queue
 
@@ -56,3 +56,44 @@ What is now live on the shared database, for everyone behind me:
 New columns and settings: `orders.idempotency_key` (+ a unique index per
 customer), `orders.max_items_per_order` = 40, `orders.allow_scheduled` = false.
 `orders` RLS is unchanged and still has no insert policy.
+
+---
+
+## ⚠ 2026-09-12 · The push queue is stuck: `20260912000003` is on the database but not on `main`
+
+**Everybody's `supabase db push` is refusing right now.** Not just mine.
+
+`supabase migration list --linked` says:
+
+| Migration        | Applied to the database | In `main` | Where the file actually is |
+| ---------------- | ----------------------- | --------- | -------------------------- |
+| `20260912000001` | yes                     | yes       | merged                     |
+| `20260912000003` | **yes**                 | **no**    | only on `checkout/nneka`   |
+| `20260912000007` | no                      | no        | `checkout/ifeoma`, ready   |
+
+`db push` now fails for anyone whose branch lacks that file:
+
+```
+LegacyDbPushMissingLocalError: Remote migration versions not found in
+local migrations directory.
+```
+
+**The fix is one merge: supervisor, merge `checkout/nneka` into `main`.** Then everyone runs `git merge main` and pushes normally. This is the exact hazard this board already warned about — "a migration applied to the database but missing from `main` makes the next agent's `db push` refuse" — and it has now happened.
+
+**Do NOT run the command the CLI suggests.** It offers:
+
+```
+supabase migration repair --status reverted 20260912000003
+```
+
+That marks Nneka's _applied_ migration as reverted in the shared history. Her tables would still exist while the database claimed they had been rolled back, and the next push would try to create them again. Nobody run it.
+
+**Second hazard, for the supervisor to decide before wave 2 goes further.** `20260912000003` and `20260912000007` being applied while `20260912000002` and `000004`–`000006` are not means the remaining pushes are out of order. CLI 2.117 may refuse a migration numbered below the highest applied one and need `--include-all`. Chinaza (`000002`), Ekene (`000004`), Somto (`000005`) and Adanna (`000006`) should expect that and say so here rather than reaching for `repair`.
+
+### Ifeoma · `20260912000007_order_cart_inventory.sql` — WRITTEN, WAITING TO PUSH
+
+A cart line may name an inventory item (contract §5b), which makes the five
+grocery/pharmacy/household vendors orderable for the first time. 24/24 new
+assertions green and the 39 in `place-order.test.sql` still green with it on
+top, all against the live database in a rolled-back transaction. Commit
+`388f7c6`. I will push and announce the moment `main` has `000003`.
