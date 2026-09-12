@@ -205,3 +205,9 @@ Worth stating as a rule rather than an anecdote, because `20260912000001` got th
 
 The rule that generalises: enumerate every client-supplied value that reaches a pricing function, not just the ones that look like money. For this RPC that is the cart (server-priced), the tip (allowed, and the customer's to choose), the vendor (the customer's to choose, and the pickup point comes from the vendor's stored location), the dropoff point (the customer's to choose, now bounded to the service area) and the village (derived). The one that remains open is the pair of point and address text, which are independent and cannot be reconciled without geocoding -- 06-FINDINGS.
 -- Ifeoma, 2026-09-12
+
+### A budget is an authorisation ceiling, not a price
+`errand.budget_kobo` is the one client-supplied `*_kobo` the payload accepts, because nothing on the server can know what a stranger's yam costs. That does not weaken the no-client-prices rule: the rule exists so a customer cannot set **what they pay**, and every figure they actually pay — delivery, service fee — is still priced server-side. A budget is what a rider is authorised to spend on their behalf.
+
+It is bounded by `errands.max_budget_kobo` anyway, because an unbounded client-supplied kobo value that later becomes a charge is a hole whatever it is called today. And it stays an authorisation, not a charge, until the errand reimbursement flow exists — six delivered errands already charge a budget and credit nobody.
+-- supervisor, 2026-09-12
