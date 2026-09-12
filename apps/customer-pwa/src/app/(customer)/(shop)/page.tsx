@@ -1,26 +1,26 @@
 import { Suspense } from 'react';
-import { CalendarDays } from 'lucide-react';
+import Link from 'next/link';
+import type { Route } from 'next';
+import { CalendarDays, Wallet } from 'lucide-react';
 import { ActiveOrderBanner } from '@/components/active-order-banner';
 import { CategoryTile } from '@/components/category-tile';
 import { DiasporaHero } from '@/components/diaspora-hero';
 import { VendorCard } from '@/components/vendor-card';
 import { SectionHeader } from '@/components/ui/section-header';
-import {
-  getCategories,
-  getMarketDay,
-  getOpenVendors,
-  getVendors,
-} from '@/lib/catalogue/queries';
+import { getCategories, getMarketDay, getOpenVendors, getVendors } from '@/lib/catalogue/queries';
 import { marketDayOf } from '@/lib/catalogue/presentation';
 import { getViewer, greetingFor } from '@/lib/viewer';
+import { getPaymentConfig } from '@/lib/payments';
+import { formatNaira } from '@/lib/format';
 
 export default async function HomePage() {
-  const [viewer, categories, vendors, openVendors, marketDay] = await Promise.all([
+  const [viewer, categories, vendors, openVendors, marketDay, payments] = await Promise.all([
     getViewer(),
     getCategories(),
     getVendors(),
     getOpenVendors(),
     getMarketDay(),
+    getPaymentConfig(),
   ]);
 
   const greeting = greetingFor();
@@ -38,10 +38,10 @@ export default async function HomePage() {
     <div className="mx-auto max-w-7xl">
       {/* Desktop-only greeting */}
       <div className="hidden px-8 pt-8 md:block">
-        <h1 className="font-display text-3xl font-bold text-ink">
+        <h1 className="font-display text-ink text-3xl font-bold">
           {greeting}, {viewer?.firstName ?? 'there'}
         </h1>
-        <p className="mt-1 text-ink-muted">What are we running today?</p>
+        <p className="text-ink-muted mt-1">What are we running today?</p>
       </div>
 
       <div className="grid gap-6 px-5 pt-4 md:grid-cols-3 md:gap-8 md:px-8 md:pt-8">
@@ -54,9 +54,9 @@ export default async function HomePage() {
           </Suspense>
 
           {marketDay && (
-            <div className="flex items-start gap-3 rounded-xl2 border border-ink/5 bg-cream-100 px-4 py-3">
+            <div className="rounded-xl2 border-ink/5 bg-cream-100 flex items-start gap-3 border px-4 py-3">
               <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
-              <p className="text-sm text-ink">
+              <p className="text-ink text-sm">
                 Today is <strong className="font-bold">{marketDay}</strong>
                 {marketsToday.length > 0 ? (
                   <>
@@ -111,14 +111,12 @@ export default async function HomePage() {
           <section>
             <SectionHeader
               title="Open near you"
-              subtitle={
-                near.length > 0 ? 'Taking orders right now, nearest first' : undefined
-              }
+              subtitle={near.length > 0 ? 'Taking orders right now, nearest first' : undefined}
             />
             {near.length === 0 ? (
-              <div className="rounded-xl2 bg-white p-10 text-center shadow-soft">
-                <p className="font-display text-lg font-bold text-ink">Everywhere is shut</p>
-                <p className="mt-1 text-sm text-ink-muted">
+              <div className="rounded-xl2 shadow-soft bg-white p-10 text-center">
+                <p className="font-display text-ink text-lg font-bold">Everywhere is shut</p>
+                <p className="text-ink-muted mt-1 text-sm">
                   No stall is taking orders at the moment. Try again shortly, or send a runner
                   yourself.
                 </p>
@@ -135,24 +133,50 @@ export default async function HomePage() {
 
         {/* Right rail — desktop only */}
         <aside className="hidden space-y-6 md:block">
-          <div className="rounded-xl2 bg-white p-5 shadow-soft">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+          {/* The wallet card Chinaza took out, back against the real balance.
+              It read a hardcoded ₦8,450 before, and a number that looks like
+              money and is not money is worse than no number (05-REQUESTS.md).
+              This one is the caller's own `wallets` row, read under RLS. */}
+          {payments.walletEnabled && (
+            <div className="rounded-xl2 from-ink to-ink-soft shadow-float bg-gradient-to-br p-5 text-white">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-white/60">
+                    Errand balance
+                  </p>
+                  <p className="font-display mt-1.5 text-2xl font-bold">
+                    {formatNaira(payments.walletBalanceKobo)}
+                  </p>
+                </div>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 backdrop-blur">
+                  <Wallet className="h-4 w-4" />
+                </span>
+              </div>
+              <Link
+                href={'/wallet' as Route}
+                className="mt-4 inline-flex text-sm font-semibold text-orange-300 hover:text-orange-200"
+              >
+                {payments.walletBalanceKobo > 0 ? 'Open your wallet →' : 'Add money →'}
+              </Link>
+            </div>
+          )}
+
+          <div className="rounded-xl2 shadow-soft bg-white p-5">
+            <p className="text-ink-muted text-xs font-semibold uppercase tracking-wide">
               Umunnachi, today
             </p>
-            <p className="mt-2 font-display text-lg font-bold text-ink">
+            <p className="font-display text-ink mt-2 text-lg font-bold">
               {vendors.filter((v) => v.isOpen).length} of {vendors.length} stalls open
             </p>
-            <p className="mt-1 text-sm text-ink-muted">
+            <p className="text-ink-muted mt-1 text-sm">
               {vendors.reduce((n, v) => n + v.itemsCount, 0)} things you can order right now
               {marketDay ? ` · ${marketDay} day` : ''}.
             </p>
           </div>
 
-          <div className="rounded-xl2 border border-ink/5 bg-cream-100 p-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-              Support
-            </p>
-            <p className="mt-2 text-sm text-ink">
+          <div className="rounded-xl2 border-ink/5 bg-cream-100 border p-5">
+            <p className="text-ink-muted text-xs font-semibold uppercase tracking-wide">Support</p>
+            <p className="text-ink mt-2 text-sm">
               Anything went wrong with an order? Our ops team responds in under 5 minutes.
             </p>
             <a

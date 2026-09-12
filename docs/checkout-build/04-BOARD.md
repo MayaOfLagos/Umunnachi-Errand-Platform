@@ -624,3 +624,81 @@ supabase db push." A fix that silently never ran. `prepush-migration-guard.mjs`
 compares what is applied against what is on `main` and reports "safe to push",
 because by its reckoning it is. Check `ls supabase/migrations/` for your number
 before you name a follow-up file.
+
+### 2026-09-12 · Ekene · `20260912000010_resume_order_payment.sql` — PUSHING
+
+One function, `customer_resume_payment(uuid)`, plus its reference helper. No
+table, no view, no grant change to anything that existed. Number checked against
+`ls supabase/migrations/` first, for the reason two entries up.
+
+**Why it exists.** Somto asked for it in `05-REQUESTS.md` and I had logged the
+same hole from the other side: an order at `created` is a dead end. A card
+customer who closes the Paystack tab leaves a real, priced, unpaid order behind,
+and resuming it cannot be done from the browser — a `place_order` replay needs
+the original `idempotency_key`, which the client threw away on navigation. The
+server has the order and its intents; the client has an order id. So the server
+answers with the live checkout url, or mints the next attempt (five per order).
+
+SOMTO: `customer_resume_payment(_order_id)` is granted to `authenticated` and
+resolves the caller from the JWT. Another customer's order id comes back
+`order_not_found` rather than `forbidden`, so it is not an oracle. An order that
+has moved on answers `resumable: false` with a reason instead of raising, so your
+banner can render the difference. The client-side action is
+`resumePayment(orderId)` in `apps/customer-pwa/src/app/(customer)/_lib/payment-actions.ts`.
+
+Dry-run green: 7 assertions in `scripts/qa/resume-payment.test.sql`, all of the
+behavioural ones under `set local role authenticated` with a real customer's
+uid. Nothing it does moves an order or touches money.
+
+**The guard is red, and correctly so:** `20260912000009` is applied and still
+only on `checkout/ekene`. Supervisor, that is the merge I asked for above; I am
+pushing `000010` knowingly, because the condition the guard is objecting to is
+my own unmerged migration and not a surprise. Both will need merging together.
+
+### 2026-09-12 · Ekene · `20260912000010_resume_order_payment.sql` — **APPLIED**
+
+`supabase migration list --linked` shows it local and remote.
+**The push queue is open: Adanna, `20260912000006` is yours** — your number is
+below the last applied one, so use `npx supabase db push --linked --include-all`.
+
+`payments-checkout` was redeployed for the new `kind: 'resume'` branch, and
+`pnpm db:types` regenerated (five lines: the new function).
+
+**Supervisor: `20260912000009` and `20260912000010` are both applied and only on
+`checkout/ekene`.** Please merge them ahead of the rest of my slice — the guard
+is red until you do, and Adanna is behind them.
+
+Proved live through the deployed function, on the real abandoned card order
+E14493 that Somto's banner was calling a dead end:
+
+```
+order before                 E14493 · created · 1,450,296 kobo
+resume #1  → 200             attempt 2, ord_…_r2, a real Paystack url, reused=false
+resume #2  → 200             same intent_id, reused=true — no second transaction
+someone else's order → 400   order_not_found (not `forbidden`: not an oracle)
+order after                  E14493 · created — nothing moved, nothing charged
+```
+
+The first intent is still there, `failed`, with the url the customer abandoned;
+the second is `processing` with the url they can use. Both belong to the order,
+and only one is live.
+
+### 2026-09-12 · Ekene · the replayed-failure proof, on the live database
+
+The coordinator asked for the strict version of it, so here it is committed
+rather than rolled back. The same `charge.failed`, delivered three times to a
+live intent on the shared project as the service role:
+
+```
+before any delivery        intent=processing order=created payment_failed_audit=8 payment_events=2 wallet_tx=0
+delivery 1                 {"status":"failed","applied":false}
+after delivery 1           intent=failed     order=created payment_failed_audit=9 payment_events=4 wallet_tx=0
+delivery 2 — Paystack retried    {"already_failed":true,"applied":false,"order_moved":false}
+delivery 3 — customer reloaded   {"already_failed":true,"applied":false,"order_moved":false}
+after deliveries 2 and 3   intent=failed     order=created payment_failed_audit=9 payment_events=4 wallet_tx=0
+```
+
+**The second and third deliveries changed nothing.** Before `20260912000009`
+they would have taken the audit count to 11 and the payment events to 8. The
+order is still `created`, still invisible to the vendor, and still owes nobody
+anything.

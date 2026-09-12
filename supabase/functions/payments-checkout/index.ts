@@ -8,6 +8,12 @@
  *         where order.payment.authorization_url is filled in for a card or
  *         transfer, and null for wallet or cash because there is nowhere to go.
  *
+ *     { kind: 'resume', order_id, callback_url? }
+ *       → { configured, kind: 'resume', resume: { resumable, state,
+ *           authorization_url, reference, intent_id, … } }
+ *         Finishes an order already sitting at `created` — see
+ *         `customer_resume_payment` (20260912000010).
+ *
  *     { kind: 'wallet_topup', amount_kobo, idempotency_key, callback_url? }
  *       → { configured, kind: 'wallet_topup', topup: { intent_id, reference,
  *           amount_kobo, state, authorization_url } }
@@ -110,12 +116,13 @@ Deno.serve(
       payload?: Record<string, unknown>;
       amount_kobo?: number;
       idempotency_key?: string;
+      order_id?: string;
       callback_url?: string;
     }>(req);
 
     const kind = String(body.kind ?? 'order');
-    if (kind !== 'order' && kind !== 'wallet_topup')
-      throw new HttpError(400, 'bad_kind', "kind must be 'order' or 'wallet_topup'.");
+    if (kind !== 'order' && kind !== 'wallet_topup' && kind !== 'resume')
+      throw new HttpError(400, 'bad_kind', "kind must be 'order', 'resume' or 'wallet_topup'.");
 
     const asUser = userClient(req);
     const sb = adminClient();
@@ -159,6 +166,53 @@ Deno.serve(
         configured: true,
         kind: 'order',
         order: { ...order, payment: { ...payment, authorization_url: url.authorization_url } },
+      });
+    }
+
+    // ----------------------------------------------------------------- resume
+    // Finishing an order that is already sitting at `created`. The customer's
+    // browser threw away the idempotency key the moment they navigated, so
+    // `place_order` cannot be replayed — `customer_resume_payment` reads the
+    // order and its intents and answers with the live checkout url, or mints
+    // the next attempt for the call below to initialise.
+    if (kind === 'resume') {
+      if (!body.order_id) throw new HttpError(400, 'order_id_required');
+      const { data, error } = await asUser.rpc('customer_resume_payment', {
+        _order_id: body.order_id,
+      });
+      if (error) rpcError(error);
+      const resume = data as {
+        resumable: boolean;
+        state: string;
+        intent_id?: string;
+        reference?: string;
+        authorization_url?: string | null;
+        order_id: string;
+        ref: string;
+        reason?: string;
+      };
+      if (!resume.resumable || !resume.intent_id) {
+        return json({ configured: paystackConfigured(), kind: 'resume', resume });
+      }
+
+      const url = await checkoutUrlFor(sb, resume.intent_id, {
+        email: caller.email,
+        userId: caller.userId,
+        callbackUrl,
+        metadata: {
+          kind: 'order_payment',
+          order_id: resume.order_id,
+          order_ref: resume.ref,
+          customer_id: caller.userId,
+          intent_id: resume.intent_id,
+        },
+      });
+      if (!url.configured) return json({ configured: false, kind: 'resume', resume });
+
+      return json({
+        configured: true,
+        kind: 'resume',
+        resume: { ...resume, state: 'redirect', authorization_url: url.authorization_url },
       });
     }
 

@@ -16729,6 +16729,7 @@ export type Database = {
         }
         Returns: Json
       }
+      customer_resume_payment: { Args: { _order_id: string }; Returns: Json }
       customer_set_default_address: {
         Args: { _address_id: string }
         Returns: Json
@@ -16942,6 +16943,10 @@ export type Database = {
       }
       pay__reference: {
         Args: { _id: string; _prefix: string }
+        Returns: string
+      }
+      pay__resume_reference: {
+        Args: { _attempt: number; _order_id: string }
         Returns: string
       }
       pay__wallet_move: {
