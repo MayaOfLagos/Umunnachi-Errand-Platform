@@ -68,9 +68,13 @@ export function AddressForm({
   const [line2, setLine2] = useState(initial?.line2 ?? '');
   const [isDefault, setIsDefault] = useState(initial?.is_default ?? false);
 
-  const [villageId, setVillageId] = useState<string>(
-    initial?.village_id ?? villages[0]?.id ?? '',
-  );
+  // Deliberately not pre-selected. Alphabetical order would put Mgbuke under
+  // the thumb, and the button right below it says "use the centre of Mgbuke" —
+  // one careless tap and the address is pinned in a village the customer has
+  // never been to, which still produces a delivery fee for a place no rider can
+  // find. An unanswered question is safer than a wrong answer that looks
+  // answered.
+  const [villageId, setVillageId] = useState<string>(initial?.village_id ?? '');
   const [pin, setPin] = useState<{ lng: number; lat: number } | null>(
     initial ? { lng: initial.lng, lat: initial.lat } : null,
   );
@@ -302,10 +306,12 @@ export function AddressForm({
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-bold text-ink">
-              Use the centre of {village?.name ?? 'the village'}
+              {village ? `Use the centre of ${village.name}` : 'Use the centre of your village'}
             </span>
             <span className="block text-xs text-ink-muted">
-              The rider finds you by your landmark from there
+              {village
+                ? 'The rider finds you by your landmark from there'
+                : 'Pick a village above to use this'}
             </span>
           </span>
         </button>

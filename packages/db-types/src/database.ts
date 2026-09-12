@@ -564,6 +564,81 @@ export type Database = {
           },
         ]
       }
+      customer_addresses: {
+        Row: {
+          created_at: string
+          customer_id: string
+          id: string
+          is_default: boolean
+          label: string
+          line1: string
+          line2: string | null
+          location: unknown
+          updated_at: string
+          village_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          id?: string
+          is_default?: boolean
+          label: string
+          line1: string
+          line2?: string | null
+          location: unknown
+          updated_at?: string
+          village_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          id?: string
+          is_default?: boolean
+          label?: string
+          line1?: string
+          line2?: string | null
+          location?: unknown
+          updated_at?: string
+          village_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_addresses_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_addresses_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "customer_addresses_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_addresses_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "admin_village_heatmap"
+            referencedColumns: ["village_id"]
+          },
+          {
+            foreignKeyName: "customer_addresses_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "villages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       diaspora_orders: {
         Row: {
           created_at: string
@@ -15087,6 +15162,12 @@ export type Database = {
       }
     }
     Functions: {
+      address__lock: { Args: { _customer_id: string }; Returns: undefined }
+      address__point: { Args: { _lat: number; _lng: number }; Returns: unknown }
+      address__row: { Args: { _id: string }; Returns: Json }
+      address__service_radius_m: { Args: never; Returns: number }
+      address__text: { Args: { _max: number; _raw: string }; Returns: string }
+      address__village: { Args: { _point: unknown }; Returns: string }
       admin__audit: {
         Args: {
           _action: string
@@ -15420,7 +15501,30 @@ export type Database = {
         Returns: Json
       }
       billing_expire_due: { Args: never; Returns: number }
+      customer__audit: {
+        Args: {
+          _action: string
+          _after: Json
+          _before: Json
+          _entity_id: string
+          _entity_type: string
+        }
+        Returns: string
+      }
+      customer__resolve: { Args: never; Returns: string }
+      customer_add_address: { Args: { _payload: Json }; Returns: Json }
+      customer_addresses_list: { Args: never; Returns: Json }
+      customer_delete_address: { Args: { _address_id: string }; Returns: Json }
       customer_price_cart: { Args: { _payload: Json }; Returns: Json }
+      customer_set_default_address: {
+        Args: { _address_id: string }
+        Returns: Json
+      }
+      customer_update_address: {
+        Args: { _address_id: string; _payload: Json }
+        Returns: Json
+      }
+      customer_villages: { Args: never; Returns: Json }
       debt__auto_apply: { Args: never; Returns: boolean }
       debt__cash_enabled: { Args: never; Returns: boolean }
       debt__ceiling_kobo: { Args: never; Returns: number }
