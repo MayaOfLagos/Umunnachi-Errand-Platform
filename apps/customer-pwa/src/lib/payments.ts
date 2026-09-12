@@ -75,6 +75,13 @@ export interface WalletTx {
   at: string;
   status: 'completed' | 'pending' | 'failed' | 'reversed';
   orderRef: string | null;
+  /** Set when the movement belongs to an order, so the detail drawer can link
+   *  straight to it. Null for a top-up or a referral credit, which have no
+   *  order behind them. */
+  orderId: string | null;
+  /** The vendor-facing note the ledger row carries, kept raw for the drawer.
+   *  `subtitle` is a shortened version for the row; this is what was written. */
+  note: string | null;
 }
 
 export interface WalletView {
@@ -160,6 +167,8 @@ export const getWallet = cache(async function getWallet(limit = 40): Promise<Wal
       at: row.created_at,
       status: row.status,
       orderRef: order?.ref ?? null,
+      orderId: row.related_order_id,
+      note: row.note,
     };
   });
 

@@ -16,9 +16,10 @@ import { useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Gift, Plus, Wallet as WalletIcon } from 'lucide-react';
 import { Drawer } from '@/components/drawer';
 import { TopUpDrawer } from '@/components/payment/top-up-drawer';
+import { TransactionDrawer } from '@/components/payment/transaction-drawer';
 import { formatNaira, formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
-import type { WalletTxKind, WalletView } from '@/lib/payments';
+import type { WalletTx, WalletTxKind, WalletView } from '@/lib/payments';
 
 const FILTERS: { id: 'all' | WalletTxKind; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -38,6 +39,8 @@ interface Props {
 export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('all');
   const [topUp, setTopUp] = useState(false);
+  /** The transaction whose detail drawer is open, or null. */
+  const [detail, setDetail] = useState<WalletTx | null>(null);
   const [withdraw, setWithdraw] = useState(false);
 
   const visible =
@@ -149,10 +152,16 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
         ) : (
           <ul className="mt-3 space-y-2 pb-6">
             {visible.map((t) => (
-              <li
-                key={t.id}
-                className="rounded-xl2 shadow-soft flex items-center gap-3 bg-white p-4"
-              >
+              <li key={t.id}>
+                {/* A row is a button, not a link: the detail is a drawer so the
+                    customer keeps their place in a list that can run to a
+                    hundred rows. */}
+                <button
+                  type="button"
+                  onClick={() => setDetail(t)}
+                  aria-label={`${t.title}, ${t.credit ? 'received' : 'paid'} ${formatNaira(t.amountKobo)}`}
+                  className="rounded-xl2 shadow-soft flex w-full items-center gap-3 bg-white p-4 text-left transition-transform active:scale-[0.99]"
+                >
                 <span
                   className={cn(
                     'grid h-10 w-10 shrink-0 place-items-center rounded-xl',
@@ -186,6 +195,7 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
                     </p>
                   )}
                 </div>
+                </button>
               </li>
             ))}
           </ul>
@@ -193,6 +203,8 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
       </div>
 
       <TopUpDrawer open={topUp} onOpenChange={setTopUp} minTopUpKobo={minTopUpKobo} />
+
+      <TransactionDrawer tx={detail} onOpenChange={(o) => !o && setDetail(null)} />
 
       {/* Withdraw — an honest empty state rather than a form that does nothing.
           Paying a customer out to a bank needs a payouts RPC that does not exist
