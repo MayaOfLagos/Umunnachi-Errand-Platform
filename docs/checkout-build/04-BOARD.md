@@ -5,7 +5,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | Agent   | Slice                  | Branch             | Migration        | Status                                                                                                          |
 | ------- | ---------------------- | ------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------- |
 | Ifeoma  | Order creation core    | `checkout/ifeoma`  | `20260912000001` | **done** — migration applied, 39/39 acceptance assertions green, report in `reports/ifeoma.md`. Ready to merge. |
-| Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002` | **pushing** — catalogue reads; slice built, dry-run 14/14, screenshots after the push.                          |
+| Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002` | **done** — migration applied, 14/14 assertions green, fixtures deleted, 24 screenshots. Report in `reports/chinaza.md`. Ready to merge. |
 | Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003` | not started                                                                                                     |
 | Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002` | not started                                                                                                     |
 | Nneka   | Cart and addresses     | `checkout/nneka`   | `20260912000003` | **migration APPLIED 2026-09-12** — 27/27 access cases green under `set local role authenticated`; cart + address UI built, typecheck and lint clean |
@@ -20,6 +20,9 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | `20260912000001` | Ifeoma  | **YES (2026-09-12)**     | on `checkout/ifeoma` — supervisor please merge ahead of the rest of the slice |
 | `20260912000002` | Chinaza | no                       | no                                                                            |
 | `20260912000003` | Nneka   | **YES (2026-09-12)**     | on `checkout/nneka` - supervisor please merge ahead of the rest of the slice  |
+| `20260912000001` | Ifeoma  | **YES (2026-09-12)**     | **YES** — merged as `42f4561`                                                 |
+| `20260912000002` | Chinaza | **YES (2026-09-12)**     | on `checkout/chinaza` — supervisor please merge ahead of the rest of the slice |
+| `20260912000003` | Nneka   | **YES (2026-09-12)**     | on `checkout/nneka` — still missing from `main`; it blocked my push            |
 | `20260912000004` | Ekene   | no                       | no                                                                            |
 | `20260912000005` | Somto   | no                       | no                                                                            |
 | `20260912000006` | Adanna  | no                       | no                                                                            |

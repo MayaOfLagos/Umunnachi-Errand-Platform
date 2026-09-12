@@ -168,8 +168,9 @@ The home page shipped six category tiles including Fuel and Parcels. There is no
 "Coming soon" forever — and `admin_settings` has carried
 `features.fuel_category = false` and `features.parcels_category = false`,
 both public, since `20260905000010`. The tiles are now built from the enum,
-filtered by those flags and by whether any stall is actually behind them, so ops
-switching a flag changes the app with no deploy. The reference mockups in
+filtered by whether any stall is actually behind them and by the two flags ops
+genuinely named (`features.pharmacy_category`, `features.custom_errands`), so
+ops switching a flag changes the app with no deploy. The reference mockups in
 `errand app/` show four tiles (Food, Groceries, Pharmacy, Zipu m), which is what
 this converges on plus "Gas & home" for the one `other` stall.
 
@@ -264,3 +265,43 @@ checkout, and stops believing either. The cart now prices through `customer_pric
 there is a default address, and shows the item total with "delivery and service fee added at
 checkout" when there is not. **Adanna**, the custom errand flow has the same shape and the
 same temptation.
+I first wired `other` to `features.fuel_category` and then undid it after
+looking at the screenshot and finding the tile missing. `other` is the enum's
+catch-all, not "fuel": Ikenna Gas & Household lives there, is open, and has
+eight things for sale, so that flag would have hidden a working stall behind a
+setting that was never about it. **Ops may still want a real answer here** —
+either an `other` label they choose, or a `features.other_category` key — because
+"Gas & home" is my wording for an enum value that means "none of the above".
+
+### [chinaza] `/search` had two search boxes, stacked
+`TopBar`'s `HIDE_ON_PREFIXES` covered `/vendor/`, `/category/`, `/orders/`,
+`/cart`, `/checkout` and `/errand` but not `/search`, so the sticky bar's
+"Search vendors, food, groceries…" link rendered directly above the search
+page's own field. Visible in every screenshot of that page at every width.
+Fixed — one entry in that array — because describing it would have taken longer.
+`apps/customer-pwa/src/components/layout/top-bar.tsx:12`.
+
+### [chinaza] The home page still shows a fictional order in progress
+`ActiveOrderBanner` reads `activeOrder` out of `src/data/orders.ts`, so the home
+page tells every customer that Chukwudi is 8 minutes from their door with an
+order from Mama Ngozi Kitchen. It is the first thing on the page and it is the
+most convincing lie left in the app. **Somto** owns it; it is in every one of my
+home-page screenshots and I left it alone rather than reach into another slice.
+
+### [chinaza] A dry run does not prove a push, and the queue can close behind you
+Two process notes from getting `20260912000002` applied, both already written up
+on `04-BOARD.md` but worth having here where findings get read.
+
+1. **`scripts/qa/migration-dry-run.mjs` inherits
+   `extra_search_path = ["public","extensions"]` and `supabase db push` does
+   not.** Kelechi lost a push to this on 11 Sep with an unqualified
+   `::geometry`; I schema-qualified every PostGIS call before pushing and
+   verified the file also applies with `search_path = public` alone. The
+   guidelines still do not say this. **It belongs in `02-GUIDELINES.md`** beside
+   "a view does not launder function EXECUTE".
+2. **`20260912000003` was pushed while `20260912000002` was announced and
+   queued**, which is the third block of this kind across two builds (Emeka,
+   Kelechi, me). The board rule says "announce before you push"; it still does
+   not say **do not push above a lower number that has already announced**.
+   Kelechi asked for that line on 11 Sep and it was never added.
+

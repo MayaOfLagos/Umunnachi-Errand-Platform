@@ -9,11 +9,11 @@
  *
  * So the art direction is derived here, from columns that are real:
  *
- *   * the icon comes from the vendor's `category` or the item's `section`,
- *     drawn with lucide — the reference mockups use icons in a gradient well,
- *     and emoji-as-iconography is out (00-BRIEF §8);
- *   * the gradient comes from the category, with one of three shades chosen by
- *     a hash of the row's id, so a shelf of cards has variety and a given card
+ *   * the icon comes from the item's own name first, then its `section`, then
+ *     the vendor's `category`, drawn with lucide — the reference mockups use
+ *     icons in a gradient well, and emoji-as-iconography is out (00-BRIEF §8);
+ *   * the gradient comes from the category, with one of five shades chosen by a
+ *     hash of the row's id, so a shelf of cards has variety and a given card
  *     looks the same on every render and every device;
  *   * a real `logo_url` / `image_url`, when a vendor finally uploads one, wins
  *     over both.
@@ -21,30 +21,44 @@
  * Client-safe: no server imports, no database access.
  */
 import {
+  Apple,
   Bandage,
+  Banana,
+  Beef,
   Carrot,
+  Citrus,
   Cookie,
   CupSoda,
   Croissant,
   Droplet,
+  Drumstick,
+  Egg,
   Fish,
   Flame,
+  GlassWater,
   HeartPulse,
   IceCreamCone,
   Layers,
+  Leaf,
+  Lightbulb,
   Microscope,
+  Milk,
+  Nut,
   Package,
   Pill,
   Salad,
   Send,
+  ShieldPlus,
   ShoppingBasket,
   Soup,
   SprayCan,
   Stethoscope,
   Syringe,
+  Thermometer,
   Utensils,
   WashingMachine,
   Wheat,
+  Wine,
   type LucideIcon,
 } from 'lucide-react';
 import type { CatalogueItem, CatalogueVendor, VendorCategory } from './types';
@@ -103,13 +117,19 @@ export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
 };
 
 /**
- * Which `admin_settings` flag, if any, gates a category. Ops switched fuel and
- * parcels off before launch; `other` is the category those stalls actually sit
- * in, so it answers to the fuel flag rather than to a tile that leads nowhere.
+ * Which `admin_settings` flag, if any, gates a category.
+ *
+ * Only the two ops actually named. `features.fuel_category` and
+ * `features.parcels_category` are both `false` and both refer to tiles the
+ * fixtures invented — there is no `fuel` or `parcels` value in
+ * `vendor_category`, so those tiles always led to an empty page. `other` is the
+ * enum's catch-all, not "fuel": Ikenna Gas & Household lives there, is open,
+ * and has eight things for sale, so gating it on the fuel flag would have hidden
+ * a working stall behind a flag that was never about it. It answers to the only
+ * rule that matters for an ungated category — is there anything behind it.
  */
 export const CATEGORY_FLAG: Partial<Record<CategorySlug, string>> = {
   pharmacy: 'features.pharmacy_category',
-  other: 'features.fuel_category',
   errand: 'features.custom_errands',
 };
 
@@ -126,21 +146,29 @@ const CATEGORY_GRADIENTS: Record<VendorCategory, readonly string[]> = {
     'from-orange-300 via-orange-400 to-orange-600',
     'from-amber-400 via-orange-500 to-red-600',
     'from-yellow-400 via-orange-400 to-orange-700',
+    'from-orange-400 via-red-400 to-rose-600',
+    'from-amber-300 via-amber-500 to-orange-700',
   ],
   groceries: [
     'from-emerald-400 via-emerald-500 to-emerald-700',
     'from-lime-400 via-emerald-500 to-emerald-700',
     'from-emerald-400 via-teal-500 to-emerald-700',
+    'from-green-400 via-emerald-600 to-teal-700',
+    'from-teal-300 via-emerald-500 to-green-700',
   ],
   pharmacy: [
     'from-red-400 via-rose-500 to-red-700',
     'from-rose-400 via-red-500 to-rose-700',
     'from-pink-400 via-rose-500 to-red-600',
+    'from-rose-300 via-pink-500 to-rose-700',
+    'from-red-300 via-rose-400 to-pink-700',
   ],
   other: [
     'from-blue-400 via-blue-500 to-blue-700',
     'from-sky-400 via-blue-500 to-indigo-700',
     'from-cyan-400 via-blue-500 to-blue-700',
+    'from-sky-300 via-cyan-500 to-blue-700',
+    'from-indigo-400 via-blue-500 to-sky-700',
   ],
 };
 
@@ -200,7 +228,125 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   chronic: Syringe,
 };
 
-export function itemIcon(item: Pick<CatalogueItem, 'kind' | 'section' | 'vendorCategory'>): LucideIcon {
+/**
+ * The item's own name, which is the most specific real thing we have. A shelf of
+ * eight Packaged items all drawn as a cardboard box tells a customer nothing;
+ * milk, noodles and a tin of Milo tell them where to look.
+ *
+ * **Matched in array order, not by length.** A named dish beats an ingredient,
+ * and an ingredient beats a seasoning — "Peppered goat meat" is goat, and
+ * "Vegetable oil" is oil. Sorting by needle length gets both of those wrong,
+ * which is how it was written first.
+ */
+const NAME_ICONS: readonly (readonly [string, LucideIcon])[] = [
+  // Named dishes and brands
+  ['jollof', Utensils],
+  ['fried rice', Utensils],
+  ['spaghetti', Utensils],
+  ['amala', Utensils],
+  ['ewa agoyin', Utensils],
+  ['indomie', Soup],
+  ['noodle', Soup],
+  ['abacha', Salad],
+  ['nkwobi', Beef],
+  ['moi moi', Nut],
+  ['masa', Croissant],
+  ['bole', Carrot],
+  ['suya', Beef],
+  ['kilishi', Beef],
+  ['soup', Soup],
+  ['stew', Soup],
+  // Protein
+  ['catfish', Fish],
+  ['stockfish', Fish],
+  ['crayfish', Fish],
+  ['dry fish', Fish],
+  ['fish', Fish],
+  ['snail', Fish],
+  ['goat', Beef],
+  ['beef', Beef],
+  ['ram', Beef],
+  ['gizzard', Drumstick],
+  ['chicken', Drumstick],
+  ['kebab', Drumstick],
+  ['assorted meat', Beef],
+  ['meat', Beef],
+  ['egg', Egg],
+  // Dairy and bakery
+  ['peak milk', Milk],
+  ['milk', Milk],
+  ['milo', Milk],
+  ['yoghurt', Milk],
+  ['bread', Croissant],
+  ['loaf', Croissant],
+  // Staples
+  ['rice', Wheat],
+  ['garri', Wheat],
+  ['semovita', Wheat],
+  ['sugar', Wheat],
+  ['beans', Nut],
+  ['egusi', Nut],
+  ['groundnut', Nut],
+  // Liquids — before produce, so "vegetable oil" is oil and not a leaf
+  ['palm wine', Wine],
+  ['wine', Wine],
+  ['palm oil', Droplet],
+  ['oil', Droplet],
+  ['kerosene', Droplet],
+  ['water', GlassWater],
+  // Drinks
+  ['zobo', CupSoda],
+  ['chapman', CupSoda],
+  ['fanta', CupSoda],
+  ['coke', CupSoda],
+  ['malt', CupSoda],
+  ['smoothie', CupSoda],
+  // Produce
+  ['plantain', Banana],
+  ['banana', Banana],
+  ['tomato', Apple],
+  ['pepper', Citrus],
+  ['onion', Citrus],
+  ['yam', Carrot],
+  ['potato', Carrot],
+  ['cassava', Carrot],
+  ['cocoyam', Carrot],
+  ['corn', Carrot],
+  ['ugu', Leaf],
+  ['okro', Leaf],
+  ['okra', Leaf],
+  ['bitter leaf', Leaf],
+  ['ugba', Leaf],
+  ['vegetable', Leaf],
+  ['leaf', Leaf],
+  // Household
+  ['gas', Flame],
+  ['candle', Flame],
+  ['match', Flame],
+  ['coil', Flame],
+  ['torch', Lightbulb],
+  ['broom', WashingMachine],
+  ['bucket', WashingMachine],
+  ['detergent', WashingMachine],
+  // Pharmacy
+  ['sanitizer', SprayCan],
+  ['antiseptic', SprayCan],
+  ['mask', ShieldPlus],
+  ['plaster', Bandage],
+  ['test kit', Microscope],
+  ['strips', Microscope],
+  ['insulin', Syringe],
+  ['syrup', Thermometer],
+  ['multivitamin', HeartPulse],
+  ['vitamin', HeartPulse],
+  ['zinc', HeartPulse],
+];
+
+export function itemIcon(
+  item: Pick<CatalogueItem, 'kind' | 'name' | 'section' | 'vendorCategory'>,
+): LucideIcon {
+  const name = item.name.toLowerCase();
+  for (const [needle, icon] of NAME_ICONS) if (name.includes(needle)) return icon;
   const bySection = SECTION_ICONS[item.section.toLowerCase()];
   if (bySection) return bySection;
   if (item.kind === 'menu') return Utensils;

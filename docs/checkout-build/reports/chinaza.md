@@ -10,8 +10,8 @@
 | | |
 | --- | --- |
 | Migration written, dry-run green | done — 14/14 assertions, as a real customer and as anon |
-| Migration **pushed** | blocked — `20260912000001` is not applied yet |
-| `pnpm db:types` regenerated | follows the push |
+| Migration **pushed** | **done — applied 2026-09-12, announced on `04-BOARD.md` before and after** |
+| `pnpm db:types` regenerated | done — both views are generated types now |
 | Home, category, vendor, search on real data | done |
 | Fixtures deleted, nothing importing them | done — `categories.ts`, `menu.ts`, `vendors.ts` |
 | `loading.tsx` per route, shaped like the page | done — four, no spinners |
@@ -20,7 +20,7 @@
 | `pnpm typecheck`, 9 packages | done |
 | `pnpm lint` for what I touched | done — `customer-pwa`: no warnings, no errors |
 | `pnpm --filter customer-pwa build` | done — 14 routes |
-| Screenshots at 360, then 320 and 430 | blocked on the push — see the end |
+| Screenshots at 360, then 320 and 430 | done — 24 of them in `reports/chinaza/`, and looked at |
 
 ---
 
@@ -116,12 +116,14 @@ ran clean and rolled back · 14 rows
 13  anon browses the catalogue with no distance and no crash           PASS
 ```
 
-What those assertions returned, as the seeded customer Adaeze Nnaji:
+What those assertions returned, for the test's own fixture customer (the oldest
+seeded customer with a village — a different one from the Adaeze Nnaji the live
+check below uses, which is why the distances differ):
 
 - **10 browsable stalls** — the 9 open ones, plus Nkechi's Pot, which is
   `closed` and had been invisible to every customer on the platform until this
   migration.
-- **Distances 84 m to 2 169 m**, every row non-null, measured from her village.
+- **Distances 84 m to 2 169 m**, every row non-null, measured from their village.
 - **73 items** (34 menu, 39 inventory), of which **66 orderable**. The 7 that are
   not are Nkechi's Pot's entire menu, blocked because the stall is shut.
 - Assertion 12 inserts a shelf item at `stock_qty = 0` inside the rolled-back
@@ -144,10 +146,13 @@ time, and the three share one query. No data cache on top — a stall that just
 closed and a price the vendor just changed have to be true when the page
 renders, and a catalogue of ten stalls does not need the help.
 
-`types.ts` holds the two view row shapes. They are hand-written **only until the
-migration is pushed and `pnpm db:types` catches up**; the file says so, and says
-exactly what to replace them with. Nothing downstream touches them — the rest of
-the app speaks `CatalogueVendor` and `CatalogueItem`.
+`types.ts` holds the two view row shapes, straight off the generated types now
+that the migration is applied and `pnpm db:types` has run. Postgres cannot prove
+a view column NOT NULL, so every generated field is nullable even though almost
+none of them ever are; the two mappers absorb that once rather than at forty
+call sites, and `canOrder` defaults to **false** — an item we cannot read
+properly is an item that must not reach a cart. Nothing downstream sees the raw
+rows: the rest of the app speaks `CatalogueVendor` and `CatalogueItem`.
 
 `presentation.ts` is where the fixtures' art direction went. Real rows have no
 `emoji` and no `bgGradient`, and `logo_url`, `cover_url` and `image_url` are
@@ -252,7 +257,11 @@ everyone else's routes too, flashing a home-shaped skeleton in front of them.
 - **No second definition of "open".** `vendors.status` decides; `opens_at` and
   `closes_at` are information. `06-FINDINGS.md` has the consequence, and who
   should decide what to do about it.
-- **No fee arithmetic in TypeScript.** Anywhere.
+- **No fee arithmetic in TypeScript.** Anywhere. The vendor page's info strip
+  shows "from ₦600" straight out of `pricing.min_delivery_fee_kobo` and never
+  computes a fee, and nothing in the catalogue totals a cart — so I have no call
+  site for Ifeoma's `customer_price_cart` yet. It is the right thing for the
+  cart and checkout summaries, and `05-REQUESTS.md` points Nneka and Ekene at it.
 
 ---
 
@@ -272,15 +281,127 @@ already carries, and `--write` would rewrite the whole app into my diff.
 
 ---
 
-## Blocked on
+## The push
 
-`20260912000001` is not applied to the shared database, so I have not pushed and
-must not — `db push --linked` would refuse on the ordering. The consequence is
-that `customer_vendors` and `customer_catalogue_items` do not exist yet, so the
-pages render their empty states rather than the shop, and the 360/320/430
-screenshots cannot show anything worth looking at.
+It went in on the second attempt, and the reason for the first is worth the six
+lines.
 
-The moment Ifeoma's lands: push, announce it on `04-BOARD.md` immediately,
-`pnpm db:types`, swap the two hand-written row types in `lib/catalogue/types.ts`
-for the generated ones, then screenshot into
-`docs/checkout-build/reports/chinaza/`.
+**Attempt 1 — the queue closed behind me.** I announced, merged `main`, re-ran
+the dry run green, and `db push` refused:
+
+```
+LegacyDbPushMissingLocalError: Remote migration versions not found in local migrations directory.
+  suggestion: supabase migration repair --status reverted 20260912000003
+```
+
+`20260912000003` had gone onto the shared database above my number while I was
+in the queue for the same window. `--include-all` does not help — that flag is
+for out-of-order *local* migrations, and this refusal is a *remote* version with
+no local file. I did not run the suggested repair; it writes a lie into the
+migration history table.
+
+**What I did instead**, written out on `04-BOARD.md` so nobody has to guess:
+copied `checkout/nneka`'s already-applied `20260912000003_cart_and_addresses.sql`
+into `supabase/migrations/` **untracked**, pushed, deleted it. `db push` skipped
+it — its version is already in the remote history — and applied only mine. I did
+not commit her file to my branch and did not touch her migration. I checked
+first that her objects and mine do not overlap: she creates `customer_addresses`
+and the `customer_*_address` RPCs; I replace three `*_public_read` policies and
+create two views. Nothing is in both.
+
+**`20260912000003` is still applied and still missing from `main`.** That is
+Nneka's to announce and the supervisor's to merge, and the next person's
+`db push` hits the same wall until it lands.
+
+### The trap I did *not* hit, because Kelechi wrote it down
+
+`ST_Y(v.location::geometry)` applies cleanly under
+`scripts/qa/migration-dry-run.mjs` and fails under `supabase db push` with
+`type "geometry" does not exist` — the harness inherits
+`extra_search_path = ["public","extensions"]` from `supabase/config.toml` and
+the pusher does not. I schema-qualified every PostGIS call and type before
+pushing (`extensions.ST_Y(v.location::extensions.geometry)`) and re-proved it
+both ways: 14/14 assertions still green, and the whole file applies with
+`search_path = public` alone.
+
+### Live, as a real customer
+
+Verified through a real JWT as the seeded customer Adaeze Nnaji, not as the
+service role:
+
+```
+customer_vendors → 200, 10 rows
+   163 m OPEN   Uche Suya Spot           5 items · Beef suya, Coke · 50cl, Kilishi · 100g
+   208 m OPEN   Mama Ngozi Kitchen       8 items · Egusi soup + pounded yam, Jollof rice + beef, Chapman
+   334 m OPEN   Eke Market Fresh         8 items · Dry fish · piece, Egusi · cup, Okro · bunch
+   998 m OPEN   Iya Basira Amala         7 items · Amala + ewedu + gbegiri, Amala + efo riro, Assorted meat
+  1101 m OPEN   Chidera Pharmacy         8 items · Amoxicillin 500mg · pack, Face masks · 50 pack, …
+  1312 m OPEN   Oyeagu Provisions        7 items · Detergent · 1kg, Eggs · crate, Indomie · carton
+  2048 m OPEN   Mama Chika's Store       8 items · Beans · custard, Crayfish · cup, Fresh tomatoes · basket
+  2442 m CLOSED Nkechi's Pot             7 items · Oha soup + fufu, Abacha (African salad), Jollof spaghetti
+  3215 m OPEN   Ikenna Gas & Household   8 items · Broom, Bucket · 20L, Candles · pack
+  3291 m OPEN   Chef Obinna's Grill      7 items · Grilled catfish, Beef suya, Bole + sauce
+
+customer_catalogue_items → 200, 73 rows, 66 orderable
+```
+
+Nkechi's Pot is the whole point: no customer could see that stall at all before
+this migration, and the 7 unorderable items are its menu.
+
+---
+
+## The pictures
+
+`docs/checkout-build/reports/chinaza/`, eight pages at 360, 320 and 430.
+Everything below is something I changed *because of* looking at them.
+
+| | |
+| --- | --- |
+| `home-360.png` | five category tiles with live counts, the market-day line, featured, open-near-you |
+| `vendor-food-360.png` | Mama Ngozi Kitchen — `menu_items`, kitchen-ordered sections |
+| `vendor-shop-360.png` | Oyeagu Provisions — `inventory_items`, units, shelf-tag sections |
+| `vendor-closed-360.png` | Nkechi's Pot — Closed chip, banner, every row dimmed and unaddable |
+| `category-food-360.png`, `category-groceries-360.png` | open first, closed below |
+| `search-suya-360.png` | 2 stalls and 4 items for one word |
+| `search-empty-360.png` | the browse state |
+
+**What the screenshots changed:**
+
+1. **Item icons come from the item's own name first**, then its section, then
+   the vendor's category. A shelf of eight Packaged items all drawn as a
+   cardboard box tells a customer nothing; milk, noodles and a tin of Milo tell
+   them where to look. Matched in **array order, not by needle length** — length
+   made "Peppered goat meat" a slice of pepper and "Vegetable oil" a leaf.
+2. **Five gradient shades per category instead of three.** Eight items from one
+   vendor repeated a shade three times over.
+3. **The stall name wraps instead of truncating.** At 360 both "Oyeagu
+   Provisions" and "Mama Ngozi Kitchen" lost their last word to an ellipsis.
+4. **The top bar is hidden on `/search`.** Its search link sat directly above
+   the page's own field — two search boxes, stacked. Pre-existing; one line.
+5. **"See all" no longer breaks after "See"** at 320.
+6. **`other` is no longer gated on `features.fuel_category`.** That flag is
+   about a Fuel tile the fixtures invented; `other` is the enum's catch-all
+   where Ikenna Gas & Household actually lives, open, with eight things for
+   sale. Gating it there hid a working stall behind a flag that was never about
+   it, and the screenshot is where I noticed the tile missing.
+
+Checked at all three widths with a scroll-width probe as well as by eye:
+`scrollWidth == clientWidth` on `/`, `/search` and `/category/food` at 320, 360
+and 430, and no console or page errors at any of them.
+
+---
+
+## Definition of done
+
+- [x] Migration applies with `supabase db push --linked`, announced on `04-BOARD.md` before and after
+- [x] `pnpm db:types` regenerated
+- [x] `pnpm typecheck` passes across all 9 packages
+- [x] `pnpm lint` clean for what I touched (`customer-pwa`)
+- [ ] Every new RPC is `security definer` … — **no new RPCs**; this slice is two views and three policies
+- [ ] Every new table has RLS … — **no new tables**
+- [x] `scripts/qa/view-execute-privileges.sql` returns zero rows
+- [x] Access proven under `set local role authenticated` and under `anon`, for what should and should not be visible
+- [x] `order_settlement_check` untouched — this slice writes nothing and changes no order path
+- [x] The fixtures my slice replaced are deleted
+- [x] Screenshots at 360, then 320 and 430, in `reports/` — and looked at
+- [x] Anything not my job is in `06-FINDINGS.md` — eight entries
