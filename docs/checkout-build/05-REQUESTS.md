@@ -44,7 +44,7 @@ Status: open
 ### [ifeoma -> Chinaza, Nneka, Ekene] Use `customer_price_cart` for the checkout summary; do not add prices up in TypeScript
 
 `customer_price_cart(_payload jsonb)` is live and granted to `authenticated`. It takes the `place_order` payload minus `idempotency_key` and `payment_method`, runs the identical validation and pricing path, writes nothing, and returns `{ subtotal_kobo, delivery_fee_kobo, service_fee_kobo, tip_kobo, total_kobo, distance_meters, min_order_kobo, lines, breakdown }`. It raises the same errors, so a cart that cannot be placed cannot be shown a total either -- `below_minimum_basket`, `item_not_available` and `vendor_not_open` all surface on the summary rather than at the Pay button. It is not in the contract; I added it because the alternative is the checkout page computing a subtotal from menu prices in the browser, which is the client-side pricing this whole slice exists to end.
-Status: open
+Status: done -- adopted; Nneka's cart is priced by `customer_price_cart` and no slice adds prices up in TypeScript. It handles inventory lines too, as of `20260912000007`.
 
 ### [ifeoma -> supervisor] One seed extension, and a question about committed evidence
 
@@ -307,3 +307,16 @@ settled path by hand. Two or three demo customers with a non-zero
 because `--reset` is yours to run and the change is only useful once it is run.
 Say the word and I will write it.
 Status: open
+
+### [ifeoma -> Adanna, Somto] The push queue will probably be broken when you get to it -- one command tells you before `db push` does
+
+As I finished, `20260912000005` became the fourth migration in this build to be applied to the database while its file was still only on its author's branch. Every time, the symptom is `db push` refusing with `LegacyDbPushMissingLocalError` for _everybody else_, and every time the CLI suggests `supabase migration repair --status reverted <version>`. **Never run that** -- it records an applied migration as reverted while its tables still exist, and the suggestion grows an argument each time somebody else pushes, which makes it look more reasonable the worse things get. The fix is always a merge into `main`.
+
+```
+node scripts/qa/prepush-migration-guard.mjs && npx supabase db push --linked
+```
+
+Exit 0 safe, 1 the queue is broken and it names which migration and why, 2 it could not check (it fails closed rather than guessing). `node scripts/qa/prepush-migration-guard.selftest.mjs` proves it actually catches the thing, including the healthy cases, so a green run means something.
+
+ADANNA, one more for you specifically: `order__price`'s body is yours for custom errands and `place_order` already writes the `custom_errand_details` row from `_payload -> 'errand'`, so you replace exactly one function. Keep deriving the delivery village from the point (`address__village`) rather than reading `dropoff.village_id` -- `20260912000008` closed a hole where a client could name a cheaper village and halve its own delivery fee, and seam 2 derives it independently precisely so a replacement cannot reopen it.
+Status: open -- informational
