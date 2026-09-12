@@ -59,6 +59,290 @@ Worth everyone knowing before somebody "fixes" it: `vendor_orders_queue` already
 
 `apps/customer-pwa/src/data/` still holds the static cart, checkout, home, category, vendor and search fixtures, and nothing in the customer app calls `place_order` yet -- my slice is the RPC, and Chinaza, Nneka and Ekene own the pages that will replace them. Flagged only so the "fixtures your slice replaced are deleted" box is not ticked prematurely by anybody reading my report: I replaced none of them, because I touched no page.
 
+### [chinaza] `vendors_ranked_for_user` returns zero rows for every customer alive
+The personalised ranker in `20260905000011_recommendations.sql:16` opens with
+
+    with weights as (select … from public.admin_settings where key = 'recs.weights')
+
+and then `cross join weights`. `recs.weights` is `is_public = false`, and the
+function is `language sql stable` with no `security definer`, so it runs as the
+caller: under `admin_settings_public_read` a customer reads nothing, the
+`weights` CTE is empty, the cross join kills every row and the function returns
+an empty set. Same for `user_loc` if the caller's profile has no village.
+
+Proven live, not by reading: as the seeded customer Adaeze Nnaji through a real
+JWT, `rpc/vendors_ranked_for_user` returns `[]` while the same call as the
+service role returns the full ranking. It is the exact shape of the trap in
+02-GUIDELINES — a dry run as superuser says it works.
+
+This is why the home page does its own ordering (distance, then rating) off
+`customer_vendors` rather than calling the ranker. **High confidence.** The fix
+is one line — `security definer` plus `set search_path = public, extensions` —
+but it is somebody's migration, not mine, and it would want a look at whether
+exposing a personalised ranking as definer leaks another customer's order
+history through `past_orders` (it would not: `_user_id` is an argument, so a
+definer version must resolve the caller from the JWT instead, per contract §5).
+
+### [chinaza] Opening hours are declared everywhere and enforced nowhere
+`vendors.opens_at` / `closes_at` are set on all twelve seeded vendors
+(`20260905000005_vendors.sql:41`), editable through `vendor_update_store` and
+`admin_update_vendor`, and shown to the vendor in their own settings page — and
+nothing in nine migrations ever compares them to `now()`. The only thing that
+decides whether a stall is open is `vendors.status`, flipped by `vendor_set_open`.
+
+I kept it that way deliberately: the customer app shows the hours as information
+and reads `status` for open/closed, because a second rule would drift from the
+vendor's own screen the first time someone forgot to flip the switch. But it
+means a stall whose hours say 08:00–20:00 will happily take an order at 03:00
+if the vendor left it open, and `hours.platform_open` / `hours.platform_close`
+(06:00–23:00, both public settings) are not checked either.
+
+**Ifeoma** — worth deciding in `place_order` whether an order outside
+`hours.platform_open..platform_close` should be refused, or whether the answer
+is that `opens_at`/`closes_at` are decoration and should be dropped. Either is
+fine; both being true at once is not. **Medium-high confidence** that this bites
+someone eventually.
+
+### [chinaza] A shelf item inserted at zero stock stays "available"
+`check_inventory_availability` (`20260905000005_vendors.sql:111`) is a
+`before update of stock_qty` trigger, so it flips `is_available = false` when a
+stock *update* takes an item to zero — but a row *inserted* at zero keeps
+`is_available = true`. The seed has no such row today (its one zero-stock item,
+`Bread · loaf`, went to zero by update), but an import, a bulk restock script or
+a vendor adding tomorrow's delivery early all produce one.
+
+The customer side is safe: `customer_catalogue_items.can_order` checks
+`stock_qty = 0` independently, so the item is listed and cannot be added — the
+assertion for it is `catalogue-reads.test.sql` §12, which inserts exactly that
+row inside the dry-run transaction. The vendor's own inventory screen will still
+say "available", though. A `before insert or update of stock_qty` trigger fixes
+it in one word. **High confidence, low urgency.**
+
+### [chinaza] `vendors_public_read` hands `commission_pct` to anyone
+Broadening that policy to `status in ('open','closed')` did not change the
+exposure class, so I left it — but it is worth writing down that `select *` on
+`public.vendors` as `anon` returns `owner_id`, `commission_pct`, `phone` and
+`suspended_reason`. Bank details were pulled out of that row in
+`20260908000003`; commission was not. Our own two catalogue views leave all four
+off, so nothing in the customer app depends on them. The clean fix is
+column-level `grant select (…)`. **High confidence**, not my slice.
+
+### [chinaza] There is no measured delivery ETA anywhere
+`orders.eta_minutes` is written by the runner app once a rider is en route and
+cleared on delivery, so there is nothing to average per vendor — and a customer
+cannot read another customer's orders, so a `security_invoker` view could not
+compute one either. The vendor cards therefore show a *derived* range:
+preparation by category plus the real distance at ~20 km/h
+(`lib/catalogue/presentation.ts`, `etaRange`). The distance is real; the speed
+is an assumption, and it is documented as one at the call site.
+
+A definer view returning `median(delivered_at - placed_at)` per vendor over 30
+days would be strictly better and is about fifteen lines. Not in this build's
+scope; noting it so nobody assumes the number on the card is measured.
+
+### [chinaza] The customer PWA has no service worker
+`apps/runner-pwa/public/sw.js` and `apps/vendor-pwa/public/sw.js` exist;
+`apps/customer-pwa/public/` has only `icons/` and `manifest.json`, and nothing
+registers a worker. The customer app is the one that will be opened on the worst
+connection of the three. Not my slice and not in the contract, but it is the
+kind of gap that gets found after launch.
+
+### [chinaza] What is left in `src/data/` after this slice
+`categories.ts`, `menu.ts` and `vendors.ts` are deleted. Still standing, all
+still imported, none of them mine:
+
+  * `orders.ts` — `/orders`, `/orders/[id]`, and `ActiveOrderBanner` on the home
+    page, which is why the home page still shows a fictional order in progress
+    (**Somto**).
+  * `wallet.ts` — `/wallet` and `/checkout` (**Ekene**).
+  * `user.ts` — still supplies `notificationsCount` to the top bar and sidebar,
+    and `addresses` to `/checkout` and `/profile` (**Nneka** for the addresses).
+    Its `user.name` / `user.location` are gone: the chrome now reads the real
+    profile through `lib/viewer.ts`, because the vendor cards measure distance
+    from the customer's actual village and the header said Ozzuh for everybody.
+  * `notifications.ts` — `/notifications`.
+
+### [chinaza] Two category tiles were pointing at nothing, and ops had already said so
+The home page shipped six category tiles including Fuel and Parcels. There is no
+`fuel` or `parcels` value in the `vendor_category` enum, so both pages rendered
+"Coming soon" forever — and `admin_settings` has carried
+`features.fuel_category = false` and `features.parcels_category = false`,
+both public, since `20260905000010`. The tiles are now built from the enum,
+filtered by whether any stall is actually behind them and by the two flags ops
+genuinely named (`features.pharmacy_category`, `features.custom_errands`), so
+ops switching a flag changes the app with no deploy. The reference mockups in
+`errand app/` show four tiles (Food, Groceries, Pharmacy, Zipu m), which is what
+this converges on plus "Gas & home" for the one `other` stall.
+
+### [Nneka] The `db push` failure hands the next agent a command that would corrupt the shared history
+When a migration is applied to the shared project but missing locally, the Supabase CLI does
+not just refuse - it suggests `supabase migration repair --status reverted <version>`.
+
+On a one-database, eight-agent build that is a loaded gun. It rewrites
+`supabase_migrations.schema_migrations` on the **shared** project to claim a migration that
+really did run never ran, and the next `db push` would then apply it again over a schema
+that already has its tables and types. Four of us are going to meet this message over the
+next day, at the moment we are most impatient to push. I hit it against `20260912000001`
+and did not run it; the fix was Ifeoma's file reaching `main`.
+
+Worth a line in `02-GUIDELINES.md` under the push rules: *the CLI will suggest
+`migration repair --status reverted`; never run it. The mismatch is a git problem.*
+Confidence: high - reproduced with `db push --linked --dry-run`.
+
+### [Nneka] `dropoff.village_id` in the `place_order` payload lets a client choose its own surge multiplier
+Contract 2 has the client send `dropoff.village_id`. `pricing.surge_zones` is keyed by
+village name or id (`20260911000002_pricing_engine.sql:195-228`), and `quote_order_pricing`
+trusts `_village_id` when it is given - its boundary and nearest-village fallbacks run only
+when the argument is null (`:395-422`). So a client naming a village outside the surge zone
+pays the un-surged delivery fee for a delivery inside it.
+
+It ships harmless: `pricing.surge_zones` is `{}`, so every multiplier is 1.0. It stops being
+harmless the first time an operator types a surge zone into the settings editor, which is
+exactly when nobody will be looking at this code.
+
+`customer_addresses` does not have the hole - `address__village()` derives the village from
+the point on every write and ignores any `village_id` in the payload, which is why
+`customer_add_address` documents `village_id` as ignored. **Ifeoma**: the same treatment in
+`place_order` closes it - derive from `dropoff.lng/lat`, or take the saved address's own
+`village_id`, rather than passing the client's value to `quote_order_pricing`. Since an
+order placed from a saved address now carries a server-derived village anyway, the exposure
+is only the ad-hoc-dropoff path. I have not touched `place_order`. Confidence: high on the
+mechanism, low on whether it matters before surge zones are configured.
+
+### [Nneka] The customer app has no server-action wrapper, and four more slices are about to want one
+`runner-pwa` has `runnerAction` (`src/lib/actions.ts`) and the vendor app has its
+equivalent: parse with zod, resolve the caller, run, `revalidatePath`, return
+`{ ok, data } | { ok, error, code }`, with raise-code translation in one file. The customer
+app has none, so my `_lib/address-actions.ts` hand-rolls the small part I needed and
+`src/lib/addresses.ts` hand-rolls the copy table.
+
+Ekene, Somto and Adanna each need the same thing. I deliberately did **not** build a shared
+`customerAction`, because four agents editing one new framework file in four worktrees is a
+worse problem than four small duplicates - but somebody should own consolidating it after
+the merges, and the runner version is the model. Confidence: high.
+
+### [Nneka] `customer-pwa` had no toast library at all
+`00-BRIEF.md` 6 says the customer app uses `react-hot-toast`, and it was not in
+`apps/customer-pwa/package.json` - only runner and vendor had it. I added it (^2.6.0, the
+version the other two pin) plus `src/components/ui/toast.tsx`, mounted once in the customer
+layout above the bottom nav. Flagging because it moves `pnpm-lock.yaml`, which everyone else
+is also editing: expect a small conflict there and take both sides.
+
+### [Nneka] There was no way for a script to sign in as a customer, and now there is
+`runner-login.mjs` and `vendor-login.mjs` exist because the seed gives every rider and
+vendor owner a QA email identity. Customers get `{ phone, phone_confirm }` and nothing else
+(`scripts/seed-demo.mjs:575`), and phone OTP is disabled on the project - so until now
+**nobody could screenshot an authenticated customer page at all**, which is most of this
+build. I wrote `scripts/qa/customer-login.mjs`: it attaches a QA email identity to a seeded
+demo customer through the GoTrue admin API, refuses any user the seed did not mark
+`user_metadata.demo`, caches the credentials in `.qa/customer-credentials.json` so repeat
+runs do not rotate a password out from under somebody's state file, and writes a Playwright
+state the way the other two do. Ekene, Somto and Adanna should use it rather than writing a
+third one. Worth folding into the seed properly, next to the runner and vendor blocks.
+
+### [Nneka] `menu_items_public_read` hides sold-out items, which anything holding an item id must handle
+`menu_items_public_read` (`20260905000005_vendors.sql:162`) selects only `is_available = true`
+from vendors whose `status = 'open'`. An item that sells out, or a vendor that closes for the
+evening, simply stops coming back from `select ... in (ids)` - it does not come back with
+`is_available = false`.
+
+Right policy, but it means any surface holding item ids over time cannot tell "withdrawn"
+from "sold out" from "vendor closed", and must treat all three the same. The cart does:
+`reconcile()` drops lines the database no longer returns and the page says so. Ifeoma found
+the same thing from the other end (`order__validate_cart`), which is a good sign it is real.
+**Chinaza and Adanna**: worth knowing before either of you caches an item id.
+
+### [Nneka] A delivery fee on a cart is unanswerable without an address, and pretending otherwise is the expensive kind of wrong
+Not a bug - a design note, because three slices will face it. `customer_price_cart` and
+`quote_order_pricing` both need a dropoff point, because the delivery fee is a function of
+distance, time of day, surge, rain and market day. A customer who has not saved an address
+genuinely cannot be shown a delivery fee on the cart page.
+
+The old fixture cart papered over this with a hardcoded `service = 20000` and the vendor's
+`deliveryFeeKobo` (`cart/page.tsx`, before this slice). That reads fine and is the worst
+possible behaviour: the customer learns a number on the cart page, meets a different one at
+checkout, and stops believing either. The cart now prices through `customer_price_cart` when
+there is a default address, and shows the item total with "delivery and service fee added at
+checkout" when there is not. **Adanna**, the custom errand flow has the same shape and the
+same temptation.
+I first wired `other` to `features.fuel_category` and then undid it after
+looking at the screenshot and finding the tile missing. `other` is the enum's
+catch-all, not "fuel": Ikenna Gas & Household lives there, is open, and has
+eight things for sale, so that flag would have hidden a working stall behind a
+setting that was never about it. **Ops may still want a real answer here** —
+either an `other` label they choose, or a `features.other_category` key — because
+"Gas & home" is my wording for an enum value that means "none of the above".
+
+### [chinaza] `/search` had two search boxes, stacked
+`TopBar`'s `HIDE_ON_PREFIXES` covered `/vendor/`, `/category/`, `/orders/`,
+`/cart`, `/checkout` and `/errand` but not `/search`, so the sticky bar's
+"Search vendors, food, groceries…" link rendered directly above the search
+page's own field. Visible in every screenshot of that page at every width.
+Fixed — one entry in that array — because describing it would have taken longer.
+`apps/customer-pwa/src/components/layout/top-bar.tsx:12`.
+
+### [chinaza] The home page still shows a fictional order in progress
+`ActiveOrderBanner` reads `activeOrder` out of `src/data/orders.ts`, so the home
+page tells every customer that Chukwudi is 8 minutes from their door with an
+order from Mama Ngozi Kitchen. It is the first thing on the page and it is the
+most convincing lie left in the app. **Somto** owns it; it is in every one of my
+home-page screenshots and I left it alone rather than reach into another slice.
+
+### [chinaza] A dry run does not prove a push, and the queue can close behind you
+Two process notes from getting `20260912000002` applied, both already written up
+on `04-BOARD.md` but worth having here where findings get read.
+
+1. **`scripts/qa/migration-dry-run.mjs` inherits
+   `extra_search_path = ["public","extensions"]` and `supabase db push` does
+   not.** Kelechi lost a push to this on 11 Sep with an unqualified
+   `::geometry`; I schema-qualified every PostGIS call before pushing and
+   verified the file also applies with `search_path = public` alone. The
+   guidelines still do not say this. **It belongs in `02-GUIDELINES.md`** beside
+   "a view does not launder function EXECUTE".
+2. **`20260912000003` was pushed while `20260912000002` was announced and
+   queued**, which is the third block of this kind across two builds (Emeka,
+   Kelechi, me). The board rule says "announce before you push"; it still does
+   not say **do not push above a lower number that has already announced**.
+   Kelechi asked for that line on 11 Sep and it was never added.
+
+
+### [Nneka] `order_settlement_check` has no `ok` key, and the obvious way to call it reads as a catastrophe
+It **raises** `settlement_imbalance` on failure and returns `{"skipped": true, ...}` for
+anything not delivered (`20260911000001_money_foundation.sql:481-526`). It never returns a
+success flag. So the natural sweep —
+
+```sql
+select count(*) filter (where (public.order_settlement_check(o.id) ->> 'ok')::boolean)
+  from public.orders o where o.status = 'delivered';
+```
+
+— evaluates `->> 'ok'` to null for every row and reports **"0 of 316 passing"**. I wrote
+exactly that, read it as every settled order on the platform having broken, and nearly
+reported it. The correct sweep calls it inside a `begin ... exception` block and counts
+throws; done that way it is 316 checked, 0 failed.
+
+Everyone in this build has "order_settlement_check still passes on every delivered order" in
+their definition of done, so several people are about to write that query. Worth one line in
+the function's own comment — *there is no `ok` key; call it and catch* — or a companion
+`order_settlement_ok(uuid) returns boolean` that swallows the raise, so the obvious thing to
+write is also the correct thing. Confidence: high, reproduced both ways.
+
+### [Nneka] Two agents running the Supabase CLI at once knock each other off the database
+`supabase db push` and `db query --linked` both begin with "Initialising login role...",
+which rotates the password on a single shared `cli_login_postgres` role on the project. When
+two of us run a CLI command at the same time, the second rotation invalidates the first
+one's credentials mid-connection and it dies with
+
+```
+FATAL: password authentication failed for user "cli_login_postgres" (SQLSTATE 28P01)
+```
+
+It hit me three times today, including once on the `db push` of `20260912000003` itself —
+the immediate retry succeeded. It is transient and harmless, but it looks exactly like a
+credentials problem, and an agent who believes that is an agent who starts editing
+`.env.local` or reaching for `SUPABASE_DB_PASSWORD`. **Retry once before you believe it.**
+Worth a line in `02-GUIDELINES.md` next to the shared-database rules. Confidence: high,
+observed repeatedly with concurrent agents.
 ### [adanna] The errand reimbursement gap — what a correct flow looks like, and what it would cost
 
 **This is the finding the task sent me to write, and it is the thing that has to be answered before errands can honestly be sold.**
@@ -125,13 +409,11 @@ NKIRU / supervisor: worth doing before anyone writes a third quote function. Con
 
 So the hero is a door to a room that was never built, and after my change it is a door to a room built for somebody else. CHINAZA owns the home page: either point it somewhere honest or drop it until diaspora has a slice of its own. I left the file alone — not mine, not this slice. Confidence: high.
 
-### [adanna] Seeded demo customers have no way to sign in to the customer app
+### [adanna] Two of us wrote `scripts/qa/customer-login.mjs` independently, and that is the finding
 
-The seed gives every rider and every vendor owner a QA email + password and writes them to `.qa/runner-credentials.json` / `.qa/vendor-credentials.json` (`scripts/seed-demo.mjs:578` and `:588`). **Customers get `{ phone, phone_confirm: true }` and nothing else** (`scripts/seed-demo.mjs:575`), and phone OTP is disabled on this hosted project — so there is no way for any agent to open the customer app as a signed-in customer. That is every UI slice in this build.
+I needed a signed-in customer browser for screenshots, found that the seed gives riders and vendor owners a QA email + password (`scripts/seed-demo.mjs:578`, `:588`) and gives customers `{ phone, phone_confirm: true }` and nothing else (`:575`), and wrote a script to attach credentials through the admin API. Merging `main` I found **the identical file already there**, written by someone else for the identical reason — and theirs is better (idempotent, writes `.qa/customer-credentials.json` so a second run does not rotate the password out from under a state file somebody else is holding, and refuses to touch any user the seed did not mark `demo`). I deleted mine and took theirs; there is a matching note above at line 236.
 
-I needed one for screenshots, so `scripts/qa/customer-login.mjs` sets a throwaway password on a seeded customer's existing phone identity through the admin API and does a phone+password grant, encoding the session the way `runner-login.mjs` does. It adds no identity, writes no email and touches no business data — but it is a workaround, not the fix.
-
-The fix is one line in the seed: give demo customers the same QA email + password everyone else gets and write `.qa/customer-credentials.json`. Otherwise Chinaza, Nneka, Ekene and Somto each discover this and each write their own version. Raised in `05-REQUESTS.md`. Confidence: high.
+The duplicated script is a symptom. **The fix is one line in the seed** — give demo customers the same QA email and password everyone else gets — and the reason it is worth writing down is that this is the second time in this build that two agents solved the same gap in parallel without knowing. Four of the six slices here are customer-app UI, and every one of them needs this. Raised in `05-REQUESTS.md`. Confidence: high.
 
 ### [adanna] `order__price_check` already knew about errands before an errand could exist — leave that branch alone
 

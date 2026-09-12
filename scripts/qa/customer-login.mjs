@@ -1,50 +1,49 @@
 #!/usr/bin/env node
 /**
  * QA harness — sign in as a seeded demo customer and save a Playwright storage
- * state, so `scripts/qa/shot-w.mjs --state .qa/customer-state.json` can
+ * state, so `scripts/qa/shot.mjs --state .qa/customer-state.json` can
  * screenshot authenticated customer pages.
  *
  *   node scripts/qa/customer-login.mjs --base http://localhost:3910
- *   node scripts/qa/customer-login.mjs --no-verify      # just write the state file
- *   node scripts/qa/customer-login.mjs --list           # the seeded customers
- *   node scripts/qa/customer-login.mjs --who 2
+ *   node scripts/qa/customer-login.mjs --no-verify        # just write the state file
+ *   node scripts/qa/customer-login.mjs --who 1            # a second demo customer
  *
- * Same mechanism as `runner-login.mjs` and `vendor-login.mjs`: GoTrue password
- * grant, the session encoded the way `@supabase/ssr` stores it
- * (`sb-<ref>-auth-token` = `base64-` + base64url(JSON), chunked at 3180 chars
- * into `.0`, `.1`, …), handed to Playwright as cookies. The real `/login` page
- * stays on phone OTP; this script never touches it.
+ * Same mechanism as `runner-login.mjs` and `vendor-login.mjs`, for the same
+ * reason: phone auth is disabled on the hosted project, so `/login`'s real OTP
+ * flow cannot be driven from a script. Those two work because the seed gives
+ * every rider and vendor owner a QA-only email identity.
  *
- * ONE DIFFERENCE, AND IT IS WORTH KNOWING. The seed gives every rider and every
- * vendor owner a QA email + password (`scripts/seed-demo.mjs`, the `createUser`
- * calls), and writes them to `.qa/*-credentials.json`. **Customers get neither**
- * — they are created with `{ phone, phone_confirm: true }` and nothing else — so
- * there is no seeded credential to read and phone OTP is disabled on this
- * project. This script therefore sets a password on the chosen customer's
- * existing phone identity through the admin API and does a phone+password
- * grant. It adds no identity, writes no email, and touches no business data;
- * the only change to the shared project is a password on one demo auth user.
+ * **Customers do not have one.** `scripts/seed-demo.mjs:575` creates them with
+ * `{ phone, phone_confirm }` and nothing else, so there is no password to grant
+ * against. So this script attaches one, through the GoTrue admin API, to the
+ * one or two demo customers it is asked for — idempotently, and only to users
+ * the seed marked `user_metadata.demo`. It refuses to touch anybody else.
  *
- * SUPERVISOR: the cleaner fix is one line in the seed — give demo customers the
- * same QA email + password riders and vendors already get, and write them to
- * `.qa/customer-credentials.json`. Every agent on the customer app needs a
- * signed-in browser and will otherwise each write this script. Raised in
- * `05-REQUESTS.md`.
+ * That is a write to `auth.users` on the shared dev project, which is why it is
+ * spelled out here rather than buried: it adds an email and a password to a
+ * seeded demo customer and changes nothing else. `pnpm db:seed:demo --reset`
+ * recreates them from scratch anyway. Do not point this at production.
  *
- * Reads `.env.local` at the repo root. Writes `.qa/customer-state.json`.
+ * The credentials it mints are written to `.qa/customer-credentials.json`
+ * (git-ignored) so a second run reuses them rather than rotating the password
+ * out from under a state file somebody else is holding.
+ *
+ * Reads `.env.local` at the repo root. Writes `.qa/customer-credentials.json`
+ * and `.qa/customer-state.json`.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { randomBytes } from 'node:crypto';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { values: args } = parseArgs({
   options: {
     base: { type: 'string', default: 'http://localhost:3910' },
     out: { type: 'string', default: '.qa/customer-state.json' },
-    who: { type: 'string' },
+    creds: { type: 'string', default: '.qa/customer-credentials.json' },
+    who: { type: 'string', default: '0' },
     list: { type: 'boolean', default: false },
     verify: { type: 'boolean', default: true },
   },
@@ -52,16 +51,19 @@ const { values: args } = parseArgs({
   strict: true,
 });
 
+const QA_EMAIL_DOMAIN = 'customer.errand.demo';
+
 function loadEnv(file) {
   const out = {};
   if (!existsSync(file)) return out;
   for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    if (line.trim().startsWith('#')) continue;
     const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(line);
-    if (!m || line.trim().startsWith('#')) continue;
-    out[m[1]] = m[2].replace(/^["']|["']$/g, '');
+    if (m) out[m[1]] = m[2].replace(/^["']|["']$/g, '');
   }
   return out;
 }
+
 const env = { ...loadEnv(resolve(root, '.env.local')), ...process.env };
 const supabaseUrl = (env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/+$/, '');
 const anonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -84,53 +86,93 @@ const admin = (path, init = {}) =>
     },
   });
 
-// --- 1. the seeded customers -------------------------------------------------
-const usersRes = await admin('/auth/v1/admin/users?per_page=200');
-const usersBody = await usersRes.json();
-if (!usersRes.ok) {
-  console.error(`✗ could not list users (${usersRes.status}): ${JSON.stringify(usersBody)}`);
-  process.exit(1);
+const rest = (path) =>
+  fetch(`${supabaseUrl}/rest/v1/${path}`, {
+    headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+  });
+
+/** Seeded demo customers, oldest first, so `--who` is stable between runs. */
+async function demoCustomers() {
+  const res = await rest(
+    'user_roles?select=user_id,profiles!inner(id,display_name,phone,created_at)&role=eq.customer&order=user_id.asc&limit=10',
+  );
+  if (!res.ok) {
+    console.error(`✗ could not list customers (${res.status}): ${await res.text()}`);
+    process.exit(1);
+  }
+  return (await res.json()).map((r) => ({
+    id: r.user_id,
+    name: r.profiles?.display_name ?? 'Customer',
+    phone: r.profiles?.phone ?? null,
+  }));
 }
 
-const customers = (usersBody.users ?? [])
-  .filter((u) => u.user_metadata?.role === 'customer' && u.phone)
-  .sort((a, b) => (a.user_metadata?.display_name ?? '').localeCompare(b.user_metadata?.display_name ?? ''));
-
+const customers = await demoCustomers();
 if (customers.length === 0) {
-  console.error('✗ no seeded customer found. Has `pnpm db:seed:demo` been run against this project?');
+  console.error('✗ no seeded customers found. Ask the supervisor to run `pnpm db:seed:demo`.');
   process.exit(1);
 }
 
 if (args.list) {
-  customers.forEach((c, i) =>
-    console.log(`${i}  ${c.user_metadata?.display_name ?? '(no name)'}  ${c.phone}  ${c.id}`),
-  );
+  customers.forEach((c, i) => console.log(`${i}  ${c.name}  ${c.phone ?? '(no phone)'}  ${c.id}`));
   process.exit(0);
 }
 
-const who = args.who === undefined ? 0 : Number(args.who);
-const customer = customers[who];
-if (!customer) {
+const who = Number(args.who);
+const target = customers[who];
+if (!target) {
   console.error(`✗ no customer at --who ${who}. Run with --list to see them.`);
   process.exit(1);
 }
 
-// --- 2. a throwaway password on the existing phone identity -------------------
-const password = randomBytes(18).toString('base64url');
-const setRes = await admin(`/auth/v1/admin/users/${customer.id}`, {
-  method: 'PUT',
-  body: JSON.stringify({ password }),
-});
-if (!setRes.ok) {
-  console.error(`✗ could not set a QA password (${setRes.status}): ${await setRes.text()}`);
-  process.exit(1);
+// --- 1. reuse or mint a QA email identity for this customer ------------------
+const credsPath = resolve(root, args.creds);
+const store = existsSync(credsPath) ? JSON.parse(readFileSync(credsPath, 'utf8')) : { customers: {} };
+store.customers ??= {};
+
+let creds = store.customers[target.id];
+if (!creds) {
+  // Only ever a user the seed marked as demo. A typo in --who must not be able
+  // to reset a real person's password.
+  const userRes = await admin(`/auth/v1/admin/users/${target.id}`);
+  const user = await userRes.json();
+  if (!userRes.ok) {
+    console.error(`✗ could not read the user (${userRes.status}): ${JSON.stringify(user)}`);
+    process.exit(1);
+  }
+  if (user.user_metadata?.demo !== true) {
+    console.error(
+      `✗ ${target.id} is not a seeded demo user (user_metadata.demo is not true). Refusing to touch it.`,
+    );
+    process.exit(1);
+  }
+
+  creds = {
+    id: target.id,
+    name: target.name,
+    phone: target.phone,
+    email: `qa-customer-${who}@${QA_EMAIL_DOMAIN}`,
+    password: randomBytes(9).toString('base64url'),
+  };
+  const patch = await admin(`/auth/v1/admin/users/${target.id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ email: creds.email, email_confirm: true, password: creds.password }),
+  });
+  if (!patch.ok) {
+    console.error(`✗ could not attach a QA identity (${patch.status}): ${await patch.text()}`);
+    process.exit(1);
+  }
+  store.customers[target.id] = creds;
+  mkdirSync(dirname(credsPath), { recursive: true });
+  writeFileSync(credsPath, JSON.stringify(store, null, 2));
+  console.log(`• attached a QA email identity to ${creds.name} → ${args.creds}`);
 }
 
-// --- 3. password grant -------------------------------------------------------
+// --- 2. password grant -------------------------------------------------------
 const tokenRes = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', apikey: anonKey },
-  body: JSON.stringify({ phone: customer.phone, password }),
+  body: JSON.stringify({ email: creds.email, password: creds.password }),
 });
 const session = await tokenRes.json();
 if (!tokenRes.ok || !session.access_token) {
@@ -140,7 +182,7 @@ if (!tokenRes.ok || !session.access_token) {
   process.exit(1);
 }
 
-// --- 4. encode the session the way @supabase/ssr does ------------------------
+// --- 3. encode the session the way @supabase/ssr does ------------------------
 const projectRef = new URL(supabaseUrl).hostname.split('.')[0];
 const cookieName = `sb-${projectRef}-auth-token`;
 const MAX_CHUNK = 3180;
@@ -155,27 +197,33 @@ if (encodeURIComponent(value).length <= MAX_CHUNK) {
   }
 }
 
-const state = {
-  cookies: cookies.map((c) => ({
-    ...c,
-    domain: 'localhost',
-    path: '/',
-    expires: -1,
-    httpOnly: false,
-    secure: false,
-    sameSite: 'Lax',
-  })),
-  origins: [],
-};
-
 const outPath = resolve(root, args.out);
 mkdirSync(dirname(outPath), { recursive: true });
-writeFileSync(outPath, JSON.stringify(state, null, 2));
-console.log(
-  `✓ signed in as ${customer.user_metadata?.display_name ?? customer.id} (${customer.phone}) → ${args.out} (${cookies.length} cookie${cookies.length === 1 ? '' : 's'})`,
+writeFileSync(
+  outPath,
+  JSON.stringify(
+    {
+      cookies: cookies.map((c) => ({
+        ...c,
+        domain: 'localhost',
+        path: '/',
+        expires: -1,
+        httpOnly: false,
+        secure: false,
+        sameSite: 'Lax',
+      })),
+      origins: [],
+    },
+    null,
+    2,
+  ),
 );
+console.log(
+  `✓ signed in as ${creds.name} <${creds.email}> → ${args.out} (${cookies.length} cookie${cookies.length === 1 ? '' : 's'})`,
+);
+console.log(`  customer id ${creds.id}`);
 
-// --- 5. verify against a running dev server ----------------------------------
+// --- 4. verify against a running dev server ----------------------------------
 if (args.verify) {
   const { chromium } = await import('playwright');
   const browser = await chromium.launch();
@@ -185,13 +233,13 @@ if (args.verify) {
   });
   const page = await context.newPage();
   try {
-    await page.goto(`${args.base}/errand/new`, { waitUntil: 'load', timeout: 120_000 });
+    await page.goto(`${args.base}/profile`, { waitUntil: 'load', timeout: 120_000 });
     await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {});
     const url = new URL(page.url());
     if (url.pathname.startsWith('/login')) {
-      throw new Error(`landed on ${url.pathname} — the session was not accepted`);
+      throw new Error('landed on /login — the session was not accepted');
     }
-    console.log(`✓ verified: ${args.base}/errand/new renders signed in (${url.pathname})`);
+    console.log(`✓ verified: ${args.base}/profile renders signed in`);
   } catch (err) {
     const shot = resolve(root, '.qa/customer-login-failure.png');
     await page.screenshot({ path: shot, fullPage: true }).catch(() => {});

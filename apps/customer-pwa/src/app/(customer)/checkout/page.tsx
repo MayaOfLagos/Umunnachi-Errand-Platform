@@ -2,23 +2,24 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, Check, CreditCard, MapPin, Wallet, Plus } from 'lucide-react';
+import { Check, ChevronLeft, CreditCard, Plus, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Drawer } from '@/components/drawer';
+import { AddressPicker } from '@/components/address/address-picker';
 import { formatNaira } from '@/lib/format';
-import { addresses } from '@/data/user';
+import type { SavedAddress } from '@/lib/addresses';
 import { savedPaymentMethods, wallet } from '@/data/wallet';
 import { cn } from '@/lib/cn';
 
 const orderTotal = 900000;
 
 export default function CheckoutPage() {
-  const [addressId, setAddressId] = useState<string>(addresses[0]!.id);
+  // The address `place_order` will be given as `dropoff.address_id`. Null until
+  // the picker has loaded, and null for a customer who has not saved one yet —
+  // which the Place order button below must refuse rather than guess around.
+  const [address, setAddress] = useState<SavedAddress | null>(null);
   const [payment, setPayment] = useState<'wallet' | 'card' | 'transfer' | 'cash'>('wallet');
-  const [addressDrawer, setAddressDrawer] = useState(false);
   const [placed, setPlaced] = useState(false);
-
-  const address = addresses.find((a) => a.id === addressId) ?? addresses[0]!;
 
   type PaymentId = 'wallet' | 'card' | 'transfer' | 'cash';
   const paymentOptions: Array<{
@@ -71,32 +72,9 @@ export default function CheckoutPage() {
       </div>
 
       <div className="space-y-5">
-        {/* Address */}
-        <section className="rounded-xl2 bg-white p-5 shadow-soft">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-sm font-bold uppercase tracking-wide text-ink-muted">
-              Deliver to
-            </h2>
-            <button
-              onClick={() => setAddressDrawer(true)}
-              className="text-sm font-semibold text-orange-500 hover:text-orange-600"
-            >
-              Change
-            </button>
-          </div>
-          <div className="flex items-start gap-3">
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-orange-50 text-orange-500">
-              <MapPin className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="font-display text-base font-bold text-ink">{address.label}</p>
-              <p className="text-sm text-ink-muted">{address.line1}</p>
-              <p className="text-xs text-ink-muted">
-                {address.line2} · {address.village}
-              </p>
-            </div>
-          </div>
-        </section>
+        {/* Address — owned by the picker, which loads the customer's saved
+            addresses itself and reports the chosen one back up. */}
+        <AddressPicker selectedId={address?.id ?? null} onSelect={setAddress} />
 
         {/* Payment */}
         <section className="rounded-xl2 bg-white p-5 shadow-soft">
@@ -168,55 +146,13 @@ export default function CheckoutPage() {
       <div className="fixed inset-x-0 bottom-16 z-20 mx-auto max-w-lg px-5 md:static md:mt-6 md:max-w-none md:px-0">
         <Button
           size="lg"
-          className="w-full md:w-auto md:ml-auto md:flex"
+          className="w-full md:ml-auto md:flex md:w-auto"
+          disabled={!address}
           onClick={() => setPlaced(true)}
         >
-          Place order · {formatNaira(orderTotal)}
+          {address ? `Place order · ${formatNaira(orderTotal)}` : 'Add a delivery address'}
         </Button>
       </div>
-
-      {/* Address drawer */}
-      <Drawer
-        open={addressDrawer}
-        onOpenChange={setAddressDrawer}
-        title="Choose delivery address"
-        description="Select where the runner should drop off"
-      >
-        <div className="space-y-2">
-          {addresses.map((a) => (
-            <button
-              key={a.id}
-              onClick={() => {
-                setAddressId(a.id);
-                setAddressDrawer(false);
-              }}
-              className={cn(
-                'flex w-full items-start gap-3 rounded-xl border-2 p-4 text-left transition',
-                addressId === a.id
-                  ? 'border-orange-500 bg-orange-50/50'
-                  : 'border-ink/5 hover:bg-cream-100',
-              )}
-            >
-              <span className="mt-0.5 grid h-9 w-9 place-items-center rounded-lg bg-orange-50 text-orange-500">
-                <MapPin className="h-4 w-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-display text-sm font-bold text-ink">{a.label}</p>
-                <p className="text-sm text-ink-muted">{a.line1}</p>
-                <p className="text-xs text-ink-muted">
-                  {a.line2} · {a.village}
-                </p>
-              </div>
-              {addressId === a.id && (
-                <Check className="mt-0.5 h-5 w-5 text-orange-500" />
-              )}
-            </button>
-          ))}
-          <button className="flex w-full items-center gap-2 rounded-xl border-2 border-dashed border-ink/15 p-4 text-sm font-semibold text-orange-500 hover:border-orange-500 hover:bg-orange-50/30">
-            <Plus className="h-4 w-4" /> Add new address
-          </button>
-        </div>
-      </Drawer>
 
       {/* Order placed drawer */}
       <Drawer open={placed} onOpenChange={setPlaced} hideClose>

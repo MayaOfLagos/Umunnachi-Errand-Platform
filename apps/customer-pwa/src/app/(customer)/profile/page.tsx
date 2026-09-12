@@ -16,11 +16,13 @@ import {
   Star,
   User as UserIcon,
 } from 'lucide-react';
+import Link from 'next/link';
+import type { Route } from 'next';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Drawer } from '@/components/drawer';
 import { Button } from '@/components/ui/button';
-import { addresses, user } from '@/data/user';
+import { user } from '@/data/user';
 import { formatDate } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
@@ -105,7 +107,8 @@ export default function ProfilePage() {
           <MenuItem
             icon={MapPin}
             label="Saved addresses"
-            hint={`${addresses.length} saved`}
+            hint="Where your errands are delivered"
+            href="/profile/addresses"
           />
           <MenuItem icon={ShieldCheck} label="Verification" hint="Verified" tone="emerald" />
           <MenuItem icon={Globe} label="Language" hint="English (Igbo coming soon)" />
@@ -225,11 +228,13 @@ interface MenuItemProps {
   label: string;
   hint?: string;
   tone?: 'default' | 'emerald';
+  /** Rows that lead somewhere render as a link; the rest stay inert buttons. */
+  href?: Route;
 }
 
-function MenuItem({ icon: Icon, label, hint, tone }: MenuItemProps) {
-  return (
-    <button className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-cream-100">
+function MenuItem({ icon: Icon, label, hint, tone, href }: MenuItemProps) {
+  const body = (
+    <>
       <span
         className={cn(
           'grid h-10 w-10 place-items-center rounded-xl',
@@ -243,6 +248,20 @@ function MenuItem({ icon: Icon, label, hint, tone }: MenuItemProps) {
         {hint && <p className="mt-0.5 truncate text-xs text-ink-muted">{hint}</p>}
       </div>
       <ChevronRight className="h-4 w-4 text-ink-faint" />
+    </>
+  );
+  const className =
+    'flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-cream-100';
+
+  // A row that leads somewhere is a link; the rest are still inert buttons
+  // waiting for the slice that gives them a destination.
+  return href ? (
+    <Link href={href} className={className}>
+      {body}
+    </Link>
+  ) : (
+    <button type="button" className={className}>
+      {body}
     </button>
   );
 }
