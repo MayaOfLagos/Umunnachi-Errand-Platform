@@ -16717,6 +16717,7 @@ export type Database = {
       customer_add_address: { Args: { _payload: Json }; Returns: Json }
       customer_addresses_list: { Args: never; Returns: Json }
       customer_delete_address: { Args: { _address_id: string }; Returns: Json }
+      customer_errand_options: { Args: never; Returns: Json }
       customer_payment_config: { Args: never; Returns: Json }
       customer_price_cart: { Args: { _payload: Json }; Returns: Json }
       customer_rate_order: {
@@ -17017,6 +17018,15 @@ export type Database = {
       pricing__surge_multiplier: {
         Args: { _village_id: string }
         Returns: number
+      }
+      quote_errand_pricing: {
+        Args: {
+          _at?: string
+          _budget_kobo?: number
+          _dropoff: unknown
+          _village_id?: string
+        }
+        Returns: Json
       }
       quote_order_pricing: {
         Args: {

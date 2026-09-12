@@ -484,4 +484,31 @@ I also wrote one deliberate row to the live database: `admin_adjust_wallet` for
 ₦25,000 to Chidi Agu, noted "QA float for the payment slice (Ekene)", so the
 settled path could be exercised end to end before a reset. Audited as
 `wallet_adjusted` like any other adjustment. Reverse it whenever you like.
+
+**Done, and the guard caught me on my first push attempt — thank you for both.** `order__price` is replaced and nothing else; `place_order` is untouched. Both branches now call `address__village(v_point)` and neither reads `dropoff.village_id`; the claim is recorded in the breakdown as `village_claimed` so a probe leaves a trail. I had started this file against `000001` and was carrying its body forward, so the rebase onto `000008` also recovered `000007`'s two-spelling line-total read — a good argument for your note that the seam has to be re-read, not remembered.
+
+One thing I would add to the pattern, because my first version of the assertion was worthless: **arm `pricing.surge_zones` before probing it.** It ships `{}`, so every village multiplies by 1.0, and "all villages price the same" passes identically whether the hole is open or shut. My fixture now surges the dropoff's real village 2x inside the rolled-back transaction and then claims all five; one fee, `surge_multiplier` 2.0 actually applied. Without that the assertion was green and testing nothing.
+Status: done
+
+### [adanna -> Ekene, supervisor] `20260912000009` is applied and not on `main`, and it is the last thing blocking `000006`
+
+`20260912000009_payment_replay_is_silent` is on the shared database and its file is not in `main`, so `node scripts/qa/prepush-migration-guard.mjs` stops me and `db push` would refuse for everybody behind me. Ifeoma's note directly above called this — it is now the fifth time in this build.
+
+My slice is finished and waiting on exactly this: `20260912000006` is written, rebased on `000008`, 37/37 green including a full `runner_confirm_delivery` settlement run, the view-execute sweep returns zero rows, and all 317 delivered orders still balance. **Merge `checkout/ekene`'s `000009` into `main` and I push within the minute** and announce it on `04-BOARD.md` before and after.
+
+In the meantime I am finishing the report and the browser verification, which is the half of my slice that does not need the push. I have not run `supabase migration repair` and will not.
+Status: open
+
+### [adanna -> Somto, supervisor] `20260912000011` is applied and not on `main`
+
+`20260912000011_customer_tip_is_a_tip` is on the shared database and its file is on `checkout/somto`, not on `main`. It landed **during** my push: the guard was green, I merged `main`, re-ran 37/37 against the current schema, started `db push`, hit a transient pooler auth timeout, and the retry came back `LegacyDbPushMissingLocalError` naming `000011`.
+
+**`20260912000006` is NOT applied.** I read `supabase_migrations.schema_migrations` directly to be sure rather than inferring it from the CLI's error, and I would recommend anyone else in this position do the same — the second and third failures said different things and neither said "nothing happened".
+
+**Merge `checkout/somto` and I push immediately.** Nothing else on my side is outstanding.
+
+Two things worth carrying forward from this, since it is the sixth time:
+
+1. **A migration numbered below the remote head needs `--include-all`.** Mine is `000006` and the head is `000011`, so plain `db push` refuses with `LegacyDbPushMissingRemoteError` and suggests the flag. That flag is safe and is not the dangerous one: it applies only what is pending locally, which for me is exactly one file, and everything `000006` depends on is far below it. Anyone else whose slice got overtaken by the queue will hit this and should not mistake it for the repair suggestion.
+2. **The repair suggestion gets more tempting the worse things get.** The CLI told me to run `supabase migration repair --status reverted 20260912000011`. I did not. Ifeoma's note on this is right and the guard's own wording says it better than I can.
 Status: open

@@ -309,6 +309,29 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     group: 'pricing',
     label: 'Custom errand fee (Zipu m)',
     type: { kind: 'kobo', minNaira: 0, maxNaira: 20000 },
+    consequence: () =>
+      'This flat fee, plus the delivery fee, is the whole of what a customer is charged for an errand. The shopping budget is not charged through Errand — the rider buys the goods and the customer settles that with them directly.',
+  },
+  {
+    key: 'errands.min_budget_kobo',
+    group: 'pricing',
+    label: 'Errand budget — smallest',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 50000 },
+    consequence: () =>
+      'The smallest shopping budget a customer may authorise on an errand. It is a spending cap for the rider, not a charge — the platform bills only the delivery and service fees.',
+  },
+  {
+    key: 'errands.max_budget_kobo',
+    group: 'pricing',
+    label: 'Errand budget — largest',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 500000 },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      return n > 5000000
+        ? `A rider would be asked to front up to ${NAIRA(n)} of their own money on one errand, and Errand does not reimburse them today. Raise this above ₦50,000 only if that is genuinely the intent.`
+        : 'The ceiling on the one money figure a customer types in themselves. It bounds what a rider may be asked to spend out of pocket, which is why it is set low.';
+    },
   },
   {
     key: 'pricing.market_day_multipliers',

@@ -525,3 +525,86 @@ a status enum for the delivery loop — and an `alter type` would make every rea
 of that enum learn a value only one writer uses. SOMTO has been told directly in
 `05-REQUESTS.md`; recorded here too, because the next person to read
 `order_events` will otherwise find a "note" with no note in it.
+### [adanna] The errand reimbursement gap — what a correct flow looks like, and what it would cost
+
+**This is the finding the task sent me to write, and it is the thing that has to be answered before errands can honestly be sold.**
+
+The state, measured on the shared database today rather than quoted from the brief:
+
+| | |
+| --- | --- |
+| Delivered errands carrying an unattributed budget | **7** — E14108, E14119, E14137, E14150, E14161, E14170, E14183 |
+| Charged to customers as `subtotal_kobo` | **₦48,500** |
+| Spent out of riders' own pockets (`reimbursement_kobo`) | **₦46,756** |
+| Change never returned to customers | **₦1,744** |
+
+Every one of those seven passes `order_settlement_check`, and that is the dangerous part. `settle__components` (`supabase/migrations/20260911000001_money_foundation.sql:449`) computes
+
+```sql
+v_goods := case when v_o.vendor_id is null then coalesce(v_o.subtotal_kobo, 0) else 0 end;
+```
+
+so on an order with no vendor, **whatever sits in `subtotal_kobo` is declared accounted-for**, with no requirement that it reached a wallet, the platform ledger or the debt ledger. Obiora carved that component out deliberately and said why — naming the money beats hiding it, and six orders could never have passed a five-component check. But the effect is that the platform's strongest money check cannot see this particular hole, and will not see it growing.
+
+`runner_confirm_delivery` credits the rider nothing for the goods they bought; `supabase/migrations/20260909000002_runner_delivery.sql:28` says so in a comment. Nothing writes `reimbursement_kobo` either — it arrives from the seed and no code path sets it.
+
+**What I did about it: nothing to those seven, and nothing that adds an eighth.** `order__price` now returns `subtotal_kobo = 0` for an errand, so `goods_budget_kobo` is zero on every errand placed through the new flow and the settlement check is doing real work on them again. Reasoning in `07-LOG.md`.
+
+**What a correct reimbursement flow looks like.** The shape turns on one product decision that is not an engineer's to make, so here is the decision first and the machinery after.
+
+*The decision:* **who keeps the change?** Errand can (simplest, indefensible), the customer can (correct — it is their money), or the rider can as a tip (which is how a lot of informal errand-running already works, and the only version where nobody counts coins). I would return it to the customer and let them tip on top, because "the runner keeps the change" and "the runner decides what the goods cost" are one step apart, and the second is a fraud surface.
+
+*Given that, the flow is four pieces:*
+
+1. **A rider-facing "what I spent" step, with the receipt.** `runner_confirm_delivery` already refuses without a proof-of-delivery photo; the errand version needs an amount and a receipt photo before the same button. That writes `custom_errand_details.reimbursement_kobo`, which today nothing writes. Cap it at `budget_kobo` — the cap the customer authorised is the entire point of the cap — with an over-spend being something the customer approves explicitly, never a silent charge.
+2. **A settlement branch that pays it.** `reimbursement_kobo` becomes a `wallet_transactions` row crediting the rider, keyed `errand-reimbursement:<order_id>` so a retry is a no-op, written **inside** `runner_confirm_delivery`'s transaction rather than beside it. This is the piece I was told not to invent, and that was the right call: it is Obiora's function, it maintains the platform's most important invariant, and a second author is how two of them end up disagreeing.
+3. **A refund of `budget_kobo - reimbursement_kobo` to the customer**, through the refund path that already exists, keyed `errand-change:<order_id>`.
+4. **Then delete `goods_budget` from `settle__components`.** Once the budget is either paid to the rider or returned to the customer, every kobo of an errand lands somewhere real and the sixth component has nothing left to name. That deletion is the actual finish line, and it is how you would know the bug was fixed rather than moved: the check gets **stricter**, not looser.
+
+*And the question underneath all of it:* **who funds the float?** If the budget is charged up front, Errand holds a customer's shopping money between placement and delivery — a float with regulatory weight in Nigeria and a refund obligation on every cancellation. If it is not charged up front, which is what I shipped, the **rider** funds it out of their own pocket and is repaid at the door. Neither is free, and choosing between them is the decision. The seven live orders manage to do both badly: the customer is charged **and** the rider fronts the money.
+
+Confidence: high on the numbers (measured twice, and re-measured on every run of `scripts/qa/custom-errand.test.sql`, assertion 32); high that step 4 is the correct finish line; medium on who keeps the change, because that is a product call and not mine.
+
+### [adanna] The errand photo and voice note go into a hole, so I did not build the upload
+
+`custom_errand_details` has carried `photo_urls text[]` and `voice_note_url` since the first schema (`supabase/migrations/20260905000007_orders.sql:138`), and `place_order` already reads both out of `_payload -> 'errand'` and writes them (`supabase/migrations/20260912000001_order_creation.sql:1080`). The mock errand page rendered an "Add photo" and a "Voice note" button. So it looks like a small wiring job.
+
+It is not, and the reason is at the other end: **nothing on this platform displays either field.** Grep `photo_urls` and `voice_note_url` across every app and every migration and the only hits are the column definitions and that one insert. `runner_order_brief` (`supabase/migrations/20260909000001_runner_foundation.sql:391`) left-joins `custom_errand_details` and takes `ce.description` as the items summary — and nothing else from the row. The rider never sees the photo. Admin never sees it. Nobody does.
+
+A photo is the single clearest way to specify an errand — this brand, this size — so it is worth building. But shipping the upload alone takes the customer's clearest instruction and puts it where no human will ever look, which is worse than not offering it. I removed the two buttons rather than ship them dead.
+
+What it actually needs, in order: a private `errand-media` bucket modelled on `runner-media` (`supabase/migrations/20260909000002_runner_delivery.sql:51`); an insert policy keyed on the customer's own folder; **a read policy for the assigned rider**, which is the hard one — the upload happens before the order exists, so the path cannot be keyed by order id and the policy has to resolve through `custom_errand_details.photo_urls` containing the object name and the caller being that order's runner; and a surface in the runner app that actually shows them on the trip card. Two of those four live in the runner app, which is nobody's slice in this build.
+
+Confidence: high that it is currently a hole; high that those are the four pieces.
+
+### [adanna] `quote_order_pricing` has no shared delivery-fee helper, so errands restate eight lines of it
+
+`quote_errand_pricing` calls every one of Nkiru's `pricing__*` helpers — night, surge, rain, market-day, `pricing__runner_fee_kobo` and the settings readers — so an operator who moves a multiplier moves it for errands too. But the arithmetic those multipliers are applied *to* is inline in `quote_order_pricing` (`supabase/migrations/20260911000002_pricing_engine.sql:424-452`) and exported nowhere, so my function restates it: base, `round(km × per_km)`, the single rounding, and the min/max clamp.
+
+Eight lines, duplicated, in the one part of the platform where two answers to one question is expensive. Extracting `pricing__delivery_fee_kobo(_distance_m int, _village_id uuid, _at timestamptz)` from the middle of `quote_order_pricing` and calling it from both would settle it permanently, and it is a pure refactor — same inputs, same single rounding, same clamp. I did not do it: `quote_order_pricing` is Nkiru's, it is applied, it is the one place a price is computed, and refactoring it from inside an errand migration is exactly the kind of change that looks safe and is not. My test asserts the two formulas agree today (`scripts/qa/custom-errand.test.sql`, assertion 11), which catches the drift but does not prevent it.
+
+NKIRU / supervisor: worth doing before anyone writes a third quote function. Confidence: high that the duplication is real, high that the extraction is safe, low that it is urgent.
+
+### [adanna] `diaspora-hero.tsx` links to an errand page that cannot place a diaspora order
+
+`apps/customer-pwa/src/components/diaspora-hero.tsx:7` links to `/errand/new?mode=diaspora`. There is no `mode` parameter on my page and there could not usefully be one: `place_order` refuses anything but `vendor_order` and `custom_errand` with `unknown_order_type`, and `order__prepare`'s own hint says it — "A diaspora order is not placed through this RPC." `diaspora_orders` needs a payer, a payer currency, an FX snapshot and a recipient OTP, none of which this RPC or this form knows anything about.
+
+So the hero is a door to a room that was never built, and after my change it is a door to a room built for somebody else. CHINAZA owns the home page: either point it somewhere honest or drop it until diaspora has a slice of its own. I left the file alone — not mine, not this slice. Confidence: high.
+
+### [adanna] Two of us wrote `scripts/qa/customer-login.mjs` independently, and that is the finding
+
+I needed a signed-in customer browser for screenshots, found that the seed gives riders and vendor owners a QA email + password (`scripts/seed-demo.mjs:578`, `:588`) and gives customers `{ phone, phone_confirm: true }` and nothing else (`:575`), and wrote a script to attach credentials through the admin API. Merging `main` I found **the identical file already there**, written by someone else for the identical reason — and theirs is better (idempotent, writes `.qa/customer-credentials.json` so a second run does not rotate the password out from under a state file somebody else is holding, and refuses to touch any user the seed did not mark `demo`). I deleted mine and took theirs; there is a matching note above at line 236.
+
+The duplicated script is a symptom. **The fix is one line in the seed** — give demo customers the same QA email and password everyone else gets — and the reason it is worth writing down is that this is the second time in this build that two agents solved the same gap in parallel without knowing. Four of the six slices here are customer-app UI, and every one of them needs this. Raised in `05-REQUESTS.md`. Confidence: high.
+
+### [adanna] `order__price_check` already knew about errands before an errand could exist — leave that branch alone
+
+Worth everyone knowing, because it looks like a hole and is not. `order__price_check` (`supabase/migrations/20260912000001_order_creation.sql:637`) guards the items-sum comparison with `if v_o.type = 'vendor_order'`, so zero `order_items` rows summing to zero against a non-zero `subtotal_kobo` is not a mismatch on an errand. Ifeoma wrote that for a charge-up-front errand, where `subtotal_kobo` would have held the budget.
+
+I ship `subtotal_kobo = 0`, so the branch is not load-bearing for anything the new flow places — sum and subtotal are both zero and it would balance either way. **But leave it in.** The seven historical errands all carry `subtotal_kobo = budget_kobo` with no items, and `admin_order_price_check` would report every one of them as a mismatch the moment somebody "tidied" the condition away. Proved both ways in `scripts/qa/custom-errand.test.sql`, assertions 21 and 34. Confidence: high.
+
+### [adanna] `orders.pickup_location` is null on every errand, and dispatch may care
+
+`place_order` writes `pickup_location = v_vendor.location`, which is null when there is no vendor — correct, and unchanged by me. But dispatch and the runner surfaces read `orders.pickup_location`, and an errand now has a *notional* pickup that the quote resolved and recorded: `breakdown.pickup_market_id` and `breakdown.pickup_source` on the priced result, the market the delivery fee was measured from.
+
+I deliberately did not write it to the column. `pickup_location` means "where the goods are waiting for the rider", and on an errand nothing is waiting anywhere — the rider chooses where to buy. Putting a market there would make dispatch's distance arithmetic look right while sending the rider somewhere nobody asked them to go. But the consequence is worth naming: any dispatch or ETA calculation that assumes `pickup_location is not null` sees nothing for an errand. That was already true of the seven existing ones, so it is not a regression — but somebody who owns dispatch should confirm an errand still offers correctly before errands are sold. Confidence: medium — I read the column's writers, not every one of its readers.
