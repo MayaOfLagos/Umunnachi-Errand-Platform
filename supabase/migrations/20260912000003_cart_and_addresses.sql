@@ -347,6 +347,40 @@ $$;
 comment on function public.customer_addresses_list() is
   'The caller''s saved addresses, default first then newest. lng/lat are split out of the geography point. Codes: forbidden, no_profile.';
 
+-- The villages the address picker offers, with their centre points.
+--
+-- `villages` is public reference data and already has a public read policy, so
+-- this is not about access — it is about the point. A geography column reaches
+-- PostgREST as WKB hex, and the alternatives to this function are a view (which
+-- does not launder function EXECUTE, and would need ST_X/ST_Y anyway) or
+-- decoding WKB by hand in TypeScript, which is a byte-order assumption waiting
+-- to be wrong on somebody's phone.
+--
+-- Every village centre is by definition inside the service area, so a pin
+-- anchored on one always passes address__point. That is what makes "I do not
+-- want to share my location" a supported answer rather than a dead end.
+create or replace function public.customer_villages()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public, extensions
+as $$
+  select coalesce(jsonb_agg(
+    jsonb_build_object(
+      'id',   v.id,
+      'name', v.name,
+      'lng',  ST_X(v.location::geometry),
+      'lat',  ST_Y(v.location::geometry)
+    ) order by v.name
+  ), '[]'::jsonb)
+  from public.villages v
+  where v.active;
+$$;
+
+comment on function public.customer_villages() is
+  'Active villages with their centre points, for the address picker. Public reference data — readable signed out, because a customer picking where to deliver before signing in is a reasonable thing to let them do.';
+
 create or replace function public.customer_add_address(_payload jsonb)
 returns jsonb
 language plpgsql
@@ -613,12 +647,14 @@ revoke all on function public.address__text(text, int)                          
 revoke all on function public.address__lock(uuid)                                from public, anon, authenticated;
 
 revoke all on function public.customer_addresses_list()                          from public, anon;
+revoke all on function public.customer_villages()                                from public;
 revoke all on function public.customer_add_address(jsonb)                        from public, anon;
 revoke all on function public.customer_update_address(uuid, jsonb)               from public, anon;
 revoke all on function public.customer_set_default_address(uuid)                 from public, anon;
 revoke all on function public.customer_delete_address(uuid)                      from public, anon;
 
 grant execute on function public.customer_addresses_list()                       to authenticated;
+grant execute on function public.customer_villages()                             to anon, authenticated;
 grant execute on function public.customer_add_address(jsonb)                     to authenticated;
 grant execute on function public.customer_update_address(uuid, jsonb)            to authenticated;
 grant execute on function public.customer_set_default_address(uuid)              to authenticated;

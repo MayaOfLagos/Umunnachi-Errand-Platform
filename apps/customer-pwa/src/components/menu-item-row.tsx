@@ -1,18 +1,36 @@
 'use client';
 
-import { useState } from 'react';
 import { Flame, Plus, Sparkles } from 'lucide-react';
 import type { MenuItem } from '@/data/menu';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { formatNaira } from '@/lib/format';
+import { addItem, setQty as writeQty } from '@/lib/cart';
+import { useCart } from '@/lib/use-cart';
 import { cn } from '@/lib/cn';
 
 interface MenuItemRowProps {
   item: MenuItem;
 }
 
+/**
+ * The stepper writes straight to the cart in localStorage rather than to local
+ * React state, so a customer who taps + and then navigates away still has the
+ * item when they come back. `useCart` is the read side of the same store, which
+ * is what keeps this row, the floating cart bar and a second tab in agreement.
+ *
+ * Nothing about the price is written. The cart holds the item id and the
+ * quantity; `formatNaira(item.priceKobo)` here is display only, and the number
+ * that is charged comes from the server at checkout.
+ */
 export function MenuItemRow({ item }: MenuItemRowProps) {
-  const [qty, setQty] = useState(0);
+  const cart = useCart(item.vendorId);
+  const qty = cart?.lines.find((l) => l.menuItemId === item.id)?.qty ?? 0;
+
+  function setQty(next: number) {
+    if (next <= 0) writeQty(item.vendorId, item.id, 0);
+    else if (qty === 0) addItem(item.vendorId, item.id, next);
+    else writeQty(item.vendorId, item.id, next);
+  }
 
   return (
     <div
