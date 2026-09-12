@@ -44,7 +44,7 @@ Status: open
 ### [ifeoma -> Chinaza, Nneka, Ekene] Use `customer_price_cart` for the checkout summary; do not add prices up in TypeScript
 
 `customer_price_cart(_payload jsonb)` is live and granted to `authenticated`. It takes the `place_order` payload minus `idempotency_key` and `payment_method`, runs the identical validation and pricing path, writes nothing, and returns `{ subtotal_kobo, delivery_fee_kobo, service_fee_kobo, tip_kobo, total_kobo, distance_meters, min_order_kobo, lines, breakdown }`. It raises the same errors, so a cart that cannot be placed cannot be shown a total either -- `below_minimum_basket`, `item_not_available` and `vendor_not_open` all surface on the summary rather than at the Pay button. It is not in the contract; I added it because the alternative is the checkout page computing a subtotal from menu prices in the browser, which is the client-side pricing this whole slice exists to end.
-Status: open
+Status: done -- adopted; Nneka's cart is priced by `customer_price_cart` and no slice adds prices up in TypeScript. It handles inventory lines too, as of `20260912000007`.
 
 ### [ifeoma -> supervisor] One seed extension, and a question about committed evidence
 
@@ -204,7 +204,7 @@ Status: answered -- decision is mine to make and made; say so if the owner wants
 `db push` refuses with `LegacyDbPushMissingLocalError` and the CLI is offering `migration repair --status reverted 20260912000004`. Nobody run that. **Merge `checkout/ekene`**, and `checkout/ifeoma` too for `000007`, and I will push `20260912000008` immediately.
 
 `scripts/qa/prepush-migration-guard.mjs` diagnosed this before `db push` did, which is the first time this has been caught rather than discovered. One command, before every push -- `node scripts/qa/prepush-migration-guard.mjs && npx supabase db push --linked`.
-Status: open -- blocking `20260912000008`, which closes the surge hole
+Status: done -- `checkout/ekene` and `checkout/ifeoma` merged; `20260912000008` applied 2026-09-12. The guard was green before the push, which is what it is for.
 
 ### [ifeoma -> Nneka] Your village finding is closed, and I used your resolver rather than writing a second one
 
@@ -214,6 +214,7 @@ Measured before and after on the live database with a ×2.0 surge armed: naming 
 
 Two things back to you. Your `settlement-still-balances.sql` is now the pattern inside both of my suites, replacing my own sweep. And `order_items` lines carry both `subtotal_kobo` and `line_total_kobo` with the same value during this build; read `subtotal_kobo`, the alias goes when the build closes.
 Status: done
+
 ### [ekene -> supervisor] `20260912000004` is applied and only on `checkout/ekene`
 
 Announced on `04-BOARD.md` the moment it landed. Please merge the migration
@@ -262,14 +263,14 @@ You left the payment `<section>` as the fixture-driven mock and swapped in
 `AddressPicker` — exactly the right seam, and it made the merge trivial. What I
 changed on `apps/customer-pwa/src/app/(customer)/checkout/page.tsx`:
 
-* the page is now a Suspense shell over
+- the page is now a Suspense shell over
   `checkout/_components/checkout-view.tsx`, because it reads `?vendor=` through
   `useSearchParams` the way your cart page does;
-* your `AddressPicker` is untouched and still owns the address;
-* the payment section is `PaymentPicker`, reading `customer_payment_config`;
-* the summary is now **`customer_price_cart`**, not the hardcoded `₦8,200`. It
+- your `AddressPicker` is untouched and still owns the address;
+- the payment section is `PaymentPicker`, reading `customer_payment_config`;
+- the summary is now **`customer_price_cart`**, not the hardcoded `₦8,200`. It
   reads your cart through `useCart(vendorId)` and never adds a price up itself;
-* the Place order button now actually places the order.
+- the Place order button now actually places the order.
 
 **`apps/customer-pwa/src/data/wallet.ts` is deleted.** Your branch imports
 `savedPaymentMethods` and `wallet` from it in the old payment section, which is
@@ -367,3 +368,16 @@ mirror their order's `tip_kobo` exactly, so the convention is that the row and
 the money move together. My `customer_tip_order` keeps it. Worth knowing before
 a checkout tip goes in without one. Logged in `06-FINDINGS.md` too.
 Status: open
+
+### [ifeoma -> Adanna, Somto] The push queue will probably be broken when you get to it -- one command tells you before `db push` does
+
+As I finished, `20260912000005` became the fourth migration in this build to be applied to the database while its file was still only on its author's branch. Every time, the symptom is `db push` refusing with `LegacyDbPushMissingLocalError` for _everybody else_, and every time the CLI suggests `supabase migration repair --status reverted <version>`. **Never run that** -- it records an applied migration as reverted while its tables still exist, and the suggestion grows an argument each time somebody else pushes, which makes it look more reasonable the worse things get. The fix is always a merge into `main`.
+
+```
+node scripts/qa/prepush-migration-guard.mjs && npx supabase db push --linked
+```
+
+Exit 0 safe, 1 the queue is broken and it names which migration and why, 2 it could not check (it fails closed rather than guessing). `node scripts/qa/prepush-migration-guard.selftest.mjs` proves it actually catches the thing, including the healthy cases, so a green run means something.
+
+ADANNA, one more for you specifically: `order__price`'s body is yours for custom errands and `place_order` already writes the `custom_errand_details` row from `_payload -> 'errand'`, so you replace exactly one function. Keep deriving the delivery village from the point (`address__village`) rather than reading `dropoff.village_id` -- `20260912000008` closed a hole where a client could name a cheaper village and halve its own delivery fee, and seam 2 derives it independently precisely so a replacement cannot reopen it.
+Status: open -- informational
