@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
@@ -10,6 +11,17 @@ import { cn } from '@/lib/cn';
 
 function isVendorCategory(slug: string): slug is VendorCategory {
   return slug === 'food' || slug === 'groceries' || slug === 'pharmacy' || slug === 'other';
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  if (!isVendorCategory(slug)) return { title: 'Not found' };
+  const meta = CATEGORY_META[slug];
+  return { title: `${meta.title} — Errand`, description: meta.tagline };
 }
 
 export default async function CategoryPage({

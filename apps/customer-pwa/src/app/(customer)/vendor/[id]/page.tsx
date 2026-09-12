@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { BadgeCheck, ChevronLeft, Clock, Info, MapPin, Star } from 'lucide-react';
@@ -20,6 +21,27 @@ import {
 } from '@/lib/catalogue/queries';
 import { formatDistance, formatNaira } from '@/lib/format';
 import { cn } from '@/lib/cn';
+
+/**
+ * A vendor link gets shared on WhatsApp more than it gets tapped in the app, so
+ * the title is the stall and not "Errand — Customer". `getVendor` is memoised
+ * per request, so this costs no extra query.
+ */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const vendor = await getVendor(id);
+  if (!vendor) return { title: 'Vendor not found' };
+  return {
+    title: `${vendor.displayName} — Errand`,
+    description:
+      vendor.tagline ??
+      `${vendor.itemsCount} things to order from ${vendor.displayName} in Umunnachi.`,
+  };
+}
 
 export default async function VendorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

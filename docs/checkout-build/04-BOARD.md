@@ -5,7 +5,7 @@ Supervisor reconciles on every merge. If this disagrees with `supabase migration
 | Agent | Slice | Branch | Migration | Status |
 | --- | --- | --- | --- | --- |
 | Ifeoma | Order creation core | `checkout/ifeoma` | `20260912000001` | not started |
-| Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002` | not started |
+| Chinaza | Catalogue and browsing | `checkout/chinaza` | `20260912000002` | **building** — home/category/vendor/search on real data. Migration written, NOT pushed: waiting on `20260912000001`. |
 | Nneka | Cart and addresses | `checkout/nneka` | `20260912000003` | not started |
 | Ekene | Payment | `checkout/ekene` | `20260912000004` | not started |
 | Somto | Order tracking | `checkout/somto` | `20260912000005` | not started |

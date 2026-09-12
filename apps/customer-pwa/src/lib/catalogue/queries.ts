@@ -64,17 +64,37 @@ function view<Row>(sb: ServerClient, name: CatalogueView) {
 function sanitiseTerm(raw: string): string {
   return raw
     .normalize('NFC')
-    .replace(/[^\p{L}\p{N} '+&-]/gu, ' ')
+    // `·` earns its place: the shops separate a name from its size with it
+    // ("Zobo · 1L", "Garri · 1 paint") and it means nothing to PostgREST.
+    .replace(/[^\p{L}\p{N} '+&·-]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 60);
 }
 
+function describe(where: string, error: NonNullable<PostgrestError>): string {
+  return `[catalogue] ${where} failed: ${error.message}${error.code ? ` (${error.code})` : ''}`;
+}
+
+/**
+ * A failed catalogue read is not an empty catalogue.
+ *
+ * If this swallowed the error, a customer whose request hit a broken view or a
+ * revoked grant would be told "Everywhere is shut" — the town closed, rather
+ * than the shop broken — and nobody would ever see a stack trace. So the hard
+ * reads throw, and `(customer)/error.tsx` says something true.
+ */
+function fail(where: string, error: PostgrestError): void {
+  if (!error) return;
+  const message = describe(where, error);
+  console.error(message);
+  throw new Error(message);
+}
+
+/** For reads the page can do without: settings have defaults, the market day is decoration. */
 function warn(where: string, error: PostgrestError): void {
   if (!error) return;
-  if (process.env.NODE_ENV !== 'production') {
-    console.warn(`[catalogue] ${where} failed: ${error.message}${error.code ? ` (${error.code})` : ''}`);
-  }
+  console.warn(describe(where, error));
 }
 
 // ---------------------------------------------------------------------------
@@ -92,7 +112,7 @@ export const getVendors = cache(async function getVendors(): Promise<CatalogueVe
   const { data, error } = await view<CustomerVendorRow>(sb, 'customer_vendors')
     .order('distance_meters', { ascending: true, nullsFirst: false })
     .order('rating_avg', { ascending: false });
-  warn('getVendors', error);
+  fail('getVendors', error);
   return (data ?? []).map(toCatalogueVendor);
 });
 
@@ -131,7 +151,7 @@ export const getVendorItems = cache(async function getVendorItems(
     .eq('vendor_id', vendorId)
     .order('display_order', { ascending: true })
     .order('name', { ascending: true });
-  warn('getVendorItems', error);
+  fail('getVendorItems', error);
   return (data ?? []).map(toCatalogueItem);
 });
 
@@ -165,7 +185,7 @@ export const searchCatalogue = cache(async function searchCatalogue(
     .order('is_popular', { ascending: false })
     .order('name', { ascending: true })
     .limit(60);
-  warn('searchCatalogue', error);
+  fail('searchCatalogue', error);
   const items = (data ?? []).map(toCatalogueItem);
 
   const matchedVendorIds = new Set(items.map((i) => i.vendorId));
