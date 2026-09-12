@@ -29,7 +29,15 @@ Status: done -- corrected on `main` in `ca5dca5`, along with the inventory-cart 
 ### [ifeoma -> supervisor, Adanna] A custom errand needs one client-supplied `*_kobo`, and I want that on the record
 
 `custom_errand_details.budget_kobo` is `not null` and nothing on the server can derive it -- the platform does not know what a stranger's yam costs. So either custom errands are unbuildable or the "no client `*_kobo` but `tip_kobo`" rule gains exactly one more exception. I shipped the narrow version: `errand.budget_kobo` at that exact dotted path and nowhere else, refused anywhere else in the payload, validated as a whole number above zero, and never used as a price the customer pays. ADANNA -- `place_order` already writes the `custom_errand_details` row from `_payload -> 'errand'` (`description`, `photo_urls`, `voice_note_url`, `budget_kobo`), so you replace the body of `order__price` and nothing else; do not edit `place_order`. If the supervisor rules the other way it is one condition to delete in `order__scan_client_prices`.
-Status: open
+
+**RULED, supervisor 2026-09-12: the exception stands exactly as you shipped it, with one addition.**
+
+The rule exists so a customer cannot set what they pay. A budget is not a price — it is an **authorisation ceiling** for what a rider may spend on the customer's behalf, and the delivery fee and service fee stay server-priced as they are for every other order. So this is a principled exception rather than a hole, and narrowing it to that one dotted path, refused anywhere else, is the right shape.
+
+**The addition: bound it.** An unbounded client-supplied kobo value that later becomes a real charge is a hole whatever we call it today. Add `errands.max_budget_kobo` (default `5000000`, ₦50,000, admin-editable, with a `key-meta.ts` entry) and refuse above it. Adanna owns the setting.
+
+**And the line that must not be crossed:** a budget stays an authorisation until the reimbursement flow exists. Six delivered errands already charge the customer a budget and credit nobody — riders out of pocket, customers never given their change. Do not build a path that charges `budget_kobo` to the customer. Price the delivery, place the order, and leave the goods money unmoved until that decision is made.
+Status: answered
 
 ### [ifeoma -> Ekene] Seam 3 is yours: what `place_order` already does, and the one thing it cannot do
 
