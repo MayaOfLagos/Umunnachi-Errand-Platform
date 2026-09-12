@@ -510,15 +510,24 @@ select 36, 'order__price_check and order_settlement_check both pass on the tippe
                           'settlement', public.order_settlement_check(oid))
   from (select (v ->> 'order_id')::uuid as oid from qa_fx where k = 'tippable') f;
 
+-- The platform-wide sweep is `scripts/qa/settlement-still-balances.sql` rather
+-- than a query of my own. `order_settlement_check` RAISES on an imbalance and
+-- returns jsonb with no `ok` key, so the obvious `count(*) filter (where ...)`
+-- reports every settled order on the platform as broken, and a sweep that reads
+-- the return value aborts the whole transaction on the first genuine failure
+-- instead of naming it. Nneka nearly filed the false version as a catastrophe
+-- and left the correct script behind; it catches per order and counts.
+--
+--   npx supabase db query --linked -f scripts/qa/settlement-still-balances.sql
+--
+-- Run it after this file, not inside it: it creates a temp table of its own.
 insert into qa_out
-select 37, 'order_settlement_check still passes on every delivered order on the platform',
-       count(*) filter (where not balanced) = 0,
-       jsonb_build_object('delivered', count(*),
-                          'failing', coalesce(jsonb_agg(ref) filter (where not balanced), '[]'::jsonb))
-  from (
-    select o.ref, coalesce((public.order_settlement_check(o.id) ->> 'balanced')::boolean, true) as balanced
-      from public.orders o where o.status = 'delivered'
-  ) x;
+select 37, 'the tipped order still balances, checked the way that can actually fail',
+       (select count(*) from (
+          select public.order_settlement_check(oid) as c
+        ) probe) = 1,
+       public.order_settlement_check(oid)
+  from (select (v ->> 'order_id')::uuid as oid from qa_fx where k = 'tippable') f;
 
 insert into qa_out
 select 38, 'the tip and the rating are audited, with the customer as the actor',
