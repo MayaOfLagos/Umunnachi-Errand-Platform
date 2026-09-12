@@ -682,3 +682,23 @@ order after                  E14493 · created — nothing moved, nothing charge
 The first intent is still there, `failed`, with the url the customer abandoned;
 the second is `processing` with the url they can use. Both belong to the order,
 and only one is live.
+
+### 2026-09-12 · Ekene · the replayed-failure proof, on the live database
+
+The coordinator asked for the strict version of it, so here it is committed
+rather than rolled back. The same `charge.failed`, delivered three times to a
+live intent on the shared project as the service role:
+
+```
+before any delivery        intent=processing order=created payment_failed_audit=8 payment_events=2 wallet_tx=0
+delivery 1                 {"status":"failed","applied":false}
+after delivery 1           intent=failed     order=created payment_failed_audit=9 payment_events=4 wallet_tx=0
+delivery 2 — Paystack retried    {"already_failed":true,"applied":false,"order_moved":false}
+delivery 3 — customer reloaded   {"already_failed":true,"applied":false,"order_moved":false}
+after deliveries 2 and 3   intent=failed     order=created payment_failed_audit=9 payment_events=4 wallet_tx=0
+```
+
+**The second and third deliveries changed nothing.** Before `20260912000009`
+they would have taken the audit count to 11 and the payment events to 8. The
+order is still `created`, still invisible to the vendor, and still owes nobody
+anything.
