@@ -10,7 +10,7 @@ Migration `20260912000006_custom_errand.sql` · branch `checkout/adanna`
 
 | | |
 | --- | --- |
-| Acceptance assertions | **37/37 green**, `scripts/qa/custom-errand.test.sql` |
+| Acceptance assertions | **38/38 green**, `scripts/qa/custom-errand.test.sql` |
 | `view-execute-privileges.sql` | **0 rows** |
 | `order_settlement_check` on every delivered order | **317/317 pass** |
 | `pnpm typecheck` | 9/9 packages |
@@ -249,6 +249,25 @@ priced five times, once claiming each active village:
 
 One fee, and the surge genuinely applied. A seam that trusted the payload would
 show two.
+
+**And the quote function holds the line on its own** (assertion 37).
+`quote_errand_pricing` is granted to `authenticated` exactly as
+`quote_order_pricing` is, so it is reachable directly and not only through the
+seam — and it was taking `_village_id` and marking it `'given'`, which is the
+precise shape `000008` existed to remove. The only caller passes a derived
+value, but *"the only caller happens to be careful"* is a coincidence, not a
+property, and the second caller is the one that bites. `address__village` now
+decides and `_village_id` is a fallback for a point that resolves to nothing.
+Called straight with each of the five villages while the real one is surged:
+
+```json
+{ "villages_passed": 5, "distinct_fees": 1, "fee_kobo": 150900,
+  "village_source": "point", "surge_applied": "2.0" }
+```
+
+That change also deleted the boundary-then-nearest walk I had restated from
+`quote_order_pricing` — the service radius is `address__service_radius_m()` now
+rather than a hardcoded 10km, so there is one fewer number to keep in step.
 
 ### The vendor path is unchanged
 
