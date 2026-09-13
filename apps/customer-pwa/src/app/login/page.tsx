@@ -1,13 +1,31 @@
 'use client';
 
-import { Suspense, useState, useTransition } from 'react';
+/**
+ * The front door.
+ *
+ * Phone is the only way in and the only way an account is created — social and
+ * email are shortcuts a customer opens later from their own settings, never a
+ * second signup path. See docs/checkout-build and the auth plan: an unlinked
+ * Google identity is a mistake to refuse, not a new customer.
+ *
+ * Restyled onto the customer palette. The first version used generic Tailwind
+ * greys (`text-gray-900`, `text-gray-500`) while the rest of the app uses the
+ * `ink` scale, and one class — `hover:text-brand-orange` — was not defined in
+ * this app's config at all, so it silently did nothing.
+ */
+
+import { Suspense, useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { Route } from 'next';
-import { Button, PhoneInput, OtpInput, Card } from '@errand/ui';
+import { Sparkles, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { Button, PhoneInput, OtpInput } from '@errand/ui';
 import { createBrowserClient } from '@errand/api-client/browser';
 import { signInWithPhone, verifyPhoneOtp } from '@errand/api-client/auth';
 
 type Step = 'phone' | 'otp';
+
+/** How long before "Resend code" becomes tappable again. */
+const RESEND_SECONDS = 45;
 
 function LoginForm() {
   const router = useRouter();
@@ -18,25 +36,46 @@ function LoginForm() {
   const [phone, setPhone] = useState('+234');
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [sentNote, setSentNote] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  // Seeded at 0 and started in an effect, never from Date.now() during render —
+  // a countdown seeded while rendering gives the server and the client two
+  // different numbers and React discards the whole tree.
+  const [cooldown, setCooldown] = useState(0);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const supabase = createBrowserClient();
 
-  function submitPhone() {
-    setError(null);
-    startTransition(async () => {
-      if (phone.replace(/\D/g, '').length < 10) {
-        setError('Enter a valid phone number');
-        return;
-      }
-      const { error: err } = await signInWithPhone(supabase, phone);
-      if (err) {
-        setError(err.message);
-        return;
-      }
-      setStep('otp');
-    });
-  }
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    timer.current = setInterval(() => setCooldown((s) => (s <= 1 ? 0 : s - 1)), 1000);
+    return () => {
+      if (timer.current) clearInterval(timer.current);
+    };
+  }, [cooldown > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const send = useCallback(
+    (resend = false) => {
+      setError(null);
+      setSentNote(null);
+      startTransition(async () => {
+        if (phone.replace(/\D/g, '').length < 10) {
+          setError('Enter a valid phone number');
+          return;
+        }
+        const { error: err } = await signInWithPhone(supabase, phone);
+        if (err) {
+          setError(err.message);
+          return;
+        }
+        setStep('otp');
+        setCooldown(RESEND_SECONDS);
+        if (resend) setSentNote('New code sent');
+      });
+    },
+    [phone, supabase],
+  );
 
   function submitOtp(code: string) {
     setError(null);
@@ -53,41 +92,60 @@ function LoginForm() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center p-6">
-      <div className="mb-6">
-        <h1 className="mb-2 font-display text-3xl font-bold text-gray-900">
-          {step === 'phone' ? 'Sign in' : 'Enter code'}
-        </h1>
-        <p className="text-gray-500">
-          {step === 'phone'
-            ? "We'll text you a 6-digit code • Anyị ga-eziga koodu"
-            : `Sent to ${phone}`}
+    <main className="mx-auto flex min-h-svh w-full max-w-md flex-col justify-center px-5 py-10">
+      {/* The mark. Same lockup as the app's own header, so the front door and
+          the inside of the house agree. */}
+      <div className="mb-8 flex flex-col items-center text-center">
+        <span className="shadow-glow mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 text-white">
+          <Sparkles className="h-6 w-6" strokeWidth={2.2} />
+        </span>
+        <span className="font-display text-ink text-2xl font-bold tracking-tight">Errand</span>
+        <p className="text-ink-faint mt-1 text-xs font-medium uppercase tracking-[0.18em]">
+          Umunnachi
         </p>
       </div>
 
-      <Card className="p-6">
+      <div className="mb-5 text-center">
+        <h1 className="font-display text-ink text-[26px] font-bold leading-tight">
+          {step === 'phone' ? 'Sign in' : 'Enter your code'}
+        </h1>
+        <p className="text-ink-muted mt-1.5 text-sm">
+          {step === 'phone' ? (
+            <>
+              We&apos;ll text you a 6-digit code
+              <span className="text-ink-faint"> &middot; Anyị ga-eziga koodu</span>
+            </>
+          ) : (
+            <>
+              Sent to <span className="text-ink font-semibold">{phone}</span>
+            </>
+          )}
+        </p>
+      </div>
+
+      <div className="rounded-xl2 shadow-soft border-ink/5 border bg-white p-5">
         {step === 'phone' ? (
           <>
-            <label className="mb-2 block text-sm font-semibold text-gray-700">
-              Phone number • Nọmba ekwentị
+            <label className="text-ink-soft mb-2 block text-sm font-semibold">
+              Phone number <span className="text-ink-faint font-normal">&middot; Nọmba ekwentị</span>
             </label>
-            <PhoneInput value={phone} onChange={setPhone} disabled={pending} className="mb-4" />
-            {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+            <PhoneInput value={phone} onChange={setPhone} disabled={pending} className="mb-3" />
+            {error && <ErrorNote>{error}</ErrorNote>}
             <Button
               variant="primary"
-              className="w-full"
-              onClick={submitPhone}
+              className="mt-1 w-full"
+              onClick={() => send()}
               disabled={pending}
             >
-              {pending ? 'Sending…' : 'Send code • Zipu koodu'}
+              {pending ? 'Sending…' : 'Send code · Zipu koodu'}
             </Button>
           </>
         ) : (
           <>
-            <label className="mb-4 block text-sm font-semibold text-gray-700">
-              6-digit code • Koodu digit isii
+            <label className="text-ink-soft mb-3 block text-center text-sm font-semibold">
+              6-digit code <span className="text-ink-faint font-normal">&middot; Koodu digit isii</span>
             </label>
-            <div className="mb-4 flex justify-center">
+            <div className="mb-3 flex justify-center">
               <OtpInput
                 value={otp}
                 onChange={setOtp}
@@ -96,31 +154,68 @@ function LoginForm() {
                 onComplete={submitOtp}
               />
             </div>
-            {error && <p className="mb-4 text-center text-sm text-red-600">{error}</p>}
+            {error && <ErrorNote center>{error}</ErrorNote>}
+            {!error && sentNote && (
+              <p className="mb-3 text-center text-sm font-medium text-emerald-600">{sentNote}</p>
+            )}
             <Button
               variant="primary"
               className="w-full"
               onClick={() => submitOtp(otp)}
               disabled={pending || otp.length !== 6}
             >
-              {pending ? 'Verifying…' : 'Verify • Nyochaa'}
+              {pending ? 'Verifying…' : 'Verify · Nyochaa'}
             </Button>
+
+            {/* A code that never arrives is the commonest failure on Nigerian
+                networks, and the first version gave no way out of it. */}
             <button
               type="button"
-              className="mt-4 block w-full text-center text-sm font-semibold text-gray-500 hover:text-brand-orange"
-              onClick={() => {
-                setStep('phone');
-                setOtp('');
-                setError(null);
-              }}
-              disabled={pending}
+              onClick={() => send(true)}
+              disabled={pending || cooldown > 0}
+              className="text-ink-muted enabled:hover:text-orange-600 mt-4 block w-full text-center text-sm font-semibold disabled:cursor-default"
             >
-              ← Change number
+              {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
             </button>
           </>
         )}
-      </Card>
+      </div>
+
+      {step === 'otp' ? (
+        <button
+          type="button"
+          onClick={() => {
+            setStep('phone');
+            setOtp('');
+            setError(null);
+            setSentNote(null);
+          }}
+          disabled={pending}
+          className="text-ink-muted hover:text-ink mt-5 inline-flex items-center justify-center gap-1.5 self-center text-sm font-semibold"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Use a different number
+        </button>
+      ) : (
+        <p className="text-ink-faint mt-6 flex items-center justify-center gap-1.5 text-center text-xs">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+          Your number is only used to sign you in and reach you about an order.
+        </p>
+      )}
     </main>
+  );
+}
+
+function ErrorNote({ children, center }: { children: React.ReactNode; center?: boolean }) {
+  return (
+    <p
+      role="alert"
+      className={`mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700 ${
+        center ? 'text-center' : ''
+      }`}
+    >
+      {children}
+    </p>
   );
 }
 
