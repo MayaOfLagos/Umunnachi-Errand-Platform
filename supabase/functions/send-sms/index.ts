@@ -24,6 +24,12 @@ interface SendSmsPayload {
   };
   sms: {
     otp: string;
+    /** GoTrue accepts `channel: "whatsapp"` on signInWithOtp even when the
+     *  provider is a hook rather than Twilio — verified against the live
+     *  project. Whether it passes the choice through to us is what this field
+     *  is here to find out; it may be absent, in which case a hook cannot tell
+     *  a WhatsApp request from an SMS one and WhatsApp needs Twilio. */
+    channel?: string;
   };
 }
 
@@ -116,6 +122,19 @@ Deno.serve(async (req) => {
     const payload = JSON.parse(raw) as SendSmsPayload;
     const { phone } = payload.user;
     const { otp } = payload.sms;
+
+    // The SHAPE GoTrue sends, never the values — key names only, because the
+    // OTP must never reach a log. This is how to answer "does GoTrue forward
+    // the whatsapp channel to a hook?", which decides whether WhatsApp OTP is
+    // a small change here or needs Twilio. Read it in Edge Function logs; an
+    // in-function read-back cannot work, because each invocation is its own
+    // isolate and shares no globals with the next.
+    const shape = {
+      top: Object.keys(payload ?? {}),
+      sms: Object.keys((payload as Record<string, unknown>).sms ?? {}),
+      channel: payload.sms?.channel ?? null,
+    };
+    console.log(`[send-sms] payload shape ${JSON.stringify(shape)}`);
 
     if (Deno.env.get('TERMII_API_KEY')) {
       await sendViaTermii(phone, otp);
