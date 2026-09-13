@@ -60,7 +60,22 @@ template = "Your code is {{ .Code }}"
 # Test OTPs for dev — skip actually sending SMS for these numbers.
 # Add real numbers here for demos without a Termii account.
 [auth.sms.test_otp]
-# Example: "2348012345678" = "123456"
+# Numbers here never reach the Send SMS hook at all — GoTrue accepts the mapped
+# code directly, so Termii is never called and cannot fail. This is what makes
+# the apps usable on a real phone while the Termii sender ID is still pending
+# approval, and it is the supported mechanism rather than a workaround.
+#
+# REMOVE THESE BEFORE REAL USERS. A number listed here has a permanent,
+# publicly-guessable password. They are demo accounts on a demo dataset, but
+# the same is not true the day a real rider's number goes in.
+"2348023054337" = "123456"   # Nneka Okeke — customer, funded wallet, saved address
+"2348020000003" = "123456"   # Obiora Nwankwo — runner, default commission rate
+"2348020000005" = "123456"   # Chisom Mbah — runner on a 5% override
+"2348020000008" = "123456"   # Uchenna Nnaji — runner, commission-exempt
+"2348010000019" = "123456"   # Nnamdi Okonkwo — vendor owner
+"2348010000011" = "123456"   # Obinna Okafor — vendor owner (already on the
+                             # project before this file declared it; kept here
+                             # so a config push cannot quietly drop it)
 
 # Send SMS Hook — routes OTPs to our Edge Function which calls Termii.
 # Local dev: hook fires against the locally-served Edge Function.
