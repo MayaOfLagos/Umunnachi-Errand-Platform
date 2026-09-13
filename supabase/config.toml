@@ -48,6 +48,31 @@ jwt_expiry = 3600
 enable_signup = true
 enable_anonymous_sign_ins = false
 
+# Manual identity linking. A signed-in customer links Google or an email to the
+# account they already have, from their own profile settings. It is the switch
+# the entire auth model rests on: social signs you IN, it never signs you UP,
+# so an unlinked Google identity is a mistake to refuse rather than a new
+# customer. Was false on the project until 2026-09-13 — linkIdentity() failed.
+enable_manual_linking = true
+
+# SMTP — required before email linking can ship. enable_confirmations below is
+# true, so adding an address to an account sends a confirmation; with no SMTP
+# that email goes nowhere and the link never completes. Turning confirmations
+# off instead would let anyone claim an address they do not own, which on an
+# account holding a wallet is not a trade worth making.
+#
+# TO ENABLE: set the four SMTP_* values in .env.local, uncomment this block,
+# then `supabase config push`.
+#
+# [auth.email.smtp]
+# enabled = true
+# host = "env(SMTP_HOST)"
+# port = 465
+# user = "env(SMTP_USER)"
+# pass = "env(SMTP_PASS)"
+# admin_email = "env(SMTP_ADMIN_EMAIL)"
+# sender_name = "Errand"
+
 [auth.email]
 enable_signup = true
 double_confirm_changes = true
@@ -55,6 +80,17 @@ enable_confirmations = true
 
 [auth.sms]
 enable_signup = true
+# NOT DECLARED, on purpose. `auth.sms.twilio.enabled` is already TRUE on the
+# project and appears nowhere in this file — found by `config diff` on
+# 2026-09-13. It cannot be declared here without also supplying account_sid,
+# auth_token and message_service_sid, which we do not have; the CLI refuses the
+# file otherwise. The Send SMS hook below is what actually delivers, so the
+# flag is either a leftover or an unfinished attempt.
+#
+# Leaving it undeclared means `config push` will not touch it — which is the
+# safe outcome — but it also means this file still does not fully describe the
+# project. Worth resolving by turning it off in the dashboard, or by adding the
+# credentials here if Twilio is ever genuinely wanted.
 enable_confirmations = false
 template = "Your code is {{ .Code }}"
 # Test OTPs for dev — skip actually sending SMS for these numbers.
@@ -87,6 +123,22 @@ enabled = true
 uri = "https://jglenjrdvnxnfelxxixr.supabase.co/functions/v1/send-sms"
 secrets = "env(SEND_SMS_HOOK_SECRET)"
 
+# Google — CUSTOMER APP ONLY. Never offered on runner, vendor or admin: a role
+# is granted to a user id, and social sign-in mints new ones, so social on
+# those surfaces recreates the orphan-account problem this model exists to
+# remove.
+#
+# TO ENABLE: put both values in .env.local (never here, never in the database),
+# flip enabled to true, uncomment the two lines, then `supabase config push`.
+# Pushing with the env vars unset would send empty credentials.
+#
+# In Google Cloud Console -> Credentials -> OAuth 2.0 Client ID (Web):
+#   Authorised redirect URI
+#     https://jglenjrdvnxnfelxxixr.supabase.co/auth/v1/callback
+#   Authorised JavaScript origins (One Tap reads the client ID in the page,
+#   so every origin that renders it must be listed)
+#     http://localhost:3021          <- current dev port
+#     https://<your production customer domain>
 [auth.external.google]
 enabled = false
 # client_id = "env(GOOGLE_OAUTH_CLIENT_ID)"
