@@ -24,6 +24,14 @@ import { signInWithPhone, verifyPhoneOtp } from '@errand/api-client/auth';
 
 type Step = 'phone' | 'otp';
 
+const AUTH_ERRORS: Record<string, string> = {
+  not_linked:
+    'That Google account is not connected to an Errand account yet. Sign in with your phone, then connect it under Profile.',
+  cancelled: 'Sign-in was cancelled.',
+  no_code: 'That sign-in link was incomplete. Try again.',
+  exchange_failed: 'That sign-in link has expired. Try again.',
+};
+
 /** How long before "Resend code" becomes tappable again. */
 const RESEND_SECONDS = 45;
 
@@ -32,10 +40,16 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const next = searchParams.get('next') ?? '/';
 
+  // Set by /auth/callback when an OAuth attempt was refused. The important one
+  // is `not_linked`: a Google account that belongs to no Errand account. The
+  // wording has to send them somewhere rather than just saying no, because the
+  // fix is a thing they can do — sign in by phone, then link it in settings.
+  const authError = searchParams.get('auth_error');
+
   const [step, setStep] = useState<Step>('phone');
   const [phone, setPhone] = useState('+234');
   const [otp, setOtp] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(AUTH_ERRORS[authError ?? ''] ?? null);
   const [sentNote, setSentNote] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
