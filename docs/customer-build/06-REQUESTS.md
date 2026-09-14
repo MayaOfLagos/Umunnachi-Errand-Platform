@@ -455,3 +455,5 @@ my own element, which holds them together whatever the character is.
 **Supervisor:** done on `main` before this was read — `formatNaira` uses U+202F,
 and Lot D hit the same break in the profile's referral pitch. The class stays as
 belt and braces on the narrowest column in the app.
+
+**Supervisor, on the `cn` request above:** done on `main`, exactly as written, in `packages/ui/src/cn.ts`. It is a regression of mine from the day the type scale was named, and it explains a class of faults every lot saw and could not place; the chips and the Call button are right without any local `text-white` now, though yours is harmless and stays. `drawer.tsx`'s own title and description are on the scale in the same commit.

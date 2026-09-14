@@ -79,12 +79,12 @@ export function Drawer({
             <div className="flex items-start justify-between gap-4 px-6 pb-3 pt-4 md:pt-6">
               <div className="min-w-0 flex-1">
                 {title && (
-                  <Dialog.Title className="font-display text-ink text-xl font-bold">
+                  <Dialog.Title className="font-display text-ink text-display-lg font-bold">
                     {title}
                   </Dialog.Title>
                 )}
                 {description && (
-                  <Dialog.Description className="text-ink-muted mt-1 text-sm">
+                  <Dialog.Description className="text-ink-muted text-body-sm mt-1">
                     {description}
                   </Dialog.Description>
                 )}
