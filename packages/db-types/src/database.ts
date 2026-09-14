@@ -16731,6 +16731,15 @@ export type Database = {
         Returns: Json
       }
       customer_delete_address: { Args: { _address_id: string }; Returns: Json }
+      customer_dispute_order: {
+        Args: {
+          _details: string
+          _order_id: string
+          _photo_path?: string
+          _reason: string
+        }
+        Returns: Json
+      }
       customer_errand_options: { Args: never; Returns: Json }
       customer_payment_config: { Args: never; Returns: Json }
       customer_price_cart: { Args: { _payload: Json }; Returns: Json }
@@ -16834,6 +16843,7 @@ export type Database = {
         Args: { _order_id: string; _why: string }
         Returns: number
       }
+      order__owns_dispute_folder: { Args: { _name: string }; Returns: boolean }
       order__payment_view: { Args: { _order_id: string }; Returns: Json }
       order__prepare: {
         Args: { _customer_id: string; _payload: Json }
