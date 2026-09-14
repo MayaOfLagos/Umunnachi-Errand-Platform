@@ -650,3 +650,15 @@ result.authorizationUrl) window.location.assign(...)` cannot fire: the RPC
     every screen of every other lot, and it arrived on `main` this morning, so
     it is written down here rather than only in a commit message. Before:
     `reports/finish-d/before/profile-320.png`. After: `reports/finish-d/profile-320.png`.
+
+16. **The stall page's "known for" line is not fixed by the unit rule, and Lot
+    A expected it might be.** Lot A's finding 6 hoped the ambiguous tags join
+    would "go away on its own if Lot D's unit fix normalises the names". It does
+    not: `unitSuffix` decides what a _card_ prints beside a name and changes no
+    row, so Oyeagu Provisions still reads "Detergent · 1kg · Eggs · crate ·
+    Indomie · carton" — six things where there are three, because the tags are
+    item names and the names contain the separator the join uses. Fixing it
+    means either a different separator on that line, or names without middle
+    dots in them. Both are somebody's decision rather than a sweep's, and the
+    second one would take findings 1 and 2 above with it.
+    Frame: `reports/finish-d/vendor-6bc370a3…-1280.png`.
