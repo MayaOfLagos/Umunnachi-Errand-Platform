@@ -92,31 +92,36 @@ export default async function OrdersPage({
           : `${orders.length} ${orders.length === 1 ? 'order' : 'orders'} · ${completed} delivered`}
       </p>
 
-      <div className="scroll-x -mx-5 mt-4 flex gap-2 px-5 md:mx-0 md:px-0">
-        {TABS.map((t) => {
-          const on = tab === t.id;
-          const count = orders.filter((o) => inTab(o, t.id)).length;
-          return (
-            <Link
-              key={t.id}
-              href={(t.id === 'all' ? '/orders' : `/orders?tab=${t.id}`) as Route}
-              scroll={false}
-              aria-current={on ? 'page' : undefined}
-              className={cn(
-                'text-body-sm inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-semibold transition active:scale-95',
-                on ? 'border-ink bg-ink text-white' : 'border-ink/10 text-ink-soft bg-white',
-              )}
-            >
-              {t.label}
-              {count > 0 && (
-                <span className={cn('tabular-nums', on ? 'text-white/60' : 'text-ink-faint')}>
-                  {count}
-                </span>
-              )}
-            </Link>
-          );
-        })}
-      </div>
+      {/* No orders at all means four chips that filter nothing and a fifth
+          sentence — "Your other orders are under the tabs above" — that is
+          simply untrue. The strip appears with the first order. */}
+      {orders.length > 0 && (
+        <div className="scroll-x -mx-5 mt-4 flex gap-2 px-5 md:mx-0 md:px-0">
+          {TABS.map((t) => {
+            const on = tab === t.id;
+            const count = orders.filter((o) => inTab(o, t.id)).length;
+            return (
+              <Link
+                key={t.id}
+                href={(t.id === 'all' ? '/orders' : `/orders?tab=${t.id}`) as Route}
+                scroll={false}
+                aria-current={on ? 'page' : undefined}
+                className={cn(
+                  'text-body-sm inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-semibold transition active:scale-95',
+                  on ? 'border-ink bg-ink text-white' : 'border-ink/10 text-ink-soft bg-white',
+                )}
+              >
+                {t.label}
+                {count > 0 && (
+                  <span className={cn('tabular-nums', on ? 'text-white/60' : 'text-ink-faint')}>
+                    {count}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      )}
 
       {filtered.length === 0 ? (
         <div className="rounded-xl2 border-ink/5 mt-6 border bg-white p-10 text-center">

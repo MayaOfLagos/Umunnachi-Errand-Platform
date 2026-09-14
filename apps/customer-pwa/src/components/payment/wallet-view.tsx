@@ -144,24 +144,28 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
       {/* Transactions */}
       <section className="mt-8">
         <h2 className="font-display text-display-lg text-ink font-bold">Transactions</h2>
-        <div className="scroll-x -mx-5 mt-3 flex gap-2 px-5 pb-1 md:mx-0 md:px-0">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setFilter(f.id)}
-              aria-pressed={filter === f.id}
-              className={cn(
-                'text-body-sm inline-flex h-10 shrink-0 items-center rounded-full border px-3.5 font-semibold transition active:scale-95',
-                filter === f.id
-                  ? 'border-ink bg-ink text-white'
-                  : 'border-ink/10 text-ink-soft bg-white',
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+        {/* A ledger with nothing in it has nothing to filter, and five chips
+            over "Nothing here yet" are five controls that do nothing. */}
+        {wallet.transactions.length > 0 && (
+          <div className="scroll-x -mx-5 mt-3 flex gap-2 px-5 pb-1 md:mx-0 md:px-0">
+            {FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilter(f.id)}
+                aria-pressed={filter === f.id}
+                className={cn(
+                  'text-body-sm inline-flex h-10 shrink-0 items-center rounded-full border px-3.5 font-semibold transition active:scale-95',
+                  filter === f.id
+                    ? 'border-ink bg-ink text-white'
+                    : 'border-ink/10 text-ink-soft bg-white',
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {visible.length === 0 ? (
           <div className="border-ink/5 mt-4 rounded-2xl border bg-white p-8 text-center">
