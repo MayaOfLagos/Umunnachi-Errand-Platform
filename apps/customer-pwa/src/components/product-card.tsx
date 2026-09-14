@@ -2,7 +2,7 @@
 
 import { Flame, Plus, Sparkles } from 'lucide-react';
 import type { CatalogueItem } from '@/lib/catalogue/types';
-import { CATEGORY_META, itemIcon, unitLabel } from '@/lib/catalogue/presentation';
+import { CATEGORY_META, itemIcon, unitSuffix } from '@/lib/catalogue/presentation';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { Stage } from '@/components/ui/stage';
 import { Pill } from '@/components/ui/pill';
@@ -28,7 +28,7 @@ export function ProductCard({ item }: { item: CatalogueItem }) {
   const cart = useCart(item.vendorId);
   const qty = cart?.lines.find((l) => l.menuItemId === item.id)?.qty ?? 0;
   const Icon = itemIcon(item);
-  const unit = unitLabel(item.unit);
+  const unit = unitSuffix(item.name, item.unit);
   const meta = CATEGORY_META[item.vendorCategory];
 
   const lowStock =

@@ -363,6 +363,43 @@ export function unitLabel(unit: string | null): string | null {
   return UNIT_LABELS[unit] ?? `per ${unit}`;
 }
 
+/**
+ * The unit as a card should print it — or nothing, when the name already says it.
+ *
+ * Vendors type the unit into the name, because that is how a stall writes a
+ * price list: "Okro · bunch", "Milo · 400g tin", "Rice · 5kg bag". Appending
+ * `unitLabel` to that gives "Okro · bunch · per bunch", and at Eke Market Fresh
+ * seven of eight cards read like that (Lot A, 05-FINDINGS 5).
+ *
+ * So: take what the vendor typed after the last `·` or comma, and if it ends in
+ * the unit — the column's own word, or the word inside its label, case
+ * insensitive, singular or plural — the name has already said it and the suffix
+ * is dropped. "Beans · custard" loses "per cup" because the column is
+ * `custard`; "Egusi · cup" loses it because the label is.
+ *
+ * WHERE THE TWO DISAGREE, BOTH ARE PRINTED. "Indomie · carton" is priced `per
+ * crate`, and a customer buying a carton of noodles needs to see that the stall
+ * thinks it is selling a crate before they order eight of them. Hiding one of
+ * two numbers that contradict each other is not tidying, it is choosing which
+ * one to be wrong with.
+ */
+export function unitSuffix(name: string, unit: string | null): string | null {
+  const label = unitLabel(unit);
+  if (!label || !unit) return label;
+
+  const tail = name.split(/[·,]/).pop()?.trim().toLowerCase() ?? '';
+  if (!tail) return label;
+
+  // The column's own word, and the noun inside its label ("per cup" -> "cup").
+  const words = [unit.toLowerCase(), label.toLowerCase().replace(/^per\s+/, '')];
+  const saidAlready = words.some((w) => {
+    if (!/^[a-z]+$/.test(w)) return false;
+    // A word boundary, so "carton" is not matched by "ton".
+    return new RegExp(`(^|[^a-z])${w}s?$`).test(tail);
+  });
+  return saidAlready ? null : label;
+}
+
 // ---------------------------------------------------------------------------
 // Time on the road
 // ---------------------------------------------------------------------------
