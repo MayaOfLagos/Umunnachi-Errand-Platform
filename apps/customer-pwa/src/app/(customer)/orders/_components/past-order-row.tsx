@@ -22,7 +22,7 @@ import { orderIcon, orderTint } from '../_lib/stage-visuals';
  * fifteen orange prompts on a list is not one loud thing. It stays, as a hint.
  */
 export function PastOrderRow({ order }: { order: OrderRow }) {
-  const meta = stageMeta(order.stage);
+  const meta = stageMeta(order.stage, order.type);
   const Icon = orderIcon(order);
   const tint = orderTint(order);
   // Three statuses share the stage "cancelled" and a customer reads them very

@@ -74,7 +74,8 @@ export default async function TrackOrderPage({
   // "not found" is the honest answer to a uuid somebody guessed.
   if (!order) notFound();
 
-  const meta = stageMeta(order.stage);
+  const isErrand = order.type === 'custom_errand';
+  const meta = stageMeta(order.stage, order.type);
   const live = meta.live;
   const showMap = order.is_active && order.stage !== 'awaiting_payment';
 
@@ -120,7 +121,7 @@ export default async function TrackOrderPage({
           <div className="border-ink/5 overflow-hidden rounded-2xl border bg-white">
             <div className="h-44 md:h-56">
               <TrackingMap
-                fromLabel={orderTitle(order)}
+                fromLabel={isErrand ? 'Pickup' : orderTitle(order)}
                 toLabel={order.dropoff_label ?? order.dropoff_address_line1 ?? 'Your address'}
               />
             </div>
@@ -221,7 +222,8 @@ export default async function TrackOrderPage({
               <p className="text-body-sm text-ink-muted">{order.dropoff_address}</p>
               {order.distance_meters != null && (
                 <p className="text-caption text-ink-faint mt-1 tabular-nums">
-                  {formatDistance(order.distance_meters)} from the vendor
+                  {formatDistance(order.distance_meters)} from{' '}
+                  {order.type === 'custom_errand' ? 'the pickup point' : 'the stall'}
                 </p>
               )}
             </div>
@@ -321,7 +323,7 @@ export default async function TrackOrderPage({
  * and the one orange thing on the screen: the way out.
  */
 function OrderHeader({ order }: { order: OrderDetailRow }) {
-  const meta = stageMeta(order.stage);
+  const meta = stageMeta(order.stage, order.type);
   const unpaid = order.stage === 'awaiting_payment';
   const progress = stageProgress(order.stage);
   const stamp = order.delivered_at ?? order.cancelled_at;
@@ -361,8 +363,10 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
       {unpaid ? (
         <>
           <p className="text-body text-ink-soft mt-3">
-            {orderTitle(order)} has not seen this order and nobody has started on it. It is held
-            here, exactly as you built it, until the payment of{' '}
+            {order.type === 'custom_errand'
+              ? 'No rider can take this errand on yet.'
+              : `${orderTitle(order)} has not seen this order and nobody has started on it.`}{' '}
+            It is held here, exactly as you built it, until the payment of{' '}
             <span className="font-semibold tabular-nums">{formatNaira(order.total_kobo)}</span> goes
             through.
           </p>

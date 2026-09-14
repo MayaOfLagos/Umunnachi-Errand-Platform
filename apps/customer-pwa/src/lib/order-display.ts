@@ -11,7 +11,7 @@
  * kitchen has seen it. Calling it confirmed would be a lie the customer finds
  * out about when nothing arrives.
  */
-import type { OrderDetailRow, OrderEvent, OrderRow, OrderStage } from '@/lib/orders';
+import type { OrderDetailRow, OrderEvent, OrderRow, OrderStage, OrderType } from '@/lib/orders';
 
 export type Tone = 'orange' | 'emerald' | 'ink' | 'muted' | 'diaspora';
 
@@ -81,7 +81,51 @@ const STAGES: Record<OrderStage, StageMeta> = {
   },
 };
 
-export function stageMeta(stage: OrderStage): StageMeta {
+/**
+ * A custom errand has no stall, and four of the stages above say it has one.
+ *
+ * `customer_orders.stage` is computed from `status` alone, so an errand paid
+ * for and waiting to be offered to a rider sits at `vendor_pending` and comes
+ * back as `placed` — which the table above calls "Sent to the stall", over a
+ * timeline built from `ERRAND_STEPS` that says "We are finding someone to run
+ * it". Two sentences on one screen, disagreeing, and the one in the bigger
+ * type is the false one: nobody is waiting on a stall, because there is none.
+ *
+ * Only the stages whose wording names a stall are overridden. `delivered`,
+ * `disputed` and the rest say nothing an errand cannot say.
+ */
+const ERRAND_STAGES: Partial<Record<OrderStage, StageMeta>> = {
+  awaiting_payment: {
+    label: 'Awaiting payment',
+    blurb: 'Nobody has started on this yet — finish paying and a rider can take it on.',
+    tone: 'muted',
+    live: false,
+  },
+  placed: {
+    label: 'Finding a rider',
+    blurb: 'Paid for. We are finding someone to run it.',
+    tone: 'orange',
+    live: true,
+  },
+  preparing: {
+    label: 'Being shopped for',
+    blurb: 'Your rider is getting the things on your list.',
+    tone: 'orange',
+    live: true,
+  },
+  delivering: {
+    label: 'On the way',
+    blurb: 'A rider has your errand and is heading to you.',
+    tone: 'orange',
+    live: true,
+  },
+};
+
+export function stageMeta(stage: OrderStage, type?: OrderType): StageMeta {
+  if (type === 'custom_errand') {
+    const errand = ERRAND_STAGES[stage];
+    if (errand) return errand;
+  }
   return STAGES[stage] ?? STAGES.cancelled;
 }
 

@@ -18,7 +18,7 @@ import { railClass, stageProgress, stageTextClass } from '../_lib/stage-visuals'
  */
 export function OrderRailCard({ order }: { order: OrderRow }) {
   const unpaid = order.stage === 'awaiting_payment';
-  const meta = stageMeta(order.stage);
+  const meta = stageMeta(order.stage, order.type);
   const progress = stageProgress(order.stage);
 
   return (
