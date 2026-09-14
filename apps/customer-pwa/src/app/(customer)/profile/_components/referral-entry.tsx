@@ -138,7 +138,7 @@ export function ReferralEntry() {
                 maxLength={16}
                 placeholder="IFEOMA42"
                 aria-invalid={error ? true : undefined}
-                className="border-ink/10 bg-cream-50 text-ink placeholder:text-ink-faint font-display h-[52px] w-full rounded-2xl border px-4 text-center text-xl font-bold uppercase tracking-[0.18em] focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/10"
+                className="border-ink/10 bg-cream-50 text-ink placeholder:text-ink-faint font-display text-display-lg h-[52px] w-full rounded-2xl border px-4 text-center font-bold uppercase tracking-[0.18em] focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/10"
               />
               {error && (
                 <p className="text-body-sm mt-2 font-semibold text-red-600" role="alert">
