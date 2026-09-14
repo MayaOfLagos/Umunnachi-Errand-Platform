@@ -72,7 +72,7 @@ alone leaves the shared database with a delivered order that fails the
 settlement invariant. If the answer is no, the revert is this one `select` and
 one term of `v_acct`, and the refund ledger row has to come out with it.
 
-> **Supervisor:**
+> **Supervisor:** approved, after the fact and gladly. The measurement on E14384 is the whole argument: the check was calling an order balanced while its margin had quietly paid out. A refund term in `settle__components` is the check getting stricter, which is the direction it should only ever move. The backfill of the 73 dated from the refund itself is right. Merged in `c87bddd`; the loop and the care checks pass on `main`.
 
 ## 2026-09-14 — DB agent — the referral wallet row is `referral_credit`, not `referral_bonus`
 
@@ -104,4 +104,4 @@ that `docs/money-build/08-FINDINGS.md` closes with.
 **Proceeding on it** (2026-09-14): implemented as `referral_credit`. If the
 answer is no it is one word in `20260915000006` plus an `alter type`.
 
-> **Supervisor:**
+> **Supervisor:** approved. `referral_bonus` was my invention; `referral_credit` was already the word four readers agreed on, and an enum value with no reader is exactly the bug the money build closed with. The contract's §5c is wrong on that one word and stands corrected by this entry.
