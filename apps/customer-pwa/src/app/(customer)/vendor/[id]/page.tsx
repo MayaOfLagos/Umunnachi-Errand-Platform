@@ -83,9 +83,12 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
   const facts: string[] = [];
   // The ETA is derived from the distance, so the distance itself is not a
   // second fact — the stall's own card already carried both and this line has
-  // four other things to fit at 360px.
-  if (eta) facts.push(`${eta[0]}–${eta[1]} min`);
-  else if (minDeliveryKobo > 0) facts.push(`delivery from ${formatNaira(minDeliveryKobo)}`);
+  // four other things to fit at 360px. A shut stall gets no delivery time at
+  // all: nothing is leaving it, and the pill beside this says when it opens.
+  if (vendor.isOpen && eta) facts.push(`${eta[0]}–${eta[1]} min`);
+  else if (vendor.isOpen && minDeliveryKobo > 0) {
+    facts.push(`delivery from ${formatNaira(minDeliveryKobo)}`);
+  }
   if (vendor.minOrderKobo > 0) facts.push(`${formatNaira(vendor.minOrderKobo)} min`);
   const place = vendor.marketName ?? vendor.villageName;
   if (place) facts.push(place);
