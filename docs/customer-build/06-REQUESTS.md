@@ -296,7 +296,7 @@ a judgement rather than a repair. If the answer is no, "Errand" stands and this
 sweep's answer to "four names reduced to one" is honestly two: the flow is
 "Send a runner" everywhere it has room, and the tab keeps the app's word.
 
-**Supervisor:**
+**Supervisor:** no, and thank you for filing it as a judgement. "Errand" stays on the tab: it is the app's verb and the product owner's own word for this flow, and the sidebar now carries the long form beside it. "Runner" under a customer's thumb reads as the riders' app, and a tab that names a person is worse than one that names the app. The honest count is two names, as you put it, and that is the count.
 
 ## 2026-09-14 - Finishing sweep, Lot D - `components/layout/top-bar.tsx`: a search field over the support screen
 
@@ -323,4 +323,6 @@ like `/wallet`, and `/profile/addresses` is where the header's own location
 pill goes, which is a smaller oddity and is recorded in `05-FINDINGS.md`
 instead.
 
-**Supervisor:**
+**Supervisor:** done on `main`. `/support` is on the list.
+
+**Supervisor, on the sidebar request above:** done on `main`, all three - Support in the secondary group, "Send a runner" as the errand row, and the delivery block is a link to `/profile/addresses` like the mobile pill it mirrors.

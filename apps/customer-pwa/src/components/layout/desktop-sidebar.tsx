@@ -6,6 +6,7 @@ import type { Route } from 'next';
 import {
   Bell,
   Home,
+  LifeBuoy,
   MapPin,
   ReceiptText,
   Search,
@@ -21,7 +22,7 @@ import type { Viewer } from '@/lib/viewer';
 const primary = [
   { href: '/', label: 'Home', icon: Home },
   { href: '/search', label: 'Search', icon: Search },
-  { href: '/errand/new', label: 'Custom errand', icon: Send },
+  { href: '/errand/new', label: 'Send a runner', icon: Send },
   { href: '/orders', label: 'Orders', icon: ReceiptText },
   { href: '/wallet', label: 'Wallet', icon: Wallet },
 ] as const;
@@ -29,6 +30,7 @@ const primary = [
 const secondary = [
   { href: '/profile', label: 'Profile', icon: User },
   { href: '/notifications', label: 'Notifications', icon: Bell },
+  { href: '/support', label: 'Support', icon: LifeBuoy },
 ] as const;
 
 export function DesktopSidebar({ viewer }: { viewer: Viewer | null }) {
@@ -44,7 +46,12 @@ export function DesktopSidebar({ viewer }: { viewer: Viewer | null }) {
 
       <div className="px-4 pt-5">
         <div className="eyebrow text-ink-faint mb-2 px-3">Delivery to</div>
-        <button className="bg-cream-100 hover:bg-cream-200 flex w-full items-center justify-between rounded-xl px-3 py-3 text-left transition">
+        {/* The desktop twin of the mobile header's location pill: it was a
+            button with no handler on every desktop screen. */}
+        <Link
+          href={'/profile/addresses' as Route}
+          className="bg-cream-100 hover:bg-cream-200 flex w-full items-center justify-between rounded-xl px-3 py-3 text-left transition"
+        >
           <div className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-orange-500" />
             <div>
@@ -52,7 +59,7 @@ export function DesktopSidebar({ viewer }: { viewer: Viewer | null }) {
               <p className="text-caption text-ink-muted">Umunnachi, Anambra</p>
             </div>
           </div>
-        </button>
+        </Link>
       </div>
 
       <nav className="mt-6 flex-1 space-y-1 px-4">
