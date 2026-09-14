@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { Route } from 'next';
-import { X } from 'lucide-react';
 import { VendorCard } from '@/components/vendor-card';
 import {
   getCategories,
@@ -9,7 +8,7 @@ import {
   searchCatalogue,
 } from '@/lib/catalogue/queries';
 import type { CatalogueVendor } from '@/lib/catalogue/types';
-import { marketDayOf } from '@/lib/catalogue/presentation';
+import { MARKET_DAYS, marketDayOf } from '@/lib/catalogue/presentation';
 import { SearchField } from './_components/search-field';
 import { ItemResult } from './_components/item-result';
 import { cn } from '@/lib/cn';
@@ -22,6 +21,12 @@ function applyFilter(vendors: CatalogueVendor[], filter: Filter): CatalogueVendo
   if (filter === 'all') return vendors;
   return vendors.filter((v) => v.category === filter);
 }
+
+const chipClass = (on: boolean) =>
+  cn(
+    'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-body-sm font-semibold transition active:scale-95',
+    on ? 'border-ink bg-ink text-white' : 'border-ink/10 bg-white text-ink-soft',
+  );
 
 export default async function SearchPage({
   searchParams,
@@ -52,62 +57,78 @@ export default async function SearchPage({
   const vendors = applyFilter(byDay, filter);
   const items = found ? found.items.filter((i) => vendors.some((v) => v.id === i.vendorId)) : [];
 
-  const href = (nextFilter: string) => {
+  /** Every chip is a link back to this page with one parameter swapped. */
+  const href = (next: { filter?: string; market?: string }) => {
+    const nextFilter = next.filter ?? filter;
+    const nextMarket = next.market ?? market;
     const query = new URLSearchParams();
     if (term) query.set('q', term);
-    if (market) query.set('market', market);
+    if (nextMarket) query.set('market', nextMarket);
     if (nextFilter !== 'all') query.set('filter', nextFilter);
     const qs = query.toString();
     return (qs ? `/search?${qs}` : '/search') as Route;
   };
 
-  const clearMarket = (() => {
-    const query = new URLSearchParams();
-    if (term) query.set('q', term);
-    if (filter !== 'all') query.set('filter', filter);
-    const qs = query.toString();
-    return (qs ? `/search?${qs}` : '/search') as Route;
-  })();
-
   const total = vendors.length + items.length;
 
   return (
-    <div className="mx-auto max-w-4xl px-5 pt-4 md:px-8 md:pt-8">
-      <h1 className="mb-4 hidden font-display text-3xl font-bold text-ink md:block">Search</h1>
+    <div className="safe-top mx-auto max-w-4xl px-5 pt-4 md:px-8 md:pt-8">
+      <h1 className="mb-4 hidden font-display text-display-xl-lg font-bold text-ink md:block">
+        Search
+      </h1>
 
       <SearchField initialTerm={term} />
 
       <div className="scroll-x -mx-5 mt-4 flex gap-2 px-5 pb-1 md:mx-0 md:px-0">
-        {market && (
-          <Link
-            href={clearMarket}
-            scroll={false}
-            aria-label={`Stop filtering by ${market}`}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-orange-100 bg-orange-50 px-3.5 py-2 text-sm font-semibold text-ink"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
-            {market}
-            <X className="h-3.5 w-3.5 text-ink-muted" strokeWidth={2.5} />
-          </Link>
-        )}
         {chips.map((c) => (
           <Link
             key={c.id}
-            href={href(c.id)}
+            href={href({ filter: c.id })}
             scroll={false}
-            className={cn(
-              'shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition',
-              filter === c.id
-                ? 'bg-ink text-white'
-                : 'bg-white text-ink shadow-soft hover:bg-cream-100',
-            )}
+            aria-current={filter === c.id ? 'true' : undefined}
+            className={chipClass(filter === c.id)}
           >
             {c.label}
           </Link>
         ))}
       </div>
 
-      <p className="mt-6 text-sm text-ink-muted">
+      {/* The four-day market week, as on home. Tapping the one that is already
+          on clears it, so the row is its own "off" switch. */}
+      <p className="eyebrow mt-4 text-ink-muted">
+        {marketDay ? (
+          <>
+            Market day · today is <span className="text-ink">{marketDay}</span>
+          </>
+        ) : (
+          'Market day'
+        )}
+      </p>
+      <div className="scroll-x -mx-5 mt-2 flex gap-2 px-5 pb-1 md:mx-0 md:px-0">
+        {MARKET_DAYS.map((day) => {
+          const on = market === day;
+          const today = day === marketDay;
+          return (
+            <Link
+              key={day}
+              href={href({ market: on ? '' : day })}
+              scroll={false}
+              aria-current={on ? 'true' : undefined}
+              className={cn(
+                chipClass(on),
+                !on && today && 'border-orange-100 bg-orange-50 text-ink',
+              )}
+            >
+              {today && (
+                <span className={cn('h-1.5 w-1.5 rounded-full', on ? 'bg-white' : 'bg-orange-500')} />
+              )}
+              {day}
+            </Link>
+          );
+        })}
+      </div>
+
+      <p className="mt-6 text-body-sm tabular-nums text-ink-muted">
         {term ? (
           <>
             {total} {total === 1 ? 'result' : 'results'} for “{term}”
@@ -121,15 +142,15 @@ export default async function SearchPage({
       </p>
 
       {total === 0 ? (
-        <div className="mt-16 rounded-xl2 bg-white p-10 text-center shadow-soft">
-          <p className="font-display text-lg font-bold text-ink">Nothing matched</p>
-          <p className="mt-1 text-sm text-ink-muted">
+        <div className="mt-8 rounded-xl2 border border-ink/5 bg-white p-10 text-center">
+          <p className="font-display text-display-md font-bold text-ink">Nothing matched</p>
+          <p className="mx-auto mt-1.5 max-w-xs text-body-sm text-ink-muted">
             Try a different word, or clear the filters. If nobody sells it, send a runner and say
             what you need.
           </p>
           <Link
             href="/errand/new"
-            className="mt-5 inline-flex rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-ink-soft"
+            className="mt-5 inline-flex h-11 items-center rounded-xl bg-orange-500 px-5 text-body font-semibold text-white shadow-glow transition active:scale-[0.98]"
           >
             Send a runner
           </Link>
@@ -146,10 +167,10 @@ export default async function SearchPage({
 
           {items.length > 0 && (
             <section className="mt-8 pb-6">
-              <h2 className="mb-3 font-display text-lg font-bold text-ink">
+              <h2 className="mb-3 font-display text-display-lg font-bold text-ink">
                 Items matching “{term}”
               </h2>
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {items.map((i) => (
                   <ItemResult key={`${i.kind}-${i.id}`} item={i} />
                 ))}
