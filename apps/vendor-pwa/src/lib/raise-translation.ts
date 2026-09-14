@@ -22,6 +22,17 @@ const RAISE_MESSAGES: Record<string, string | ((e: PostgrestLike) => string)> = 
   vendor_pending_review: 'Your stall is still under review. Errand will approve it soon.',
   action_not_allowed: "That action isn't allowed.",
   order_not_found: 'That order no longer exists.',
+  // `vendor_reject_order` (care build §3). Its `hint` is already a sentence
+  // written for a stall owner — "The rider already has this one…", "This order
+  // has not been paid for…" — so it is shown as written rather than replaced by
+  // a worse one here; `details` carries the status for the fallback.
+  order_not_rejectable: (e) =>
+    typeof e.hint === 'string' && e.hint.trim()
+      ? e.hint
+      : e.details
+        ? `You can no longer turn this one down — it is ${humanize(e.details).toLowerCase()}.`
+        : 'You can no longer turn this one down.',
+  bad_reason: 'Pick one of the reasons on the sheet.',
   market_not_found: 'Pick a market from the list.',
   village_not_found: 'Pick a village from the list.',
   location_incomplete: 'Set the stall location on the map first.',

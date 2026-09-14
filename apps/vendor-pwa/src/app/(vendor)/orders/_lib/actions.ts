@@ -13,6 +13,7 @@ import { after } from 'next/server';
 import { z } from 'zod';
 import { unwrap, vendorAction } from '@/lib/actions';
 import { invokeEdgeFunction } from '@/lib/edge';
+import { REJECT_REASONS } from '@/components/orders/reject-reasons';
 
 const respondSchema = z.object({
   order_id: z.string().uuid(),
@@ -63,6 +64,36 @@ export const advanceOrder = vendorAction(
   },
   {
     schema: advanceSchema,
+    feature: 'orders',
+    revalidate: (input) => ['/orders', `/orders/${input.order_id}`, '/'],
+  },
+);
+
+const rejectSchema = z.object({
+  order_id: z.string().uuid(),
+  reason: z.enum(REJECT_REASONS),
+});
+
+/**
+ * "I took this order and I cannot do it" — any time before the runner collects
+ * it. Separate from `respondToOrder('decline')`, which answers "will you take
+ * this?" in the five minutes an order sits at `vendor_pending`; this one is the
+ * admission an hour later, and it refunds the customer in full.
+ *
+ * The RPC releases the runner, tells everybody and writes the ledger row, so
+ * there is nothing for this action to do but call it and revalidate.
+ */
+export const rejectOrder = vendorAction(
+  'orders.reject',
+  async (sb, input: z.infer<typeof rejectSchema>) =>
+    unwrap(
+      await sb.rpc('vendor_reject_order', {
+        _order_id: input.order_id,
+        _reason: input.reason,
+      }),
+    ),
+  {
+    schema: rejectSchema,
     feature: 'orders',
     revalidate: (input) => ['/orders', `/orders/${input.order_id}`, '/'],
   },
