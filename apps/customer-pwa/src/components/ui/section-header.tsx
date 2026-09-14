@@ -24,7 +24,7 @@ export function SectionHeader({ title, subtitle, action, right }: SectionHeaderP
           href={action.href}
           // `shrink-0 whitespace-nowrap`: at 320px "See all" was breaking after
           // "See" and taking the chevron with it.
-          className="text-body-sm flex shrink-0 items-center gap-0.5 whitespace-nowrap font-semibold text-orange-600 hover:text-orange-700"
+          className="text-body-sm -my-2 flex min-h-11 shrink-0 items-center gap-0.5 whitespace-nowrap py-2 font-semibold text-orange-600 hover:text-orange-700"
         >
           {action.label}
           <ChevronRight className="h-4 w-4" />

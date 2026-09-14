@@ -115,7 +115,7 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
       <header className="safe-top pt-3 md:pt-6">
         <Link
           href="/"
-          className="border-ink/10 text-body-sm text-ink-soft inline-flex h-9 items-center gap-1 rounded-full border bg-white pl-2 pr-3.5 font-semibold transition active:scale-95"
+          className="border-ink/10 text-body-sm text-ink-soft inline-flex h-10 items-center gap-1 rounded-full border bg-white pl-2 pr-3.5 font-semibold transition active:scale-95"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
           Home

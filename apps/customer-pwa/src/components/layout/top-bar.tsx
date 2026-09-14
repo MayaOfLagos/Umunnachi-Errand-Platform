@@ -45,7 +45,11 @@ export function TopBar({ viewer, greeting }: { viewer: Viewer | null; greeting: 
     <>
       <div className="safe-top md:hidden">
         <div className="flex items-center gap-3 px-5 pb-1 pt-3">
-          <Link href="/profile" aria-label="Profile" className="shrink-0">
+          <Link
+            href="/profile"
+            aria-label="Profile"
+            className="-m-1 grid h-11 w-11 shrink-0 place-items-center"
+          >
             <Avatar name={viewer?.name ?? 'You'} size="sm" />
           </Link>
 
@@ -55,7 +59,7 @@ export function TopBar({ viewer, greeting }: { viewer: Viewer | null; greeting: 
             </p>
             <Link
               href={'/profile/addresses' as Route}
-              className="font-display text-body text-ink mt-0.5 inline-flex max-w-full items-center gap-1 font-semibold"
+              className="font-display text-body text-ink relative mt-0.5 inline-flex max-w-full items-center gap-1 font-semibold before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-['']"
             >
               <MapPin className="h-3.5 w-3.5 shrink-0 text-orange-500" strokeWidth={2.5} />
               <span className="truncate">{viewer?.villageName ?? 'Umunnachi'}</span>
@@ -66,7 +70,7 @@ export function TopBar({ viewer, greeting }: { viewer: Viewer | null; greeting: 
           <Link
             href={'/notifications' as Route}
             aria-label="Notifications"
-            className="border-ink/5 text-ink grid h-10 w-10 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95"
+            className="border-ink/5 text-ink grid h-11 w-11 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95"
           >
             <Bell className="h-[18px] w-[18px]" />
           </Link>

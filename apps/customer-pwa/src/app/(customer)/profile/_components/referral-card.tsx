@@ -81,7 +81,7 @@ export function ReferralCard({ referral }: { referral: Referral }) {
             target="_blank"
             rel="noreferrer"
             aria-label="Share your code on WhatsApp"
-            className="text-body-sm inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 font-semibold text-white transition active:scale-95"
+            className="text-body-sm inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 font-semibold text-white transition active:scale-95"
           >
             <MessageCircle className="h-4 w-4" strokeWidth={2.25} />
             WhatsApp

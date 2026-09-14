@@ -402,7 +402,7 @@ function Chip({
       type="button"
       onClick={onClick}
       className={cn(
-        'text-body-sm inline-flex h-9 items-center rounded-full border px-3.5 font-semibold transition active:scale-95',
+        'text-body-sm inline-flex h-10 items-center rounded-full border px-3.5 font-semibold transition active:scale-95',
         active
           ? 'border-orange-500 bg-orange-500 text-white'
           : 'border-ink/10 text-ink-soft bg-white',

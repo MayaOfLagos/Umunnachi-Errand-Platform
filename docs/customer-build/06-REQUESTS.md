@@ -188,3 +188,11 @@ re-proportioning, not a sweep, so it is recorded in `05-FINDINGS.md` under Lot A
 with the measurements and left for one decision rather than four.
 
 **Supervisor:**
+
+## 2026-09-14 - Supervisor - answers to Lot A
+
+- **desktop-topbar:** done on `main`. The bar draws no search link on `/search`, the shortcut badge is gone (nothing listened for it, and no phone here has that key), and with it the `text-[11px]`; `ui/button.tsx`'s `text-[15px]` is `text-body`.
+- **format.ts:** done. `formatNaira` puts a thin space (U+2009) after the sign. Every price in the app reflows by one thin space; Lots C and D merge `main` and re-shoot.
+- **tap targets:** done. Avatar link 44 by 44 around the 36px avatar; the location pill keeps its 22px look and gains a 44px hit area (a `before:` inset); the bell is 44; "See all" is 44 tall with negative margins so the section header does not grow.
+- **the chip family (from 05-FINDINGS):** decided. Chips are 40px, written into `01-DESIGN.md` as the contract's second exception beside the stepper. Applied on `main` to the market strip, search, category, the vendor page's chips and section tabs, the address form and the referral card; Lot C applies it to the orders list and the wallet filters; Lot D to anything it finds.
+- **the harness passing a 404:** fixed. `customer-shots.mjs` records the navigation's HTTP status and fails the row at 400 or above.

@@ -163,7 +163,13 @@ for (const width of widths) {
       if (m.type() === 'error') errors.push(`console: ${m.text()}`);
     });
     try {
-      await page.goto(`${args.base}${route}`, { waitUntil: 'load', timeout: 120_000 });
+      const response = await page.goto(`${args.base}${route}`, {
+        waitUntil: 'load',
+        timeout: 120_000,
+      });
+      // A 404 neither overflows nor logs, and this harness ticked a suspended
+      // stall's page at six widths in every phase report (Lot A).
+      const httpStatus = response?.status() ?? 0;
       await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {});
       if (args.settle) {
         await page
@@ -188,6 +194,7 @@ for (const width of widths) {
       await page.screenshot({ path: file, fullPage: true });
 
       const problems = [];
+      if (httpStatus >= 400) problems.push(`HTTP ${httpStatus}`);
       if (m.scrollWidth > m.innerWidth) problems.push(`overflow ${m.scrollWidth}>${m.innerWidth}`);
       if (maxHeight && width === 360 && route === '/' && m.height > maxHeight) {
         problems.push(`height ${m.height} > ${maxHeight}`);

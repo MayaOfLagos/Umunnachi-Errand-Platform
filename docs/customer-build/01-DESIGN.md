@@ -18,10 +18,10 @@ something you can tap.
 
 The app currently renders in whatever the phone has. That ends in Phase 0.
 
-| Role | Face | Weights | Where |
-|---|---|---|---|
-| Display | **Sora** | 600, 700 | Wordmark, page titles, section titles, prices, the greeting |
-| Body | **Manrope** | 400, 500, 600 | Everything else |
+| Role    | Face        | Weights       | Where                                                       |
+| ------- | ----------- | ------------- | ----------------------------------------------------------- |
+| Display | **Sora**    | 600, 700      | Wordmark, page titles, section titles, prices, the greeting |
+| Body    | **Manrope** | 400, 500, 600 | Everything else                                             |
 
 Loaded with `next/font/google` in the root layout, `subsets: ['latin', 'latin-ext']`,
 exposed as `--font-display` and `--font-body`, wired into `tailwind.config.ts`
@@ -36,15 +36,15 @@ verified the same way before use, never assumed.
 
 Scale (mobile / desktop):
 
-| Token | Size / line | Use |
-|---|---|---|
-| `display-xl` | 28/34 · 34/40 | Page title |
-| `display-lg` | 22/28 · 26/32 | Section title |
-| `display-md` | 17/22 | Card title, price |
-| `display-sm` | 14.5/18 | Grid card name |
-| `body` | 15/22 | Running text |
-| `body-sm` | 13/18 | Secondary |
-| `caption` | 11.5/16, tracking 0.02em | Meta, eyebrows (uppercase, semibold) |
+| Token        | Size / line              | Use                                  |
+| ------------ | ------------------------ | ------------------------------------ |
+| `display-xl` | 28/34 · 34/40            | Page title                           |
+| `display-lg` | 22/28 · 26/32            | Section title                        |
+| `display-md` | 17/22                    | Card title, price                    |
+| `display-sm` | 14.5/18                  | Grid card name                       |
+| `body`       | 15/22                    | Running text                         |
+| `body-sm`    | 13/18                    | Secondary                            |
+| `caption`    | 11.5/16, tracking 0.02em | Meta, eyebrows (uppercase, semibold) |
 
 `tabular-nums` on every price, ETA and count.
 
@@ -52,18 +52,18 @@ Scale (mobile / desktop):
 
 Existing tokens, used with more discipline. No new hues.
 
-| Token | Value | Role |
-|---|---|---|
-| `cream` | `#FDFCF7` | Page ground |
-| `cream-100` | `#FBF9F1` | Recessed panels, input wells |
-| `white` | | Cards, header, nav |
-| `ink` | `#1A1D26` | Primary text |
-| `ink-muted` | `#6B7280` | Secondary text |
-| `ink-faint` | `#9CA3AF` | Meta, placeholders |
-| `ink/5` | | Hairlines |
-| `orange-500` | `#FF7A00` | The primary action. Live state. Nothing else. |
-| `orange-50` | `#FFF6EC` | Active nav pill, orange tint |
-| `emerald-500` | `#0E7A48` | Success, "open" |
+| Token          | Value                                                   | Role                                           |
+| -------------- | ------------------------------------------------------- | ---------------------------------------------- |
+| `cream`        | `#FDFCF7`                                               | Page ground                                    |
+| `cream-100`    | `#FBF9F1`                                               | Recessed panels, input wells                   |
+| `white`        |                                                         | Cards, header, nav                             |
+| `ink`          | `#1A1D26`                                               | Primary text                                   |
+| `ink-muted`    | `#6B7280`                                               | Secondary text                                 |
+| `ink-faint`    | `#9CA3AF`                                               | Meta, placeholders                             |
+| `ink/5`        |                                                         | Hairlines                                      |
+| `orange-500`   | `#FF7A00`                                               | The primary action. Live state. Nothing else.  |
+| `orange-50`    | `#FFF6EC`                                               | Active nav pill, orange tint                   |
+| `emerald-500`  | `#0E7A48`                                               | Success, "open"                                |
 | Category tints | `orange-50` `emerald-50` `red-50` `blue-50` `purple-50` | Stage backgrounds, from `CATEGORY_META.accent` |
 
 Purple stays only for Diaspora and Errand, where it already is.
@@ -77,7 +77,10 @@ Purple stays only for Diaspora and Errand, where it already is.
 - Hairline `border border-ink/5` on white cards. `shadow-soft` only on the
   search field and the header when stuck. `shadow-float` only on the nav's
   centre action, the cart bar, drawers.
-- Tap targets 44px minimum. The stepper's buttons are 36px inside a 44px row.
+- Tap targets 44px minimum. Two exceptions, both deliberate: the stepper's
+  buttons are 36px inside a 44px row, and chips (market days, filters, section
+  tabs, quick suggestions) are 40px tall — a 44px chip row reads as a row of
+  buttons, and a chip is never the only way to do something.
 
 ## The grid
 

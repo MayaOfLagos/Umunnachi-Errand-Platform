@@ -24,7 +24,7 @@ const variantClass: Record<Variant, string> = {
 
 const sizeClass: Record<Size, string> = {
   sm: 'h-10 px-4 text-sm rounded-xl',
-  md: 'h-12 px-5 text-[15px] rounded-xl',
+  md: 'h-12 px-5 text-body rounded-xl',
   lg: 'h-14 px-6 text-base rounded-2xl',
   icon: 'h-11 w-11 rounded-full',
 };

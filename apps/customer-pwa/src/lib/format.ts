@@ -9,7 +9,9 @@ function toDate(value: string | Date | null | undefined): Date | null {
 
 export function formatNaira(kobo: number | null | undefined): string {
   const naira = (kobo ?? 0) / 100;
-  return `₦${naira.toLocaleString('en-NG', { maximumFractionDigits: 0 })}`;
+  // A thin space: set tight, the sign's crossbars land on the first digit and
+  // a small price reads as struck-through money (Lot A, 06-REQUESTS).
+  return `₦\u2009${naira.toLocaleString('en-NG', { maximumFractionDigits: 0 })}`;
 }
 
 export function formatDistance(meters: number | null | undefined): string {

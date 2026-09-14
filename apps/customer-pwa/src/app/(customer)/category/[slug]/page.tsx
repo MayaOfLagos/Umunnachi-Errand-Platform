@@ -67,7 +67,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       <section className={cn('safe-top border-ink/5 border-b px-5 pb-6 pt-3 md:px-8', meta.accent)}>
         <Link
           href="/"
-          className="border-ink/10 text-body-sm text-ink-soft inline-flex h-9 items-center gap-1 rounded-full border bg-white pl-2 pr-3.5 font-semibold transition active:scale-95 md:hidden"
+          className="border-ink/10 text-body-sm text-ink-soft inline-flex h-10 items-center gap-1 rounded-full border bg-white pl-2 pr-3.5 font-semibold transition active:scale-95 md:hidden"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
           Home
