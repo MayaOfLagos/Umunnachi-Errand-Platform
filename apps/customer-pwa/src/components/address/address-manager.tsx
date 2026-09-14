@@ -179,7 +179,7 @@ export function AddressManager({ addresses, villages }: AddressManagerProps) {
                 type="button"
                 onClick={() => setActing(a)}
                 aria-label={`Options for ${a.label}`}
-                className="text-ink-muted active:bg-cream-100 grid h-10 w-10 shrink-0 place-items-center rounded-full transition"
+                className="text-ink-muted active:bg-cream-100 grid h-11 w-11 shrink-0 place-items-center rounded-full transition"
               >
                 <MoreVertical className="h-4 w-4" />
               </button>

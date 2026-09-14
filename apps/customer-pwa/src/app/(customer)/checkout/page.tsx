@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { CheckoutView } from './_components/checkout-view';
 import CheckoutLoading from './loading';
 
-export const metadata: Metadata = { title: 'Checkout — Errand' };
+export const metadata: Metadata = { title: 'Checkout · Errand' };
 
 /**
  * The cart lives in localStorage and the vendor arrives as `?vendor=`, so

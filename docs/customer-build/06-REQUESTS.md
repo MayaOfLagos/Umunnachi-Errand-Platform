@@ -196,3 +196,131 @@ with the measurements and left for one decision rather than four.
 - **tap targets:** done. Avatar link 44 by 44 around the 36px avatar; the location pill keeps its 22px look and gains a 44px hit area (a `before:` inset); the bell is 44; "See all" is 44 tall with negative margins so the section header does not grow.
 - **the chip family (from 05-FINDINGS):** decided. Chips are 40px, written into `01-DESIGN.md` as the contract's second exception beside the stepper. Applied on `main` to the market strip, search, category, the vendor page's chips and section tabs, the address form and the referral card; Lot C applies it to the orders list and the wallet filters; Lot D to anything it finds.
 - **the harness passing a 404:** fixed. `customer-shots.mjs` records the navigation's HTTP status and fails the row at 400 or above.
+
+## 2026-09-14 - Finishing sweep, Lot D - `components/layout/desktop-sidebar.tsx`: support, one name, and a button that does nothing
+
+**What:** three changes to one file.
+
+(a) Add Support to the secondary group, and give the errand row the name the
+rest of the app uses:
+
+```diff
+ import {
+   Bell,
+   Home,
++  LifeBuoy,
+   MapPin,
+   ReceiptText,
+   Search,
+   Send,
+   Sparkles,
+   User,
+   Wallet,
+ } from 'lucide-react';
+@@
+ const primary = [
+   { href: '/', label: 'Home', icon: Home },
+   { href: '/search', label: 'Search', icon: Search },
+-  { href: '/errand/new', label: 'Custom errand', icon: Send },
++  { href: '/errand/new', label: 'Send a runner', icon: Send },
+   { href: '/orders', label: 'Orders', icon: ReceiptText },
+   { href: '/wallet', label: 'Wallet', icon: Wallet },
+ ] as const;
+
+ const secondary = [
+   { href: '/profile', label: 'Profile', icon: User },
+   { href: '/notifications', label: 'Notifications', icon: Bell },
++  { href: '/support', label: 'Support', icon: LifeBuoy },
+ ] as const;
+```
+
+(b) The "Delivery to" block is a `<button>` with no `onClick` and no handler
+anywhere - a dead control on every desktop screen in the app, sitting under an
+eyebrow that promises it changes where an order goes. It is the desktop twin of
+the mobile header's location pill, which links to `/profile/addresses`, so:
+
+```diff
+-        <button className="bg-cream-100 hover:bg-cream-200 flex w-full items-center justify-between rounded-xl px-3 py-3 text-left transition">
++        <Link
++          href={'/profile/addresses' as Route}
++          className="bg-cream-100 hover:bg-cream-200 flex w-full items-center justify-between rounded-xl px-3 py-3 text-left transition"
++        >
+           <div className="flex items-center gap-2">
+             <MapPin className="h-4 w-4 text-orange-500" />
+             <div>
+               <p className="text-ink text-sm font-semibold">{viewer?.villageName ?? 'Umunnachi'}</p>
+               <p className="text-caption text-ink-muted">Umunnachi, Anambra</p>
+             </div>
+           </div>
+-        </button>
++        </Link>
+```
+
+**Why:** all three are the seam this lot owns.
+
+Support: nothing a customer on a phone can reach linked to `/support` - the
+only link in the app was a card on the desktop home rail (Lot A, 05-FINDINGS
+9), so the page written for the person whose order went wrong was reachable
+only by the person on a laptop. The profile now carries a Help group with that
+row, which covers mobile; the sidebar is the other half, and without it the
+customer on `/support` at 1280 sees no item lit in the nav they are standing in.
+
+The name: the errand flow had four names and two of them were on screen
+together at 1280 - the sidebar's "Custom errand" over the home card's "Send a
+runner" (Lot A, 05-FINDINGS 10). Six screens already say "Send a runner" - the
+home card, the nav's own `aria-label`, both not-found screens, the empty
+category and the empty stall - and this sweep has put it on the errand page's
+eyebrow and its paused copy too. The sidebar is the last English one.
+
+The dead button: `grep -n "onClick" components/layout/desktop-sidebar.tsx` is
+empty. It has a hover state, so it invites the tap it cannot answer.
+Screenshot: `reports/finish-d/profile-1280.png`.
+
+**Supervisor:**
+
+## 2026-09-14 - Finishing sweep, Lot D - `components/layout/bottom-nav.tsx`: the fifth name
+
+**What:** the centre tab's visible label, `Errand` -> `Runner`. One word; the
+`aria-label` is already "Send a runner" and does not change.
+
+**Why:** with the sidebar renamed above, the flow is "Send a runner" in seven
+places and "Errand" in exactly one - the bottom nav - where it is also the name
+of the app it sits inside. A tab labelled Errand in an app called Errand is the
+one label on that bar that does not say where it goes. "Runner" is the short
+form of the phrase every other surface uses and fits the slot: at 360 a column
+is 66px and the label is `text-nav` (10.5px), where "Orders" and "Wallet"
+already sit comfortably.
+
+Asked for separately from the sidebar because it is the one of the two that is
+a judgement rather than a repair. If the answer is no, "Errand" stands and this
+sweep's answer to "four names reduced to one" is honestly two: the flow is
+"Send a runner" everywhere it has room, and the tab keeps the app's word.
+
+**Supervisor:**
+
+## 2026-09-14 - Finishing sweep, Lot D - `components/layout/top-bar.tsx`: a search field over the support screen
+
+**What:** add `'/support'` to `HIDE_ON_PREFIXES`.
+
+**Why:** exactly Lot B's argument for `/payment`, one screen along. `/support`
+is where a customer goes when an order has gone wrong, and at every width below
+`md` it renders under "Good afternoon, Amaka", her village pill, a bell and a
+sticky "What do you need today?" search field - a shopping field over the
+answer to "who do I tell about this". The page has its own hero ("We're here"),
+its own eyebrow (the opening hours), its own loud action (WhatsApp) and, as of
+this sweep, its own back button, which goes to the order the customer came from
+when they came from one. Every other screen shaped like that is already on the
+list: `/cart`, `/checkout`, `/errand`, `/orders/`, `/vendor/`, `/category/`,
+`/notifications`, `/payment`.
+
+Screenshot: `reports/finish-d/support-360.png` (the header is `md:hidden`, so
+320/360/390/430 all carry it).
+
+Not urgent and not blocking: the screen reads correctly either way, because the
+back button and the bottom nav are both there. `/profile` and
+`/profile/addresses` are deliberately NOT asked for - `/profile` is a nav tab
+like `/wallet`, and `/profile/addresses` is where the header's own location
+pill goes, which is a smaller oddity and is recorded in `05-FINDINGS.md`
+instead.
+
+**Supervisor:**

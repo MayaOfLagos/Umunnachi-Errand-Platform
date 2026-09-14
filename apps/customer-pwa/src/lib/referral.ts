@@ -2,11 +2,13 @@
  * The customer's own referral code, if they have one.
  *
  * `referral_codes` and `referrals` have had self-read policies since
- * `20260905000009`; nothing customer-facing read them until now. Codes are not
- * issued automatically — 15 of 40 seeded customers hold one — so this returns
- * null for the rest and the profile shows nothing rather than a code that does
- * not exist. The reward amounts are public settings, read through the same
- * `getPublicSettings` the shop uses, and shown only when ops have set them.
+ * `20260905000009`; nothing customer-facing read them until now. The care build
+ * put a trigger on the customer role and backfilled the rest, so every customer
+ * on this project holds a code today and the null branch below is a guard
+ * rather than a state anybody reaches — it stands because an app that assumes a
+ * row exists is one migration away from a blank profile. The reward amounts are
+ * public settings, read through the same `getPublicSettings` the shop uses, and
+ * shown only when ops have set them.
  *
  * Server only. `cache()` collapses repeat calls within one request.
  */
@@ -69,12 +71,13 @@ export const getReferral = cache(async function getReferral(): Promise<Referral 
  * showing it: a promise of ₦500 that the app forgets about after the drawer
  * closes is not a promise.
  *
- * THE REFERRER'S NAME IS NOT HERE, and that is a database fact rather than an
- * omission. `profiles_self_read` is `id = auth.uid()`, so an invitee cannot
- * read the name of the person who invited them; `customer_apply_referral_code`
- * returns `referrer_name` once, in the drawer, and nothing durable holds it.
- * The code carries the identity instead — it is minted from the referrer's
- * first name — and `docs/care-build/05-REQUESTS.md` asks for a readable name.
+ * THE REFERRER'S NAME IS HERE NOW. It was not when the care build wrote this —
+ * `profiles_self_read` is `id = auth.uid()`, so an invitee could not read the
+ * name of the person who invited them, and the line fell back to the code. The
+ * answer to that request is `customer_my_referral` (`20260915000009`), the one
+ * place an invitee may read another profile's first name, and it returns it:
+ * measured as Chinedu Mbah, `referrer_first_name` is "Ifeoma". The fallback to
+ * the code stays for a row whose referrer has since been deleted.
  */
 export interface InvitedBy {
   code: string;

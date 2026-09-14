@@ -73,7 +73,7 @@ export function ReferralEntry() {
           <IconTile icon={Ticket} size="sm" tint="bg-orange-50" iconClass="text-orange-600" />
           <span className="min-w-0 flex-1">
             <span className="text-body text-ink block font-semibold">
-              Got a code from a friend?
+              Got a friend&apos;s code?
             </span>
             <span className="text-caption text-ink-muted block">
               Enter it before your first order and you both get paid

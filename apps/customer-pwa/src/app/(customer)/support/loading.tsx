@@ -1,15 +1,26 @@
 import { Skeleton } from '@/components/ui/skeleton';
 
 /**
- * Support, in skeleton: the title and hours, the two contact blocks at their
- * real 64px, five order rows and five question rows. The same shape the page
- * lands in, so nothing jumps when the settings arrive.
+ * Support, in skeleton: the back button, the hours and the title, the two
+ * contact blocks at their real 64px, five order rows and five question rows.
+ * The same shape the page lands in, so nothing jumps when the settings arrive.
+ *
+ * One approximation, measured and left: at 320 and 360 "Message us on WhatsApp"
+ * wraps to a second line and that block settles at 86px rather than 64. The
+ * wrap is a function of the words, not of a breakpoint, so a skeleton cannot
+ * follow it without an arbitrary width; 22px on one block at the two narrowest
+ * widths is the cheaper error.
  */
 export default function SupportLoading() {
   return (
     <div className="mx-auto max-w-3xl px-5 pb-4 pt-4 md:px-8 md:pt-8" aria-busy="true">
-      <Skeleton className="h-8 w-44" />
-      <Skeleton className="mt-2.5 h-3 w-40" />
+      <div className="flex items-start gap-3">
+        <Skeleton className="mt-0.5 h-11 w-11 shrink-0 rounded-full md:hidden" />
+        <div className="min-w-0">
+          <Skeleton className="h-3 w-40" />
+          <Skeleton className="mt-2 h-8 w-44" />
+        </div>
+      </div>
       <Skeleton className="mt-3 h-4 w-full max-w-sm" />
 
       <div className="mt-5 space-y-3">

@@ -87,8 +87,17 @@ export function AddressForm({
   const [locationNote, setLocationNote] = useState<string | null>(null);
 
   const village = useMemo(() => villages.find((v) => v.id === villageId), [villages, villageId]);
+  // Re-armed on mount, not just cleared on unmount. React's strict mode mounts,
+  // unmounts and mounts again, so a ref that is only ever set to false in the
+  // cleanup is false for the whole life of the form afterwards — and every
+  // callback below is guarded by it. The symptom was the location button
+  // sticking on "Finding you…" for ever and a failed save showing no error at
+  // all. `lib/cart-pricing.ts` and `lib/use-addresses.ts` already do it this way.
   const alive = useRef(true);
-  useEffect(() => () => void (alive.current = false), []);
+  useEffect(() => {
+    alive.current = true;
+    return () => void (alive.current = false);
+  }, []);
 
   // How far the pin sits from the village the customer picked. Shown because a
   // GPS fix half a kilometre from the village they named is worth noticing
@@ -145,8 +154,8 @@ export function AddressForm({
         // Never a browser dialog, and never a raw GeolocationPositionError.
         setLocationNote(
           err.code === err.PERMISSION_DENIED
-            ? 'Location is turned off for this site. Pick the village below instead — a rider will find you by your landmark.'
-            : 'Could not get a location fix. Pick the village below instead.',
+            ? 'Location is turned off for this site. Pick your village above instead — a rider will find you by your landmark.'
+            : 'Could not get a location fix. Pick your village above instead.',
         );
       },
       { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 },
@@ -234,7 +243,7 @@ export function AddressForm({
         <Input
           value={line2}
           onChange={(e) => setLine2(e.target.value)}
-          placeholder="Extra directions (optional) — green gate, second compound"
+          placeholder="Extra directions (optional)"
           maxLength={120}
           aria-label="Extra directions"
           className="mt-2"

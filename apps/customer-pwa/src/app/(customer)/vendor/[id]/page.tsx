@@ -36,9 +36,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const vendor = await getVendor(id);
-  if (!vendor) return { title: 'Stall not found — Errand' };
+  if (!vendor) return { title: 'Stall not found · Errand' };
   return {
-    title: `${vendor.displayName} — Errand`,
+    title: `${vendor.displayName} · Errand`,
     description:
       vendor.tagline ??
       `${vendor.itemsCount} things to order from ${vendor.displayName} in Umunnachi.`,

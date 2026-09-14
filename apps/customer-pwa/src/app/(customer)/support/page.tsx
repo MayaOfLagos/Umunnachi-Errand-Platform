@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
-import { ChevronDown, ChevronRight, MessageCircle, Phone } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, MessageCircle, Phone } from 'lucide-react';
 import { requireUser } from '@errand/api-client/server';
 import { getPublicSettings } from '@/lib/catalogue/queries';
 import { getViewer } from '@/lib/viewer';
@@ -67,12 +67,29 @@ export default async function SupportPage({
 
   const recent = orders.slice(0, 5);
 
+  // Back goes where they came from. Arriving from an order (`?order=E13996`)
+  // it is that order; arriving from the profile's Help row it is the profile.
+  // A single hard-coded parent would be wrong for whichever half is not it.
+  const from = ref ? recent.find((o) => o.ref === ref) : undefined;
+  const backHref = (from ? `/orders/${from.id}` : '/profile') as Route;
+
   return (
     <div className="mx-auto max-w-3xl px-5 pb-4 pt-4 md:px-8 md:pt-8">
-      <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg font-bold">
-        We&apos;re here
-      </h1>
-      {hours && <p className="eyebrow text-ink-muted mt-1.5">{hours}</p>}
+      <div className="flex items-start gap-3">
+        <Link
+          href={backHref}
+          aria-label={from ? `Back to order ${from.ref}` : 'Back to profile'}
+          className="border-ink/5 text-ink mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95 md:hidden"
+        >
+          <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
+        </Link>
+        <div className="min-w-0">
+          {hours && <p className="eyebrow text-ink-muted">{hours}</p>}
+          <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg font-bold">
+            We&apos;re here
+          </h1>
+        </div>
+      </div>
       <p className="text-body text-ink-muted mt-2">
         A person in Umunnachi reads these, not a robot. Tell us what happened and we will sort it.
       </p>
@@ -84,7 +101,7 @@ export default async function SupportPage({
             href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`}
             target="_blank"
             rel="noreferrer"
-            className="rounded-xl2 shadow-pop flex h-16 w-full items-center gap-3.5 bg-emerald-600 px-5 text-white transition active:scale-[0.99]"
+            className="rounded-xl2 shadow-pop flex min-h-16 w-full items-center gap-3.5 bg-emerald-600 px-5 py-3 text-white transition active:scale-[0.99]"
           >
             <MessageCircle className="h-6 w-6 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span className="min-w-0 flex-1">
@@ -108,7 +125,7 @@ export default async function SupportPage({
         {phone && (
           <a
             href={`tel:${phone}`}
-            className="rounded-xl2 border-ink/5 flex h-16 w-full items-center gap-3.5 border bg-white px-5 transition active:scale-[0.99]"
+            className="rounded-xl2 border-ink/5 flex min-h-16 w-full items-center gap-3.5 border bg-white px-5 py-3 transition active:scale-[0.99]"
           >
             <span className="bg-cream-100 text-ink-soft grid h-10 w-10 shrink-0 place-items-center rounded-full">
               <Phone className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
@@ -213,9 +230,7 @@ export default async function SupportPage({
         </div>
       </section>
 
-      <p className="text-caption text-ink-faint pb-2 pt-6 text-center">
-        {hours ? `${hours} · ` : ''}Errand · Umunnachi
-      </p>
+      <p className="text-caption text-ink-faint pb-2 pt-6 text-center">Errand · Umunnachi</p>
     </div>
   );
 }

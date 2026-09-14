@@ -1,6 +1,6 @@
 import { Skeleton } from '@/components/ui/skeleton';
 
-/** The profile, in skeleton: header, two stats, referrals, three groups of rows, sign out. */
+/** The profile, in skeleton: header, two stats, referrals, Account/Errands/Help, sign out. */
 export default function ProfileLoading() {
   return (
     <div className="mx-auto max-w-3xl px-5 pt-4 md:px-8 md:pt-8" aria-busy="true">
@@ -31,7 +31,7 @@ export default function ProfileLoading() {
         </div>
       </div>
 
-      {[3, 2, 1].map((rows, g) => (
+      {[2, 1, 1].map((rows, g) => (
         <div key={g} className="mt-6">
           <Skeleton className="mb-2 h-3 w-20" />
           <div className="divide-ink/5 border-ink/5 divide-y overflow-hidden rounded-2xl border bg-white">

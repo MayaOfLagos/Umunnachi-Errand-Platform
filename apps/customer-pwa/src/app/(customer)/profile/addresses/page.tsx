@@ -21,16 +21,13 @@ export default async function AddressesPage() {
         <Link
           href={'/profile' as Route}
           aria-label="Back to profile"
-          className="border-ink/5 text-ink grid h-10 w-10 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95 md:hidden"
+          className="border-ink/5 text-ink grid h-11 w-11 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95 md:hidden"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
         </Link>
-        <div className="min-w-0">
-          <p className="eyebrow text-ink-muted">Account</p>
-          <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg font-bold">
-            Saved addresses
-          </h1>
-        </div>
+        <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg min-w-0 font-bold">
+          Saved addresses
+        </h1>
       </div>
 
       <p className="bg-cream-100 text-body-sm text-ink-soft mb-5 flex items-start gap-2.5 rounded-2xl p-3.5">
