@@ -179,12 +179,19 @@ function LoginForm() {
               <span className="text-ink-faint font-normal">&middot; Koodu digit isii</span>
             </label>
             <div className="mb-3 flex justify-center">
+              {/* Six 48px boxes and five 8px gaps want 328px; the card leaves
+                  240 at 320px wide, and an `<input>` will not shrink past its
+                  intrinsic width, so the row ran off both edges of the screen
+                  and the document scrolled sideways. The boxes share the row
+                  instead, up to their natural size. A class on our own element:
+                  `OtpInput` is shared with the vendor app. */}
               <OtpInput
                 value={otp}
                 onChange={setOtp}
                 autoFocus
                 disabled={pending}
                 onComplete={submitOtp}
+                className="w-full max-w-[328px] [&>input]:min-w-0 [&>input]:flex-1"
               />
             </div>
             {error && <ErrorNote center>{error}</ErrorNote>}
