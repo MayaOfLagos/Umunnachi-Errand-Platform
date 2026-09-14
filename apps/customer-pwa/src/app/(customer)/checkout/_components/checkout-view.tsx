@@ -28,14 +28,20 @@
  *                  — and you are sent to Paystack. It reaches the vendor only
  *                  when the money is confirmed. An order must never be cooked
  *                  before it is paid for.
+ *
+ * The surface is the rebuild's system: four sections that are each a heading and
+ * its content, the items folded away behind one line because by this screen the
+ * customer has already read them, and exactly one orange thing — the button
+ * that pays, pinned above the nav on a phone the way the cart bar is.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import type { Route } from 'next';
-import { Check, ChevronLeft, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { createBrowserClient } from '@errand/api-client/browser';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Drawer } from '@/components/drawer';
 import { AddressPicker } from '@/components/address/address-picker';
 import { PaymentPicker } from '@/components/payment/payment-picker';
@@ -45,6 +51,7 @@ import type { SavedAddress } from '@/lib/addresses';
 import type { PaymentConfig, PaymentMethodId } from '@/lib/payments';
 import { clearCart } from '@/lib/cart';
 import { useCart, useCartReady } from '@/lib/use-cart';
+import { cn } from '@/lib/cn';
 import {
   newIdempotencyKey,
   payForOrder,
@@ -79,6 +86,7 @@ export function CheckoutView() {
   const [payment, setPayment] = useState<PaymentMethodId | null>(null);
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
   const [topUp, setTopUp] = useState(false);
+  const [itemsOpen, setItemsOpen] = useState(false);
 
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
@@ -210,25 +218,77 @@ export function CheckoutView() {
     );
   }
 
+  const units = quote ? quote.lines.reduce((n, l) => n + l.qty, 0) : 0;
+
   return (
-    <div className="mx-auto max-w-3xl px-5 pb-32 pt-4 md:px-8 md:pt-8">
-      <div className="mb-6 flex items-center gap-3">
+    <div className="mx-auto max-w-3xl px-5 pb-28 pt-4 md:px-8 md:pb-0 md:pt-8">
+      <header className="flex items-center gap-3">
         <Link
           href={`/cart?vendor=${vendorId}` as Route}
-          className="text-ink shadow-soft grid h-10 w-10 place-items-center rounded-full bg-white md:hidden"
+          className="border-ink/5 text-ink grid h-10 w-10 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95 md:hidden"
           aria-label="Back to your cart"
         >
           <ChevronLeft className="h-4 w-4" />
         </Link>
-        <div>
-          <p className="text-ink-muted text-xs font-semibold uppercase tracking-wider">Checkout</p>
-          <h1 className="font-display text-ink text-2xl font-bold md:text-3xl">Almost there</h1>
+        <div className="min-w-0">
+          <p className="eyebrow text-ink-muted">Checkout</p>
+          <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg font-bold">
+            Almost there
+          </h1>
         </div>
-      </div>
+      </header>
 
-      <div className="space-y-5">
+      <div className="mt-7 space-y-7">
         {/* Address — Nneka's picker owns the whole selection. */}
         <AddressPicker selectedId={address?.id ?? null} onSelect={setAddress} />
+
+        {/* What is in the order, folded away. By this screen it has already been
+            read once on the cart page; one line is enough to check it is the
+            right basket, and the fold opens in place for the customer who wants
+            to be sure. */}
+        <section>
+          <h2 className="font-display text-display-md text-ink mb-3 font-bold">Your order</h2>
+          {quote ? (
+            <div className="border-ink/5 overflow-hidden rounded-2xl border bg-white">
+              <button
+                type="button"
+                onClick={() => setItemsOpen((o) => !o)}
+                aria-expanded={itemsOpen}
+                className="hover:bg-cream-100 flex w-full items-center justify-between gap-3 p-4 text-left transition"
+              >
+                <span className="text-body text-ink min-w-0 tabular-nums">
+                  {units} item{units === 1 ? '' : 's'} · {formatNaira(quote.subtotal_kobo)}
+                </span>
+                <span className="text-body-sm text-ink-muted flex shrink-0 items-center gap-1 font-semibold">
+                  {itemsOpen ? 'Hide' : 'See them'}
+                  <ChevronDown
+                    className={cn('h-4 w-4 transition-transform', itemsOpen && 'rotate-180')}
+                  />
+                </span>
+              </button>
+              {itemsOpen && (
+                <ul className="divide-ink/5 border-ink/5 divide-y border-t">
+                  {quote.lines.map((l, i) => (
+                    <li
+                      key={`${l.name}-${i}`}
+                      className="flex items-start justify-between gap-3 px-4 py-3"
+                    >
+                      <span className="text-body-sm text-ink min-w-0">
+                        <span className="text-ink-muted tabular-nums">{l.qty}×</span> {l.name}
+                        {l.unit && <span className="text-ink-muted"> · {l.unit}</span>}
+                      </span>
+                      <span className="text-body-sm text-ink shrink-0 font-semibold tabular-nums">
+                        {formatNaira(l.line_total_kobo)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : quoteError ? null : (
+            <Skeleton className="h-14 w-full rounded-2xl" />
+          )}
+        </section>
 
         {/* Payment — options come from `customer_payment_config`. Cash appears
             only while `runner.cash_enabled` is true, which it is not by
@@ -241,98 +301,84 @@ export function CheckoutView() {
           onTopUp={() => setTopUp(true)}
         />
 
-        {/* Summary — every number from customer_price_cart, none from here. */}
-        <section className="rounded-xl2 shadow-soft bg-white p-5">
-          <h2 className="font-display text-ink-muted mb-3 text-sm font-bold uppercase tracking-wide">
-            Order summary
-          </h2>
+        {/* The money — every number from customer_price_cart, none from here. */}
+        <section>
+          <h2 className="font-display text-display-md text-ink mb-3 font-bold">What you pay</h2>
 
           {quoteError ? (
-            <div className="flex items-start gap-3 rounded-xl bg-orange-50 p-4">
+            <div className="flex items-start gap-3 rounded-2xl border border-orange-200 bg-orange-50 p-4">
               <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
               <div className="min-w-0">
-                <p className="text-sm font-bold text-orange-800">{quoteError}</p>
+                <p className="text-body font-semibold text-orange-800">{quoteError}</p>
                 <button
                   onClick={() => void priceIt()}
-                  className="mt-1 text-sm font-semibold text-orange-600 hover:text-orange-700"
+                  className="text-body-sm mt-1 font-semibold text-orange-700 hover:text-orange-800"
                 >
                   Try again
                 </button>
               </div>
             </div>
           ) : !quote ? (
-            <div className="space-y-2" aria-busy="true">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="flex items-center justify-between">
-                  <div className="bg-cream-200 h-3.5 w-28 animate-pulse rounded" />
-                  <div className="bg-cream-200 h-3.5 w-16 animate-pulse rounded" />
-                </div>
-              ))}
+            <div
+              className="border-ink/5 space-y-3 rounded-2xl border bg-white p-4"
+              aria-busy="true"
+            >
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-4/5" />
+              <Skeleton className="h-6 w-32" />
             </div>
           ) : (
-            <div className="space-y-2 text-sm">
-              {quote.lines.map((l, i) => (
-                <Row
-                  key={`${l.name}-${i}`}
-                  label={`${l.qty}× ${l.name}`}
-                  value={formatNaira(l.line_total_kobo)}
-                  muted
-                />
-              ))}
-              <div className="bg-ink/5 my-2 h-px" />
-              <Row label="Subtotal" value={formatNaira(quote.subtotal_kobo)} />
+            <dl className="divide-ink/5 border-ink/5 divide-y overflow-hidden rounded-2xl border bg-white px-4">
+              <Row label="Items" value={formatNaira(quote.subtotal_kobo)} />
               <Row label="Delivery" value={formatNaira(quote.delivery_fee_kobo)} />
               <Row label="Service fee" value={formatNaira(quote.service_fee_kobo)} />
               {quote.tip_kobo > 0 && <Row label="Tip" value={formatNaira(quote.tip_kobo)} />}
-              <div className="bg-ink/5 my-2 h-px" />
               <Row label="Total" value={formatNaira(quote.total_kobo)} strong />
-            </div>
+            </dl>
           )}
         </section>
 
         {payError && (
           <p
             role="alert"
-            className="rounded-xl2 shadow-soft bg-orange-50 px-5 py-4 text-sm font-semibold text-orange-700"
+            className="text-body-sm rounded-2xl border border-orange-200 bg-orange-50 px-4 py-3.5 font-semibold text-orange-800"
           >
             {payError}
           </p>
         )}
 
         {(payment === 'card' || payment === 'transfer') && (
-          <p className="text-ink-muted flex items-start gap-2 px-1 text-xs">
+          <p className="text-body-sm text-ink-faint flex items-start gap-2">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-            You will finish on Paystack’s page and come straight back. Errand never sees your card
-            number, and your order only reaches the vendor once the payment is confirmed.
+            <span>
+              You will finish on Paystack’s page and come straight back. Errand never sees your card
+              number, and your order only reaches the vendor once the payment is confirmed.
+            </span>
           </p>
         )}
         {payment === 'cash' && (
-          <p className="text-ink-muted px-1 text-xs">
+          <p className="text-body-sm text-ink-faint">
             Your runner collects {quote ? formatNaira(quote.total_kobo) : 'the total'} at the door.
             Please have it ready.
           </p>
         )}
       </div>
 
-      {/* Sticky place order */}
-      <div className="fixed inset-x-0 bottom-16 z-20 mx-auto max-w-lg px-5 md:static md:mt-6 md:max-w-none md:px-0">
-        <Button
-          size="lg"
-          className="w-full md:ml-auto md:flex md:w-auto"
-          disabled={!canPay}
-          loading={paying}
-          onClick={() => void pay()}
-        >
-          {!address
-            ? 'Add a delivery address'
-            : !quote
-              ? 'Working out your total…'
-              : !payment
-                ? 'Choose how to pay'
-                : payment === 'card' || payment === 'transfer'
-                  ? `Pay ${formatNaira(total)} on Paystack`
-                  : `Place order · ${formatNaira(total)}`}
-        </Button>
+      {/* One button, pinned above the nav on a phone the way the cart bar is,
+          and back in the flow on desktop where nothing floats. */}
+      <div className="fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] z-20 mx-auto max-w-lg px-5 md:static md:mt-7 md:flex md:max-w-none md:justify-end md:px-0">
+        <div className="md:w-72">
+          <PayButton
+            address={address}
+            quote={quote}
+            payment={payment}
+            total={total}
+            canPay={canPay}
+            paying={paying}
+            onPay={() => void pay()}
+          />
+        </div>
       </div>
 
       <TopUpDrawer
@@ -345,13 +391,13 @@ export function CheckoutView() {
       {/* Order placed — only ever shown over a payment that actually settled. */}
       <Drawer open={Boolean(placed)} onOpenChange={(o) => !o && setPlaced(null)} hideClose>
         <div className="py-4 text-center">
-          <div className="shadow-glow mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500 text-white">
-            <Check className="h-8 w-8" />
+          <div className="shadow-float mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500 text-white">
+            <Check className="h-8 w-8" strokeWidth={2.5} />
           </div>
-          <h2 className="font-display text-ink mt-4 text-2xl font-bold">
+          <h2 className="font-display text-display-lg text-ink mt-4 font-bold">
             Order placed{placed?.ref ? ` · ${placed.ref}` : ''}
           </h2>
-          <p className="text-ink-muted mt-2 text-sm">
+          <p className="text-body text-ink-muted mt-2">
             {placed?.payment.method === 'cash'
               ? `Paid at the door — have ${formatNaira(placed.total_kobo)} ready. The vendor has your order.`
               : `${formatNaira(placed?.total_kobo ?? 0)} paid from your Errand wallet. The vendor has your order.`}
@@ -372,41 +418,69 @@ export function CheckoutView() {
   );
 }
 
-function Row({
-  label,
-  value,
-  strong,
-  muted,
+/**
+ * The one loud thing on the screen. It says what it will do and what it will
+ * cost, and it never says "Pay" over a total the server has not given us.
+ */
+function PayButton({
+  address,
+  quote,
+  payment,
+  total,
+  canPay,
+  paying,
+  onPay,
 }: {
-  label: string;
-  value: string;
-  strong?: boolean;
-  muted?: boolean;
+  address: SavedAddress | null;
+  quote: Quote | null;
+  payment: PaymentMethodId | null;
+  total: number;
+  canPay: boolean;
+  paying: boolean;
+  onPay: () => void;
 }) {
+  const label = !address
+    ? 'Add a delivery address'
+    : !quote
+      ? 'Working out your total…'
+      : !payment
+        ? 'Choose how to pay'
+        : payment === 'card' || payment === 'transfer'
+          ? `Pay ${formatNaira(total)} on Paystack`
+          : `Place order · ${formatNaira(total)}`;
+
   return (
-    <div className="flex items-center justify-between gap-4">
-      <span
+    <Button
+      className="h-[52px] w-full rounded-2xl text-base tabular-nums"
+      disabled={!canPay}
+      loading={paying}
+      onClick={onPay}
+    >
+      {label}
+    </Button>
+  );
+}
+
+function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-3">
+      <dt
         className={
-          strong
-            ? 'font-display text-ink text-base font-bold'
-            : muted
-              ? 'text-ink-muted min-w-0 truncate'
-              : 'text-ink-muted'
+          strong ? 'font-display text-display-md text-ink font-bold' : 'text-body text-ink-muted'
         }
       >
         {label}
-      </span>
-      <span
-        className={
+      </dt>
+      <dd
+        className={cn(
+          'shrink-0 tabular-nums',
           strong
-            ? 'font-display text-ink text-lg font-bold'
-            : muted
-              ? 'text-ink-muted shrink-0'
-              : 'text-ink font-semibold'
-        }
+            ? 'font-display text-display-lg text-ink font-bold'
+            : 'text-body text-ink font-semibold',
+        )}
       >
         {value}
-      </span>
+      </dd>
     </div>
   );
 }
@@ -424,12 +498,10 @@ function Empty({
 }) {
   return (
     <div className="mx-auto max-w-md px-5 pb-24 pt-16 text-center md:px-8">
-      <h1 className="font-display text-ink text-2xl font-bold">{title}</h1>
-      <p className="text-ink-muted mt-2 text-sm">{body}</p>
+      <h1 className="font-display text-display-lg text-ink font-bold">{title}</h1>
+      <p className="text-body text-ink-muted mt-2">{body}</p>
       <Link href={href} className="mt-6 inline-block w-full">
-        <Button size="lg" className="w-full">
-          {cta}
-        </Button>
+        <Button className="h-[52px] w-full rounded-2xl text-base">{cta}</Button>
       </Link>
     </div>
   );

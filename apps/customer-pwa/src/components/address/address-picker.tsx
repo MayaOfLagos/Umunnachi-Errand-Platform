@@ -16,6 +16,8 @@
 import { useEffect, useState } from 'react';
 import { Check, MapPin, Plus } from 'lucide-react';
 import { Drawer } from '@/components/drawer';
+import { IconTile } from '@/components/ui/icon-tile';
+import { Skeleton } from '@/components/ui/skeleton';
 import { AddressForm, type AddressFormValue } from '@/components/address/address-form';
 import { toast } from '@/components/ui/toast';
 import { addressSubtitle, type SavedAddress } from '@/lib/addresses';
@@ -77,14 +79,14 @@ export function AddressPicker({ selectedId, onSelect }: AddressPickerProps) {
 
   if (loading) {
     return (
-      <section className="animate-pulse rounded-xl2 bg-white p-5 shadow-soft">
-        <div className="mb-3 h-3 w-24 rounded bg-ink/5" />
-        <div className="flex items-start gap-3">
-          <div className="h-11 w-11 shrink-0 rounded-xl bg-orange-50" />
+      <section aria-busy="true">
+        <Skeleton className="mb-3 h-5 w-28" />
+        <div className="border-ink/5 flex items-start gap-3 rounded-2xl border bg-white p-4">
+          <Skeleton className="h-11 w-11 shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1 space-y-2">
-            <div className="h-4 w-24 rounded bg-ink/10" />
-            <div className="h-3 w-44 rounded bg-ink/5" />
-            <div className="h-3 w-32 rounded bg-ink/5" />
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-3 w-44" />
+            <Skeleton className="h-3 w-32" />
           </div>
         </div>
       </section>
@@ -93,33 +95,31 @@ export function AddressPicker({ selectedId, onSelect }: AddressPickerProps) {
 
   return (
     <>
-      <section className="rounded-xl2 bg-white p-5 shadow-soft">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="font-display text-sm font-bold uppercase tracking-wide text-ink-muted">
-            Deliver to
-          </h2>
+      {/* A heading and its content, not a card. The card is the one thing you
+          can tap — the address itself, and the drawer behind it. */}
+      <section>
+        <div className="mb-3 flex items-baseline justify-between gap-4">
+          <h2 className="font-display text-display-md text-ink font-bold">Deliver to</h2>
           <button
             type="button"
             onClick={() => {
               setAdding(list.length === 0);
               setOpen(true);
             }}
-            className="text-sm font-semibold text-orange-500 transition hover:text-orange-600"
+            className="text-body-sm shrink-0 font-semibold text-orange-600 transition hover:text-orange-700"
           >
             {list.length === 0 ? 'Add address' : 'Change'}
           </button>
         </div>
 
         {selected ? (
-          <div className="flex items-start gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-50 text-orange-500">
-              <MapPin className="h-5 w-5" />
-            </span>
+          <div className="border-ink/5 flex items-start gap-3 rounded-2xl border bg-white p-4">
+            <IconTile icon={MapPin} size="md" tint="bg-cream-100" iconClass="text-ink-muted" />
             <div className="min-w-0">
-              <p className="font-display text-base font-bold text-ink">{selected.label}</p>
-              <p className="text-sm text-ink-muted">{selected.line1}</p>
+              <p className="font-display text-display-sm text-ink font-bold">{selected.label}</p>
+              <p className="text-body-sm text-ink-muted">{selected.line1}</p>
               {addressSubtitle(selected) && (
-                <p className="text-xs text-ink-muted">{addressSubtitle(selected)}</p>
+                <p className="text-caption text-ink-faint">{addressSubtitle(selected)}</p>
               )}
             </div>
           </div>
@@ -131,16 +131,14 @@ export function AddressPicker({ selectedId, onSelect }: AddressPickerProps) {
               setAdding(true);
               setOpen(true);
             }}
-            className="flex w-full items-center gap-3 rounded-xl border-2 border-dashed border-ink/15 p-4 text-left transition hover:border-orange-500 hover:bg-orange-50/30"
+            className="border-ink/15 flex w-full items-center gap-3 rounded-2xl border border-dashed p-4 text-left transition hover:border-orange-500 hover:bg-orange-50/30"
           >
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-cream-100 text-ink-muted">
-              <Plus className="h-5 w-5" />
-            </span>
+            <IconTile icon={Plus} size="md" tint="bg-cream-100" iconClass="text-ink-muted" />
             <span className="min-w-0">
-              <span className="block font-display text-base font-bold text-ink">
+              <span className="font-display text-display-sm text-ink block font-bold">
                 Where should the rider bring it?
               </span>
-              <span className="block text-xs text-ink-muted">
+              <span className="text-body-sm text-ink-muted block">
                 Add your first delivery address
               </span>
             </span>
@@ -181,38 +179,44 @@ export function AddressPicker({ selectedId, onSelect }: AddressPickerProps) {
                   setOpen(false);
                 }}
                 className={cn(
-                  'flex w-full items-start gap-3 rounded-xl border-2 p-4 text-left transition',
+                  'flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition',
                   selected?.id === a.id
-                    ? 'border-orange-500 bg-orange-50/50'
+                    ? 'border-orange-500 bg-orange-50/60 ring-1 ring-orange-500'
                     : 'border-ink/5 hover:bg-cream-100',
                 )}
               >
-                <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-orange-50 text-orange-500">
-                  <MapPin className="h-4 w-4" />
-                </span>
+                <IconTile
+                  icon={MapPin}
+                  size="sm"
+                  tint={selected?.id === a.id ? 'bg-white' : 'bg-cream-100'}
+                  iconClass={selected?.id === a.id ? 'text-orange-600' : 'text-ink-muted'}
+                  className="mt-0.5"
+                />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
-                    <span className="font-display text-sm font-bold text-ink">{a.label}</span>
+                    <span className="font-display text-display-sm text-ink font-bold">
+                      {a.label}
+                    </span>
                     {a.is_default && (
-                      <span className="rounded-full bg-ink/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-muted">
+                      <span className="bg-ink/5 text-caption text-ink-muted rounded-full px-2 py-0.5 font-bold uppercase tracking-wide">
                         Default
                       </span>
                     )}
                   </span>
-                  <span className="block text-sm text-ink-muted">{a.line1}</span>
+                  <span className="text-body-sm text-ink-muted block">{a.line1}</span>
                   {addressSubtitle(a) && (
-                    <span className="block text-xs text-ink-muted">{addressSubtitle(a)}</span>
+                    <span className="text-caption text-ink-faint block">{addressSubtitle(a)}</span>
                   )}
                 </span>
                 {selected?.id === a.id && (
-                  <Check className="mt-0.5 h-5 w-5 shrink-0 text-orange-500" />
+                  <Check className="mt-0.5 h-5 w-5 shrink-0 text-orange-600" />
                 )}
               </button>
             ))}
             <button
               type="button"
               onClick={() => setAdding(true)}
-              className="flex w-full items-center gap-2 rounded-xl border-2 border-dashed border-ink/15 p-4 text-sm font-semibold text-orange-500 transition hover:border-orange-500 hover:bg-orange-50/30"
+              className="border-ink/15 text-body-sm flex w-full items-center gap-2 rounded-2xl border border-dashed p-4 font-semibold text-orange-600 transition hover:border-orange-500 hover:bg-orange-50/30"
             >
               <Plus className="h-4 w-4" /> Add new address
             </button>
