@@ -62,12 +62,26 @@ const MESSAGES: Record<string, string> = {
 /**
  * Codes whose sentence belongs to the server.
  *
- * `order_not_cancellable` depends on exactly where the rider is, and
- * `dispute_window_closed` on a number ops can change; both hints are written
- * for a customer in the contract. Quoting them beats paraphrasing a state this
- * process does not hold.
+ * `order_not_cancellable` depends on exactly where the rider is — already
+ * arrived, already under review, already with the rider — and the RPC writes a
+ * different hint for each. Quoting it beats paraphrasing a state this process
+ * does not hold.
  */
-const HINT_FIRST = new Set(['order_not_cancellable', 'dispute_window_closed']);
+const HINT_FIRST = new Set(['order_not_cancellable']);
+
+/**
+ * Codes the app says better than the server, using the number the server sent.
+ *
+ * `dispute_window_closed` arrives with `detail` set to the window in hours and
+ * a hint that reads "within 48. hours of delivery" — the setting interpolated
+ * mid-sentence, full stop and all. The number is the useful half and it is
+ * right; the sentence around it is ours to write, and this one also says the
+ * thing the hint does not: that there is still somewhere to go.
+ */
+const COMPOSED: Record<string, (detail: string) => string> = {
+  dispute_window_closed: (hours) =>
+    `There is a ${hours}-hour window to raise a problem after a delivery, and this one has closed. Message support anyway — they can still look at it.`,
+};
 
 interface RpcError {
   message?: string;
@@ -103,8 +117,10 @@ async function careRpc(
 function translate(error: RpcError | null | undefined): { error: string; topUp: boolean } {
   const code = (error?.message ?? '').trim();
   const hint = (error?.hint ?? '').trim();
+  const detail = (error?.details ?? '').trim();
   const known = MESSAGES[code];
-  const sentence = HINT_FIRST.has(code) ? hint || known : known || hint;
+  const composed = detail && COMPOSED[code] ? COMPOSED[code]!(detail) : '';
+  const sentence = composed || (HINT_FIRST.has(code) ? hint || known : known || hint);
 
   return {
     error: sentence || code || 'That did not go through.',

@@ -136,3 +136,11 @@ One entry each, dated, with the file, under your agent's heading.
     her, but any worktree holding her credentials will need to delete its entry
     and log in again. Pass the uuid, not the index:
     `--who 264bd8ed-f27e-4c38-bea1-c510da6dcc9d`.
+
+15. **`dispute_window_closed`'s hint interpolates the setting mid-sentence:**
+    "Problems can be raised within 48. hours of delivery." — the full stop is
+    the `%s.` in the format string. The number is right and useful, so the app
+    composes its own sentence from `detail` (which is the hours) rather than
+    quoting that hint; `order_not_cancellable`'s three hints are quoted verbatim
+    and read perfectly. Worth fixing at the source anyway, since the admin
+    console and the vendor app will hit the same string.
