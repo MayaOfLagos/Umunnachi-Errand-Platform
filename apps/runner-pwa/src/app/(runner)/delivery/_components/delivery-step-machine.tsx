@@ -38,6 +38,7 @@ import type { CommissionColumns } from '@/lib/money';
 import { confirmDelivery, confirmPickup } from '../../_lib/actions';
 import { PhotoCapture } from './photo-capture';
 import { ReportProblemDrawer } from './report-problem-drawer';
+import { ErrandSpendCard } from './errand-spend-card';
 
 /** The generated row plus the ten columns `20260911000003` appended to it. */
 type ActiveDelivery = Database['public']['Views']['runner_active_delivery']['Row'] &
@@ -59,6 +60,15 @@ export function DeliveryStepMachine({
 }) {
   const router = useRouter();
   const leg = delivery.step === 'to_dropoff' ? 'to_dropoff' : 'to_pickup';
+
+  // An errand has no stall: the rider buys the goods themselves and is paid
+  // back at delivery from whatever they record. So the spend has to exist
+  // before delivery can be confirmed — otherwise the rider hands over the
+  // goods and gets nothing back, which is the bug this whole slice fixed.
+  const isErrand = delivery.order_type === 'custom_errand';
+  const errandBudget = delivery.errand_budget_kobo ?? null;
+  const errandSpent = delivery.errand_spent_kobo ?? null;
+  const spendOutstanding = isErrand && errandBudget !== null && errandSpent === null;
   const [phase, setPhase] = React.useState<Phase>('go');
   const [pending, startTransition] = React.useTransition();
 
@@ -288,15 +298,27 @@ export function DeliveryStepMachine({
             {otpError && <FieldError>{otpError}</FieldError>}
           </Card>
         )}
+
+        {isErrand && leg === 'to_dropoff' && errandBudget !== null && (
+          <ErrandSpendCard
+            orderId={orderId}
+            runnerId={runnerId}
+            budgetKobo={errandBudget}
+            spentKobo={errandSpent}
+            description={delivery.errand_description ?? null}
+            className="mt-3"
+          />
+        )}
       </div>
 
       <div className="flex flex-col gap-3">
         <PrimaryAction
           onClick={handlePrimary}
           pending={pending}
+          disabled={spendOutstanding}
           pendingLabel={leg === 'to_pickup' ? 'Confirming pickup…' : 'Confirming delivery…'}
         >
-          {copy[phase]}
+          {spendOutstanding ? 'Record what you spent first' : copy[phase]}
         </PrimaryAction>
         <ReportProblemDrawer orderId={orderId} />
       </div>

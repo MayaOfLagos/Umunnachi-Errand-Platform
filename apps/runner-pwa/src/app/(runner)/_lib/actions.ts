@@ -166,3 +166,36 @@ export const logRunnerEvent = runnerAction(
     unwrap(await sb.rpc('runner_log_event', { _action: input.action, _meta: {} })),
   { schema: locationDeniedSchema },
 );
+
+// -- Errand: what the rider spent on the goods ---------------------------------
+
+const errandSpendSchema = z.object({
+  orderId: z.string().uuid(),
+  /** Kobo. Whole naira in the UI; the RPC refuses above the customer's budget. */
+  spentKobo: z.number().int().min(0),
+  receiptPath: z.string().min(1),
+});
+
+/**
+ * Records what the rider actually paid at the shop, with the receipt.
+ *
+ * Its own step rather than an argument to confirmDelivery: adding a parameter
+ * to `runner_confirm_delivery` would create a Postgres overload rather than
+ * replace it, and it matches what the rider is really doing — pay at the
+ * counter, then ride to the customer.
+ *
+ * The amount is what gets paid back into their wallet at delivery, so it is
+ * checked server-side against the budget and cannot be recorded twice.
+ */
+export const recordErrandSpend = runnerAction(
+  'errand.record_spend',
+  async (sb, input: z.infer<typeof errandSpendSchema>) =>
+    unwrap(
+      await sb.rpc('runner_record_errand_spend', {
+        _order_id: input.orderId,
+        _spent_kobo: input.spentKobo,
+        _receipt_path: input.receiptPath,
+      }),
+    ),
+  { schema: errandSpendSchema, revalidate: ['/delivery', '/'] },
+);
