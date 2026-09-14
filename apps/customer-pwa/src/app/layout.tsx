@@ -53,7 +53,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sora.variable} ${manrope.variable}`}>
+    // suppressHydrationWarning: browser extensions (Chrome Remote Desktop
+    // stamps `__gcrremoteframetoken`, translators stamp their own) add
+    // attributes to <html> before React hydrates, and the server cannot have
+    // rendered them. The flag covers this one element's attributes only; a
+    // real mismatch anywhere below still reports.
+    <html lang="en" className={`${sora.variable} ${manrope.variable}`} suppressHydrationWarning>
       <body className="bg-cream font-body text-ink min-h-screen antialiased">{children}</body>
     </html>
   );
