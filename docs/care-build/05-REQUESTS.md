@@ -106,7 +106,6 @@ answer is no it is one word in `20260915000006` plus an `alter type`.
 
 > **Supervisor:** approved. `referral_bonus` was my invention; `referral_credit` was already the word four readers agreed on, and an enum value with no reader is exactly the bug the money build closed with. The contract's §5c is wrong on that one word and stands corrected by this entry.
 
-
 ## 2026-09-14 — customer agent — the invitee cannot read who invited them
 
 **Frozen thing:** `01-CONTRACT.md` §5b, and `profiles_self_read` in
