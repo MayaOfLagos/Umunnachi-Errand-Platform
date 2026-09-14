@@ -104,7 +104,10 @@ export function CancelOrder({ orderId, unpaid, refundKobo, refundPct, totalKobo 
               </p>
               {refundKobo > 0 ? (
                 <>
-                  <p className="font-display text-display-xl mt-0.5 font-bold tabular-nums text-emerald-700">
+                  {/* display-lg, not display-xl: at 360 "You get N2,424
+                      back" wrapped and left "back" alone on its own line,
+                      and a cancel drawer is not the place to shout. */}
+                  <p className="font-display text-display-lg mt-0.5 font-bold tabular-nums text-emerald-700">
                     You get {formatNaira(refundKobo)} back
                   </p>
                   <p className="text-body-sm mt-1 tabular-nums text-emerald-700">

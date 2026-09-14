@@ -158,7 +158,11 @@ export default async function SupportPage({
                           {formatNaira(o.total_kobo)}
                         </span>
                       </span>
-                      <span className="text-caption text-ink-faint mt-1 block truncate tabular-nums">
+                      {/* Wraps rather than truncates: at 360 the ellipsis
+                          landed inside the date, and the reference plus the
+                          date are exactly what somebody uses to tell two
+                          orders from the same stall apart. */}
+                      <span className="text-caption text-ink-faint mt-1 block tabular-nums">
                         #{o.ref} · {ended?.label ?? stageMeta(o.stage).label} ·{' '}
                         {formatDate(o.placed_at)}
                       </span>
