@@ -25,6 +25,7 @@ export const LEDGER_SOURCES: readonly LedgerSource[] = [
   'adjustment',
   'runner_incentive',
   'refund',
+  'referral',
 ] as const;
 
 export const LEDGER_SOURCE_LABELS: Record<string, string> = {
@@ -36,6 +37,7 @@ export const LEDGER_SOURCE_LABELS: Record<string, string> = {
   runner_payout_fee: 'Instant-payout fees',
   runner_incentive: 'Runner incentives',
   refund: 'Refunds',
+  referral: 'Referral rewards',
   adjustment: 'Adjustments',
 };
 
@@ -50,6 +52,8 @@ export const LEDGER_SOURCE_NOTES: Record<string, string> = {
   runner_payout_fee: 'Charged only for same-minute withdrawal. Next-day payouts are always free.',
   runner_incentive: 'Money paid out to riders — rain pay, market-day uplift. Always negative.',
   refund: 'Money returned to a customer out of Errand’s own margin.',
+  referral:
+    'Paid to both sides when an invited customer’s first order is delivered. Always negative.',
   adjustment:
     'Everything else that moves the platform’s balance: the delivery margin, and debt written off as uncollectable.',
 };
@@ -58,6 +62,7 @@ export const LEDGER_SOURCE_NOTES: Record<string, string> = {
 export const LEDGER_SOURCE_IS_COST: Record<string, boolean> = {
   runner_incentive: true,
   refund: true,
+  referral: true,
 };
 
 export function ledgerSourceLabel(source: string | null | undefined): string {

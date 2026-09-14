@@ -10369,6 +10369,7 @@ export type Database = {
           gmv_kobo: number | null
           ledger_rows: number | null
           orders: number | null
+          referral_kobo: number | null
           refund_kobo: number | null
           runner_commission_kobo: number | null
           runner_incentive_kobo: number | null
@@ -14426,13 +14427,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["wallet_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -14442,8 +14436,8 @@ export type Database = {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
@@ -14455,13 +14449,20 @@ export type Database = {
           {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["runner_id"]
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -16726,7 +16727,21 @@ export type Database = {
       customer__resolve: { Args: never; Returns: string }
       customer_add_address: { Args: { _payload: Json }; Returns: Json }
       customer_addresses_list: { Args: never; Returns: Json }
+      customer_apply_referral_code: { Args: { _code: string }; Returns: Json }
+      customer_cancel_order: {
+        Args: { _order_id: string; _reason: string }
+        Returns: Json
+      }
       customer_delete_address: { Args: { _address_id: string }; Returns: Json }
+      customer_dispute_order: {
+        Args: {
+          _details: string
+          _order_id: string
+          _photo_path?: string
+          _reason: string
+        }
+        Returns: Json
+      }
       customer_errand_options: { Args: never; Returns: Json }
       customer_payment_config: { Args: never; Returns: Json }
       customer_price_cart: { Args: { _payload: Json }; Returns: Json }
@@ -16822,6 +16837,15 @@ export type Database = {
         Returns: string
       }
       order__caller_is_party: { Args: { _order_id: string }; Returns: boolean }
+      order__cancel_release: {
+        Args: { _order_id: string; _runner_id: string }
+        Returns: undefined
+      }
+      order__expire_pending_intents: {
+        Args: { _order_id: string; _why: string }
+        Returns: number
+      }
+      order__owns_dispute_folder: { Args: { _name: string }; Returns: boolean }
       order__payment_view: { Args: { _order_id: string }; Returns: Json }
       order__prepare: {
         Args: { _customer_id: string; _payload: Json }
@@ -17060,6 +17084,7 @@ export type Database = {
         }
         Returns: string
       }
+      referral__mint_code: { Args: { _user_id: string }; Returns: string }
       runner__active_order: {
         Args: { _runner_id: string }
         Returns: {
@@ -17519,6 +17544,7 @@ export type Database = {
         Returns: Json
       }
       settle__payment_mode: { Args: { _order_id: string }; Returns: string }
+      settle__referral: { Args: { _order_id: string }; Returns: Json }
       settle__resolve_runner_fee: {
         Args: { _order_id: string }
         Returns: number
@@ -17659,6 +17685,10 @@ export type Database = {
         Returns: number
       }
       vendor_owns_folder: { Args: { _name: string }; Returns: boolean }
+      vendor_reject_order: {
+        Args: { _order_id: string; _reason: string }
+        Returns: Json
+      }
       vendor_remove_bank_account: {
         Args: { _id: string; _vendor_id?: string }
         Returns: undefined
@@ -17781,6 +17811,7 @@ export type Database = {
         | "runner_incentive"
         | "refund"
         | "adjustment"
+        | "referral"
       locale: "en" | "ig"
       menu_section:
         | "starter"
@@ -18066,6 +18097,7 @@ export const Constants = {
         "runner_incentive",
         "refund",
         "adjustment",
+        "referral",
       ],
       locale: ["en", "ig"],
       menu_section: [
