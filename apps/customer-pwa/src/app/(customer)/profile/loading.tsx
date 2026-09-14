@@ -1,6 +1,6 @@
 import { Skeleton } from '@/components/ui/skeleton';
 
-/** The profile, in skeleton: header, two stats, three groups of rows, sign out. */
+/** The profile, in skeleton: header, two stats, referrals, three groups of rows, sign out. */
 export default function ProfileLoading() {
   return (
     <div className="mx-auto max-w-3xl px-5 pt-4 md:px-8 md:pt-8" aria-busy="true">
@@ -20,6 +20,17 @@ export default function ProfileLoading() {
           </div>
         ))}
       </div>
+      {/* Whichever of the three referral blocks this customer gets — their own
+          code, the row that takes a friend's, or the line saying one is
+          already on — they are all one hairlined block about this tall. */}
+      <div className="border-ink/5 mt-6 flex items-center gap-3 rounded-2xl border bg-white px-4 py-3">
+        <Skeleton className="h-10 w-10 shrink-0 rounded-xl" />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <Skeleton className="h-3.5 w-40" />
+          <Skeleton className="h-3 w-52" />
+        </div>
+      </div>
+
       {[3, 2, 1].map((rows, g) => (
         <div key={g} className="mt-6">
           <Skeleton className="mb-2 h-3 w-20" />
