@@ -224,7 +224,10 @@ try {
       `${theme}: cards carry a tight drop shadow alongside the ring`,
     );
     if (theme === 'light') {
-      assert(kit.bodyBg === 'rgb(247, 249, 251)', `light body is --road #f7f9fb (got ${kit.bodyBg})`);
+      assert(
+        kit.bodyBg === 'rgb(247, 249, 251)',
+        `light body is --road #f7f9fb (got ${kit.bodyBg})`,
+      );
     } else {
       assert(kit.bodyBg === 'rgb(12, 16, 22)', `dark body is --road #0c1016 (got ${kit.bodyBg})`);
     }

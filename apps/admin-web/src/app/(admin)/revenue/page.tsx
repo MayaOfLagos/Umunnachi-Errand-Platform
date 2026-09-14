@@ -35,10 +35,10 @@ export default async function RevenuePage({ searchParams }: PageProps) {
         info={
           <>
             <strong>Gross value</strong> is every naira customers paid — the basket, the delivery
-            and the fee — most of which belongs to a vendor and a rider. <strong>Errand earnings</strong>{' '}
-            is the platform ledger: commission, subscriptions, fees, less refunds and incentives.
-            They are roughly six times apart. The admin dashboard used to show the first and call it
-            revenue; nothing on this page does.
+            and the fee — most of which belongs to a vendor and a rider.{' '}
+            <strong>Errand earnings</strong> is the platform ledger: commission, subscriptions,
+            fees, less refunds and incentives. They are roughly six times apart. The admin dashboard
+            used to show the first and call it revenue; nothing on this page does.
           </>
         }
         meta={
@@ -94,8 +94,8 @@ export default async function RevenuePage({ searchParams }: PageProps) {
             {formatNaira(earn30)}.
             <InfoHint label="Why these two are not the same number">
               The rest went to vendors for the goods and to riders for the ride. A platform that
-              reports the first figure as revenue overstates itself by the whole of its suppliers&rsquo;
-              income.
+              reports the first figure as revenue overstates itself by the whole of its
+              suppliers&rsquo; income.
             </InfoHint>
           </p>
 

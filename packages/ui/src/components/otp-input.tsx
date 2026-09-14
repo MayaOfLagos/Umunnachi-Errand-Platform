@@ -73,11 +73,7 @@ export function OtpInput({
   }
 
   return (
-    <div
-      className={cn('flex gap-2', className)}
-      role="group"
-      aria-label="One-time code"
-    >
+    <div className={cn('flex gap-2', className)} role="group" aria-label="One-time code">
       {Array.from({ length }).map((_, i) => (
         <input
           key={i}
@@ -96,7 +92,7 @@ export function OtpInput({
           autoFocus={autoFocus && i === 0}
           aria-label={`Digit ${i + 1}`}
           className={cn(
-            'h-14 w-12 rounded-xl border-2 border-gray-200 bg-white text-center font-display text-2xl font-bold text-gray-900',
+            'font-display h-14 w-12 rounded-xl border-2 border-gray-200 bg-white text-center text-2xl font-bold text-gray-900',
             'focus:border-brand-orange focus:outline-none',
             disabled && 'opacity-50',
           )}

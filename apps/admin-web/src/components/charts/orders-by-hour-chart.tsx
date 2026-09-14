@@ -29,7 +29,11 @@ export function OrdersByHourChart({ data }: { data: OrdersByHourPoint[] }) {
   const rows = data.map((d) => ({ ...d, label: hourLabel(d.hour) }));
   return (
     <ChartContainer config={config} className="h-56 w-full">
-      <BarChart data={rows} barCategoryGap="22%" margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
+      <BarChart
+        data={rows}
+        barCategoryGap="22%"
+        margin={{ top: 4, right: 4, bottom: 0, left: -20 }}
+      >
         {/* Recessive grid: horizontal only, dashed, border token */}
         <CartesianGrid vertical={false} strokeDasharray="3 3" className="stroke-border" />
         <XAxis
@@ -40,7 +44,13 @@ export function OrdersByHourChart({ data }: { data: OrdersByHourPoint[] }) {
           interval={2}
           className="text-[11px]"
         />
-        <YAxis tickLine={false} axisLine={false} allowDecimals={false} width={32} className="text-[11px]" />
+        <YAxis
+          tickLine={false}
+          axisLine={false}
+          allowDecimals={false}
+          width={32}
+          className="text-[11px]"
+        />
         <ChartTooltip
           cursor={{ fill: 'var(--muted)', opacity: 0.6 }}
           content={<ChartTooltipContent labelFormatter={(l) => `${l} today`} />}

@@ -141,7 +141,9 @@ if (!target) {
 
 // --- 1. reuse or mint a QA email identity for this customer ------------------
 const credsPath = resolve(root, args.creds);
-const store = existsSync(credsPath) ? JSON.parse(readFileSync(credsPath, 'utf8')) : { customers: {} };
+const store = existsSync(credsPath)
+  ? JSON.parse(readFileSync(credsPath, 'utf8'))
+  : { customers: {} };
 store.customers ??= {};
 
 let creds = store.customers[target.id];

@@ -143,7 +143,8 @@ export function CommissionBandTab({ bands }: CommissionBandTabProps) {
                           <>
                             <Money kobo={b.charged_kobo} mono />
                             <div className="text-muted-foreground text-xs">
-                              {formatPct(b.charged_take_pct)} · {formatNumber(b.charged_trips)} trips
+                              {formatPct(b.charged_take_pct)} · {formatNumber(b.charged_trips)}{' '}
+                              trips
                             </div>
                           </>
                         ) : (

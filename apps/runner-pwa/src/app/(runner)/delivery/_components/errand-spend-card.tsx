@@ -85,7 +85,9 @@ export function ErrandSpendCard({
       return;
     }
     if (overBudget) {
-      setError('That is more than the customer approved. Ask them before you buy above the budget.');
+      setError(
+        'That is more than the customer approved. Ask them before you buy above the budget.',
+      );
       return;
     }
     if (!receiptPath) {
@@ -160,7 +162,10 @@ export function ErrandSpendCard({
       />
 
       {error && (
-        <p role="alert" className="bg-stop-wash text-stop mt-3 rounded-[10px] px-3 py-2 text-[13px] font-medium">
+        <p
+          role="alert"
+          className="bg-stop-wash text-stop mt-3 rounded-[10px] px-3 py-2 text-[13px] font-medium"
+        >
           {error}
         </p>
       )}

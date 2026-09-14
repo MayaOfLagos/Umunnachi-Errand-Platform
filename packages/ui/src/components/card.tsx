@@ -5,7 +5,7 @@ export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn('rounded-card bg-white shadow-card transition-all', className)}
+      className={cn('rounded-card shadow-card bg-white transition-all', className)}
       {...props}
     />
   ),

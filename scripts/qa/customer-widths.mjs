@@ -152,7 +152,11 @@ for (const width of widths) {
       .waitFor({ state: 'detached', timeout: 15_000 })
       .catch(() => {});
     if (shot.click) {
-      await page.locator(shot.click).first().click({ timeout: 15_000 }).catch(() => {});
+      await page
+        .locator(shot.click)
+        .first()
+        .click({ timeout: 15_000 })
+        .catch(() => {});
       await page.waitForTimeout(700);
     }
     await page.waitForTimeout(500);

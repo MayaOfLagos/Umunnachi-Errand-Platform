@@ -18,7 +18,9 @@ import type { RunnerContribution, VendorContribution } from '../_lib/queries';
 
 export function RunnerContributionTab({ rows }: { rows: RunnerContribution[] }) {
   if (rows.length === 0) {
-    return <EmptyState icon={BikeIcon} title="No runners yet" description="Nothing to attribute." />;
+    return (
+      <EmptyState icon={BikeIcon} title="No runners yet" description="Nothing to attribute." />
+    );
   }
   const total = rows.reduce((s, r) => s + (r.net_kobo ?? 0), 0);
 
@@ -29,7 +31,8 @@ export function RunnerContributionTab({ rows }: { rows: RunnerContribution[] }) 
         <InfoHint label="About runner contribution">
           Commission, plan fees and instant-payout charges, against what that rider delivered. The
           take is commission over the fees those trips paid — it falls as trips get longer, because
-          the cap is a ceiling. Tips are not here and never will be: they are 100% the rider&rsquo;s.
+          the cap is a ceiling. Tips are not here and never will be: they are 100% the
+          rider&rsquo;s.
         </InfoHint>
       </div>
 

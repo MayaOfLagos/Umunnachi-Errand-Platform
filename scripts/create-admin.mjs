@@ -25,7 +25,9 @@ const { values: args } = parseArgs({
 });
 
 if (!args.email || !args.password) {
-  console.error('Usage: pnpm admin:create --email <email> --password <password> [--name "Full Name"]');
+  console.error(
+    'Usage: pnpm admin:create --email <email> --password <password> [--name "Full Name"]',
+  );
   process.exit(1);
 }
 if (args.password.length < 8) {

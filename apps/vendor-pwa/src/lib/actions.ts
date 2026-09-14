@@ -80,9 +80,7 @@ export class ActionError extends Error {
 
 /** Minimal zod-compatible surface so `opts.schema` accepts any `z.ZodType<TInput>`. */
 export interface InputSchema<TInput> {
-  safeParse(
-    input: unknown,
-  ):
+  safeParse(input: unknown):
     | { success: true; data: TInput }
     | {
         success: false;

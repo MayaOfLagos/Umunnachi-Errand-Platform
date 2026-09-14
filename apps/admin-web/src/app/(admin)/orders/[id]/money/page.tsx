@@ -89,7 +89,11 @@ export default async function OrderMoneyPage({ params }: PageProps) {
     { label: 'Vendor', kobo: check.vendor_net_kobo ?? 0, hint: 'Credited to the vendor wallet' },
     { label: 'Runner', kobo: check.runner_net_kobo ?? 0, hint: 'Fee net of commission' },
     { label: 'Tip', kobo: check.tip_kobo ?? 0, hint: '100% to the rider, always' },
-    { label: 'Errand', kobo: check.platform_take_kobo ?? 0, hint: 'Platform ledger for this order' },
+    {
+      label: 'Errand',
+      kobo: check.platform_take_kobo ?? 0,
+      hint: 'Platform ledger for this order',
+    },
     {
       label: 'Applied to debt',
       kobo: check.debt_recorded_kobo ?? 0,
@@ -168,9 +172,9 @@ export default async function OrderMoneyPage({ params }: PageProps) {
               <CheckCircle2Icon className="size-4" />
               <AlertTitle>Settlement balances</AlertTitle>
               <AlertDescription>
-                {formatNaira(check.total_kobo ?? 0)} charged, {formatNaira(check.accounted_kobo ?? 0)}{' '}
-                accounted for. Every kobo the customer paid reached a vendor, a rider, Errand, or
-                the rider&rsquo;s debt.
+                {formatNaira(check.total_kobo ?? 0)} charged,{' '}
+                {formatNaira(check.accounted_kobo ?? 0)} accounted for. Every kobo the customer paid
+                reached a vendor, a rider, Errand, or the rider&rsquo;s debt.
               </AlertDescription>
             </Alert>
           ) : (
@@ -194,8 +198,8 @@ export default async function OrderMoneyPage({ params }: PageProps) {
                     The invariant every delivered order must satisfy: what the customer was charged
                     equals the vendor&rsquo;s net, plus the rider&rsquo;s net, plus the tip, plus
                     Errand&rsquo;s take, plus anything redirected to debt, plus a custom
-                    errand&rsquo;s shopping budget. It reads what was written, not what today&rsquo;s
-                    rates would produce.
+                    errand&rsquo;s shopping budget. It reads what was written, not what
+                    today&rsquo;s rates would produce.
                   </InfoHint>
                 </CardTitle>
                 <CardDescription>

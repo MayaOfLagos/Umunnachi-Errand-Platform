@@ -116,7 +116,12 @@ export function RevenueOverviewTab({ days, sources }: RevenueOverviewTabProps) {
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Money kobo={net} tone={net < 0 ? 'debit' : 'neutral'} sign={net < 0} mono />
+                        <Money
+                          kobo={net}
+                          tone={net < 0 ? 'debit' : 'neutral'}
+                          sign={net < 0}
+                          mono
+                        />
                       </TableCell>
                       <TableCell>
                         {net > 0 ? (

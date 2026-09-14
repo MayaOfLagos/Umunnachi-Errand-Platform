@@ -44,7 +44,13 @@ export function RevenueTrendChart({ data }: { data: RevenuePoint[] }) {
           </linearGradient>
         </defs>
         <CartesianGrid vertical={false} strokeDasharray="3 3" className="stroke-border" />
-        <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} className="text-[11px]" />
+        <XAxis
+          dataKey="label"
+          tickLine={false}
+          axisLine={false}
+          tickMargin={8}
+          className="text-[11px]"
+        />
         <YAxis
           tickLine={false}
           axisLine={false}
@@ -61,7 +67,7 @@ export function RevenueTrendChart({ data }: { data: RevenuePoint[] }) {
                   <span className="text-muted-foreground">Revenue</span>
                   <span className="font-mono font-medium tabular-nums">
                     {formatNaira(Number(value))}
-                    <span className="ml-1.5 text-muted-foreground">
+                    <span className="text-muted-foreground ml-1.5">
                       · {(item.payload as RevenuePoint).orders} orders
                     </span>
                   </span>
