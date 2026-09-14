@@ -43,15 +43,17 @@ which, with the evidence.
 ## The lots
 
 Four agents, two at a time on this machine, each in a worktree, each with a
-port and a demo customer of their own (the login script rotates passwords
-between worktrees — see `05-FINDINGS.md`, tooling).
+port and a demo customer of their own, named rather than numbered: `--who <n>`
+is positional and shifts whenever `care-check.mjs` mints a throwaway customer
+(the login script also rotates passwords between worktrees — see
+`05-FINDINGS.md`, tooling).
 
-| Lot                       | Screens                                                                                                                | Worktree / branch / port / customer         |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| A — arrive and browse     | `/login`, `/`, `/search`, `/category/[slug]`, `/vendor/[id]`, the header and nav                                       | `finish-a` / `finish/a` / 3051 / `--who 9`  |
-| B — buy                   | `/cart`, `/checkout`, `/payment/return`, `/errand/new`, the cart bar                                                   | `finish-b` / `finish/b` / 3052 / `--who 10` |
-| C — after buying          | `/orders`, `/orders/[id]` in every stage incl. cancel and dispute, `/wallet`                                           | `finish-c` / `finish/c` / 3053 / `--who 11` |
-| D — account and the seams | `/profile`, `/profile/addresses`, `/notifications`, `/support`, the referral entry, plus the cross-cutting audit below | `finish-d` / `finish/d` / 3054 / `--who 12` |
+| Lot                       | Screens                                                                                                                | Worktree / branch / port / customer                      |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| A — arrive and browse     | `/login`, `/`, `/search`, `/category/[slug]`, `/vendor/[id]`, the header and nav                                       | `finish-a` / `finish/a` / 3051 / `--who "Ikenna Onwuka"` |
+| B — buy                   | `/cart`, `/checkout`, `/payment/return`, `/errand/new`, the cart bar                                                   | `finish-b` / `finish/b` / 3052 / `--who "Chinwe Okoro"`  |
+| C — after buying          | `/orders`, `/orders/[id]` in every stage incl. cancel and dispute, `/wallet`                                           | `finish-c` / `finish/c` / 3053 / `--who "Tobenna Nwosu"` |
+| D — account and the seams | `/profile`, `/profile/addresses`, `/notifications`, `/support`, the referral entry, plus the cross-cutting audit below | `finish-d` / `finish/d` / 3054 / `--who "Amaka Chukwu"`  |
 
 ### Lot D's cross-cutting audit
 
