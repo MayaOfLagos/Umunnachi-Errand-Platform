@@ -73,17 +73,18 @@ export function ReferralCard({ referral }: { referral: Referral }) {
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-3">
-          <p className="text-caption tabular-nums text-ink-faint">
+          <p className="whitespace-nowrap text-caption tabular-nums text-ink-faint">
             {referral.invited} invited · {referral.credited} credited
           </p>
           <a
             href={`https://wa.me/?text=${message}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 text-body-sm font-semibold text-white transition active:scale-95"
+            aria-label="Share your code on WhatsApp"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 text-body-sm font-semibold text-white transition active:scale-95"
           >
             <MessageCircle className="h-4 w-4" strokeWidth={2.25} />
-            Share on WhatsApp
+            WhatsApp
           </a>
         </div>
       </div>

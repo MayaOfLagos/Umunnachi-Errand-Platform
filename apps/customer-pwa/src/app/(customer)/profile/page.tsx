@@ -47,7 +47,9 @@ export default async function ProfilePage() {
       <div className="flex items-center gap-4 rounded-xl2 border border-ink/5 bg-white p-5">
         <Avatar name={viewer?.name ?? 'You'} size="xl" />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-display-lg font-bold text-ink">
+          {/* Two lines, never an ellipsis: the name is the identity, and at
+              360px next to an 80px avatar most Igbo names do not fit one. */}
+          <p className="line-clamp-2 font-display text-display-lg font-bold text-ink">
             {viewer?.name ?? 'Your account'}
           </p>
           <p className="mt-0.5 text-body-sm tabular-nums text-ink-muted">

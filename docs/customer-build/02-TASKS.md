@@ -46,7 +46,23 @@ Vendor page (compact header, sticky section tabs, product grid), category page
 markets, grid results, `market` param). Gates: 360/768/1280 screenshots per
 page, overflow assertion, `loading.tsx` per route matches.
 
-## Phase 3 — cart and checkout (agent)
+## Phase 2 — browse — DONE 2026-09-14 (agent, merged `3d0ab15`)
+
+28/28 harness rows. Found that `overflow-x-hidden` on `<main>` made it a
+scroll container; `main` clips now and the section chips are one `sticky`.
+
+## Phase 3 — cart and checkout — DONE 2026-09-14 (agent, merged `aa8d2db`)
+
+12/12 harness rows; `loop-end-to-end.mjs` passed against the final tree
+(E14563, settlement drift 0 kobo). No tip control exists at checkout to
+restyle — `tip_kobo` is hardcoded 0 — so that line was correctly not done.
+
+## Phase 5 — wallet, profile, notifications — DONE 2026-09-14 (supervisor, `aa5f81f`)
+
+Plus `/errand/new`, which no phase owned. The profile was a fixture whole;
+it reads the viewer, their orders and their real referral code now.
+
+## Phase 3 — cart and checkout (agent) — original brief
 
 Restyle to the system. No change to `place_order`, the cart store, or the
 payment picker's behaviour. Gate: the end-to-end loop script still passes

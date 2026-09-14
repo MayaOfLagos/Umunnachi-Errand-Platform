@@ -167,6 +167,44 @@ already being edited; otherwise left here for whoever owns it.
    customer. The placeholder and every other string on the screen are as they
    were.
 
+## 2026-09-14 — Phase 5 and the errand screen (supervisor)
+
+1. **The profile page was a fixture, whole.** `src/data/user.ts`: every
+   customer was Nzube Okeke, +234 803 555 0104, rated 4.9, 24 errands, member
+   since 2024, code NZUBE2027, "₦1,500 earned from 3 friends". Now
+   `getViewer()` (with a new `createdAt`), `getOrders()` for the completed
+   count, and `getReferral()` for a real code. Both fixture files are deleted.
+
+2. **Referral codes exist but are not issued.** `referral_codes` has a
+   self-read policy and 15 rows; there are 40 customers and nothing in the
+   migrations or `handle_new_user` mints a code. The profile shows the block
+   only for a customer who holds one. Whoever owns referrals needs to decide
+   when a code is issued; the reward keys (`referral.reward_referrer_kobo`,
+   `referral.reward_invitee_kobo`, `referral.min_order_kobo`) are already
+   public settings and the card reads them.
+
+3. **Profile rows that led nowhere are gone**, not restyled: "Personal info",
+   "Verification", "Language (Igbo coming soon)", "Help center", "Privacy".
+   The header is the personal info; the rest were chevrons over nothing.
+
+4. **`/support` does not exist.** The home screen's desktop rail links to it
+   ("Chat with support"). Left as is — it is a rail card, not a nav item —
+   but it is a 404 until there is a support channel to point at.
+
+5. **The wallet's "Withdraw" drawer is still an honest empty state** (no
+   payouts RPC), unchanged. The referral banner is gone (see 2).
+
+6. **The errand form's inputs were three copies of one class string** and the
+   textarea a fourth style; all four are the shared 52px field now. The
+   `Input` primitive itself went from 48px to 52px, which also moved the
+   address form and checkout's fields.
+
+7. **The errand screen's identity was purple** (the diaspora gradient on its
+   header tile) while the card and the nav action that lead to it are orange.
+   It is orange now. `CATEGORY_META.errand` still carries the diaspora
+   gradient for the category tile that no longer renders it — dead with the
+   rest of `CATEGORY_GRADIENTS` (Phase 2, finding 2).
+
 ## Tooling traps (for the agents)
 
 - **Git Bash heredocs break on `→`** (and any character whose UTF-8 bytes
