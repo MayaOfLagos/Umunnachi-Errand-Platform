@@ -85,3 +85,12 @@ is positional and shifts whenever `care-check.mjs` mints a throwaway customer
 finds a fault in a frozen file writes it in `06-REQUESTS.md` with the
 screenshot and the fix they would make; the supervisor applies it on `main`
 the same hour and tells every lot to merge.
+
+## Done - 2026-09-14
+
+All four lots merged the same day (`2edd581` B, `d60dc63` A, `19cbbc8` D, `49842bb` C) with their requests
+applied on `main` (`26ea5f6`, `90725e3`, `cf7831d`, `e77826a`). Closing run on `main`: 30/30 harness rows
+at 360 and 1280 with a seeded cart and the HTTP-status check, home 1,516px, `loop-end-to-end` E14671,
+`care-check` green, and every source gate at zero. The reports are in `reports/finish-a` to `finish-d`;
+the decisions the sweep forced are in `06-REQUESTS.md` and `01-DESIGN.md` (chips 40px; the centre tab
+keeps "Errand"; a narrow no-break space after the naira sign; `cn` taught the type scale).
