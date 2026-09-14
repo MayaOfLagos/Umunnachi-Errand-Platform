@@ -157,11 +157,12 @@ export const getWallet = cache(async function getWallet(limit = 40): Promise<Wal
     }
     if (inMonth && row.type === 'tip') tips += row.amount_kobo;
 
+    const title = titleFor(row.type, row.note, order?.ref ?? null);
     return {
       id: row.id,
       kind: kindOf(row.type),
-      title: titleFor(row.type, row.note, order?.ref ?? null),
-      subtitle: order?.ref ? `Order ${order.ref}` : (row.note ?? 'Errand wallet'),
+      title,
+      subtitle: secondLine(title, order?.ref ?? null, row.note),
       amountKobo: row.amount_kobo,
       credit,
       at: row.created_at,
@@ -201,9 +202,13 @@ function titleFor(type: string, note: string | null, orderRef: string | null): s
     case 'spend':
       return orderRef ? `Order ${orderRef}` : 'Errand';
     case 'tip':
-      return 'Tip to your runner';
+      // "Runner" is the schema's word for them; a customer is told "rider"
+      // everywhere else in this app, including in the drawer this row opens.
+      return 'Tip to your rider';
     case 'refund':
-      return orderRef ? `Refund · ${orderRef}` : 'Refund';
+      // The order goes on the second line rather than into the title, which
+      // otherwise repeats the reference the line below it already carries.
+      return 'Refund';
     case 'referral_credit':
       return 'Referral bonus';
     case 'adjustment':
@@ -211,4 +216,23 @@ function titleFor(type: string, note: string | null, orderRef: string | null): s
     default:
       return note?.trim() || 'Wallet movement';
   }
+}
+
+/**
+ * The row's second line, and only when it says something the first does not.
+ *
+ * Every order payment used to read "Order E14079" over "Order E14079 · 15:46",
+ * and every top-up "Wallet top-up" over "Wallet top-up T72930871 · 15:52" —
+ * the ledger's note begins with the same words the title is made of, so the
+ * line that was meant to add the detail mostly restated the heading. What is
+ * left after the repetition comes out is the useful half: the provider's
+ * reference on a top-up, the order on a refund or a tip, nothing at all on a
+ * payment, where the time is the only new fact.
+ */
+function secondLine(title: string, orderRef: string | null, note: string | null): string {
+  let line = orderRef ? `Order ${orderRef}` : (note?.trim() ?? '');
+  if (!line) return '';
+  if (title.startsWith(line)) return '';
+  if (line.startsWith(title)) line = line.slice(title.length).trim();
+  return line;
 }
