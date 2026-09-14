@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import type { Route } from 'next';
 import {
   AlertCircle,
   Banknote,
   Check,
+  Clock,
   CreditCard,
   Crosshair,
   Fuel,
@@ -249,8 +251,26 @@ export function ErrandForm({
     }
   }, [supabase, payload, idempotencyKey, placing, method]);
 
+  /**
+   * "Send another" used to be a link to `/errand/new` from `/errand/new`: a
+   * soft navigation to the page you are already on, which keeps this
+   * component mounted and every piece of its state — so the button did
+   * nothing at all. It clears the form instead.
+   */
+  function again() {
+    setPlaced(null);
+    setPlaceError(null);
+    setText('');
+    setBudget('');
+    setLine1('');
+    setLine2('');
+    setLabel('');
+    setQuote(null);
+    setQuoteError(null);
+  }
+
   if (placed) {
-    return <ErrandPlaced placed={placed} budgetKobo={budgetKobo} method={method} />;
+    return <ErrandPlaced placed={placed} budgetKobo={budgetKobo} method={method} onAgain={again} />;
   }
 
   return (
@@ -266,7 +286,7 @@ export function ErrandForm({
           onChange={(e) => setText(e.target.value.slice(0, options.maxDescription))}
           placeholder="e.g. Buy 2 loaves of Agege bread from Sunrise Bakery + 1 tin of Peak milk from Oye Market. Deliver everything to my house at 12 Market Road."
           rows={5}
-          className="text-body text-ink placeholder:text-ink-faint w-full resize-none bg-transparent focus:outline-none"
+          className="text-body text-ink placeholder:text-ink-faint w-full resize-none rounded-xl bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/25"
         />
         <div className="border-ink/5 text-caption mt-4 flex items-center justify-between border-t pt-3">
           <span className="text-ink-faint">Be specific to help your runner</span>
@@ -284,7 +304,7 @@ export function ErrandForm({
               key={s.label}
               type="button"
               onClick={() => setText((prev) => (prev ? `${prev}\n• ${s.label}` : `• ${s.label}`))}
-              className="border-ink/10 text-body-sm text-ink-soft inline-flex h-9 items-center gap-2 rounded-full border bg-white px-3.5 font-semibold transition active:scale-95"
+              className="border-ink/10 text-body-sm text-ink-soft inline-flex h-11 items-center gap-2 rounded-full border bg-white px-4 font-semibold transition active:scale-95"
             >
               <s.icon className="h-4 w-4 text-orange-600" />
               {s.label}
@@ -300,13 +320,17 @@ export function ErrandForm({
         </label>
         <div className="mt-2 flex items-baseline gap-2">
           <span className="font-display text-display-lg text-ink-faint font-bold">₦</span>
+          {/* Grouped as it is typed. The state stays bare digits — the payload
+              is `budgetKobo`, unchanged — but ₦9000000 at 28px is a number
+              nobody can read back to themselves, and this is the only figure
+              on the money path the customer types rather than is shown. */}
           <input
             id="errand-budget"
-            value={budget}
-            onChange={(e) => setBudget(e.target.value.replace(/[^\d]/g, ''))}
+            value={budget ? Number(budget).toLocaleString('en-NG') : ''}
+            onChange={(e) => setBudget(e.target.value.replace(/[^\d]/g, '').slice(0, 9))}
             placeholder="0"
             inputMode="numeric"
-            className="font-display text-display-xl text-ink placeholder:text-ink-faint min-w-0 flex-1 bg-transparent font-bold tabular-nums focus:outline-none"
+            className="font-display text-display-xl text-ink placeholder:text-ink-faint min-w-0 flex-1 rounded-xl bg-transparent font-bold tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/25"
           />
         </div>
         <p className="bg-cream-100 text-body-sm text-ink-muted mt-3 rounded-xl px-3 py-2">
@@ -316,7 +340,8 @@ export function ErrandForm({
         </p>
         {budget !== '' && !budgetOk ? (
           <p className="text-body-sm mt-2 font-semibold text-orange-600">
-            Between {formatNaira(options.minBudgetKobo)} and {formatNaira(options.maxBudgetKobo)}.
+            A spending limit has to be between {formatNaira(options.minBudgetKobo)} and{' '}
+            {formatNaira(options.maxBudgetKobo)}.
           </p>
         ) : null}
       </div>
@@ -516,9 +541,16 @@ export function ErrandForm({
               </div>
             </dl>
           </>
+        ) : quoting ? (
+          <p className="font-display text-display-xl text-ink-faint mt-1 font-bold">Pricing…</p>
         ) : (
-          <p className="font-display text-display-xl text-ink-faint mt-1 font-bold">
-            {quoting ? 'Pricing…' : '—'}
+          // A lone em dash at 28px read as a broken element rather than as an
+          // absent number. Errand does not guess a fee, so this says what is
+          // still missing instead of drawing a placeholder for it.
+          <p className="text-body text-ink-muted mt-1">
+            {!budgetOk
+              ? 'Set a spending limit and Errand will price the trip.'
+              : 'Say where it is going and Errand will price the trip.'}
           </p>
         )}
 
@@ -571,10 +603,12 @@ function ErrandPlaced({
   placed,
   budgetKobo,
   method,
+  onAgain,
 }: {
   placed: PlacedErrand;
   budgetKobo: number;
   method: PaymentMethod;
+  onAgain: () => void;
 }) {
   // `status` is reported as the server returned it rather than assumed. An
   // order still at `created` has not been paid for and is invisible to every
@@ -586,9 +620,19 @@ function ErrandPlaced({
   return (
     <div className="space-y-5">
       <div className="border-ink/5 rounded-2xl border bg-white p-6">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
-          <Check className="h-6 w-6" />
-        </span>
+        {/* An emerald tick over an errand that is waiting on payment says the
+            opposite of the sentence under it, and the tick is what a customer
+            reads first. Paid gets the tick; unpaid gets the clock, in the
+            colour the rest of the app uses for something still in flight. */}
+        {paid ? (
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
+            <Check className="h-6 w-6" />
+          </span>
+        ) : (
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-orange-50 text-orange-600">
+            <Clock className="h-6 w-6" />
+          </span>
+        )}
         <h2 className="font-display text-display-lg text-ink mt-4 font-bold">
           Errand {placed.ref} placed
         </h2>
@@ -608,9 +652,9 @@ function ErrandPlaced({
             <dd className="text-ink font-semibold tabular-nums">{formatNaira(placed.totalKobo)}</dd>
           </div>
           {budgetKobo > 0 ? (
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-start justify-between gap-3">
               <dt className="text-ink-muted">To pay your runner for the goods</dt>
-              <dd className="text-ink font-semibold tabular-nums">
+              <dd className="text-ink shrink-0 whitespace-nowrap font-semibold tabular-nums">
                 up to {formatNaira(budgetKobo)}
               </dd>
             </div>
@@ -618,19 +662,19 @@ function ErrandPlaced({
         </dl>
       </div>
 
+      {/* The errand itself, not the list it is at the top of. An unpaid one has
+          one thing left to do and the button that does it lives on that page;
+          sending the customer to eighteen rows to find it again is a step
+          nobody needs. */}
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Link
-          href="/orders"
-          className="shadow-glow inline-flex h-14 flex-1 items-center justify-center rounded-2xl bg-orange-500 px-6 text-base font-semibold text-white"
-        >
-          See my orders
+        <Link href={`/orders/${placed.orderId}` as Route} className="flex-1">
+          <Button size="lg" className="w-full">
+            {paid ? 'Track this errand' : 'Finish paying'}
+          </Button>
         </Link>
-        <Link
-          href="/errand/new"
-          className="border-ink/10 text-ink inline-flex h-14 flex-1 items-center justify-center rounded-2xl border bg-white px-6 text-base font-semibold"
-        >
+        <Button size="lg" variant="outline" className="flex-1" onClick={onAgain}>
           Send another
-        </Link>
+        </Button>
       </div>
     </div>
   );

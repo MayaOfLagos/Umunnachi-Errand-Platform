@@ -59,14 +59,14 @@ export function cartPriceMessage(code: string, detail?: string | null): string {
   switch (code) {
     case 'below_minimum_basket':
       return detail
-        ? `This vendor takes orders from a minimum basket — ${detail}.`
-        : 'Your basket is below this vendor’s minimum.';
+        ? `This stall takes orders from a minimum basket — ${detail}.`
+        : 'Your basket is below this stall’s minimum.';
     case 'item_not_available':
       return 'Something in your cart has just gone off the menu.';
     case 'item_not_found':
       return 'Something in your cart is no longer on this menu.';
     case 'vendor_not_open':
-      return 'This vendor is closed right now, so Errand cannot price the delivery yet.';
+      return 'This stall is closed right now, so Errand cannot price the delivery yet.';
     case 'too_many_items':
       return detail
         ? `That is too many items for one order — ${detail}.`
@@ -77,7 +77,7 @@ export function cartPriceMessage(code: string, detail?: string | null): string {
     case 'address_not_found':
       return 'Pick a delivery address to see your total.';
     case 'vendor_has_no_location':
-      return 'Errand does not know where this vendor is, so it cannot work out the delivery fee.';
+      return 'Errand does not know where this stall is, so it cannot work out the delivery fee.';
     default:
       return 'Errand could not work out your total just now. Try again in a moment.';
   }

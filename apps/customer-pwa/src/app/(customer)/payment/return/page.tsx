@@ -99,7 +99,7 @@ export default async function PaymentReturnPage({
         title="That payment did not go through"
         body={
           isOrder
-            ? 'Nothing has been charged. Your order is saved but has not reached the vendor — open it and try paying again.'
+            ? 'Nothing has been charged. Your order is saved but has not reached the stall — open it and try paying again.'
             : 'Nothing has been charged and your balance is unchanged. You can start the top-up again whenever you like.'
         }
         href={
@@ -115,7 +115,7 @@ export default async function PaymentReturnPage({
       <Outcome
         tone="warn"
         title="That payment does not match the order"
-        body="Paystack confirmed a different amount from the one this order was priced at, so we have not sent it to the vendor. Errand has been told and support will sort it out — you have not lost the money."
+        body="Paystack confirmed a different amount from the one this order was priced at, so we have not sent it to the stall. Errand has been told and support will sort it out — you have not lost the money."
         href={'/orders' as Route}
         cta="See your orders"
       />
@@ -129,8 +129,8 @@ export default async function PaymentReturnPage({
         title={`Paid${state.order_ref ? ` · ${state.order_ref}` : ''}`}
         body={
           state.order_status === 'created'
-            ? 'Your payment is in. We are handing the order to the vendor now.'
-            : 'Your payment is in and the vendor has your order. You will get an update as soon as they accept it.'
+            ? 'Your payment is in. We are handing the order to the stall now.'
+            : 'Your payment is in and the stall has your order. You will get an update as soon as they accept it.'
         }
         href={state.order_id ? (`/orders/${state.order_id}` as Route) : ('/orders' as Route)}
         cta="Track your order"

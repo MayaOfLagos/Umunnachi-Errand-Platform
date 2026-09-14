@@ -32,12 +32,12 @@ already being edited; otherwise left here for whoever owns it.
 6. **`vendors_ranked_for_user` still returns nothing** (known from the checkout
    build). Home orders stalls by `getOpenVendors`' nearest-first, which works.
 
-7. **Search matched market *names*, not market *days*.** `searchCatalogue`
+7. **Search matched market _names_, not market _days_.** `searchCatalogue`
    text-matches `marketName` ("Afor Igwe"), so a chip for the day "Afọ" could
    not go through `?q=`. Search now takes `?market=<day>` and filters with
    `marketDayOf`. Phase 2 owns the rest of that page.
 
-8. **`categoryGlyph` in `lib/order-display.ts` returns icon *names*, not
+8. **`categoryGlyph` in `lib/order-display.ts` returns icon _names_, not
    emoji** — checked because the function name suggested otherwise. Fine.
 
 ## 2026-09-14 — Phase 2 (browse)
@@ -102,7 +102,7 @@ already being edited; otherwise left here for whoever owns it.
    `tip_kobo: 0` is hardcoded in the payload both `customer_price_cart` and
    `place_order` are given (`checkout/_components/checkout-view.tsx`), and the
    only tip surface in the app is `orders/[id]/_components/rate-and-tip.tsx`,
-   which tips the *rider* after delivery through `tipOrder`. The summary
+   which tips the _rider_ after delivery through `tipOrder`. The summary
    already renders a Tip row whenever the quote comes back with one, so the
    display side is ready; a pre-order tip needs a new control and a new value
    in the payload, which is behaviour, not surface. Left for whoever decides
@@ -116,7 +116,7 @@ already being edited; otherwise left here for whoever owns it.
 
 3. **The cart cannot tint or ice a row properly, because it does not read the
    columns.** `cart-view.tsx` reads `menu_items` for `id, name, description,
-   price_kobo` and `vendors` for `id, name, slug`. `itemIcon` wants `section`
+price_kobo` and `vendors` for `id, name, slug`. `itemIcon` wants `section`
    and `vendorCategory` for its two later fallbacks and gets neither, so the
    glyph comes from the item's name alone — good for "Grilled catfish", a fork
    and knife for anything the name table misses — and the 56px tile is a
@@ -261,7 +261,7 @@ already being edited; otherwise left here for whoever owns it.
 - **Git Bash heredocs break on `→`** (and any character whose UTF-8 bytes
   include `0x91`/`0x92`, which the shell reads as a quote under this locale):
   "unexpected EOF while looking for matching `''". Emoji trip it the same way.
-  Use the Write tool for files that carry arrows; `₦`, `ọ`, `·`, `–` are fine.
+Use the Write tool for files that carry arrows; `₦`, `ọ`, `·`, `–` are fine.
 - **Two worktrees signing in as the same demo customer rotate each other's
   password.** `customer-login.mjs` keeps its minted credentials in the
   worktree's own git-ignored `.qa/customer-credentials.json`; a worktree with
@@ -273,7 +273,7 @@ already being edited; otherwise left here for whoever owns it.
   `.qa/customer-credentials.json` and run the login again.
 - **The sign-in state expires after an hour.** Every harness row then reads
   "landed on /login". Re-run `node scripts/qa/customer-login.mjs --base
-  http://localhost:<port> --no-verify`; it reuses the minted credentials.
+http://localhost:<port> --no-verify`; it reuses the minted credentials.
 - **A bare `/` argument becomes `C:/Program Files/Git/`** under MSYS path
   conversion. `MSYS_NO_PATHCONV=1 node scripts/qa/customer-shots.mjs --routes /`.
 - **The dark "N" circle bottom-left of every dev screenshot is Next's dev
@@ -283,3 +283,113 @@ already being edited; otherwise left here for whoever owns it.
   one; a leftover from a previous session was on 3021.
 - **`next build` and `next dev` share `.next`.** Do not build while the dev
   server is up; stop it, build, restart.
+
+## 2026-09-14 — Finishing sweep — Lot B (cart, checkout, payment return, errand)
+
+1. **A card errand never reaches Paystack.** `placeErrand` in `lib/errand.ts`
+   calls `place_order` directly, and the RPC has no way to mint a hosted
+   checkout — only the `payments-checkout` edge function does, which is what
+   `payForOrder` uses for a vendor order. So the branch in the errand form's
+   `submit()` that reads `if (result.paymentState === 'redirect' &&
+result.authorizationUrl) window.location.assign(...)` cannot fire: the RPC
+   answers with no url. A customer who picks "Card or bank transfer" gets an
+   order at `created` and a panel saying so, and the only way to pay for it is
+   `/orders/[id]`, where "Finish paying" does go through `payments-checkout`.
+   Proved with E14659 and E14661 (both `created`, nothing charged) against
+   E14660, which settled from the wallet. The panel's copy is honest about it
+   and its button now goes straight to that order, so nothing is broken for a
+   customer — but the comment above the dead branch says "Sending them to
+   Paystack IS the rest of the flow", and it is not. Either `placeErrand` goes
+   through the edge function the way checkout does, or the branch and its
+   comment come out. `lib/errand.ts` is frozen this sweep.
+
+2. **`formatNaira` rounds, and it rounds up.** `maximumFractionDigits: 0` on
+   `toLocaleString` is half-up, so Chinwe Okoro's wallet of 670,950 kobo was
+   drawn as "₦6,710 available" — fifty kobo more than she had. On a balance,
+   rounding up is the one direction that can lie in the customer's favour and
+   then be refused by the server: a wallet showing ₦6,710 against an ₦6,710
+   order looks like it covers it and `insufficient_wallet_balance` says
+   otherwise. Floor on a balance and ceil on a shortfall would be the honest
+   pair. Not fixed here: `lib/format.ts` is read by the wallet, the orders
+   list, the order page and every price in the app, so it is a one-line change
+   with an app-wide blast radius and it belongs to whoever owns money display
+   rather than to one lot. Seen on
+   `reports/finish-b/states/checkout-items-open-360.png`.
+
+3. **The top-up drawer is off the type scale.** `components/payment/top-up-drawer.tsx`
+   uses `text-xs`, `text-sm`, `text-2xl` and `text-4xl` — eight raw Tailwind
+   sizes, none of them in `01-DESIGN.md`'s scale. It is reachable from checkout
+   ("Add ₦14,684 to your wallet") and from `/wallet`, which is Lot C's, so it is
+   left for whoever sweeps the shared payment components rather than changed by
+   two lots at once. Frame:
+   `reports/finish-b/states/checkout-topup-drawer-360.png`.
+
+4. **`/orders/[id]` calls a custom errand a stall.** On E14661 the tracking page
+   reads "Custom errand has not seen this order and nobody has started on it",
+   and the dropoff card says "129 m from the vendor". The first is the
+   stall-name slot filled with the order's type; the second is the last
+   "vendor" a customer reads on that screen. Lot C's page, noted here because
+   Lot B is what puts a custom errand on it.
+   `reports/finish-b/states/errand-unpaid-order-page-360.png`.
+
+5. **The errand form's fields are placeholders with `sr-only` labels.** Once
+   "14 Ozzuh Road" is in the first box, nothing on screen says what the second
+   and third are for beyond their own placeholder, and a filled field has no
+   label at all. Screen readers are fine — every input has a real `label` — but
+   a sighted customer checking a filled form has only the "Deliver to" heading
+   to go on. Four visible labels is a layout change rather than a repair, so it
+   is written down rather than done.
+   `reports/finish-b/states/errand-filled-360.png`.
+
+6. **A cart holding an item the menu no longer has raises a 400 before it
+   heals.** `customer_price_cart` is called with the stale line, refuses it,
+   and the reconcile pass then drops the line and re-prices — so the customer
+   sees the notice, the corrected rows and the right total, and never sees an
+   error. The only trace is one `400` in the console, which a harness run with
+   a deliberately stale cart will report. The behaviour is right; the order of
+   the two calls is what makes the noise.
+   `reports/finish-b/states/cart-item-unavailable-360.png`.
+
+7. **Demo data this lot changed**, all as Chinwe Okoro
+   (`3e128e82-385a-48c0-a6cd-f3a49fcadf3a`), none of it with the service role:
+   - a default address through `customer_add_address` with her own JWT — Home,
+     14 Ozzuh Road, "Green gate, opposite the borehole", Ozzuh. Deleted and
+     re-added once so the no-address frames could be taken; the live row is
+     `c058bf2a-231a-4611-aa93-31b98b4d5bf9`.
+   - `admin_adjust_wallet` +₦43,290.50 as the QA admin, taking her from
+     ₦6,709.50 to ₦50,000 so that the wallet-with-enough frame had a wallet
+     with enough. The wallet-short frames were taken before the top-up and
+     again after it against a nine-item basket.
+   - three real errands placed through the form: **E14659** and **E14661** by
+     card (both at `created`, nothing charged, still unpaid) and **E14660**
+     from the wallet, which settled and took ₦5,119 out of it.
+   - **E14662** and **E14663**, placed by `scripts/qa/loop-end-to-end.mjs` and walked all the
+     way to `delivered`. The loop takes the first entry in the worktree's
+     `.qa/customer-credentials.json`, and a sweep worktree only ever holds its
+     own lot's customer, so it ran as Chinwe rather than as Nneka Okeke the way
+     it does in the main checkout: ₦12,568.65 out of her wallet each time,
+     settlement
+     drift 0 kobo both times. Her balance is ₦19,743.35.
+   - one abandoned Paystack top-up intent,
+     `tup_5f379d7146bd4f4d80cddea5d4def165` for ₦1,000, status `processing` —
+     started through the real drawer so the payment-return "did not go through"
+     frame had a real reference behind it. Nothing was charged; same shape as
+     the two the vendor build left behind.
+
+8. **Paystack's hosted page cannot be driven from a headless browser.**
+   `checkout.paystack.com` puts a Cloudflare "verify you are human"
+   interstitial in front of the checkout, so the three payment-return outcomes
+   that need a _completed_ charge — the paid order, the topped-up wallet, and
+   `amount_mismatch` — could not be photographed by this harness, and defeating
+   a bot check to take a screenshot was not something to do. The four reachable
+   ones are captured for real (no reference, unknown reference, a real unpaid
+   reference, and a verify failure). Whoever demos the paid path should do it
+   by hand the way the vendor build did (`docs/vendor-build/05-LOG.md`, 09:48).
+
+9. **The four titles in this lot use three conventions.** `Your cart — Errand`,
+   `Checkout — Errand`, `Confirming your payment · Errand` and
+   `Zipu m · Custom errand`, which carries no app name at all. Every route has
+   a title, which is what 07-FINISH asks for, so nothing is missing — but Lot
+   D is doing the one pass over every `page.tsx` for metadata and should pick
+   one separator and one shape for the whole app rather than have four lots
+   each settle it locally. Not changed here for that reason.

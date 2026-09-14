@@ -83,11 +83,19 @@ const cartValue = JSON.stringify({
   updatedAt: new Date().toISOString(),
 });
 
+// Checkout reads the stall off the query string and shows "There is no cart to
+// check out" without one, so these two used to be two more copies of that empty
+// state and the Change click never found a button (05-FINDINGS, Phase 3 #6).
 const SHOTS = [
   { name: 'cart', path: `/cart?vendor=${vendor.id}`, cart: true },
   { name: 'cart-empty', path: '/cart', cart: false },
-  { name: 'checkout', path: '/checkout', cart: true },
-  { name: 'checkout-address-drawer', path: '/checkout', cart: true, click: 'text=Change' },
+  { name: 'checkout', path: `/checkout?vendor=${vendor.id}`, cart: true },
+  {
+    name: 'checkout-address-drawer',
+    path: `/checkout?vendor=${vendor.id}`,
+    cart: true,
+    click: 'text=Change',
+  },
   { name: 'addresses', path: '/profile/addresses', cart: false },
   {
     name: 'address-form',

@@ -15,7 +15,7 @@
  *
  * Signs in with the storage state from `scripts/qa/customer-login.mjs`.
  */
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -37,6 +37,13 @@ const { values: args } = parseArgs({
     // skeleton at that point, and a screenshot of a skeleton proves nothing.
     // Off by default, so every existing invocation behaves exactly as before.
     settle: { type: 'string', default: '' },
+    // Put a real cart in localStorage before any route is opened, so /cart and
+    // /checkout render the screen a customer with a basket actually sees rather
+    // than their empty states. The vendor and the items are read from the
+    // database at run time — a screenshot of invented ids would prove nothing
+    // about a cart whose whole contract is that prices come from the server —
+    // and `{vendor}` in any route is replaced with the seeded vendor's id.
+    'seed-cart': { type: 'boolean', default: false },
   },
   strict: true,
 });
@@ -49,9 +56,77 @@ if (!existsSync(statePath)) {
 const outDir = resolve(root, args.out);
 mkdirSync(outDir, { recursive: true });
 
+/**
+ * A real open stall with three available items, straight out of the database.
+ * Same shape `customer-widths.mjs` writes, because it is the same cart the app
+ * reads: `{ menuItemId, qty, note }` and no price anywhere.
+ */
+async function seedCart() {
+  const env = {};
+  const envFile = resolve(root, '.env.local');
+  if (existsSync(envFile)) {
+    for (const line of readFileSync(envFile, 'utf8').split(/\r?\n/)) {
+      if (line.trim().startsWith('#')) continue;
+      const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(line);
+      if (m) env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+    }
+  }
+  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(
+    /\/+$/,
+    '',
+  );
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY;
+  const q = (p) =>
+    fetch(`${url}/rest/v1/${p}`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+    }).then((r) => r.json());
+
+  const vendors = await q('vendors?select=id,name,slug&status=eq.open&order=name.asc&limit=10');
+  for (const v of vendors) {
+    const items = await q(
+      `menu_items?select=id,name,price_kobo&vendor_id=eq.${v.id}&is_available=is.true&order=display_order.asc&limit=3`,
+    );
+    if (items.length >= 3) return { vendor: v, items };
+  }
+  throw new Error('no open stall with three available menu items');
+}
+
+const seeded = args['seed-cart'] ? await seedCart() : null;
+if (seeded) {
+  console.log(
+    `· cart seeded from ${seeded.vendor.name} (${seeded.vendor.id}): ` +
+      seeded.items.map((i) => i.name).join(', '),
+  );
+}
+/** Playwright takes localStorage in the storage state, so no init script is needed. */
+const storageState = JSON.parse(readFileSync(statePath, 'utf8'));
+if (seeded) {
+  const origin = new URL(args.base).origin;
+  const entry = {
+    name: `errand.cart.v1.${seeded.vendor.id}`,
+    value: JSON.stringify({
+      vendorId: seeded.vendor.id,
+      lines: [
+        { menuItemId: seeded.items[0].id, qty: 2 },
+        { menuItemId: seeded.items[1].id, qty: 1, note: 'no pepper' },
+        { menuItemId: seeded.items[2].id, qty: 1 },
+      ],
+      noteForVendor: 'Please call when you reach the junction.',
+      updatedAt: new Date().toISOString(),
+    }),
+  };
+  storageState.origins ??= [];
+  const slot = storageState.origins.find((o) => o.origin === origin);
+  if (slot) {
+    slot.localStorage = [...(slot.localStorage ?? []).filter((e) => e.name !== entry.name), entry];
+  } else {
+    storageState.origins.push({ origin, localStorage: [entry] });
+  }
+}
+
 const routes = args.routes
   .split(',')
-  .map((r) => r.trim())
+  .map((r) => r.trim().replace('{vendor}', seeded?.vendor.id ?? ''))
   .filter(Boolean);
 const widths = args.widths
   .split(',')
@@ -76,7 +151,7 @@ const rows = [];
 
 for (const width of widths) {
   const context = await browser.newContext({
-    storageState: statePath,
+    storageState,
     viewport: { width, height: foldHeight },
     deviceScaleFactor: width < 700 ? 2 : 1,
   });

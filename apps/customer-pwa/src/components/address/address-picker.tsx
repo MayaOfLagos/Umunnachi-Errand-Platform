@@ -34,15 +34,35 @@ interface AddressPickerProps {
    * without having to know how the default was picked.
    */
   onSelect: (address: SavedAddress | null) => void;
+  /**
+   * A page may ask for the drawer itself. Checkout does: its Pay button reads
+   * "Add a delivery address" until there is one, and a button that names an
+   * action has to perform it rather than sit there disabled. The drawer stays
+   * this component's own state; this is a request, cleared once answered.
+   */
+  openRequest?: boolean;
+  onOpenRequestHandled?: () => void;
 }
 
-export function AddressPicker({ selectedId, onSelect }: AddressPickerProps) {
+export function AddressPicker({
+  selectedId,
+  onSelect,
+  openRequest,
+  onOpenRequestHandled,
+}: AddressPickerProps) {
   const { addresses, villages, loading, setAddresses } = useAddresses();
   const [list, setList] = useState<SavedAddress[]>([]);
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
 
   useEffect(() => setList(addresses), [addresses]);
+
+  useEffect(() => {
+    if (!openRequest || loading) return;
+    setAdding(addresses.length === 0);
+    setOpen(true);
+    onOpenRequestHandled?.();
+  }, [openRequest, loading, addresses.length, onOpenRequestHandled]);
 
   const selected = list.find((a) => a.id === selectedId) ?? list.find((a) => a.is_default) ?? null;
 
