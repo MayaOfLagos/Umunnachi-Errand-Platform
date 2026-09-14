@@ -22,7 +22,11 @@ export default async function CustomerLayout({ children }: { children: ReactNode
       <TopBar viewer={viewer} greeting={greetingFor()} />
       <div className="md:pl-64">
         <DesktopTopBar />
-        <main className="overflow-x-hidden pb-28 md:pb-8">{children}</main>
+        {/* `clip`, not `hidden`: a non-visible overflow on one axis makes the
+            element a scroll container, and a scroll container is where every
+            `position: sticky` inside a page silently stops working. `clip`
+            clips the same and scrolls nothing. Found by Phase 2 (05-FINDINGS). */}
+        <main className="overflow-x-clip pb-28 md:pb-8">{children}</main>
       </div>
       <CartBar />
       <BottomNav
