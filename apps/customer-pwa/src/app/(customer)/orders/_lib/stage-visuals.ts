@@ -8,10 +8,10 @@
  * to — orange is the live state and nothing else, so every surface that is not
  * moving has to be told what it is instead.
  *
- * The progress numbers are the home banner's, repeated rather than imported:
- * `components/active-order-banner.tsx` keeps them module-local and is frozen
- * for this phase. Asked for in `06-REQUESTS.md`; if the supervisor moves them
- * into `lib/order-display.ts` this table goes away and both callers point there.
+ * The progress numbers live in `lib/order-display.ts` as `stageProgress`, one
+ * table for the home banner, the rail card and the tracking page; it is
+ * re-exported here so this module stays the one place the orders screens
+ * import their visuals from.
  */
 import {
   Flame,
@@ -27,17 +27,7 @@ import {
 import { categoryGlyph, stageMeta } from '@/lib/order-display';
 import type { OrderRow, OrderStage } from '@/lib/orders';
 
-const PROGRESS: Partial<Record<OrderStage, number>> = {
-  placed: 0.2,
-  preparing: 0.45,
-  finding_rider: 0.65,
-  delivering: 0.88,
-};
-
-/** 0 when there is no bar to draw: nothing is moving, so nothing fills. */
-export function stageProgress(stage: OrderStage): number {
-  return PROGRESS[stage] ?? 0;
-}
+export { stageProgress } from '@/lib/order-display';
 
 /**
  * The 4px rail down the left of a card. Orange is reserved for an order that

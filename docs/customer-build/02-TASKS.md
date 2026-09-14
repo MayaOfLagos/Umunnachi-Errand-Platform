@@ -1,8 +1,10 @@
 # Customer rebuild — tasks
 
-Phases 0 and 1 are the supervisor's. Phases 2–5 are one agent each, started
-only when the system is frozen and home is merged. A task is done when its
-gate passes, not when its code compiles.
+Phases 0 and 1 were the supervisor's; Phases 2, 3 and 4 were one agent each
+once the system was frozen and home merged; Phase 5 fell to the supervisor
+when the machine could not hold a fourth dev server. The briefs are in
+`03-TASKS/`. A task is done when its gate passes, not when it compiles.
+Every phase is done as of 2026-09-14.
 
 ## Phase 0 — the system — DONE 2026-09-14
 
@@ -39,13 +41,6 @@ See `05-FINDINGS.md` for what the build turned up.
 | 1.8 | `(shop)/loading.tsx` matches the new layout | Side-by-side screenshot, no shift |
 | 1.9 | Desktop right rail restyled | 1280 screenshot |
 
-## Phase 2 — browse (agent)
-
-Vendor page (compact header, sticky section tabs, product grid), category page
-(tinted header band, vendor grid, on-today group first), search (chips include
-markets, grid results, `market` param). Gates: 360/768/1280 screenshots per
-page, overflow assertion, `loading.tsx` per route matches.
-
 ## Phase 2 — browse — DONE 2026-09-14 (agent, merged `3d0ab15`)
 
 28/28 harness rows. Found that `overflow-x-hidden` on `<main>` made it a
@@ -57,25 +52,16 @@ scroll container; `main` clips now and the section chips are one `sticky`.
 (E14563, settlement drift 0 kobo). No tip control exists at checkout to
 restyle — `tip_kobo` is hardcoded 0 — so that line was correctly not done.
 
+## Phase 4 — orders — DONE 2026-09-14 (agent, merged `35a3d0b`)
+
+22/22 harness rows across five order states. The timeline is the banner's
+long form; the rail colour follows the stage. The list went 2,674px to
+2,076px at 360.
+
 ## Phase 5 — wallet, profile, notifications — DONE 2026-09-14 (supervisor, `aa5f81f`)
 
 Plus `/errand/new`, which no phase owned. The profile was a fixture whole;
 it reads the viewer, their orders and their real referral code now.
-
-## Phase 3 — cart and checkout (agent) — original brief
-
-Restyle to the system. No change to `place_order`, the cart store, or the
-payment picker's behaviour. Gate: the end-to-end loop script still passes
-(`scripts/qa/loop-end-to-end.mjs`), screenshots at 360.
-
-## Phase 4 — orders (agent)
-
-List and detail restyled; the detail's timeline adopts the orange live-rail
-language. Gate: E14560's detail page screenshot at 360 and 1280.
-
-## Phase 5 — wallet, profile, notifications (agent)
-
-Restyle. Transaction drawer untouched. Gate: screenshots at 360.
 
 ## Verification harness (Phase 0, supervisor)
 

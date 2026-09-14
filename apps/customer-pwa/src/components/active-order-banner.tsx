@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Route } from 'next';
-import { getActiveOrder, type OrderStage } from '@/lib/orders';
-import { orderTitle, stageMeta } from '@/lib/order-display';
+import { getActiveOrder } from '@/lib/orders';
+import { orderTitle, stageMeta, stageProgress } from '@/lib/order-display';
 import { formatEta, formatNaira } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
@@ -21,20 +21,13 @@ import { cn } from '@/lib/cn';
  * invisible to the vendor, and the most useful thing the home screen can tell
  * that customer is that nobody is cooking.
  */
-const PROGRESS: Partial<Record<OrderStage, number>> = {
-  placed: 0.2,
-  preparing: 0.45,
-  finding_rider: 0.65,
-  delivering: 0.88,
-};
-
 export async function ActiveOrderBanner() {
   const order = await getActiveOrder().catch(() => null);
   if (!order) return null;
 
   const unpaid = order.stage === 'awaiting_payment';
   const meta = stageMeta(order.stage);
-  const progress = PROGRESS[order.stage] ?? 0;
+  const progress = stageProgress(order.stage);
 
   return (
     <Link

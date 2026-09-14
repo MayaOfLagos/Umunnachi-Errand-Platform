@@ -46,3 +46,5 @@ server import, and the numbers are a product decision, not a component's.
 
 Not blocking: the copy is six lines and carries a comment pointing here. If the
 answer is no, the comment should say so instead.
+
+**Supervisor:** done on `main` after the merge. `stageProgress(stage)` lives in `lib/order-display.ts` next to `stageMeta`; `orders/_lib/stage-visuals.ts` re-exports it and its local table is gone; the home banner imports it. One table, three surfaces.

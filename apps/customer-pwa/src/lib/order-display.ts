@@ -85,6 +85,24 @@ export function stageMeta(stage: OrderStage): StageMeta {
   return STAGES[stage] ?? STAGES.cancelled;
 }
 
+/**
+ * How far along the thin progress bar is, 0..1, for the stages that move.
+ * One table for the three surfaces that draw the bar — the home banner, the
+ * orders list's rail card and the tracking page — so they cannot disagree.
+ * 0 for every stage that is not moving: nothing fills because nothing is
+ * happening.
+ */
+const PROGRESS: Partial<Record<OrderStage, number>> = {
+  placed: 0.2,
+  preparing: 0.45,
+  finding_rider: 0.65,
+  delivering: 0.88,
+};
+
+export function stageProgress(stage: OrderStage): number {
+  return PROGRESS[stage] ?? 0;
+}
+
 /** "Mama Ngozi Kitchen", or what a custom errand should be called instead. */
 export function orderTitle(o: Pick<OrderRow, 'vendor_name' | 'type'>): string {
   if (o.vendor_name) return o.vendor_name;
