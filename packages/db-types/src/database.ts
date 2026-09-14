@@ -10369,6 +10369,7 @@ export type Database = {
           gmv_kobo: number | null
           ledger_rows: number | null
           orders: number | null
+          referral_kobo: number | null
           refund_kobo: number | null
           runner_commission_kobo: number | null
           runner_incentive_kobo: number | null
@@ -14426,13 +14427,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["wallet_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -14442,8 +14436,8 @@ export type Database = {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
@@ -14455,13 +14449,20 @@ export type Database = {
           {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["runner_id"]
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
