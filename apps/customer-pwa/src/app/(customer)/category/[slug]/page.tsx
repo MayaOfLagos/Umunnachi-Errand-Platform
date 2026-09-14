@@ -96,10 +96,17 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       <div className="mx-auto max-w-6xl px-5 py-7 md:px-8 md:py-10">
         {vendors.length === 0 ? (
           <div className="rounded-xl2 border-ink/5 border bg-white p-10 text-center">
-            <p className="font-display text-display-md text-ink font-bold">Coming soon</p>
+            <p className="font-display text-display-md text-ink font-bold">No stall here yet</p>
             <p className="text-body-sm text-ink-muted mx-auto mt-1.5 max-w-xs">
-              We&apos;re onboarding vendors for this category — check back next week.
+              Nothing in Umunnachi is listed under {category.title} yet. Send a runner and say what
+              you need.
             </p>
+            <Link
+              href="/errand/new"
+              className="text-body shadow-glow mt-5 inline-flex h-11 items-center rounded-xl bg-orange-500 px-5 font-semibold text-white transition active:scale-[0.98]"
+            >
+              Send a runner
+            </Link>
           </div>
         ) : (
           <>
@@ -142,7 +149,11 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
               <section className="mt-9">
                 <SectionHeader
                   title="Closed today"
-                  subtitle={`You can look at the ${slug === 'food' ? 'menu' : 'shelf'}, but they are not taking orders.`}
+                  subtitle={
+                    closed.length === 1
+                      ? `You can look at the ${slug === 'food' ? 'menu' : 'shelf'}, but it is not taking orders.`
+                      : `You can look at the ${slug === 'food' ? 'menu' : 'shelf'}, but they are not taking orders.`
+                  }
                 />
                 <div className={GRID}>
                   {closed.map((v) => (
