@@ -157,12 +157,12 @@ export default async function HomePage() {
             <p className="text-body-sm text-ink mt-2">
               Anything went wrong with an order? Our ops team responds in under 5 minutes.
             </p>
-            <a
-              href="/support"
+            <Link
+              href={'/support' as Route}
               className="text-body-sm mt-3 inline-flex font-semibold text-orange-600 hover:text-orange-700"
             >
               Chat with support →
-            </a>
+            </Link>
           </div>
         </aside>
       </div>

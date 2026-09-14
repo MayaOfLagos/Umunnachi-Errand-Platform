@@ -1,5 +1,6 @@
 import { Check, X } from 'lucide-react';
 import { buildTimeline, stageMeta } from '@/lib/order-display';
+import { isReasonToken, reasonLabel } from '@/lib/order-care';
 import { formatRelativeTime, formatTime } from '@/lib/format';
 import type { OrderDetailRow } from '@/lib/orders';
 import { cn } from '@/lib/cn';
@@ -96,6 +97,16 @@ export function OrderTimeline({ order }: { order: OrderDetailRow }) {
           // and three identical black crosses in a row made it look like a
           // third thing going wrong.
           const refund = step.key.startsWith('refunded-');
+          // `buildTimeline` prefers `order_events.reason` over its own subtitle
+          // wherever there is one, and the care RPCs store a token
+          // (`changed_mind`) rather than a sentence. On a refund that token is
+          // also the wrong fact — the customer wants to know where the money
+          // went, not why the order ended, and the reason is already spelled
+          // out on the cancellation entry right beside it.
+          const sub =
+            refund && isReasonToken(step.sub)
+              ? 'The money is back in your Errand wallet'
+              : reasonLabel(step.sub);
           const problem = step.state === 'problem' && !refund;
           // The end of the journey is the one green thing on a live order's
           // rail: orange means moving, and an order that has arrived is not.
@@ -171,7 +182,7 @@ export function OrderTimeline({ order }: { order: OrderDetailRow }) {
                       </time>
                     )}
                   </div>
-                  {step.sub && (
+                  {sub && (
                     <p
                       className={cn(
                         'text-body-sm mt-0.5',
@@ -182,7 +193,7 @@ export function OrderTimeline({ order }: { order: OrderDetailRow }) {
                             : 'text-ink-muted',
                       )}
                     >
-                      {step.sub}
+                      {sub}
                     </p>
                   )}
                 </div>

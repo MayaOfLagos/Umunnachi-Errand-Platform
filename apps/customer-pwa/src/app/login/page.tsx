@@ -100,6 +100,21 @@ function LoginForm() {
         setOtp('');
         return;
       }
+      // Claim the customer role, and never wait for it. Only the seed and an
+      // admin grant `user_roles`, so somebody who signs up today has no role
+      // and therefore no referral code — the trigger that mints one fires on
+      // becoming a customer. `customer_claim_role` is idempotent and writes
+      // nothing for a rider or a vendor owner, so calling it on every sign-in
+      // is free. It is fire-and-forget on purpose: a customer who has just
+      // typed a six-digit code should be inside the app, not watching a
+      // spinner for a row they will never see.
+      // `.then(ok, fail)` rather than `.catch`: a PostgREST builder is a
+      // thenable, not a Promise, and it resolves with an `error` field instead
+      // of rejecting — the second arm is only there for a dropped connection.
+      supabase.rpc('customer_claim_role').then(
+        () => {},
+        () => {},
+      );
       router.push(next as Route);
       router.refresh();
     });

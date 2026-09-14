@@ -8,9 +8,11 @@ import { Avatar } from '@/components/ui/avatar';
 import { IconTile } from '@/components/ui/icon-tile';
 import { getViewer } from '@/lib/viewer';
 import { getOrders } from '@/lib/orders';
-import { getReferral } from '@/lib/referral';
+import { getInvitedBy, getReferral } from '@/lib/referral';
 import { formatDate } from '@/lib/format';
 import { ReferralCard } from './_components/referral-card';
+import { ReferralEntry } from './_components/referral-entry';
+import { InvitedBy } from './_components/invited-by';
 
 export const metadata: Metadata = { title: 'Profile · Errand' };
 
@@ -29,10 +31,11 @@ export const metadata: Metadata = { title: 'Profile · Errand' };
  */
 export default async function ProfilePage() {
   await requireUser('/login');
-  const [viewer, orders, referral] = await Promise.all([
+  const [viewer, orders, referral, invited] = await Promise.all([
     getViewer(),
     getOrders().catch(() => []),
     getReferral().catch(() => null),
+    getInvitedBy().catch(() => null),
   ]);
 
   const completed = orders.filter((o) => o.stage === 'delivered').length;
@@ -70,6 +73,11 @@ export default async function ProfilePage() {
       </div>
 
       {referral && <ReferralCard referral={referral} />}
+
+      {/* The other side of the code: one row while it can still be used, one
+          quiet line once it has been. `customer_apply_referral_code` refuses
+          after the first order, so the row goes when the first order does. */}
+      {invited ? <InvitedBy invited={invited} /> : orders.length === 0 && <ReferralEntry />}
 
       <Group title="Account">
         <Row

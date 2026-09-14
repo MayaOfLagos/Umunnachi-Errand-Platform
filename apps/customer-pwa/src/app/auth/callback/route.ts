@@ -78,6 +78,17 @@ export async function GET(request: NextRequest) {
     return redirectToLogin(request, 'not_linked');
   }
 
+  // Same claim as the login page makes after an OTP: a signed-in customer with
+  // no role has no referral code, and the trigger that mints one fires on the
+  // role. Idempotent, writes nothing for a rider or a vendor owner, and never
+  // allowed to hold up the redirect — an account that cannot claim its role is
+  // still an account that just signed in successfully.
+  try {
+    await supabase.rpc('customer_claim_role');
+  } catch {
+    // Logged and ignored: see above.
+  }
+
   return NextResponse.redirect(new URL(next, request.url));
 }
 
