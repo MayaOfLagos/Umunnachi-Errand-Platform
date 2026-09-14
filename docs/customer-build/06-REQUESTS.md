@@ -326,6 +326,7 @@ instead.
 **Supervisor:** done on `main`. `/support` is on the list.
 
 **Supervisor, on the sidebar request above:** done on `main`, all three - Support in the secondary group, "Send a runner" as the errand row, and the delivery block is a link to `/profile/addresses` like the mobile pill it mirrors.
+
 ## 2026-09-14 - Finishing sweep, Lot C - `packages/ui/src/cn.ts`: `cn` throws away half the type scale, and every md Button's text colour
 
 **What:** teach tailwind-merge the app's font-size tokens.
@@ -451,4 +452,6 @@ on every screen goes through this function.
 **Meanwhile:** the three wallet figures carry `whitespace-nowrap`, a class on
 my own element, which holds them together whatever the character is.
 
-**Supervisor:**
+**Supervisor:** done on `main` before this was read — `formatNaira` uses U+202F,
+and Lot D hit the same break in the profile's referral pitch. The class stays as
+belt and braces on the narrowest column in the app.

@@ -292,10 +292,11 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex h-full flex-col justify-between px-3 py-3 text-center md:py-4">
       <p className="eyebrow text-ink-muted">{label}</p>
-      {/* `formatNaira` separates the sign from the figure with a thin space,
-          which is breakable — in an 82px column at 320px the naira sign fell
-          onto its own line above the number. 06-REQUESTS asks for U+202F at
-          the source; this keeps the three figures whole meanwhile. */}
+      {/* Belt and braces on the narrowest column in the app: "Spent this
+          month" is 82px wide at 320px, and a figure that wraps away from its
+          naira sign reads as a typo. `formatNaira` now joins them with U+202F
+          and cannot break there (06-REQUESTS, answered); this holds if the
+          separator is ever revisited. */}
       <p className="font-display text-display-md text-ink mt-1 whitespace-nowrap font-bold tabular-nums">
         {value}
       </p>
