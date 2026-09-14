@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { ChevronDown, ChevronRight, MessageCircle, Phone } from 'lucide-react';
@@ -239,7 +240,7 @@ function digits(value: string | null): string | null {
  * closed, and a support page that needs to hydrate before it can answer
  * anything is the wrong shape for a customer on a bad line.
  */
-function Faq({ q, children }: { q: string; children: React.ReactNode }) {
+function Faq({ q, children }: { q: string; children: ReactNode }) {
   return (
     <details className="group">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
