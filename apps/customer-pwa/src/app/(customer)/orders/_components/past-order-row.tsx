@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Route } from 'next';
 import { ChevronRight, Star } from 'lucide-react';
 import { orderTitle, stageMeta } from '@/lib/order-display';
+import { cancelledBy } from '@/lib/order-care';
 import { formatDate, formatNaira } from '@/lib/format';
 import type { OrderRow } from '@/lib/orders';
 import { cn } from '@/lib/cn';
@@ -24,6 +25,11 @@ export function PastOrderRow({ order }: { order: OrderRow }) {
   const meta = stageMeta(order.stage);
   const Icon = orderIcon(order);
   const tint = orderTint(order);
+  // Three statuses share the stage "cancelled" and a customer reads them very
+  // differently: one they did, one the stall did, one we did. The pill says
+  // which, and a vendor cancel says the refund was whole rather than making
+  // them compare two figures.
+  const ended = cancelledBy(order.status);
 
   return (
     <Link
@@ -45,7 +51,7 @@ export function PastOrderRow({ order }: { order: OrderRow }) {
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="bg-cream-200 text-caption text-ink-muted rounded-full px-2 py-0.5 font-semibold">
-            {meta.label}
+            {ended?.label ?? meta.label}
           </span>
           <span className="text-caption text-ink-faint tabular-nums">
             {formatDate(order.placed_at)}
@@ -54,7 +60,9 @@ export function PastOrderRow({ order }: { order: OrderRow }) {
           </span>
           {order.refunded_kobo > 0 && (
             <span className="text-caption font-semibold tabular-nums text-emerald-700">
-              {formatNaira(order.refunded_kobo)} refunded
+              {ended?.refundIsFull
+                ? 'Refunded in full'
+                : `${formatNaira(order.refunded_kobo)} refunded`}
             </span>
           )}
           {order.can_rate && (

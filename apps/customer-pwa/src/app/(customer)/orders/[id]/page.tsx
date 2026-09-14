@@ -7,7 +7,19 @@ import { TrackingMap } from '@/components/tracking-map';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { getOrder, getTipSettings, type OrderDetailRow } from '@/lib/orders';
+import { getPublicSettings } from '@/lib/catalogue/queries';
 import { orderTitle, stageMeta } from '@/lib/order-display';
+import {
+  canDispute,
+  cancelledBy,
+  disputeMsLeft,
+  disputeWindowHours,
+  isCancellable,
+  isUnpaid,
+  refundKobo,
+  refundPct,
+  windowLeftLabel,
+} from '@/lib/order-care';
 import { formatDateTime, formatDistance, formatEta, formatNaira } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { railClass, stageProgress, stageTextClass } from '../_lib/stage-visuals';
@@ -16,6 +28,8 @@ import { OrderTimeline } from './_components/order-timeline';
 import { RateAndTip } from './_components/rate-and-tip';
 import { OrderLive } from './_components/order-live';
 import { FinishPaying } from './_components/finish-paying';
+import { CancelOrder } from './_components/cancel-order';
+import { DisputeOrder } from './_components/dispute-order';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,11 +53,22 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  * the receipt at the bottom of a long order, the customer still knows which
  * order they are in and how far off it is.
  */
-export default async function TrackOrderPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function TrackOrderPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ dispute?: string }>;
+}) {
   const { id } = await params;
+  const { dispute } = await searchParams;
   await requireUser(`/login?next=/orders/${id}`);
 
-  const [order, tips] = await Promise.all([getOrder(id), getTipSettings()]);
+  const [order, tips, settings] = await Promise.all([
+    getOrder(id),
+    getTipSettings(),
+    getPublicSettings(),
+  ]);
   // RLS, not a 403: an order that is not yours does not come back at all, and
   // "not found" is the honest answer to a uuid somebody guessed.
   if (!order) notFound();
@@ -51,6 +76,16 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
   const meta = stageMeta(order.stage);
   const live = meta.live;
   const showMap = order.is_active && order.stage !== 'awaiting_payment';
+
+  // The two care paths. Both are offered off `status` rather than `stage`,
+  // because `stage` folds `runner_accepted` (still cancellable) in with
+  // `picked_up` (not) and the whole rule lives between them. The server
+  // decides either way; this is only what the page offers.
+  const cancellable = isCancellable(order.status);
+  const pct = refundPct(order.status, settings);
+  const windowHours = disputeWindowHours(settings);
+  const msLeft = disputeMsLeft(order.delivered_at, windowHours);
+  const disputable = canDispute(order, windowHours);
 
   return (
     <div className="pb-4">
@@ -159,6 +194,16 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
 
         <OrderTimeline order={order} />
 
+        {cancellable && (
+          <CancelOrder
+            orderId={order.id}
+            unpaid={isUnpaid(order.status)}
+            refundKobo={refundKobo(order.total_kobo, pct)}
+            refundPct={pct}
+            totalKobo={order.total_kobo}
+          />
+        )}
+
         {/* Where it went ------------------------------------------------ */}
         <section className="rounded-xl2 border-ink/5 border bg-white p-5">
           <div className="flex items-start gap-3">
@@ -216,6 +261,14 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
           />
         )}
 
+        {disputable && (
+          <DisputeOrder
+            orderId={order.id}
+            windowLeft={windowLeftLabel(msLeft ?? 0)}
+            autoOpen={dispute === '1'}
+          />
+        )}
+
         {order.stage === 'disputed' && (
           <section className="rounded-xl2 border-ink/5 flex items-start gap-3 border bg-white p-5">
             <span className="bg-cream-100 text-ink grid h-9 w-9 shrink-0 place-items-center rounded-full">
@@ -229,6 +282,21 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
                 Our team has this order open. You do not need to do anything — we will be in touch
                 on the number on your account.
               </p>
+              {/* What happens next, in the order it happens. A dispute that
+                  says only "under review" leaves the one question a customer
+                  actually has — do I get my money back, and from whom —
+                  answered nowhere on the page. */}
+              <p className="text-body-sm text-ink-muted mt-2">
+                Someone reads what you sent, checks it against the order and the rider&apos;s
+                record, and decides what is fair. If money is owed back it goes to your Errand
+                wallet, where you can spend it or ask for it out.
+              </p>
+              <Link
+                href={`/support?order=${order.ref}` as Route}
+                className="text-body-sm mt-3 inline-flex font-semibold text-orange-600 hover:text-orange-700"
+              >
+                Message support about this order
+              </Link>
             </div>
           </section>
         )}
@@ -256,6 +324,10 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
   const unpaid = order.stage === 'awaiting_payment';
   const progress = stageProgress(order.stage);
   const stamp = order.delivered_at ?? order.cancelled_at;
+  // `stage` says only "cancelled". Who cancelled is the first thing a customer
+  // wants to know when they open one, and the refund that came with it is the
+  // second, so both are said here rather than left to the timeline.
+  const ended = cancelledBy(order.status);
 
   return (
     <section className="rounded-xl2 border-ink/5 relative overflow-hidden border bg-white py-4 pl-5 pr-4">
@@ -266,7 +338,7 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
 
       <div className="flex items-start justify-between gap-3">
         <p className={cn('eyebrow', stageTextClass(order.stage))}>
-          {unpaid ? 'Waiting on payment' : meta.label}
+          {unpaid ? 'Waiting on payment' : (ended?.label ?? meta.label)}
         </p>
         {stamp && (
           <span className="text-caption text-ink-faint shrink-0 tabular-nums">
@@ -306,6 +378,17 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
             {formatEta(order.eta_minutes)}
           </p>
         </div>
+      ) : ended ? (
+        <>
+          <p className="text-body text-ink-muted mt-3">{ended.blurb}</p>
+          {order.refunded_kobo > 0 && (
+            <p className="text-body mt-1 font-semibold tabular-nums text-emerald-700">
+              {ended.refundIsFull
+                ? `Refunded in full — ${formatNaira(order.refunded_kobo)} is back in your Errand wallet.`
+                : `${formatNaira(order.refunded_kobo)} is back in your Errand wallet.`}
+            </p>
+          )}
+        </>
       ) : (
         <p className="text-body text-ink-muted mt-3">{meta.blurb}</p>
       )}

@@ -60,3 +60,49 @@ export const getReferral = cache(async function getReferral(): Promise<Referral 
     credited: refs.filter((r) => r.status === 'credited').length,
   };
 });
+
+/**
+ * The code this customer came in on, if a friend's code was applied.
+ *
+ * `referrals_self_read` covers the invitee as well as the referrer, so a
+ * customer can always see the row that names them — which is the whole point of
+ * showing it: a promise of ₦500 that the app forgets about after the drawer
+ * closes is not a promise.
+ *
+ * THE REFERRER'S NAME IS NOT HERE, and that is a database fact rather than an
+ * omission. `profiles_self_read` is `id = auth.uid()`, so an invitee cannot
+ * read the name of the person who invited them; `customer_apply_referral_code`
+ * returns `referrer_name` once, in the drawer, and nothing durable holds it.
+ * The code carries the identity instead — it is minted from the referrer's
+ * first name — and `docs/care-build/05-REQUESTS.md` asks for a readable name.
+ */
+export interface InvitedBy {
+  code: string;
+  status: 'pending' | 'credited' | 'ineligible' | 'fraud_flagged';
+  /** Null until the invitee can read the referrer's display name. */
+  referrerName: string | null;
+  rewardInviteeKobo: number | null;
+  minOrderKobo: number | null;
+}
+
+export const getInvitedBy = cache(async function getInvitedBy(): Promise<InvitedBy | null> {
+  const user = await getUser();
+  if (!user) return null;
+
+  const sb = await createServerClient();
+  const [rowRes, settings] = await Promise.all([
+    sb.from('referrals').select('code_used, status').eq('invitee_id', user.id).maybeSingle(),
+    getPublicSettings(),
+  ]);
+
+  const row = rowRes.data;
+  if (!row?.code_used) return null;
+
+  return {
+    code: row.code_used,
+    status: row.status,
+    referrerName: null,
+    rewardInviteeKobo: kobo(settings['referral.reward_invitee_kobo']),
+    minOrderKobo: kobo(settings['referral.min_order_kobo']),
+  };
+});
