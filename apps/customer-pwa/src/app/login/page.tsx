@@ -128,17 +128,19 @@ function LoginForm() {
         <span className="shadow-glow mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 text-white">
           <Sparkles className="h-6 w-6" strokeWidth={2.2} />
         </span>
-        <span className="font-display text-ink text-2xl font-bold tracking-tight">Errand</span>
-        <p className="text-ink-faint mt-1 text-xs font-medium uppercase tracking-[0.18em]">
+        <span className="font-display text-display-lg text-ink font-bold tracking-tight">
+          Errand
+        </span>
+        <p className="text-caption text-ink-faint mt-1 font-semibold uppercase tracking-[0.18em]">
           Umunnachi
         </p>
       </div>
 
       <div className="mb-5 text-center">
-        <h1 className="font-display text-ink text-[26px] font-bold leading-tight">
+        <h1 className="font-display text-display-xl text-ink font-bold">
           {step === 'phone' ? 'Sign in' : 'Enter your code'}
         </h1>
-        <p className="text-ink-muted mt-1.5 text-sm">
+        <p className="text-body-sm text-ink-muted mt-1.5">
           {step === 'phone' ? (
             <>
               We&apos;ll text you a 6-digit code
@@ -155,7 +157,7 @@ function LoginForm() {
       <div className="rounded-xl2 shadow-soft border-ink/5 border bg-white p-5">
         {step === 'phone' ? (
           <>
-            <label className="text-ink-soft mb-2 block text-sm font-semibold">
+            <label className="text-body-sm text-ink-soft mb-2 block font-semibold">
               Phone number{' '}
               <span className="text-ink-faint font-normal">&middot; Nọmba ekwentị</span>
             </label>
@@ -172,22 +174,31 @@ function LoginForm() {
           </>
         ) : (
           <>
-            <label className="text-ink-soft mb-3 block text-center text-sm font-semibold">
+            <label className="text-body-sm text-ink-soft mb-3 block text-center font-semibold">
               6-digit code{' '}
               <span className="text-ink-faint font-normal">&middot; Koodu digit isii</span>
             </label>
             <div className="mb-3 flex justify-center">
+              {/* Six 48px boxes and five 8px gaps want 328px; the card leaves
+                  240 at 320px wide, and an `<input>` will not shrink past its
+                  intrinsic width, so the row ran off both edges of the screen
+                  and the document scrolled sideways. The boxes share the row
+                  instead, up to their natural size. A class on our own element:
+                  `OtpInput` is shared with the vendor app. */}
               <OtpInput
                 value={otp}
                 onChange={setOtp}
                 autoFocus
                 disabled={pending}
                 onComplete={submitOtp}
+                className="w-full max-w-[328px] [&>input]:min-w-0 [&>input]:flex-1"
               />
             </div>
             {error && <ErrorNote center>{error}</ErrorNote>}
             {!error && sentNote && (
-              <p className="mb-3 text-center text-sm font-medium text-emerald-600">{sentNote}</p>
+              <p className="text-body-sm mb-3 text-center font-medium text-emerald-600">
+                {sentNote}
+              </p>
             )}
             <Button
               variant="primary"
@@ -204,7 +215,7 @@ function LoginForm() {
               type="button"
               onClick={() => send(true)}
               disabled={pending || cooldown > 0}
-              className="text-ink-muted mt-4 block w-full text-center text-sm font-semibold enabled:hover:text-orange-600 disabled:cursor-default"
+              className="text-body-sm text-ink-muted mt-4 block h-11 w-full text-center font-semibold enabled:hover:text-orange-600 disabled:cursor-default"
             >
               {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
             </button>
@@ -222,14 +233,18 @@ function LoginForm() {
             setSentNote(null);
           }}
           disabled={pending}
-          className="text-ink-muted hover:text-ink mt-5 inline-flex items-center justify-center gap-1.5 self-center text-sm font-semibold"
+          className="text-body-sm text-ink-muted hover:text-ink mt-5 inline-flex h-11 items-center justify-center gap-1.5 self-center font-semibold"
         >
           <ArrowLeft className="h-4 w-4" />
           Use a different number
         </button>
       ) : (
-        <p className="text-ink-faint mt-6 flex items-center justify-center gap-1.5 text-center text-xs">
-          <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+        // The shield was a flex item beside a two-line centred paragraph, so it
+        // sat level with the gap between the lines and left the block looking
+        // knocked out of true at every width under 430. Inline, it reads as the
+        // first word of the sentence.
+        <p className="text-caption text-ink-faint mx-auto mt-6 max-w-xs text-center">
+          <ShieldCheck className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
           Your number is only used to sign you in and reach you about an order.
         </p>
       )}
@@ -241,7 +256,7 @@ function ErrorNote({ children, center }: { children: React.ReactNode; center?: b
   return (
     <p
       role="alert"
-      className={`mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700 ${
+      className={`text-body-sm mb-3 rounded-lg bg-red-50 px-3 py-2 font-medium text-red-700 ${
         center ? 'text-center' : ''
       }`}
     >

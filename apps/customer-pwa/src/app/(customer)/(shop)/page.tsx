@@ -55,8 +55,8 @@ export default async function HomePage() {
         <p className="text-body text-ink-muted mt-1">What are we running today?</p>
       </div>
 
-      <div className="grid gap-7 px-5 pt-3 md:grid-cols-3 md:gap-8 md:px-8 md:pt-6">
-        <div className="min-w-0 space-y-7 md:col-span-2">
+      <div className="grid gap-7 px-5 pt-3 md:gap-8 md:px-8 md:pt-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-7 lg:col-span-2">
           {/* Reads the customer's live order through RLS, so it is per-request
               rather than static; the boundary keeps the rest of the home
               screen from waiting on it. */}
@@ -116,7 +116,12 @@ export default async function HomePage() {
           </div>
         </div>
 
-        {/* Right rail — desktop only */}
+        {/* Right rail. It becomes a *column* from `lg`, not from `md`: at 768
+            the sidebar already takes 256px, so a third column left each stall
+            card 88px — names cut mid-letter, rating pills clipped, and the
+            rail's own cards reading "ERRAND BALANC". Between 768 and 1023 the
+            same three cards stack under the content at full width instead, so
+            nothing is lost and nothing is 88px wide. */}
         <aside className="hidden space-y-5 md:block">
           {/* The caller's own `wallets` row, read under RLS — never a fixture. */}
           {payments.walletEnabled && (

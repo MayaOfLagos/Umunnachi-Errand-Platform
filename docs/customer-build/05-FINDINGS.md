@@ -256,6 +256,107 @@ price_kobo` and `vendors` for `id, name, slug`. `itemIcon` wants `section`
    hairlined panel of divided rows instead of eighteen floating cards, which is
    most of the difference.
 
+## 2026-09-14 - Finishing sweep, Lot A (login, home, search, category, vendor, header, nav)
+
+1. **The QA harness passes a 404.** `reports/*/vendor-eb5a91f6...` has been a
+   tick at every width in every phase's report, and it is Next's own "404 - This
+   page could not be found": Ozzuh HealthPlus is `suspended` in the seed and
+   `vendors_public_read` shows customers only `open` and `closed`, so `getVendor`
+   returns null and the page calls `notFound()`. A 404 does not overflow and logs
+   no console error, so `customer-shots.mjs` cannot tell it from a page. Anyone
+   reading a report row for `/vendor/<id>` should check the id is one of the ten
+   a customer can see; the twelve rows in `vendors` are not the ten in
+   `customer_vendors`. Fixed for the customer - `(customer)/not-found.tsx` now
+   catches it - but the harness will still say tick for a route rendering nothing.
+
+2. **The seed has no visible sold-out item.** The only inventory row with
+   `stock_qty = 0` is Oyeagu Provisions' "Bread - loaf", and it is also
+   `is_available = false`, which `inventory_items_public_read` hides outright. So
+   `ProductCard`'s "Sold out" pill has no data behind it anywhere in the app and
+   cannot be photographed; the only `canOrder === false` a customer can reach is
+   a closed stall, which draws "Closed". Same for `menu_items`: "Suya combo" at
+   Uche Suya Spot is the one unavailable row and it is hidden. Whoever wants that
+   state proved needs a seed row that is available and out of stock.
+
+3. **There is no stall with one section**, so `SectionTabs`' `tabs.length < 2`
+   branch - the one where the chip row is not rendered at all - has no page to
+   render on. The thinnest is Ikenna Gas & Household with two (fuel, household).
+   Checked because 07-FINISH asks for that state.
+
+4. **"Off a market day" is not a state.** `market_day()` is (days since the
+   epoch) mod 4 over four days, so it returns one of Eke, Orie, Afo or Nkwo for
+   every date there has ever been. The `today === null` branches in `MarketStrip`
+   ("Market days", no lit chip) and on `/search` ("Market day") are reachable only
+   if the RPC itself errors, which `getMarketDay` swallows with `warn`. The
+   market-day pair that _is_ real is per stall: today is Orie, so Oyeagu's stalls
+   carry the "Today" pill and the orange note on their own page and the
+   Eke/Afo/Nkwo ones do not. Both halves are in `reports/finish-a/states`.
+
+5. **The unit is still printed twice, and it is at its worst on a grocer.** The
+   Phase 2/5 finding (`ProductCard` renders `name` then `unit`, and the seeded
+   names already end in the unit) is assigned to Lot D by 07-FINISH, so it is not
+   fixed here, but the size of it is worth recording: at Eke Market Fresh seven of
+   eight cards read "Egusi - cup - per cup", "Okro - bunch - per bunch",
+   "Plantain - bunch - per bunch", "Dry fish - piece - each", "Stockfish - piece -
+   each". At Oyeagu Provisions the two disagree: "Indomie - carton - per crate".
+   Screenshot: `reports/finish-a/states/vendor-grocer-stock-360.png`.
+
+6. **The tags join is ambiguous, because the tags contain its separator.** Tags
+   are item names and the seed writes sizes into them with the same middle dot,
+   so the vendor page's "known for" line reads "Detergent - 1kg - Eggs - crate -
+   Indomie - carton" (with middle dots): six things where there are three. The
+   same join is on the stall card, where truncation hides it. Not changed: the
+   separator is written into `01-DESIGN.md` for the card, and a comma-join would
+   have to change both places at once. It goes away on its own if Lot D's unit
+   fix normalises the names.
+
+7. **The 36px chip family.** `01-DESIGN.md` sets 44px as the minimum tap target
+   and names one exception, "the stepper's buttons are 36px inside a 44px row".
+   Measured at 360, these are 36px tall and not inside a 44px row: the market
+   strip's four day chips, `/search`'s seven category chips and four day chips,
+   the vendor page's section chips, and the category page's "Home" back pill.
+   That is four screens and three components, so re-proportioning them is a
+   redesign rather than a sweep and it should be one decision, not four. Raised
+   under the tap-target request in `06-REQUESTS.md`; the four frozen controls in
+   the header and `SectionHeader` are asked for there, because those are padding
+   changes with no shape to re-proportion.
+
+8. **`(customer)/error.tsx` is off the type scale** - `text-2xl` on its heading
+   and `text-sm` on its body, where the rest of the app is `display-*` / `body-*`.
+   It is the error state of every screen in every lot, which is why it is here
+   rather than edited from one worktree mid-sweep. One line each.
+
+9. **Nothing outside the desktop right rail links to `/support`.** The rail is
+   the only place in the app that does (Phase 5, finding 4) and the page now
+   exists; this sweep moved that rail from a column to a stacked block below the
+   content between 768 and 1023, where it still links. Recording it because Lot D
+   owns "the desktop rail's support link, the sidebar's items and the mobile nav
+   agree about what exists", and neither the sidebar nor the mobile nav mentions
+   support at all.
+
+10. **The errand flow has four names.** The desktop sidebar says "Custom
+    errand", the bottom nav says "Errand", the home card says "Send a runner",
+    the category tile says "Zipu m" - two of them on screen at once at 1280.
+    `layout/desktop-sidebar.tsx` is frozen and the seam is Lot D's; not requested
+    from here, so that one lot answers for it.
+
+11. **The `sm` stepper's new 44px row is tight on a product card at 320.**
+    Lot B's request (granted on `main`, `26ea5f6`) was measured against a cart
+    row; the same variant is the control the product card swaps its add button
+    for. Measured after merging: the stepper is 112 x 44 where it was 104 x 40,
+    and at 320 a grid cell is 134px, so the stepper plus its 8px inset leaves
+    14px between the minus button and the card's left edge - `01-DESIGN.md`
+    budgeted "a 92px stepper" on a 154px cell. It does not overflow or clip at
+    any of the six widths and it is comfortable from 360 up (34px of slack), so
+    nothing is changed here; recorded because the product card was not the
+    surface that decision was taken on. Screenshot:
+    `reports/finish-a/states/vendor-stepper-in-cart-320.png`.
+
+12. **`components/ui/skeleton.tsx`'s `CategoryTileSkeleton` still has `p-3`**
+    where the tile it stands in for is now `px-2 py-3 sm:px-3`. Four pixels of
+    side padding on a block whose height is fixed at 84px, so it shifts nothing;
+    left alone rather than spend a request on it.
+
 ## Tooling traps (for the agents)
 
 - **Git Bash heredocs break on `→`** (and any character whose UTF-8 bytes

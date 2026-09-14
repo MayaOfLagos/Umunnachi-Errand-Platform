@@ -43,10 +43,17 @@ export async function ActiveOrderBanner() {
           <p className={cn('eyebrow', unpaid ? 'text-ink-muted' : 'text-orange-600')}>
             {unpaid ? 'Waiting on payment' : meta.label}
           </p>
-          <p className="font-display text-display-sm text-ink mt-0.5 truncate font-semibold">
-            {orderTitle(order)} · #{order.ref}
+          {/* The reference is the half a customer reads out to support, and
+              `truncate` on the whole line ate it first ("Oyeagu Provisions ·
+              #E140…" at 360). The stall name gives way instead. */}
+          <p className="font-display text-display-sm text-ink mt-0.5 flex font-semibold">
+            <span className="truncate">{orderTitle(order)}</span>
+            <span className="shrink-0 tabular-nums">&nbsp;· #{order.ref}</span>
           </p>
-          <p className="text-body-sm text-ink-muted mt-0.5 truncate tabular-nums">
+          {/* Two lines, not an ellipsis: this line is a sentence when there is
+              no ETA to show, and "Your order is ready. We are matchi…" is not
+              one. */}
+          <p className="text-body-sm text-ink-muted mt-0.5 line-clamp-2 tabular-nums">
             {unpaid
               ? `${formatNaira(order.total_kobo)} · the vendor has not seen this yet`
               : order.eta_minutes

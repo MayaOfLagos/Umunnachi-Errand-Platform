@@ -49,12 +49,23 @@ export function CategoryTile({ category, variant = 'grid' }: CategoryTileProps) 
     <Link
       href={href}
       className={cn(
-        'flex h-[84px] flex-col justify-between rounded-2xl p-3 transition active:scale-[0.97]',
+        'flex h-[84px] flex-col justify-between rounded-2xl px-2 py-3 transition active:scale-[0.97] sm:px-3',
         meta.accent,
       )}
     >
       <Icon className={cn('h-[22px] w-[22px]', meta.ink)} strokeWidth={2} />
-      <span className="text-body-sm text-ink font-bold leading-tight">{category.title}</span>
+      {/* Four tiles share the gutter, so at 360px a tile is 72px and its text
+          box was 48px — "Groceries" needs 61px and "Pharmacy" 63px, and both
+          spilled out of the tint onto the tile beside them (worst at 768,
+          where the sidebar made a tile 52px). The label is `caption` on a
+          phone and `body-sm` from `sm`, the side padding is 8px, and the
+          caption token's 0.02em tracking comes off — it is worth 1.8px over
+          "Pharmacy", which was the whole difference between one line and two.
+          `overflow-wrap` keeps the one width where nine letters still do not
+          fit — 320px — inside its own tile instead of on its neighbour's. */}
+      <span className="text-caption text-ink sm:text-body-sm font-bold leading-tight tracking-normal [overflow-wrap:anywhere]">
+        {category.title}
+      </span>
     </Link>
   );
 }

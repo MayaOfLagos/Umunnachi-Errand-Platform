@@ -36,7 +36,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const vendor = await getVendor(id);
-  if (!vendor) return { title: 'Vendor not found' };
+  if (!vendor) return { title: 'Stall not found — Errand' };
   return {
     title: `${vendor.displayName} — Errand`,
     description:
@@ -96,6 +96,11 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
   const place = vendor.marketName ?? vendor.villageName;
   if (place) facts.push(place);
 
+  // The name, split so the verified tick can be glued to its last word.
+  const nameWords = vendor.displayName.trim().split(/\s+/);
+  const nameTail = nameWords.pop() ?? vendor.displayName;
+  const nameHead = nameWords.length > 0 ? `${nameWords.join(' ')} ` : '';
+
   const sections = [...new Set(items.map((i) => i.section))].sort(
     (a, b) => sectionRank(a) - sectionRank(b) || a.localeCompare(b),
   );
@@ -133,15 +138,25 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
           {/* The name wraps rather than truncating: at 360px "Oyeagu
               Provisions" and "Mama Ngozi Kitchen" both lose their last word to
               an ellipsis, and the stall's name is the one thing on this page a
-              customer came for. */}
+              customer came for.
+
+              The verified tick is glued to the last word rather than left to
+              find its own line: at 768 "Mama Ngozi Kitchen" fills the line to
+              within four pixels and the tick dropped underneath, a lone green
+              mark beside the logo tile with nothing to verify. */}
           <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg min-w-0 font-bold">
-            <span className="[overflow-wrap:anywhere]">{vendor.displayName}</span>
-            {vendor.isVerified && (
-              <BadgeCheck
-                className="ml-1.5 inline h-5 w-5 shrink-0 align-[-3px] text-emerald-500"
-                aria-label="Verified vendor"
-              />
-            )}
+            <span className="[overflow-wrap:anywhere]">
+              {nameHead}
+              <span className="whitespace-nowrap">
+                {nameTail}
+                {vendor.isVerified && (
+                  <BadgeCheck
+                    className="ml-1.5 inline h-5 w-5 align-[-3px] text-emerald-500"
+                    aria-label="Verified stall"
+                  />
+                )}
+              </span>
+            </span>
           </h1>
         </div>
 
