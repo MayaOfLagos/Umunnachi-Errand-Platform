@@ -17,7 +17,9 @@ import Link from 'next/link';
 import { CheckCircle2, Clock, TriangleAlert, XCircle } from 'lucide-react';
 import { requireUser } from '@errand/api-client/server';
 import { Button } from '@/components/ui/button';
+import { IconTile } from '@/components/ui/icon-tile';
 import { formatNaira } from '@/lib/format';
+import { cn } from '@/lib/cn';
 import { verifyPayment } from '@/app/(customer)/_lib/payment-actions';
 
 export const metadata: Metadata = { title: 'Confirming your payment · Errand' };
@@ -151,6 +153,44 @@ export default async function PaymentReturnPage({
   );
 }
 
+/**
+ * One answer, in the home screen's live-order language: a rail down the left,
+ * an eyebrow that names the state, the headline, the sentence, the way on.
+ * The rail is the same vocabulary `ActiveOrderBanner` uses — orange while
+ * something is still in flight, emerald when the money is in, ink when nothing
+ * is moving — so an order's states read as one thing across the app.
+ */
+const TONE = {
+  good: {
+    eyebrow: 'Payment confirmed',
+    rail: 'bg-emerald-500',
+    ink: 'text-emerald-700',
+    tint: 'bg-emerald-50',
+    icon: CheckCircle2,
+  },
+  wait: {
+    eyebrow: 'Still checking',
+    rail: 'bg-orange-500',
+    ink: 'text-orange-600',
+    tint: 'bg-orange-50',
+    icon: Clock,
+  },
+  warn: {
+    eyebrow: 'Needs a look',
+    rail: 'bg-ink',
+    ink: 'text-ink-muted',
+    tint: 'bg-cream-100',
+    icon: TriangleAlert,
+  },
+  bad: {
+    eyebrow: 'Not paid',
+    rail: 'bg-ink',
+    ink: 'text-ink-muted',
+    tint: 'bg-cream-100',
+    icon: XCircle,
+  },
+} as const;
+
 function Outcome({
   tone,
   title,
@@ -158,43 +198,28 @@ function Outcome({
   href,
   cta,
 }: {
-  tone: 'good' | 'bad' | 'warn' | 'wait';
+  tone: keyof typeof TONE;
   title: string;
   body: string;
   href: Route;
   cta: string;
 }) {
-  const Icon =
-    tone === 'good'
-      ? CheckCircle2
-      : tone === 'bad'
-        ? XCircle
-        : tone === 'wait'
-          ? Clock
-          : TriangleAlert;
-  const ring =
-    tone === 'good'
-      ? 'bg-emerald-500 shadow-glow'
-      : tone === 'bad'
-        ? 'bg-orange-600'
-        : tone === 'wait'
-          ? 'bg-ink'
-          : 'bg-orange-500';
+  const t = TONE[tone];
 
   return (
-    <div className="mx-auto max-w-md px-5 pb-24 pt-10 md:px-8 md:pt-16">
-      <div className="rounded-xl2 shadow-soft bg-white p-6 text-center md:p-8">
-        <div
-          className={`mx-auto grid h-16 w-16 place-items-center rounded-full text-white ${ring}`}
-        >
-          <Icon className="h-8 w-8" />
+    <div className="mx-auto max-w-md px-5 pb-24 pt-6 md:px-8 md:pt-16">
+      <div className="border-ink/5 relative overflow-hidden rounded-2xl border bg-white py-5 pl-[22px] pr-5">
+        <span aria-hidden="true" className={cn('absolute inset-y-0 left-0 w-1', t.rail)} />
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <p className={cn('eyebrow', t.ink)}>{t.eyebrow}</p>
+            <h1 className="font-display text-display-lg text-ink mt-1 font-bold">{title}</h1>
+          </div>
+          <IconTile icon={t.icon} size="md" tint={t.tint} iconClass={t.ink} />
         </div>
-        <h1 className="font-display text-ink mt-4 text-2xl font-bold">{title}</h1>
-        <p className="text-ink-muted mt-2 text-sm leading-relaxed">{body}</p>
-        <Link href={href} className="mt-6 block">
-          <Button size="lg" className="w-full">
-            {cta}
-          </Button>
+        <p className="text-body text-ink-muted mt-2">{body}</p>
+        <Link href={href} className="mt-5 block">
+          <Button className="h-[52px] w-full rounded-2xl text-base">{cta}</Button>
         </Link>
       </div>
     </div>
