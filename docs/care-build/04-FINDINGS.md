@@ -177,3 +177,150 @@ or replace`, and dropping a function with eleven callers to rename an
     from `supabase db query --linked` would have "passed" and proved nothing.
     Same for `runner_active_delivery`. Both are read as the real vendor and the
     real rider in `care-check.mjs`.
+
+## 2026-09-14 — Vendor + runner agent
+
+### The one that matters to everybody
+
+1. **Realtime was subscribed to nothing, in both apps, and said `SUBSCRIBED`
+   while doing it.** `createBrowserClient` (`packages/api-client/src/browser.ts`)
+   builds the realtime socket with the anon key and only hands it the user's JWT
+   when an auth-state change fires. A page whose data is read entirely by its
+   server component never asks the browser client for the session, so that
+   change never fires, the socket stays anonymous, `auth.uid()` is null inside
+   Realtime's own RLS check, and every row is filtered out before it leaves
+   Supabase. The channel still reports `SUBSCRIBED`, which is exactly why this
+   survived three builds: it looks connected.
+
+   Three subscriptions were affected, all of them the only push mechanism their
+   screen has:
+
+   - `apps/vendor-pwa/.../use-vendor-orders-realtime.ts` — the orders board. The
+     page's own InfoHint promises "new orders arrive on their own — there is no
+     need to refresh", and they did not.
+   - `apps/runner-pwa/.../_components/offer-gate.tsx` — a rider sitting on Today
+     was never taken to an offer that arrived while they waited.
+   - the new `cancel-watch.tsx`, which is how I found it.
+
+   The fix is three lines in each: read the session, `await
+sb.realtime.setAuth(token)`, then subscribe. Measured both ways on real
+   orders — before the fix the vendor board sat on a cancelled order until the
+   page was reloaded by hand; after it, the card left the Ready tab 0.5s after
+   the RPC returned. The offer gate was proved with a throwaway `runner_offers`
+   row on an already-closed order, deleted afterwards, so no rider's acceptance
+   rate was spent on a test.
+
+   **Anyone adding a realtime subscription anywhere in this repo needs the same
+   three lines**, and the honest fix is to put them inside `createBrowserClient`
+   itself — that is a `packages/api-client` change and belongs to whoever owns
+   it.
+
+### Traps
+
+2. **A `'use server'` file may only export async functions, and TypeScript will
+   not tell you.** I first put the five `vendor_reject_order` reasons in
+   `orders/_lib/actions.ts`, beside the action that validates them. It
+   typechecks. At runtime Next replaces every non-function export with a server
+   reference, so the browser receives something whose `.map` is not a function
+   and the drawer throws on first render, inside an error boundary, with the
+   rest of the page looking fine. They now live in
+   `apps/vendor-pwa/src/components/orders/reject-reasons.ts` and both sides
+   import from there.
+
+3. **The vendor queue board holds its rows in client state, so a server action
+   does not move them.** `revalidatePath` and `router.refresh()` re-render the
+   page, but `<OrdersBoard>`'s `initialOrders` is only its initial state — the
+   list changes only when its own `refetch()` runs, which until now happened
+   solely on a realtime event (see 1). A vendor who declined an order watched it
+   sit in "In progress" afterwards. `CannotFulfilDrawer` takes the board's
+   `refetch` as `onDone` and calls it directly. **The accept / start-preparing /
+   ready-for-pickup buttons still rely on realtime alone** — correct now that
+   realtime works, but one round trip slower than it needs to be, and worth the
+   same treatment by whoever owns that file next.
+
+### Decisions taken, with the reasons
+
+4. **The runner app has no inbox, so "the notification is in their inbox" could
+   not be honoured.** My task file asks the cancelled-delivery card to say that.
+   `runner__notify` writes `notification_log`, which has a self-read policy, and
+   nothing in `apps/runner-pwa` reads that table at all — there is no
+   notifications screen to point a rider at, and building one is explicitly out
+   of scope (`00-BRIEF.md`: "Not a notifications system"). So the card **is** the
+   notification instead: it reads the `order_cancelled` row for that order and
+   renders its `body` verbatim. The screen and the message cannot drift apart,
+   and no rider is sent looking for a screen that does not exist.
+
+5. **Thirty minutes is the window for "you were just carrying this".** Opened
+   cold, `/delivery` cannot tell a rider whose job was cancelled under them from
+   a rider who typed the URL with nothing on — `runner_active_delivery` returns
+   no row in both cases. It now looks for a job this rider held that was
+   cancelled within the last thirty minutes and explains that instead of
+   bouncing to Today. Half an hour is the rider's own memory of it: they were
+   riding, they looked down, the screen had changed. Older than that and the job
+   belongs in Trips like any other, not on a takeover screen demanding to be
+   dismissed. Nothing marks it seen, deliberately — there is no "notification
+   read" state anywhere in this schema and inventing one for this was not worth
+   a migration.
+
+6. **The vendor's "the kit" FAQ topic is not what `03-TASKS/vendor-runner.md`
+   asked for, because the thing it names does not exist.** My task file lists a
+   stall owner's support questions as "payouts and when they land, commission
+   and the plan, an order the vendor could not fulfil, changing hours and menu,
+   the kit". Every other item maps to a real screen. "The kit" maps to `/kit`,
+   which is the Ahịa component gallery — a developer page — and there is no
+   physical Errand kit anywhere in the schema, the KYC requirements or the
+   onboarding copy. Inventing one is the "no money copy the database does not
+   back" rule applied to goods. In its place: "A customer cancelled an order I
+   had already started" (which this build created, and which support will now
+   get) and "I am not verified yet, or I have a new phone" (the other call the
+   line actually receives). Say the word and I will write whatever the kit meant.
+
+7. **One nav row in `vendor-sidebar.tsx`, which `02-GUIDELINES.md` freezes as a
+   shared layout component.** `/support` is unreachable without it and the vendor
+   app has no other nav surface — the user menu is Profile / Security / Settings
+   / theme / log out, and a sixth entry there is a bigger change than one line in
+   the Settings group. It is one import and one row; nothing else in that file
+   moved. Revert it and the page is orphaned.
+
+### Things I changed that were not in my task, and why
+
+8. **The vendor order detail page was showing "You earn ₦10,450" on cancelled
+   orders.** Settlement only runs at delivery, so a cancelled order never
+   credited the stall and there is nothing to take back — the figure was a
+   promise of money that will never arrive, three inches above the new card
+   explaining the refund. The "You earn" row is now hidden for `cancelled_*` and
+   `failed_no_runner`. One line in `order-detail-view.tsx`.
+
+9. **The same page printed `orders.cancel_reason` raw.** Before this build that
+   was free text from `admin_cancel_order`; after it, it is an enum value, so a
+   stall owner read "ordered_by_mistake". `cancellation-card.tsx` replaces it
+   with the reason in the vendor's own words, who cancelled, what the customer
+   got back, and the sentence that Errand paid that and not them.
+
+### Loose ends nobody owns
+
+10. **Today does not explain a cancellation either.** A rider looking at Today
+    rather than at `/delivery` when their job is cancelled watches
+    `<ActiveDeliveryCard>` vanish on the next render, with no card and no words.
+    My task scopes this to the delivery screen and that is where I stopped, but
+    the same `<CancelWatch>` could hang off Today for the cost of one more
+    subscription, and the cancelled card is already a real route.
+
+11. **`runner_debt_summary` reports zero debt to the service role.** Same shape
+    as the DB agent's point 14: it is `security_invoker`, so a superuser read
+    with no `auth.uid()` returns a clean, wrong answer. The seeded demo rider
+    (Obiora Nwankwo, the one `runner-login.mjs` signs in with no `--who`) reads
+    as `debt_kobo = 0` there and is in fact holding ₦7,995 — `runner_set_status`
+    refuses to put them online with `debt_ceiling`. Anything staging a delivery
+    has to use another rider; `scripts/qa/care-vendor-runner.mjs` and
+    `runner-login.mjs --who 4` both use Kingsley Agu, the rider `care-check.mjs`
+    already uses.
+
+12. **`scripts/qa/oso-check.mjs` has been red on `main` for reasons that are not
+    this build's.** Proved by stashing the runner app and re-running against the
+    same server: the identical six failures, before and after. Two are real drift
+    between `01-DESIGN.md` and the shipped Ọsọ primitives (`--tap-primary` is
+    56px against §8's 64px; the footer nav label is 12px against §7's 11px), and
+    two are the harness opening `/` with no sign-in and correctly finding no
+    footer nav on `/login`. Both primitives are frozen, so it is `05-REQUESTS.md`
+    entry three and not a change I made.

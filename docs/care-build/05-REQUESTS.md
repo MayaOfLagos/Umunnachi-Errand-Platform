@@ -105,3 +105,43 @@ that `docs/money-build/08-FINDINGS.md` closes with.
 answer is no it is one word in `20260915000006` plus an `alter type`.
 
 > **Supervisor:** approved. `referral_bonus` was my invention; `referral_credit` was already the word four readers agreed on, and an enum value with no reader is exactly the bug the money build closed with. The contract's §5c is wrong on that one word and stands corrected by this entry.
+
+## 2026-09-14 — Vendor + runner agent — two Ọsọ primitives disagree with `01-DESIGN.md`, and `oso-check` has been red because of it
+
+**Frozen things:** `apps/runner-pwa/src/app/globals.css` (`--tap-primary`) and
+`apps/runner-pwa/src/components/oso/footer-nav.tsx` (the tab label size). Both
+are Ọsọ primitives, frozen by `02-GUIDELINES.md`.
+
+**Why.** My task file ends with "`scripts/qa/oso-check.mjs` still passes". It
+does not pass, and it did not pass before I touched the runner app. I proved
+that rather than assuming it: `git stash push -u -- apps/runner-pwa`, re-ran it
+against the same dev server, got the identical six failures, and popped the
+stash. So nothing here is mine, but the gate cannot be met by anybody until
+these are answered.
+
+Six failures, three causes, two of them real drift:
+
+1. **`--tap-primary: 56px`** (`globals.css:198`) against §8's "the primary
+   action button is full width, **64px tall**". `<PrimaryAction>` sets
+   `min-h-[var(--tap-primary)]`, so one on its own — no icon, no `sub` — renders
+   at exactly 56px. `/kit` shows four; oso-check measures `68,72,56` and fails.
+   The two that pass only pass because a `sub` line pushes them over.
+2. **The footer nav label is `text-[12px]`** (`footer-nav.tsx:111`) against §7's
+   "Label: Barlow 600, **11px**". oso-check allows exactly one size under 13px
+   and it is 11px; it finds `11px,12px`.
+3. **`footer nav is rendered` ×2** is the harness, not the app: oso-check opens
+   `/` in a context with no storage state, so middleware sends it to `/login`,
+   which has no footer nav — correctly. Either it should read the nav off
+   `/kit`, which is where it reads everything else, or it should take a
+   `--state`.
+
+**What I need.** A one-word answer on each of (1) and (2) — change the token to
+`64px` and the label to `text-[11px]`, or change the two numbers in
+`01-DESIGN.md` to match what shipped. Either closes it; leaving them
+disagreeing means the gate can never be green and the next agent re-discovers
+this. (3) is a change to `scripts/qa/oso-check.mjs`, which is not frozen, but it
+is a QA harness everyone shares so I have not touched it either.
+
+I have changed none of the three. My runner work is verified against the same
+harness showing the same six failures before and after, which is the most I can
+say honestly.
