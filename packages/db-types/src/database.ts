@@ -17082,6 +17082,7 @@ export type Database = {
         }
         Returns: string
       }
+      referral__mint_code: { Args: { _user_id: string }; Returns: string }
       runner__active_order: {
         Args: { _runner_id: string }
         Returns: {
@@ -17807,6 +17808,7 @@ export type Database = {
         | "runner_incentive"
         | "refund"
         | "adjustment"
+        | "referral"
       locale: "en" | "ig"
       menu_section:
         | "starter"
@@ -18092,6 +18094,7 @@ export const Constants = {
         "runner_incentive",
         "refund",
         "adjustment",
+        "referral",
       ],
       locale: ["en", "ig"],
       menu_section: [
