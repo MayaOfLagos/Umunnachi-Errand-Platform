@@ -15,7 +15,7 @@ export function DesktopTopBar() {
         className="flex h-11 flex-1 max-w-xl items-center gap-3 rounded-xl border border-ink/5 bg-white px-4 text-ink-muted shadow-soft hover:border-orange-300"
       >
         <Search className="h-5 w-5" />
-        <span className="text-sm">Search vendors, food, groceries…</span>
+        <span className="text-body-sm">What do you need today?</span>
         <span className="ml-auto hidden items-center gap-1 rounded-md border border-ink/10 px-2 py-0.5 text-[11px] font-mono text-ink-faint sm:flex">
           ⌘K
         </span>

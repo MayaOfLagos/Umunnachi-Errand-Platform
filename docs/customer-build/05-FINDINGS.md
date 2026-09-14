@@ -101,6 +101,18 @@ already being edited; otherwise left here for whoever owns it.
   include `0x91`/`0x92`, which the shell reads as a quote under this locale):
   "unexpected EOF while looking for matching `''". Emoji trip it the same way.
   Use the Write tool for files that carry arrows; `₦`, `ọ`, `·`, `–` are fine.
+- **Two worktrees signing in as the same demo customer rotate each other's
+  password.** `customer-login.mjs` keeps its minted credentials in the
+  worktree's own git-ignored `.qa/customer-credentials.json`; a worktree with
+  no entry mints a fresh password through the admin API, and every other
+  worktree's stored one stops working ("Invalid login credentials", 400).
+  Use a distinct customer per phase: supervisor `--who 1`, Phase 3 `--who 2`,
+  Phase 5 `--who 3`, Phase 4 whichever customers own the order states it
+  needs. If you get the 400, delete that customer's entry from your
+  `.qa/customer-credentials.json` and run the login again.
+- **The sign-in state expires after an hour.** Every harness row then reads
+  "landed on /login". Re-run `node scripts/qa/customer-login.mjs --base
+  http://localhost:<port> --no-verify`; it reuses the minted credentials.
 - **A bare `/` argument becomes `C:/Program Files/Git/`** under MSYS path
   conversion. `MSYS_NO_PATHCONV=1 node scripts/qa/customer-shots.mjs --routes /`.
 - **The dark "N" circle bottom-left of every dev screenshot is Next's dev
