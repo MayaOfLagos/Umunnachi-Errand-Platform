@@ -62,16 +62,18 @@ export function RateAndTip(props: Props) {
       {canRate ? (
         <button
           onClick={() => setRateOpen(true)}
-          className="rounded-xl2 shadow-glow w-full bg-gradient-to-br from-orange-500 to-orange-600 p-5 text-left text-white transition active:scale-[0.99]"
+          className="relative w-full overflow-hidden rounded-xl2 bg-gradient-to-br from-orange-400 to-orange-600 p-5 text-left text-white shadow-glow transition active:scale-[0.99]"
         >
-          <p className="text-xs font-semibold uppercase tracking-wide text-orange-100">
-            How was your delivery?
-          </p>
-          <p className="font-display mt-1 text-lg font-bold">Rate {rider}</p>
-          <p className="mt-1 text-sm text-orange-50">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-white/10 blur-2xl"
+          />
+          <p className="eyebrow relative text-white/85">How was your delivery?</p>
+          <p className="relative mt-0.5 font-display text-display-md font-bold">Rate {rider}</p>
+          <p className="relative mt-1 text-body-sm text-white/90">
             It takes a second, and it is how riders here get more work.
           </p>
-          <div className="pointer-events-none mt-3 flex gap-1" aria-hidden="true">
+          <div className="pointer-events-none relative mt-3 flex gap-1" aria-hidden="true">
             {[1, 2, 3, 4, 5].map((n) => (
               <span key={n} className="rounded-full bg-white/15 p-2 backdrop-blur">
                 <Star className="h-5 w-5 fill-white" />
@@ -81,10 +83,8 @@ export function RateAndTip(props: Props) {
         </button>
       ) : (
         ratingStars != null && (
-          <div className="rounded-xl2 shadow-soft bg-white p-5">
-            <p className="text-ink-muted text-xs font-semibold uppercase tracking-wide">
-              You rated this delivery
-            </p>
+          <div className="rounded-xl2 border border-ink/5 bg-white p-5">
+            <p className="eyebrow text-ink-muted">You rated this delivery</p>
             <div className="mt-1.5 flex items-center gap-2">
               <span className="flex shrink-0 gap-0.5">
                 {[1, 2, 3, 4, 5].map((n) => (
@@ -97,15 +97,17 @@ export function RateAndTip(props: Props) {
                   />
                 ))}
               </span>
-              <span className="font-display text-ink text-base font-bold">{ratingStars} of 5</span>
+              <span className="font-display text-display-md font-bold tabular-nums text-ink">
+                {ratingStars} of 5
+              </span>
             </div>
-            <p className="text-ink-muted mt-0.5 text-sm">for {rider}</p>
+            <p className="mt-0.5 text-body-sm text-ink-muted">for {rider}</p>
             {props.ratingTags && props.ratingTags.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {props.ratingTags.map((t) => (
                   <span
                     key={t}
-                    className="bg-cream-100 text-ink-soft rounded-full px-2.5 py-1 text-xs font-semibold"
+                    className="rounded-full bg-cream-100 px-2.5 py-1 text-caption font-semibold text-ink-soft"
                   >
                     {TAG_LABELS[t] ?? t}
                   </span>
@@ -113,7 +115,7 @@ export function RateAndTip(props: Props) {
               </div>
             )}
             {props.ratingComment && (
-              <p className="text-ink-muted mt-3 text-sm italic">“{props.ratingComment}”</p>
+              <p className="mt-3 text-body-sm italic text-ink-muted">“{props.ratingComment}”</p>
             )}
           </div>
         )
@@ -122,16 +124,16 @@ export function RateAndTip(props: Props) {
       {canTip ? (
         <button
           onClick={() => setTipOpen(true)}
-          className="rounded-xl2 shadow-soft hover:shadow-pop mt-4 flex w-full items-center gap-4 bg-white p-5 text-left transition active:scale-[0.99]"
+          className="mt-4 flex w-full items-center gap-3.5 rounded-xl2 border border-ink/5 bg-white p-5 text-left transition active:scale-[0.99]"
         >
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
-            <HandCoins className="h-6 w-6" />
+            <HandCoins className="h-6 w-6" strokeWidth={1.75} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="font-display text-ink block text-base font-bold">
+            <span className="block font-display text-display-md font-bold text-ink">
               Add a tip for {rider}
             </span>
-            <span className="text-ink-muted mt-0.5 block text-sm">
+            <span className="mt-0.5 block text-body-sm text-ink-muted">
               100% of it goes to them — Errand takes nothing.
             </span>
           </span>
@@ -139,15 +141,15 @@ export function RateAndTip(props: Props) {
       ) : (
         tipPaidKobo != null &&
         tipPaidKobo > 0 && (
-          <div className="rounded-xl2 mt-4 flex items-center gap-4 bg-emerald-50 p-5">
+          <div className="mt-4 flex items-center gap-3.5 rounded-xl2 bg-emerald-50 p-5">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-emerald-600">
-              <Check className="h-6 w-6" />
+              <Check className="h-6 w-6" strokeWidth={2.25} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="font-display block text-base font-bold text-emerald-800">
+              <span className="block font-display text-display-md font-bold tabular-nums text-emerald-700">
                 You tipped {formatNaira(tipPaidKobo)}
               </span>
-              <span className="mt-0.5 block text-sm text-emerald-700">
+              <span className="mt-0.5 block text-body-sm text-emerald-700">
                 All of it reached {rider}.
               </span>
             </span>
@@ -202,7 +204,7 @@ function RateSheet({
         <Stars value={stars} onChange={setStars} label={`Rate ${rider}`} />
 
         <div>
-          <p className="text-ink mb-2 text-sm font-semibold">What did you like?</p>
+          <p className="mb-2 text-body-sm font-semibold text-ink">What did you like?</p>
           <div className="flex flex-wrap gap-2">
             {RUNNER_TAGS.map((t) => {
               const on = tags.includes(t.value);
@@ -219,7 +221,7 @@ function RateSheet({
                     )
                   }
                   className={cn(
-                    'rounded-full px-3.5 py-2 text-sm font-semibold transition',
+                    'rounded-full px-3.5 py-2 text-body-sm font-semibold transition active:scale-95',
                     on
                       ? 'bg-orange-50 text-orange-700 ring-1 ring-orange-200'
                       : 'bg-cream-100 text-ink-soft hover:bg-cream-200',
@@ -233,20 +235,20 @@ function RateSheet({
         </div>
 
         {vendorName && (
-          <div className="bg-cream-100 rounded-xl p-4">
-            <p className="text-ink mb-2 text-sm font-semibold">And {vendorName}?</p>
+          <div className="rounded-xl bg-cream-100 p-4">
+            <p className="mb-2 text-body-sm font-semibold text-ink">And {vendorName}?</p>
             <Stars
               value={vendorStars ?? 0}
               onChange={setVendorStars}
               label={`Rate ${vendorName}`}
               size="sm"
             />
-            <p className="text-ink-muted mt-2 text-xs">Optional — leave it blank to skip.</p>
+            <p className="mt-2 text-caption text-ink-muted">Optional — leave it blank to skip.</p>
           </div>
         )}
 
         <div>
-          <label htmlFor="rating-comment" className="text-ink mb-2 block text-sm font-semibold">
+          <label htmlFor="rating-comment" className="mb-2 block text-body-sm font-semibold text-ink">
             Anything to add?
           </label>
           <textarea
@@ -256,7 +258,7 @@ function RateSheet({
             rows={3}
             maxLength={1000}
             placeholder={`Leave a comment for ${rider}… optional`}
-            className="border-ink/10 bg-cream-50 text-ink placeholder:text-ink-faint w-full resize-none rounded-xl border p-3 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-100"
+            className="w-full resize-none rounded-xl border border-ink/10 bg-cream-50 p-3 text-ink placeholder:text-ink-faint focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-100"
           />
         </div>
 
@@ -337,9 +339,9 @@ function TipSheet({
                   setCustom('');
                 }}
                 className={cn(
-                  'font-display rounded-xl px-3 py-3.5 text-base font-bold transition',
+                  'rounded-xl px-3 py-3.5 font-display text-display-md font-bold tabular-nums transition active:scale-95',
                   on
-                    ? 'shadow-pop bg-emerald-600 text-white'
+                    ? 'bg-emerald-600 text-white shadow-pop'
                     : 'bg-cream-100 text-ink hover:bg-cream-200',
                 )}
               >
@@ -350,11 +352,11 @@ function TipSheet({
         </div>
 
         <div>
-          <label htmlFor="tip-custom" className="text-ink mb-2 block text-sm font-semibold">
+          <label htmlFor="tip-custom" className="mb-2 block text-body-sm font-semibold text-ink">
             Or another amount
           </label>
-          <div className="border-ink/10 bg-cream-50 flex items-center gap-2 rounded-xl border px-3">
-            <span className="font-display text-ink-faint text-lg font-bold">₦</span>
+          <div className="flex items-center gap-2 rounded-xl border border-ink/10 bg-cream-50 px-3">
+            <span className="font-display text-display-md font-bold text-ink-faint">₦</span>
             <input
               id="tip-custom"
               inputMode="numeric"
@@ -364,19 +366,19 @@ function TipSheet({
                 setAmount(null);
               }}
               placeholder="0"
-              className="text-ink placeholder:text-ink-faint w-full bg-transparent py-3 focus:outline-none"
+              className="w-full bg-transparent py-3 tabular-nums text-ink placeholder:text-ink-faint focus:outline-none"
             />
           </div>
           {tooBig && (
-            <p className="mt-1.5 text-xs font-semibold text-orange-700">
+            <p className="mt-1.5 text-caption font-semibold tabular-nums text-orange-700">
               The most you can tip on one order is {formatNaira(maxTipKobo)}.
             </p>
           )}
         </div>
 
-        <p className="bg-cream-100 text-ink-muted rounded-xl p-3 text-xs">
+        <p className="rounded-xl bg-cream-100 p-3 text-caption text-ink-muted">
           Paid from your Errand wallet.{' '}
-          <Link href={'/wallet' as Route} className="text-ink font-semibold underline">
+          <Link href={'/wallet' as Route} className="font-semibold text-ink underline">
             Check your balance
           </Link>
           .
@@ -436,7 +438,7 @@ function Stars({
           <Star
             className={cn(
               size === 'lg' ? 'h-9 w-9' : 'h-7 w-7',
-              n <= value ? 'fill-orange-500 text-orange-500' : 'text-ink-faint fill-white',
+              n <= value ? 'fill-orange-500 text-orange-500' : 'fill-white text-ink-faint',
             )}
           />
         </button>

@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { formatNaira } from '@/lib/format';
 import type { OrderDetailRow } from '@/lib/orders';
 
@@ -21,69 +22,83 @@ import type { OrderDetailRow } from '@/lib/orders';
  * the future. Heading a receipt "What you paid" two cards below a banner
  * reading "Not paid for yet" is the kind of small contradiction that makes a
  * customer stop believing the rest of the screen.
+ *
+ * THE LINES ARE FOLDED. A six-item order laid out in full pushed the total —
+ * the one number anybody scrolls here for — off the bottom of a 360px screen.
+ * They collapse to "6 items · ₦12,400" and open in place, as a native
+ * `<details>` so it costs no JavaScript and the keyboard gets it for free.
  */
 export function MoneyBreakdown({ order }: { order: OrderDetailRow }) {
   const isErrand = order.type === 'custom_errand';
   const unpaid = order.stage === 'awaiting_payment';
   const delivered = order.stage === 'delivered';
+  const units = order.items.reduce((n, l) => n + l.qty, 0);
 
   return (
-    <div className="rounded-xl2 shadow-soft bg-white p-5">
+    <section className="rounded-xl2 border border-ink/5 bg-white p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="font-display text-ink text-base font-bold">
+        <h2 className="font-display text-display-md font-bold text-ink">
           {unpaid ? 'What you will pay' : 'What you paid'}
         </h2>
-        <span className="text-ink-muted text-xs">
+        <span className="text-caption tabular-nums text-ink-muted">
           #{order.ref}
           {!unpaid && <> · paid with {paidWithLabel(order.paid_with)}</>}
         </span>
       </div>
 
       {order.items.length > 0 && (
-        <>
-          <ul className="space-y-2.5">
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl bg-cream-100 px-3.5 py-3 [&::-webkit-details-marker]:hidden">
+            <span className="text-body-sm font-semibold tabular-nums text-ink">
+              {units} {units === 1 ? 'item' : 'items'} · {formatNaira(order.subtotal_kobo)}
+            </span>
+            <ChevronDown
+              className="h-4 w-4 shrink-0 text-ink-muted transition group-open:rotate-180"
+              strokeWidth={2.5}
+              aria-hidden="true"
+            />
+          </summary>
+          <ul className="mt-3 space-y-2.5 px-0.5">
             {order.items.map((line) => (
-              <li key={line.id} className="flex items-start justify-between gap-3 text-sm">
+              <li key={line.id} className="flex items-start justify-between gap-3 text-body-sm">
                 <div className="min-w-0">
                   <p className="text-ink">
-                    <span className="font-semibold">{line.qty} ×</span> {line.name}
+                    <span className="font-semibold tabular-nums">{line.qty} ×</span> {line.name}
                     {line.unit && <span className="text-ink-muted"> ({line.unit})</span>}
                   </p>
                   {line.qty > 1 && (
-                    <p className="text-ink-faint mt-0.5 text-xs">
+                    <p className="mt-0.5 text-caption tabular-nums text-ink-faint">
                       {formatNaira(line.unit_price_kobo)} each
                     </p>
                   )}
                   {line.notes && (
-                    <p className="text-ink-muted mt-0.5 text-xs italic">“{line.notes}”</p>
+                    <p className="mt-0.5 text-caption italic text-ink-muted">“{line.notes}”</p>
                   )}
                 </div>
-                <span className="text-ink shrink-0 font-semibold">
+                <span className="shrink-0 font-semibold tabular-nums text-ink">
                   {formatNaira(line.subtotal_kobo)}
                 </span>
               </li>
             ))}
           </ul>
-          <div className="bg-ink/5 my-3 h-px" />
-        </>
+        </details>
       )}
 
       {isErrand && order.errand_description && (
-        <>
-          <p className="text-ink text-sm">{order.errand_description}</p>
+        <div className="rounded-xl bg-cream-100 px-3.5 py-3">
+          <p className="text-body-sm text-ink">{order.errand_description}</p>
           {order.errand_budget_kobo != null && (
-            <p className="text-ink-muted mt-1 text-xs">
+            <p className="mt-1 text-caption tabular-nums text-ink-muted">
               Shopping budget {formatNaira(order.errand_budget_kobo)}
               {order.errand_reimbursement_kobo != null && (
                 <> · actually spent {formatNaira(order.errand_reimbursement_kobo)}</>
               )}
             </p>
           )}
-          <div className="bg-ink/5 my-3 h-px" />
-        </>
+        </div>
       )}
 
-      <dl className="space-y-1.5 text-sm">
+      <dl className="mt-4 space-y-1.5 text-body-sm">
         <Line label={isErrand ? 'Shopping' : 'Subtotal'} value={order.subtotal_kobo} />
         <Line label="Delivery" value={order.delivery_fee_kobo} />
         <Line label="Service fee" value={order.service_fee_kobo} />
@@ -96,23 +111,23 @@ export function MoneyBreakdown({ order }: { order: OrderDetailRow }) {
           />
         )}
 
-        <div className="border-ink/5 mt-2 flex items-baseline justify-between border-t pt-2.5">
-          <dt className="font-display text-ink font-bold">Total</dt>
-          <dd className="font-display text-ink text-lg font-bold">
+        <div className="mt-2 flex items-baseline justify-between border-t border-ink/5 pt-2.5">
+          <dt className="font-display font-bold text-ink">Total</dt>
+          <dd className="font-display text-display-md font-bold tabular-nums text-ink">
             {formatNaira(order.total_kobo)}
           </dd>
         </div>
 
         {order.refunded_kobo > 0 && (
           <div className="mt-2 flex items-baseline justify-between rounded-xl bg-emerald-50 px-3 py-2">
-            <dt className="text-sm font-semibold text-emerald-700">Refunded to your wallet</dt>
-            <dd className="text-sm font-bold text-emerald-700">
+            <dt className="text-body-sm font-semibold text-emerald-700">Refunded to your wallet</dt>
+            <dd className="text-body-sm font-bold tabular-nums text-emerald-700">
               {formatNaira(order.refunded_kobo)}
             </dd>
           </div>
         )}
       </dl>
-    </div>
+    </section>
   );
 }
 
@@ -133,9 +148,15 @@ function Line({
         {label}
         {/* Its own line, not a trailing span: at 320px an inline note orphans
             its last word under the label and the row reads as broken. */}
-        {note && <span className="text-ink-faint block text-xs">{note}</span>}
+        {note && <span className="block text-caption text-ink-faint">{note}</span>}
       </dt>
-      <dd className={tone === 'emerald' ? 'font-semibold text-emerald-700' : 'text-ink-soft'}>
+      <dd
+        className={
+          tone === 'emerald'
+            ? 'font-semibold tabular-nums text-emerald-700'
+            : 'tabular-nums text-ink-soft'
+        }
+      >
         {formatNaira(value)}
       </dd>
     </div>
