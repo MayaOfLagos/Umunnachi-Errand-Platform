@@ -5,6 +5,7 @@ import {
   AwardIcon,
   BikeIcon,
   HandCoinsIcon,
+  LifeBuoyIcon,
   LockIcon,
   PercentIcon,
   RouteIcon,
@@ -193,6 +194,15 @@ export default async function AccountPage() {
           icon={SlidersHorizontalIcon}
           label="Preferences"
           meta="Light, dark or system"
+        />
+        {/* The footer nav has four tabs and no more (§7), so the way to a fifth
+            screen is from here — which is also where a rider already comes
+            looking when something has gone wrong. */}
+        <NavRow
+          href="/support"
+          icon={LifeBuoyIcon}
+          label="Support"
+          meta="Talk to Errand, or find the answer"
         />
       </Card>
 

@@ -29,7 +29,8 @@
  * The customer is demo customer 7, ordered by `user_id` the way
  * `customer-login.mjs --list` prints them. The rider is `others[3]` in
  * `.qa/runner-credentials.json` — Kingsley Agu, the same rider `care-check.mjs`
- * uses, reached by `node scripts/qa/runner-login.mjs --who 3`. Sign the runner
+ * uses, reached by `node scripts/qa/runner-login.mjs --who 4` (that script counts
+ * the top-level identity as 0, so its `--who 4` is `others[3]`). Sign the runner
  * app in the same way or the screenshots will be of somebody else's day.
  *
  * Not the top-level demo rider: `runner_set_status` refuses that one with
@@ -150,13 +151,13 @@ async function getAs(token, path) {
 
 /** Demo customer 7, by the same `user_id` ordering `customer-login.mjs` uses. */
 const WHO = 7;
-/** `runner-login.mjs --who 3` — see the header for why not the default rider. */
-const RIDER_WHO = 3;
+/** `runner-login.mjs --who 4` — see the header for why not the default rider. */
+const RIDER_WHO = 4;
 
 async function people() {
   const vend = creds('.qa/vendor-credentials.json');
   const runnerCreds = creds('.qa/runner-credentials.json');
-  const runners = runnerCreds.others?.[RIDER_WHO] ?? runnerCreds;
+  const runners = runnerCreds.others?.[RIDER_WHO - 1] ?? runnerCreds;
   const adminCreds = creds('.qa/credentials.json');
   const customerCreds = creds('.qa/customer-credentials.json');
 

@@ -11,6 +11,15 @@
  * (`runner_offers_self_read`), so a filtered subscription is cheap and needs no
  * polling — a rider on 3G should not pay for one (`03-CONTRACT.md` §1).
  *
+ * **That self-read policy is also why `setAuth` has to come first.**
+ * `createBrowserClient` builds the realtime socket on the anon key and only
+ * hands it the rider's JWT when an auth-state change fires; Today never asks for
+ * the session, so that never happened and the socket stayed anonymous. Every
+ * row was then filtered out by the very policy this relies on — while the
+ * channel still reported `SUBSCRIBED`, so it looked connected and delivered
+ * nothing. Measured on `orders` in the care build; same cause, same fix. See
+ * `docs/care-build/04-FINDINGS.md`.
+ *
  * Renders nothing.
  */
 import * as React from 'react';
@@ -25,22 +34,33 @@ export function OfferGate({ runnerId }: { runnerId: string }) {
   React.useEffect(() => {
     if (!runnerId) return;
     const sb = createBrowserClient();
-    const channel = sb
-      .channel(`runner-offers-${runnerId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'runner_offers',
-          filter: `runner_id=eq.${runnerId}`,
-        },
-        () => routerRef.current.push('/offer'),
-      )
-      .subscribe();
+    let channel: ReturnType<typeof sb.channel> | null = null;
+    let dropped = false;
+
+    void (async () => {
+      const { data } = await sb.auth.getSession();
+      const token = data.session?.access_token;
+      if (token) await sb.realtime.setAuth(token);
+      if (dropped) return;
+
+      channel = sb
+        .channel(`runner-offers-${runnerId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'runner_offers',
+            filter: `runner_id=eq.${runnerId}`,
+          },
+          () => routerRef.current.push('/offer'),
+        )
+        .subscribe();
+    })();
 
     return () => {
-      void sb.removeChannel(channel);
+      dropped = true;
+      if (channel) void sb.removeChannel(channel);
     };
   }, [runnerId]);
 
