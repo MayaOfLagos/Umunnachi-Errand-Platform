@@ -1,6 +1,6 @@
 import { Check, X } from 'lucide-react';
 import { buildTimeline, stageMeta } from '@/lib/order-display';
-import { isReasonToken, reasonLabel } from '@/lib/order-care';
+import { reasonLabel } from '@/lib/order-care';
 import { formatRelativeTime, formatTime } from '@/lib/format';
 import type { OrderDetailRow } from '@/lib/orders';
 import { cn } from '@/lib/cn';
@@ -99,14 +99,13 @@ export function OrderTimeline({ order }: { order: OrderDetailRow }) {
           const refund = step.key.startsWith('refunded-');
           // `buildTimeline` prefers `order_events.reason` over its own subtitle
           // wherever there is one, and the care RPCs store a token
-          // (`changed_mind`) rather than a sentence. On a refund that token is
-          // also the wrong fact — the customer wants to know where the money
-          // went, not why the order ended, and the reason is already spelled
-          // out on the cancellation entry right beside it.
-          const sub =
-            refund && isReasonToken(step.sub)
-              ? 'The money is back in your Errand wallet'
-              : reasonLabel(step.sub);
+          // (`changed_mind`) rather than a sentence. On a refund the reason is
+          // the wrong fact whatever shape it is in — the customer wants to know
+          // where the money went, not why the order ended, and the reason is
+          // already spelled out on the cancellation entry right above. The
+          // token test used to be the guard, and it let the seed's free prose
+          // through: E14557 read "Refunded — Vendor did not accept in time".
+          const sub = refund ? 'The money is back in your Errand wallet' : reasonLabel(step.sub);
           const problem = step.state === 'problem' && !refund;
           // The end of the journey is the one green thing on a live order's
           // rail: orange means moving, and an order that has arrived is not.
@@ -156,10 +155,15 @@ export function OrderTimeline({ order }: { order: OrderDetailRow }) {
                     active && ['-mx-2.5 -mt-1.5 rounded-xl px-2.5 py-1.5', accent.band],
                   )}
                 >
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  {/* Not `flex-wrap`: with a long label — "The stall could
+                      not take it" — the time was the thing that wrapped, and
+                      it landed on its own line above the subtitle where it
+                      read as a stray number. The label wraps inside its own
+                      column instead, and the time keeps the first baseline. */}
+                  <div className="flex items-baseline justify-between gap-x-3">
                     <p
                       className={cn(
-                        'font-semibold',
+                        'min-w-0 font-semibold',
                         active
                           ? ['text-body', accent.label]
                           : step.state === 'upcoming'
@@ -174,7 +178,7 @@ export function OrderTimeline({ order }: { order: OrderDetailRow }) {
                         dateTime={step.at}
                         suppressHydrationWarning
                         className={cn(
-                          'text-caption tabular-nums',
+                          'text-caption shrink-0 tabular-nums',
                           active ? accent.time : 'text-ink-faint',
                         )}
                       >
