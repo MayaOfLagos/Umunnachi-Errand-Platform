@@ -1,32 +1,18 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import type { Route } from 'next';
-import {
-  AlertTriangle,
-  Check,
-  ChevronLeft,
-  MapPin,
-  MessageCircle,
-  Phone,
-  Wallet,
-  X,
-} from 'lucide-react';
+import { AlertTriangle, ChevronLeft, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { requireUser } from '@errand/api-client/server';
 import { TrackingMap } from '@/components/tracking-map';
 import { Avatar } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getOrder, getTipSettings, type OrderDetailRow } from '@/lib/orders';
-import { buildTimeline, orderTitle, stageMeta } from '@/lib/order-display';
-import {
-  formatDateTime,
-  formatEta,
-  formatNaira,
-  formatRelativeTime,
-  formatTime,
-} from '@/lib/format';
+import { orderTitle, stageMeta } from '@/lib/order-display';
+import { formatDateTime, formatDistance, formatEta, formatNaira } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { railClass, stageProgress, stageTextClass } from '../_lib/stage-visuals';
 import { MoneyBreakdown } from './_components/money-breakdown';
+import { OrderTimeline } from './_components/order-timeline';
 import { RateAndTip } from './_components/rate-and-tip';
 import { OrderLive } from './_components/order-live';
 import { FinishPaying } from './_components/finish-paying';
@@ -39,6 +25,20 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: order ? `Order #${order.ref} · Errand` : 'Order · Errand' };
 }
 
+/**
+ * One order, tracked.
+ *
+ * The screen a customer looks at most while their money is in flight, so it
+ * speaks the home banner's language and nothing else's: the rail card is the
+ * header, the timeline under it is the same rail stood on its end, and orange
+ * appears only where something is actually happening or where there is one
+ * thing to tap.
+ *
+ * The bar at the top is `sticky`, which it could not be until `<main>` stopped
+ * being a scroll container (Phase 2's finding, fixed on `main`). Scrolled to
+ * the receipt at the bottom of a long order, the customer still knows which
+ * order they are in and how far off it is.
+ */
 export default async function TrackOrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await requireUser(`/login?next=/orders/${id}`);
@@ -49,99 +49,61 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
   if (!order) notFound();
 
   const meta = stageMeta(order.stage);
-  const timeline = buildTimeline(order);
-  const stamp = order.delivered_at
-    ? formatDateTime(order.delivered_at)
-    : order.cancelled_at
-      ? formatDateTime(order.cancelled_at)
-      : null;
+  const live = meta.live;
   const showMap = order.is_active && order.stage !== 'awaiting_payment';
 
   return (
-    <div className="pb-16">
+    <div className="pb-4">
       <OrderLive orderId={order.id} isActive={order.is_active} />
 
-      {showMap ? (
-        <div className="relative h-64 md:h-80">
-          <TrackingMap
-            fromLabel={orderTitle(order)}
-            toLabel={order.dropoff_label ?? order.dropoff_address_line1 ?? 'Your address'}
-          />
-          <div className="absolute left-5 right-5 top-4 md:left-8 md:right-8 md:top-6">
-            <BackLink />
-          </div>
+      <div className="sticky top-0 z-30 bg-cream/90 backdrop-blur-lg">
+        <div className="mx-auto flex max-w-3xl items-center gap-3 px-5 py-2.5 md:px-8 md:py-4">
+          <Link
+            href={'/orders' as Route}
+            aria-label="Back to your orders"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink-soft transition active:scale-95"
+          >
+            <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
+          </Link>
+          <p className="min-w-0 flex-1 truncate font-display text-body font-semibold text-ink">
+            {orderTitle(order)}
+          </p>
+          {live && order.eta_minutes != null && (
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-1 text-caption font-bold tabular-nums text-orange-700">
+              <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-orange-500" />
+              {formatEta(order.eta_minutes)}
+            </span>
+          )}
         </div>
-      ) : (
-        <div className="mx-auto max-w-3xl px-5 pt-4 md:px-8 md:pt-6">
-          <BackLink />
-        </div>
-      )}
+      </div>
 
-      <div
-        className={cn(
-          'mx-auto max-w-3xl space-y-4 px-5 md:px-8',
-          showMap ? 'relative -mt-8' : 'mt-4',
-        )}
-      >
-        {/* ---------------------------------------------------------------
-            One loud thing at the top, and it is whatever is true right now.
-           --------------------------------------------------------------- */}
-        {order.stage === 'awaiting_payment' ? (
-          <AwaitingPayment order={order} />
-        ) : order.stage === 'delivering' ? (
-          <div className="rounded-xl2 shadow-float bg-white p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-ink-muted text-xs font-semibold uppercase tracking-wide">
-                  {order.eta_minutes ? 'Arriving in' : 'On the way'}
-                </p>
-                <p className="font-display text-ink mt-0.5 text-3xl font-bold">
-                  {order.eta_minutes ? formatEta(order.eta_minutes) : 'Almost there'}
-                </p>
-              </div>
-              <Badge tone="orange">
-                <span className="animate-pulse-soft mr-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-500" />
-                Live
-              </Badge>
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-xl2 shadow-soft bg-white p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-display text-ink text-lg font-bold">{meta.label}</p>
-                <p className="text-ink-muted mt-0.5 text-sm">{meta.blurb}</p>
-                {order.cancel_reason && (
-                  <p className="text-ink-muted mt-1.5 text-sm italic">“{order.cancel_reason}”</p>
-                )}
-              </div>
-              {/* The heading beside this already says what state the order is
-                  in; repeating it in a badge is noise. WHEN it happened is not. */}
-              {stamp ? (
-                <span className="text-ink-faint shrink-0 pt-1 text-xs">{stamp}</span>
-              ) : (
-                <Badge tone={meta.tone}>
-                  {meta.live && (
-                    <span className="animate-pulse-soft mr-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-500" />
-                  )}
-                  {meta.label}
-                </Badge>
-              )}
+      <div className="mx-auto max-w-3xl space-y-4 px-5 pt-1 md:px-8 md:pt-2">
+        <OrderHeader order={order} />
+
+        {showMap && (
+          <div className="overflow-hidden rounded-2xl border border-ink/5 bg-white">
+            <div className="h-44 md:h-56">
+              <TrackingMap
+                fromLabel={orderTitle(order)}
+                toLabel={order.dropoff_label ?? order.dropoff_address_line1 ?? 'Your address'}
+              />
             </div>
           </div>
         )}
 
-        {/* Runner ------------------------------------------------------- */}
+        {/* The rider ---------------------------------------------------- */}
         {order.runner_name && (
-          <div className="rounded-xl2 shadow-soft bg-white p-4 md:p-5">
-            <div className="flex items-center gap-4">
+          <section className="rounded-xl2 border border-ink/5 bg-white p-4 md:p-5">
+            <div className="flex items-center gap-3.5">
               <Avatar name={order.runner_name} size="lg" />
               <div className="min-w-0 flex-1">
-                <p className="text-ink-muted text-xs font-semibold uppercase tracking-wide">
+                <p className="eyebrow text-ink-muted">
                   {order.is_active ? 'Your rider' : 'Delivered by'}
                 </p>
-                <p className="font-display text-ink text-base font-bold">{order.runner_name}</p>
-                <p className="text-ink-muted mt-0.5 truncate text-xs">
+                <p className="mt-0.5 font-display text-display-md font-bold text-ink">
+                  {order.runner_name}
+                </p>
+                <p className="mt-0.5 truncate text-body-sm tabular-nums text-ink-muted">
                   {[
                     order.runner_plate,
                     order.runner_rating ? `${Number(order.runner_rating).toFixed(1)} stars` : null,
@@ -153,14 +115,13 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
               </div>
             </div>
 
+            {/* Ink and white, not orange: the rail and the timeline are
+                already saying what is live, and a screen with two loud
+                things has none. */}
             {order.is_active && order.runner_phone && (
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <a href={`tel:${order.runner_phone}`} className="contents">
-                  <Button
-                    variant="secondary"
-                    leftIcon={<Phone className="h-4 w-4" />}
-                    className="w-full"
-                  >
+                  <Button variant="dark" leftIcon={<Phone className="h-4 w-4" />} className="w-full">
                     Call
                   </Button>
                 </a>
@@ -177,217 +138,186 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
             )}
 
             {order.pickup_code && (
-              <div className="bg-cream-100 mt-4 flex items-center justify-between gap-3 rounded-xl p-3">
+              <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-cream-100 p-3">
                 <div className="min-w-0">
-                  <p className="text-ink-muted text-[11px] font-semibold uppercase tracking-wider">
-                    Pickup code
-                  </p>
-                  <p className="text-ink-muted mt-0.5 text-xs">
+                  <p className="eyebrow text-ink-muted">Pickup code</p>
+                  <p className="mt-0.5 text-body-sm text-ink-muted">
                     The vendor checks this with your rider at the counter
                   </p>
                 </div>
-                <span className="font-display text-ink shrink-0 text-2xl font-bold tracking-widest">
+                <span className="shrink-0 font-display text-display-lg font-bold tabular-nums tracking-widest text-ink">
                   {order.pickup_code}
                 </span>
               </div>
             )}
-          </div>
+          </section>
         )}
 
-        {/* Timeline ----------------------------------------------------- */}
-        <div className="rounded-xl2 shadow-soft bg-white p-5">
-          <h2 className="font-display text-ink mb-4 text-base font-bold">Progress</h2>
-          <ol className="relative">
-            {timeline.map((step, i) => (
-              <li key={step.key} className="flex gap-3 pb-4 last:pb-0">
-                <div className="flex flex-col items-center">
-                  <span
-                    className={cn(
-                      'grid h-7 w-7 shrink-0 place-items-center rounded-full ring-4 ring-white',
-                      step.state === 'done' && 'bg-emerald-500 text-white',
-                      step.state === 'active' && 'bg-orange-500 text-white',
-                      step.state === 'upcoming' && 'bg-cream-200 text-ink-faint',
-                      step.state === 'problem' && 'bg-ink text-white',
-                    )}
-                  >
-                    {step.state === 'done' ? (
-                      <Check className="h-4 w-4" />
-                    ) : step.state === 'problem' ? (
-                      <X className="h-4 w-4" />
-                    ) : (
-                      <span className="h-2 w-2 rounded-full bg-current" />
-                    )}
-                  </span>
-                  {i < timeline.length - 1 && (
-                    <span
-                      className={cn(
-                        'mt-1 w-0.5 flex-1',
-                        step.state === 'done' || step.state === 'problem'
-                          ? 'bg-emerald-500'
-                          : 'bg-cream-200',
-                      )}
-                      style={{ minHeight: '28px' }}
-                    />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1 pt-0.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <p
-                      className={cn(
-                        'text-sm font-semibold',
-                        step.state === 'upcoming' ? 'text-ink-faint' : 'text-ink',
-                      )}
-                    >
-                      {step.label}
-                    </p>
-                    {step.at && (
-                      <time
-                        dateTime={step.at}
-                        className="text-ink-faint text-xs"
-                        suppressHydrationWarning
-                      >
-                        {formatTime(step.at)}
-                      </time>
-                    )}
-                  </div>
-                  {step.sub && (
-                    <p
-                      className={cn(
-                        'text-xs',
-                        step.state === 'upcoming' ? 'text-ink-faint' : 'text-ink-muted',
-                      )}
-                    >
-                      {step.sub}
-                    </p>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
-          <p className="text-ink-faint mt-1 text-xs">
-            Placed {formatRelativeTime(order.placed_at)}
-          </p>
-        </div>
+        <OrderTimeline order={order} />
 
         {/* Where it went ------------------------------------------------ */}
-        <div className="rounded-xl2 shadow-soft bg-white p-5">
+        <section className="rounded-xl2 border border-ink/5 bg-white p-5">
           <div className="flex items-start gap-3">
-            <span className="bg-cream-100 grid h-9 w-9 shrink-0 place-items-center rounded-full text-emerald-600">
-              <MapPin className="h-4 w-4" />
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream-100 text-emerald-600">
+              <MapPin className="h-4 w-4" strokeWidth={2} />
             </span>
             <div className="min-w-0">
-              <p className="text-ink-muted text-xs font-semibold uppercase tracking-wide">
+              <p className="eyebrow text-ink-muted">
                 {order.is_active ? 'Delivering to' : 'Delivered to'}
               </p>
-              <p className="text-ink mt-0.5 font-semibold">{order.dropoff_label ?? 'Dropoff'}</p>
-              <p className="text-ink-muted text-sm">{order.dropoff_address}</p>
+              <p className="mt-0.5 font-display text-display-sm font-semibold text-ink">
+                {order.dropoff_label ?? 'Dropoff'}
+              </p>
+              <p className="text-body-sm text-ink-muted">{order.dropoff_address}</p>
               {order.distance_meters != null && (
-                <p className="text-ink-faint mt-1 text-xs">
-                  {(order.distance_meters / 1000).toFixed(1)} km from the vendor
+                <p className="mt-1 text-caption tabular-nums text-ink-faint">
+                  {formatDistance(order.distance_meters)} from the vendor
                 </p>
               )}
             </div>
           </div>
           {(order.notes_for_vendor || order.notes_for_runner) && (
-            <div className="border-ink/5 mt-4 space-y-2 border-t pt-3">
+            <div className="mt-4 space-y-2 border-t border-ink/5 pt-3">
               {order.notes_for_vendor && (
-                <p className="text-ink-muted text-sm">
-                  <span className="text-ink-soft font-semibold">For the vendor:</span>{' '}
+                <p className="text-body-sm text-ink-muted">
+                  <span className="font-semibold text-ink-soft">For the vendor:</span>{' '}
                   {order.notes_for_vendor}
                 </p>
               )}
               {order.notes_for_runner && (
-                <p className="text-ink-muted text-sm">
-                  <span className="text-ink-soft font-semibold">For the rider:</span>{' '}
+                <p className="text-body-sm text-ink-muted">
+                  <span className="font-semibold text-ink-soft">For the rider:</span>{' '}
                   {order.notes_for_runner}
                 </p>
               )}
             </div>
           )}
-        </div>
+        </section>
 
-        {/* The money ---------------------------------------------------- */}
         <MoneyBreakdown order={order} />
 
-        {/* Rate and tip ------------------------------------------------- */}
         {order.stage === 'delivered' && (
-          <div>
-            <RateAndTip
-              orderId={order.id}
-              runnerName={order.runner_name}
-              vendorName={order.vendor_name}
-              canRate={order.can_rate}
-              canTip={order.can_tip}
-              ratingStars={order.rating_stars}
-              ratingTags={order.rating_tags}
-              ratingComment={order.rating_comment}
-              tipPaidKobo={order.tip_paid_kobo}
-              presetsKobo={tips.presetsKobo}
-              maxTipKobo={tips.maxKobo}
-            />
-          </div>
+          <RateAndTip
+            orderId={order.id}
+            runnerName={order.runner_name}
+            vendorName={order.vendor_name}
+            canRate={order.can_rate}
+            canTip={order.can_tip}
+            ratingStars={order.rating_stars}
+            ratingTags={order.rating_tags}
+            ratingComment={order.rating_comment}
+            tipPaidKobo={order.tip_paid_kobo}
+            presetsKobo={tips.presetsKobo}
+            maxTipKobo={tips.maxKobo}
+          />
         )}
 
         {order.stage === 'disputed' && (
-          <div className="rounded-xl2 shadow-soft flex items-start gap-3 bg-white p-5">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-orange-50 text-orange-600">
-              <AlertTriangle className="h-4 w-4" />
+          <section className="flex items-start gap-3 rounded-xl2 border border-ink/5 bg-white p-5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream-100 text-ink">
+              <AlertTriangle className="h-4 w-4" strokeWidth={2} />
             </span>
             <div className="min-w-0">
-              <p className="font-display text-ink text-base font-bold">
+              <p className="font-display text-display-md font-bold text-ink">
                 We are looking at this one
               </p>
-              <p className="text-ink-muted mt-0.5 text-sm">
+              <p className="mt-0.5 text-body-sm text-ink-muted">
                 Our team has this order open. You do not need to do anything — we will be in touch
-                on {'the number on your account'}.
+                on the number on your account.
               </p>
             </div>
-          </div>
+          </section>
         )}
       </div>
     </div>
-  );
-}
-
-function BackLink() {
-  return (
-    <Link
-      href={'/orders' as Route}
-      className="text-ink shadow-float grid h-11 w-11 place-items-center rounded-full bg-white"
-      aria-label="Back to your orders"
-    >
-      <ChevronLeft className="h-4 w-4" />
-    </Link>
   );
 }
 
 /**
+ * The rail card, as the page's header.
+ *
+ * Everything the banner on home carries, with the room to say it properly: the
+ * stage as an eyebrow, the stall as the title, the reference and the money as
+ * one quiet line, and then whichever of the ETA, the blurb or the cancellation
+ * reason is the true thing to say next.
+ *
  * `created` means the money has not settled. `vendor_orders_queue` ends
  * `where o.status <> 'created'`, so no kitchen has seen this and nobody is
  * cooking. Saying "confirmed" here would be a lie the customer discovers when
- * nothing arrives.
+ * nothing arrives — so the unpaid order keeps its own wording, its ink rail,
+ * and the one orange thing on the screen: the way out.
  */
-function AwaitingPayment({ order }: { order: OrderDetailRow }) {
+function OrderHeader({ order }: { order: OrderDetailRow }) {
+  const meta = stageMeta(order.stage);
+  const unpaid = order.stage === 'awaiting_payment';
+  const progress = stageProgress(order.stage);
+  const stamp = order.delivered_at ?? order.cancelled_at;
+
   return (
-    <div className="rounded-xl2 border border-orange-200 bg-orange-50 p-5">
-      <div className="flex items-start gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-orange-600">
-          <Wallet className="h-4 w-4" />
-        </span>
-        <div className="min-w-0">
-          <p className="font-display text-ink text-lg font-bold">Not paid for yet</p>
-          <p className="text-ink-soft mt-1 text-sm">
+    <section className="relative overflow-hidden rounded-xl2 border border-ink/5 bg-white py-4 pl-5 pr-4">
+      <span
+        aria-hidden="true"
+        className={cn('absolute inset-y-0 left-0 w-1', railClass(order.stage))}
+      />
+
+      <div className="flex items-start justify-between gap-3">
+        <p className={cn('eyebrow', stageTextClass(order.stage))}>
+          {unpaid ? 'Waiting on payment' : meta.label}
+        </p>
+        {stamp && (
+          <span className="shrink-0 text-caption tabular-nums text-ink-faint">
+            {formatDateTime(stamp)}
+          </span>
+        )}
+      </div>
+
+      <h1 className="mt-1 font-display text-display-lg font-bold text-ink md:text-display-lg-lg">
+        <span className="[overflow-wrap:anywhere]">{orderTitle(order)}</span>
+      </h1>
+      <p className="mt-0.5 text-body-sm tabular-nums text-ink-muted">
+        #{order.ref}
+        {order.units_count > 0 &&
+          ` · ${order.units_count} ${order.units_count === 1 ? 'item' : 'items'}`}{' '}
+        · {formatNaira(order.total_kobo)}
+      </p>
+
+      {unpaid ? (
+        <>
+          <p className="mt-3 text-body text-ink-soft">
             {orderTitle(order)} has not seen this order and nobody has started on it. It is held
             here, exactly as you built it, until the payment of{' '}
-            <span className="font-semibold">{formatNaira(order.total_kobo)}</span> goes through.
+            <span className="font-semibold tabular-nums">{formatNaira(order.total_kobo)}</span> goes
+            through.
           </p>
-          <p className="text-ink-muted mt-2 text-xs">
+          <p className="mt-2 text-body-sm text-ink-muted">
             If you were taken to your bank and came back without finishing, nothing has been
             charged.
           </p>
           <FinishPaying orderId={order.id} totalKobo={order.total_kobo} />
+        </>
+      ) : meta.live && order.eta_minutes != null ? (
+        <div className="mt-4">
+          <p className="eyebrow text-ink-muted">Arriving in</p>
+          <p className="mt-0.5 font-display text-display-xl font-bold tabular-nums text-ink md:text-display-xl-lg">
+            {formatEta(order.eta_minutes)}
+          </p>
         </div>
-      </div>
-    </div>
+      ) : (
+        <p className="mt-3 text-body text-ink-muted">{meta.blurb}</p>
+      )}
+
+      {order.cancel_reason && (
+        <p className="mt-2 text-body-sm italic text-ink-muted">“{order.cancel_reason}”</p>
+      )}
+
+      {progress > 0 && (
+        <div className="mt-4 h-1 overflow-hidden rounded-full bg-cream-200">
+          <div
+            className="h-full rounded-full bg-orange-500"
+            style={{ width: `${Math.round(progress * 100)}%` }}
+          />
+        </div>
+      )}
+    </section>
   );
 }

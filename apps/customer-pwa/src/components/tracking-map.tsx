@@ -93,16 +93,16 @@ export function TrackingMap({ fromLabel, toLabel }: { fromLabel: string; toLabel
         </g>
       </svg>
 
-      {/* Along the BOTTOM, not the top: the page floats a back button over the
-          top-left corner and at 360px the pickup label landed underneath it,
-          reading "...binna's Grill". `bottom-12` rather than `bottom-3`
-          because the status card overlaps the last 32px of the map. */}
-      <div className="absolute inset-x-3 bottom-12 flex items-end justify-between gap-2">
-        <span className="text-ink shadow-soft max-w-[48%] truncate rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold backdrop-blur">
+      {/* Along the BOTTOM, not the top: the page used to float a back button
+          over the top-left corner and at 360px the pickup label landed
+          underneath it, reading "...binna's Grill". `bottom-3` since the map
+          became a card of its own with nothing overlapping its lower edge. */}
+      <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
+        <span className="text-ink shadow-soft max-w-[48%] truncate rounded-full bg-white/95 px-3 py-1.5 text-caption font-bold backdrop-blur">
           <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-500" />
           {fromLabel}
         </span>
-        <span className="text-ink shadow-soft max-w-[48%] truncate rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold backdrop-blur">
+        <span className="text-ink shadow-soft max-w-[48%] truncate rounded-full bg-white/95 px-3 py-1.5 text-caption font-bold backdrop-blur">
           <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-600" />
           {toLabel}
         </span>
