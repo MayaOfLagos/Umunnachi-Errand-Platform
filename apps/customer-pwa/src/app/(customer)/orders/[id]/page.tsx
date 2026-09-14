@@ -162,10 +162,18 @@ export default async function TrackOrderPage({
             {order.is_active && order.runner_phone && (
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <a href={`tel:${order.runner_phone}`} className="contents">
+                  {/* `text-white` twice, and the second one is not a typo.
+                      `cn` is tailwind-merge, which reads the app's custom
+                      `text-body` as a COLOUR — it cannot know otherwise — and
+                      drops the variant's `text-white` for it, so this button
+                      renders ink on ink: a black slab where the word "Call"
+                      should be, on the control that phones the rider carrying
+                      your food. 06-REQUESTS asks for the one-file fix in
+                      `packages/ui/src/cn.ts`; this class survives it. */}
                   <Button
                     variant="dark"
                     leftIcon={<Phone className="h-4 w-4" />}
-                    className="w-full"
+                    className="w-full text-white"
                   >
                     Call
                   </Button>
