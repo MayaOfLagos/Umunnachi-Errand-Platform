@@ -47,7 +47,7 @@ export function OrderRailCard({ order }: { order: OrderRow }) {
       </p>
       <p className="text-body-sm text-ink-muted mt-0.5 truncate tabular-nums">
         {unpaid
-          ? `${formatNaira(order.total_kobo)} · the vendor has not seen this yet`
+          ? `${formatNaira(order.total_kobo)} · nobody has seen this yet`
           : order.eta_minutes
             ? `Arriving in ${formatEta(order.eta_minutes)}`
             : meta.blurb}

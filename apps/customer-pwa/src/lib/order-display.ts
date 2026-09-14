@@ -27,19 +27,19 @@ interface StageMeta {
 const STAGES: Record<OrderStage, StageMeta> = {
   awaiting_payment: {
     label: 'Awaiting payment',
-    blurb: 'Nobody has started on this yet — finish paying and it goes straight to the vendor.',
+    blurb: 'Nobody has started on this yet — finish paying and it goes straight to the stall.',
     tone: 'muted',
     live: false,
   },
   placed: {
-    label: 'Sent to the vendor',
-    blurb: 'Paid for and waiting for the vendor to accept.',
+    label: 'Sent to the stall',
+    blurb: 'Paid for and waiting for the stall to accept.',
     tone: 'orange',
     live: true,
   },
   preparing: {
     label: 'Being prepared',
-    blurb: 'The vendor has your order and is putting it together.',
+    blurb: 'The stall has your order and is putting it together.',
     tone: 'orange',
     live: true,
   },
@@ -145,7 +145,7 @@ interface StepDef {
 
 const VENDOR_STEPS: StepDef[] = [
   { event: 'created', label: 'Order placed', sub: (o) => `Sent to ${orderTitle(o)}` },
-  { event: 'vendor_accepted', label: 'Vendor accepted', sub: () => 'They have your order' },
+  { event: 'vendor_accepted', label: 'The stall accepted', sub: () => 'They have your order' },
   {
     event: 'preparing_started',
     label: 'Being prepared',
@@ -181,16 +181,16 @@ const ERRAND_STEPS: StepDef[] = [
 
 /** Events that are news in their own right rather than a milestone. */
 const NOTABLE: Record<string, { label: string; sub: string }> = {
-  vendor_declined: { label: 'Vendor could not take it', sub: 'You have been refunded in full' },
+  vendor_declined: { label: 'The stall could not take it', sub: 'You have been refunded in full' },
   cancelled_by_customer: { label: 'You cancelled this order', sub: '' },
-  cancelled_by_vendor: { label: 'The vendor cancelled', sub: 'You have been refunded in full' },
+  cancelled_by_vendor: { label: 'The stall cancelled', sub: 'You have been refunded in full' },
   failed_no_runner: {
     label: 'No rider was available',
     sub: 'You have not been charged for delivery',
   },
   refunded: { label: 'Refunded', sub: 'The money is back in your Errand wallet' },
   disputed: { label: 'Raised for review', sub: 'Our team is looking into this order' },
-  en_route: { label: 'Left the vendor', sub: '' },
+  en_route: { label: 'Left the stall', sub: '' },
 };
 
 /**

@@ -221,7 +221,7 @@ function RateSheet({
                     )
                   }
                   className={cn(
-                    'text-body-sm rounded-full px-3.5 py-2 font-semibold transition active:scale-95',
+                    'text-body-sm inline-flex h-10 items-center rounded-full px-3.5 font-semibold transition active:scale-95',
                     on
                       ? 'bg-orange-50 text-orange-700 ring-1 ring-orange-200'
                       : 'bg-cream-100 text-ink-soft hover:bg-cream-200',

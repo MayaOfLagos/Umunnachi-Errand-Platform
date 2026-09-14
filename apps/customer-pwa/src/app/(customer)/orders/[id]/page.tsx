@@ -182,7 +182,7 @@ export default async function TrackOrderPage({
                 <div className="min-w-0">
                   <p className="eyebrow text-ink-muted">Pickup code</p>
                   <p className="text-body-sm text-ink-muted mt-0.5">
-                    The vendor checks this with your rider at the counter
+                    The stall checks this with your rider at the counter
                   </p>
                 </div>
                 <span className="font-display text-display-lg text-ink shrink-0 font-bold tabular-nums tracking-widest">
@@ -230,7 +230,7 @@ export default async function TrackOrderPage({
             <div className="border-ink/5 mt-4 space-y-2 border-t pt-3">
               {order.notes_for_vendor && (
                 <p className="text-body-sm text-ink-muted">
-                  <span className="text-ink-soft font-semibold">For the vendor:</span>{' '}
+                  <span className="text-ink-soft font-semibold">For the stall:</span>{' '}
                   {order.notes_for_vendor}
                 </p>
               )}

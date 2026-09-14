@@ -43,7 +43,7 @@ export default function WalletLoading() {
         <Skeleton className="h-7 w-36" />
         <div className="mt-3 flex gap-2 pb-1">
           {[0, 1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-9 w-20 shrink-0 rounded-full" />
+            <Skeleton key={i} className="h-10 w-20 shrink-0 rounded-full" />
           ))}
         </div>
         <Skeleton className="mb-2 mt-4 h-3 w-16" />

@@ -146,7 +146,7 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
               onClick={() => setFilter(f.id)}
               aria-pressed={filter === f.id}
               className={cn(
-                'text-body-sm inline-flex h-9 shrink-0 items-center rounded-full border px-3.5 font-semibold transition active:scale-95',
+                'text-body-sm inline-flex h-10 shrink-0 items-center rounded-full border px-3.5 font-semibold transition active:scale-95',
                 filter === f.id
                   ? 'border-ink bg-ink text-white'
                   : 'border-ink/10 text-ink-soft bg-white',

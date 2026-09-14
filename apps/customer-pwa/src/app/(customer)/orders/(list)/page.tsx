@@ -103,7 +103,7 @@ export default async function OrdersPage({
               scroll={false}
               aria-current={on ? 'page' : undefined}
               className={cn(
-                'text-body-sm inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-semibold transition active:scale-95',
+                'text-body-sm inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-semibold transition active:scale-95',
                 on ? 'border-ink bg-ink text-white' : 'border-ink/10 text-ink-soft bg-white',
               )}
             >
