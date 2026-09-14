@@ -1,0 +1,65 @@
+import Link from 'next/link';
+import type { Route } from 'next';
+import { orderTitle, stageMeta } from '@/lib/order-display';
+import { formatEta, formatNaira } from '@/lib/format';
+import type { OrderRow } from '@/lib/orders';
+import { cn } from '@/lib/cn';
+import { railClass, stageProgress, stageTextClass } from '../_lib/stage-visuals';
+
+/**
+ * An order still in flight, on the orders list.
+ *
+ * Deliberately the same object as `components/active-order-banner.tsx` — same
+ * rail, same eyebrow, same three lines, same progress bar — because it is the
+ * same order. A customer who taps the banner on home and lands on a list
+ * should recognise the thing they tapped; the old list drew every order, live
+ * or three weeks dead, as one identical white card and the live one was
+ * findable only by reading eighteen of them.
+ */
+export function OrderRailCard({ order }: { order: OrderRow }) {
+  const unpaid = order.stage === 'awaiting_payment';
+  const meta = stageMeta(order.stage);
+  const progress = stageProgress(order.stage);
+
+  return (
+    <Link
+      href={`/orders/${order.id}` as Route}
+      className="group relative block overflow-hidden rounded-2xl border border-ink/5 bg-white py-3.5 pl-[18px] pr-4 transition active:scale-[0.99]"
+    >
+      <span
+        aria-hidden="true"
+        className={cn('absolute inset-y-0 left-0 w-1', railClass(order.stage))}
+      />
+      {/* The Track pill rides the eyebrow rather than the whole block: beside
+          the title at 360px it left 190px for a stall name and a reference,
+          and the reference — the half a customer quotes to support — was the
+          half the ellipsis ate. */}
+      <div className="flex items-center justify-between gap-3">
+        <p className={cn('eyebrow min-w-0 truncate', stageTextClass(order.stage))}>
+          {unpaid ? 'Waiting on payment' : meta.label}
+        </p>
+        <span className="shrink-0 rounded-full border border-ink/5 bg-cream-100 px-3 py-1.5 text-body-sm font-bold text-ink transition group-hover:bg-cream-200">
+          {unpaid ? 'Pay' : 'Track'}
+        </span>
+      </div>
+      <p className="mt-0.5 truncate font-display text-display-sm font-semibold text-ink">
+        {orderTitle(order)} · #{order.ref}
+      </p>
+      <p className="mt-0.5 truncate text-body-sm tabular-nums text-ink-muted">
+        {unpaid
+          ? `${formatNaira(order.total_kobo)} · the vendor has not seen this yet`
+          : order.eta_minutes
+            ? `Arriving in ${formatEta(order.eta_minutes)}`
+            : meta.blurb}
+      </p>
+      {progress > 0 && (
+        <div className="mt-3 h-1 overflow-hidden rounded-full bg-cream-200">
+          <div
+            className="h-full rounded-full bg-orange-500"
+            style={{ width: `${Math.round(progress * 100)}%` }}
+          />
+        </div>
+      )}
+    </Link>
+  );
+}

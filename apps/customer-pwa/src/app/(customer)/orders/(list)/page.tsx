@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import type { Route } from 'next';
-import { ChevronRight, Package, Pill, ShoppingBasket, Store, Utensils, Wallet } from 'lucide-react';
+import { Package } from 'lucide-react';
 import { requireUser } from '@errand/api-client/server';
-import { Badge } from '@/components/ui/badge';
+import { SectionHeader } from '@/components/ui/section-header';
 import { getOrders, type OrderRow } from '@/lib/orders';
-import { categoryGlyph, orderTitle, stageMeta } from '@/lib/order-display';
-import { formatNaira, formatRelativeTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { OrderRailCard } from '../_components/order-rail-card';
+import { PastOrderRow } from '../_components/past-order-row';
 import { OrdersLive } from './_components/orders-live';
 
 export const metadata = { title: 'Your orders · Errand' };
@@ -22,6 +22,11 @@ export const metadata = { title: 'Your orders · Errand' };
  * Never prerendered and never cached either. An order in flight changes every
  * couple of minutes, and a stale status is the one thing this screen must not
  * show.
+ *
+ * TWO GROUPS, NOT ONE LIST. What a customer opens this page for is the order
+ * that is happening; everything else is a receipt. So the live ones are rail
+ * cards — the home banner's anatomy exactly — and the rest is one quiet panel
+ * of rows underneath.
  */
 export const dynamic = 'force-dynamic';
 
@@ -52,6 +57,9 @@ function inTab(o: OrderRow, tab: TabId): boolean {
   return true;
 }
 
+/** The same rule the Active tab uses: still ours to chase. */
+const inFlight = (o: OrderRow) => o.is_active || o.stage === 'disputed';
+
 export default async function OrdersPage({
   searchParams,
 }: {
@@ -65,37 +73,43 @@ export default async function OrdersPage({
   const filtered = orders.filter((o) => inTab(o, tab));
   const completed = orders.filter((o) => o.stage === 'delivered').length;
 
+  const live = filtered.filter(inFlight);
+  const past = filtered.filter((o) => !inFlight(o));
+  // With one group the page title is already its heading; a second one over a
+  // list of the only thing on the page reads as filler.
+  const headings = live.length > 0 && past.length > 0;
+
   return (
-    <div className="mx-auto max-w-3xl px-5 pt-4 md:px-8 md:pt-8">
+    <div className="mx-auto max-w-3xl px-5 pt-3 md:px-8 md:pt-8">
       <OrdersLive customerId={user.id} />
 
-      <div className="mb-6">
-        <h1 className="font-display text-ink text-2xl font-bold md:text-3xl">Your orders</h1>
-        <p className="text-ink-muted mt-1 text-sm">
-          {orders.length === 0
-            ? 'Nothing here yet'
-            : `${orders.length} ${orders.length === 1 ? 'order' : 'orders'} · ${completed} delivered`}
-        </p>
-      </div>
+      <h1 className="font-display text-display-xl font-bold text-ink md:text-display-xl-lg">
+        Your orders
+      </h1>
+      <p className="mt-1 text-body-sm tabular-nums text-ink-muted">
+        {orders.length === 0
+          ? 'Nothing here yet'
+          : `${orders.length} ${orders.length === 1 ? 'order' : 'orders'} · ${completed} delivered`}
+      </p>
 
-      <div className="scroll-x -mx-5 mb-6 flex gap-2 px-5 md:mx-0 md:px-0">
+      <div className="scroll-x -mx-5 mt-4 flex gap-2 px-5 md:mx-0 md:px-0">
         {TABS.map((t) => {
-          const active = tab === t.id;
+          const on = tab === t.id;
           const count = orders.filter((o) => inTab(o, t.id)).length;
           return (
             <Link
               key={t.id}
               href={(t.id === 'all' ? '/orders' : `/orders?tab=${t.id}`) as Route}
               scroll={false}
-              aria-current={active ? 'page' : undefined}
+              aria-current={on ? 'page' : undefined}
               className={cn(
-                'shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition',
-                active ? 'bg-ink text-white' : 'text-ink shadow-soft hover:bg-cream-100 bg-white',
+                'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-body-sm font-semibold transition active:scale-95',
+                on ? 'border-ink bg-ink text-white' : 'border-ink/10 bg-white text-ink-soft',
               )}
             >
               {t.label}
               {count > 0 && (
-                <span className={cn('ml-1.5 text-xs', active ? 'text-white/60' : 'text-ink-faint')}>
+                <span className={cn('tabular-nums', on ? 'text-white/60' : 'text-ink-faint')}>
                   {count}
                 </span>
               )}
@@ -105,95 +119,50 @@ export default async function OrdersPage({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl2 shadow-soft bg-white p-10 text-center">
-          <div className="bg-cream-200 text-ink-muted mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full">
-            <Package className="h-6 w-6" />
-          </div>
-          <p className="font-display text-ink text-lg font-bold">
+        <div className="mt-6 rounded-xl2 border border-ink/5 bg-white p-10 text-center">
+          <span className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-cream-100 text-ink-muted">
+            <Package className="h-6 w-6" strokeWidth={1.75} />
+          </span>
+          <p className="font-display text-display-md font-bold text-ink">
             {tab === 'all'
               ? 'No orders yet'
               : `Nothing ${TABS.find((t) => t.id === tab)!.label.toLowerCase()}`}
           </p>
-          <p className="text-ink-muted mt-1 text-sm">
+          <p className="mx-auto mt-1 max-w-xs text-body-sm text-ink-muted">
             {tab === 'all'
               ? 'When you place an order, it will show up here.'
               : 'Your other orders are under the tabs above.'}
           </p>
         </div>
       ) : (
-        <ul className="space-y-3">
-          {filtered.map((o) => (
-            <li key={o.id}>
-              <OrderRowCard order={o} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-const GLYPHS = {
-  package: Package,
-  utensils: Utensils,
-  'shopping-basket': ShoppingBasket,
-  pill: Pill,
-  store: Store,
-} as const;
-
-function OrderRowCard({ order }: { order: OrderRow }) {
-  const meta = stageMeta(order.stage);
-  const Glyph = GLYPHS[categoryGlyph(order) as keyof typeof GLYPHS] ?? Store;
-  const unpaid = order.stage === 'awaiting_payment';
-
-  return (
-    <Link
-      href={`/orders/${order.id}` as Route}
-      className="rounded-xl2 shadow-soft hover:shadow-pop group flex items-center gap-4 bg-white p-4 transition hover:-translate-y-0.5"
-    >
-      <div
-        className={cn(
-          'grid h-14 w-14 shrink-0 place-items-center rounded-2xl',
-          unpaid ? 'bg-cream-200 text-ink-faint' : 'bg-cream-100 text-ink-soft',
-        )}
-      >
-        {unpaid ? <Wallet className="h-6 w-6" /> : <Glyph className="h-6 w-6" />}
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <p className="font-display text-ink min-w-0 truncate text-sm font-bold">
-          {orderTitle(order)}
-        </p>
-        <p className="text-ink-muted mt-0.5 truncate text-xs">
-          #{order.ref}
-          {order.items_count > 0 && (
-            <>
-              {' '}
-              · {order.units_count} {order.units_count === 1 ? 'item' : 'items'}
-            </>
-          )}{' '}
-          · {formatRelativeTime(order.placed_at)}
-        </p>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Badge tone={meta.tone}>
-            {meta.live && (
-              <span className="animate-pulse-soft mr-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-500" />
-            )}
-            {meta.label}
-          </Badge>
-          <span className="text-ink text-xs font-bold">{formatNaira(order.total_kobo)}</span>
-          {order.can_rate && (
-            <span className="text-xs font-semibold text-orange-600">Rate your rider</span>
+        <div className="mt-6 space-y-7 pb-4">
+          {live.length > 0 && (
+            <section aria-label="Orders in flight">
+              {headings && <SectionHeader title="Happening now" />}
+              <ul className="space-y-3">
+                {live.map((o) => (
+                  <li key={o.id}>
+                    <OrderRailCard order={o} />
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
-          {order.refunded_kobo > 0 && (
-            <span className="text-xs font-semibold text-emerald-600">
-              {formatNaira(order.refunded_kobo)} refunded
-            </span>
+
+          {past.length > 0 && (
+            <section aria-label="Past orders">
+              {headings && <SectionHeader title="Earlier" />}
+              <ul className="divide-y divide-ink/5 overflow-hidden rounded-2xl border border-ink/5 bg-white">
+                {past.map((o) => (
+                  <li key={o.id}>
+                    <PastOrderRow order={o} />
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
         </div>
-      </div>
-
-      <ChevronRight className="text-ink-faint h-4 w-4 shrink-0 transition group-hover:translate-x-0.5" />
-    </Link>
+      )}
+    </div>
   );
 }
