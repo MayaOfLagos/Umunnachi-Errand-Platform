@@ -98,7 +98,8 @@ for that cell first.
 |       +----+         |  tile bottom-left, overlapping the stage edge by 12px
 +-------| ic |---------+
 |       +----+         |
-| Mama Chika's Store   |  display-md, one line, truncate
+| Mama Chika's         |  display-md 14.5, two-line clamp: at 154px most
+| Store                |  stall names do not fit one line, and the name is the identity
 | Garri . Egusi . Oil  |  tags.join(' · '), body-sm muted, one line
 | 13-18 min . 150 m    |  caption faint, tabular
 +----------------------+
@@ -109,7 +110,7 @@ for that cell first.
 - `!isOpen` -> stage desaturated (`saturate-0 opacity-70`) and a "Closed" pill.
 - `coverUrl` when present replaces the tint. The tint is a fallback, and the
   branch stays so photos can arrive without a redesign.
-- Height at 154px wide: about 208px. Six cards, three rows, about 650px.
+- Height at 154px wide: about 226px. Six cards, three rows, about 700px.
 
 ### Product card (`components/product-card.tsx`, new; replaces `MenuItemRow` on the vendor page)
 
@@ -118,14 +119,18 @@ for that cell first.
 | stage 1:1            |  item tint from the item's category -> its 50 tint;
 |  [Popular]           |  imageUrl via next/image when present
 |          ic          |  item icon centred, 28px, ink/40
+|               [ + ]  |  add button 36px, white, bottom-right ON the stage
 +----------------------+
-| N1,200        [ + ]  |  price display-md tabular; add button 36px orange-50
+| N1,200               |  price display-md tabular
 | Egusi soup, 1 pt     |  name body 500, two-line clamp; unit appended muted
 +----------------------+
 ```
 
-- `qty > 0` -> the add button becomes the stepper, inline, same footprint.
-- `!canOrder` -> stage desaturated, button replaced by "Sold out" caption.
+- The add button lives on the stage, not in the text block. At 154px a price
+  and a stepper cannot share a row: the mock overflowed the cell. On the stage
+  a 92px stepper has room, and the text block stays price + name.
+- `qty > 0` -> the add button becomes the stepper, orange, same corner.
+- `!canOrder` -> stage desaturated, the button becomes a "Sold out" pill.
 - `isSpicy`, `isNew` -> tiny pills on the stage after Popular, max two.
 - The row variant survives as `MenuItemRow` for search results, where a list
   is the right shape. It is restyled, not deleted.
@@ -194,7 +199,7 @@ Five slots, centre raised.
 8. Desktop right rail keeps the wallet card, the "stalls open" card and
    support, restyled.
 
-Estimated height at 360px: 1,750-1,900px.
+Estimated height at 360px: 1,800-1,950px.
 
 ## Other screens
 
