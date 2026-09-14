@@ -69,7 +69,7 @@ const STAGES: Record<OrderStage, StageMeta> = {
   },
   no_rider: {
     label: 'No rider found',
-    blurb: 'We could not find a rider for this order. You have not been charged for the delivery.',
+    blurb: 'Nobody could take this one on, so it was cancelled.',
     tone: 'muted',
     live: false,
   },
@@ -228,10 +228,7 @@ const NOTABLE: Record<string, { label: string; sub: string }> = {
   vendor_declined: { label: 'The stall could not take it', sub: 'You have been refunded in full' },
   cancelled_by_customer: { label: 'You cancelled this order', sub: '' },
   cancelled_by_vendor: { label: 'The stall cancelled', sub: 'You have been refunded in full' },
-  failed_no_runner: {
-    label: 'No rider was available',
-    sub: 'You have not been charged for delivery',
-  },
+  failed_no_runner: { label: 'No rider was available', sub: 'Nobody could take this one on' },
   refunded: { label: 'Refunded', sub: 'The money is back in your Errand wallet' },
   disputed: { label: 'Raised for review', sub: 'Our team is looking into this order' },
   en_route: { label: 'Left the stall', sub: '' },

@@ -134,8 +134,12 @@ export default async function TrackOrderPage({
             <div className="flex items-center gap-3.5">
               <Avatar name={order.runner_name} size="lg" />
               <div className="min-w-0 flex-1">
+                {/* `is_active` is false for a disputed order and for one
+                    nobody ever collected, and "Delivered by" over a rider who
+                    delivered nothing is the screen telling the customer their
+                    order arrived. Only `delivered` says delivered. */}
                 <p className="eyebrow text-ink-muted">
-                  {order.is_active ? 'Your rider' : 'Delivered by'}
+                  {order.stage === 'delivered' ? 'Delivered by' : 'Your rider'}
                 </p>
                 <p className="font-display text-display-md text-ink mt-0.5 font-bold">
                   {order.runner_name}
@@ -214,7 +218,11 @@ export default async function TrackOrderPage({
             </span>
             <div className="min-w-0">
               <p className="eyebrow text-ink-muted">
-                {order.is_active ? 'Delivering to' : 'Delivered to'}
+                {order.stage === 'delivered'
+                  ? 'Delivered to'
+                  : order.is_active
+                    ? 'Delivering to'
+                    : 'Delivery address'}
               </p>
               <p className="font-display text-display-sm text-ink mt-0.5 font-semibold">
                 {order.dropoff_label ?? 'Dropoff'}
@@ -383,19 +391,23 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
             {formatEta(order.eta_minutes)}
           </p>
         </div>
-      ) : ended ? (
-        <>
-          <p className="text-body text-ink-muted mt-3">{ended.blurb}</p>
-          {order.refunded_kobo > 0 && (
-            <p className="text-body mt-1 font-semibold tabular-nums text-emerald-700">
-              {ended.refundIsFull
-                ? `Refunded in full — ${formatNaira(order.refunded_kobo)} is back in your Errand wallet.`
-                : `${formatNaira(order.refunded_kobo)} is back in your Errand wallet.`}
-            </p>
-          )}
-        </>
       ) : (
-        <p className="text-body text-ink-muted mt-3">{meta.blurb}</p>
+        <p className="text-body text-ink-muted mt-3">{ended ? ended.blurb : meta.blurb}</p>
+      )}
+
+      {/* Outside the branch above, because money coming back is not only a
+          cancellation's news. An order nobody would ride for ends
+          `failed_no_runner`, which `cancelledBy` does not answer for, so the
+          ₦13,000 the seed refunded on E14030 was stated by the receipt at the
+          bottom of the page and nowhere near the heading that says what
+          happened. A dispute resolved in the customer's favour is the same
+          shape on a delivered order. */}
+      {order.refunded_kobo > 0 && (
+        <p className="text-body mt-1 font-semibold tabular-nums text-emerald-700">
+          {ended?.refundIsFull
+            ? `Refunded in full — ${formatNaira(order.refunded_kobo)} is back in your Errand wallet.`
+            : `${formatNaira(order.refunded_kobo)} is back in your Errand wallet.`}
+        </p>
       )}
 
       {/* `cancel_reason` is the token the RPC was given (`changed_mind`), not
