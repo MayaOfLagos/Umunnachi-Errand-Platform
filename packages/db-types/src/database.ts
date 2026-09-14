@@ -16744,6 +16744,7 @@ export type Database = {
         Returns: Json
       }
       customer_errand_options: { Args: never; Returns: Json }
+      customer_my_referral: { Args: never; Returns: Json }
       customer_payment_config: { Args: never; Returns: Json }
       customer_price_cart: { Args: { _payload: Json }; Returns: Json }
       customer_rate_order: {

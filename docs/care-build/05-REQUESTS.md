@@ -127,3 +127,5 @@ the field (`referrerName`) already and returns null; one query change fills it.
 
 **Not blocking.** The entry, the apply, the refusals and the quiet line all work
 without it.
+
+> **Supervisor:** done on `main`. `customer_my_referral()` (`20260915000009`) returns the invitee's own row with the referrer's **first name** only — the one piece of another profile an invitee may see, and the piece the code already carries — so `profiles_self_read` is untouched. `getInvitedBy()` reads it and fills `referrerName`; the line now says "Invited by Ifeoma". Proven as Chinedu Mbah. The same migration fixes the "within 48. hours" hint by editing the function's source, and `buildTimeline` now orders a same-instant cancel before its refund.

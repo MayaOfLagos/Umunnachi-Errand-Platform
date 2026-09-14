@@ -231,7 +231,17 @@ export function buildTimeline(o: OrderDetailRow): TimelineEntry[] {
   }
 
   // Anything that is news rather than a milestone, dropped into place by time.
-  for (const e of o.events) {
+  // A cancel and its refund are written in one transaction and so share a
+  // timestamp; the refund row happens to be inserted first. Read in that
+  // order the timeline says "Refunded" before "You cancelled", which is
+  // backwards for the person reading it, so ties break with the cause first.
+  const AFTER_ITS_CAUSE = new Set(['refunded']);
+  const news = [...o.events].sort((a, b) => {
+    const byTime = a.created_at.localeCompare(b.created_at);
+    if (byTime !== 0) return byTime;
+    return Number(AFTER_ITS_CAUSE.has(a.type)) - Number(AFTER_ITS_CAUSE.has(b.type));
+  });
+  for (const e of news) {
     const notable = NOTABLE[e.type];
     if (!notable) {
       if (e.type === 'note_added') {

@@ -89,19 +89,26 @@ export const getInvitedBy = cache(async function getInvitedBy(): Promise<Invited
   const user = await getUser();
   if (!user) return null;
 
+  // `customer_my_referral` (20260915000009) is the one place an invitee may
+  // read another profile's name — the referrer's first name, which the code
+  // was minted from anyway. `profiles_self_read` stays as it is.
   const sb = await createServerClient();
   const [rowRes, settings] = await Promise.all([
-    sb.from('referrals').select('code_used, status').eq('invitee_id', user.id).maybeSingle(),
+    sb.rpc('customer_my_referral'),
     getPublicSettings(),
   ]);
 
-  const row = rowRes.data;
-  if (!row?.code_used) return null;
+  const row = rowRes.data as {
+    code: string;
+    status: InvitedBy['status'];
+    referrer_first_name: string | null;
+  } | null;
+  if (!row?.code) return null;
 
   return {
-    code: row.code_used,
+    code: row.code,
     status: row.status,
-    referrerName: null,
+    referrerName: row.referrer_first_name || null,
     rewardInviteeKobo: kobo(settings['referral.reward_invitee_kobo']),
     minOrderKobo: kobo(settings['referral.min_order_kobo']),
   };
