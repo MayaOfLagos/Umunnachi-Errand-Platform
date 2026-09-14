@@ -19,7 +19,7 @@ import { cn } from '@/lib/cn';
  * mock overflowed the cell. On the stage there is room, and the text block
  * stays price + name.
  *
- * The cart rules are `MenuItemRow`'s, unchanged: `item.canOrder` is decided in
+ * The cart rules are the ones the row variant had before it: `item.canOrder` is decided in
  * the database and never re-derived here; the stepper writes straight to the
  * cart store so a customer who taps + and wanders off still has the item; the
  * price shown is display only and the charge comes from the server at checkout.

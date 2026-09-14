@@ -10,11 +10,10 @@
  * So the art direction is derived here, from columns that are real:
  *
  *   * the icon comes from the item's own name first, then its `section`, then
- *     the vendor's `category`, drawn with lucide — the reference mockups use
- *     icons in a gradient well, and emoji-as-iconography is out (00-BRIEF §8);
- *   * the gradient comes from the category, with one of five shades chosen by a
- *     hash of the row's id, so a shelf of cards has variety and a given card
- *     looks the same on every render and every device;
+ *     the vendor's `category`, drawn with lucide — emoji-as-iconography is out
+ *     (00-BRIEF §8);
+ *   * the tint comes from the category (`CATEGORY_META.accent`), so a stage
+ *     looks chosen rather than missing;
  *   * a real `logo_url` / `image_url`, when a vendor finally uploads one, wins
  *     over both.
  *
@@ -73,8 +72,6 @@ interface CategoryMeta {
   title: string;
   tagline: string;
   icon: LucideIcon;
-  /** Tailwind `from-… to-…` pair for the icon well and the card hero. */
-  gradient: string;
   /** Tailwind `bg-*-50` tint: the stage of a grid card, a category tile. */
   accent: string;
   /** Tailwind `text-*` for an icon sitting on that tint. */
@@ -86,7 +83,6 @@ export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
     title: 'Food',
     tagline: 'Hot meals from local kitchens',
     icon: Utensils,
-    gradient: 'from-orange-400 to-orange-600',
     accent: 'bg-orange-50',
     ink: 'text-orange-600',
   },
@@ -94,7 +90,6 @@ export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
     title: 'Groceries',
     tagline: 'Fresh from Eke, Oyeagu, Afor, Nkwo',
     icon: ShoppingBasket,
-    gradient: 'from-emerald-500 to-emerald-700',
     accent: 'bg-emerald-50',
     ink: 'text-emerald-600',
   },
@@ -102,7 +97,6 @@ export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
     title: 'Pharmacy',
     tagline: 'OTC, prescriptions and wellness',
     icon: Pill,
-    gradient: 'from-red-500 to-rose-600',
     accent: 'bg-red-50',
     ink: 'text-red-600',
   },
@@ -110,7 +104,6 @@ export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
     title: 'Gas & home',
     tagline: 'Refills and household essentials',
     icon: Flame,
-    gradient: 'from-blue-500 to-blue-700',
     accent: 'bg-blue-50',
     ink: 'text-blue-600',
   },
@@ -118,7 +111,6 @@ export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
     title: 'Zipu m',
     tagline: 'Send a runner for anything',
     icon: Send,
-    gradient: 'from-diaspora-from to-diaspora-to',
     accent: 'bg-purple-50',
     ink: 'text-diaspora-from',
   },
@@ -143,58 +135,6 @@ export const CATEGORY_FLAG: Partial<Record<CategorySlug, string>> = {
 
 export function categoryTitle(slug: CategorySlug): string {
   return CATEGORY_META[slug].title;
-}
-
-// ---------------------------------------------------------------------------
-// Gradients
-// ---------------------------------------------------------------------------
-
-const CATEGORY_GRADIENTS: Record<VendorCategory, readonly string[]> = {
-  food: [
-    'from-orange-300 via-orange-400 to-orange-600',
-    'from-amber-400 via-orange-500 to-red-600',
-    'from-yellow-400 via-orange-400 to-orange-700',
-    'from-orange-400 via-red-400 to-rose-600',
-    'from-amber-300 via-amber-500 to-orange-700',
-  ],
-  groceries: [
-    'from-emerald-400 via-emerald-500 to-emerald-700',
-    'from-lime-400 via-emerald-500 to-emerald-700',
-    'from-emerald-400 via-teal-500 to-emerald-700',
-    'from-green-400 via-emerald-600 to-teal-700',
-    'from-teal-300 via-emerald-500 to-green-700',
-  ],
-  pharmacy: [
-    'from-red-400 via-rose-500 to-red-700',
-    'from-rose-400 via-red-500 to-rose-700',
-    'from-pink-400 via-rose-500 to-red-600',
-    'from-rose-300 via-pink-500 to-rose-700',
-    'from-red-300 via-rose-400 to-pink-700',
-  ],
-  other: [
-    'from-blue-400 via-blue-500 to-blue-700',
-    'from-sky-400 via-blue-500 to-indigo-700',
-    'from-cyan-400 via-blue-500 to-blue-700',
-    'from-sky-300 via-cyan-500 to-blue-700',
-    'from-indigo-400 via-blue-500 to-sky-700',
-  ],
-};
-
-/** Small stable hash — same id, same shade, on the server and in the browser. */
-function shadeOf(id: string, buckets: number): number {
-  let h = 0;
-  for (let i = 0; i < id.length; i += 1) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return h % buckets;
-}
-
-export function vendorGradient(vendor: Pick<CatalogueVendor, 'id' | 'category'>): string {
-  const family = CATEGORY_GRADIENTS[vendor.category] ?? CATEGORY_GRADIENTS.other;
-  return family[shadeOf(vendor.id, family.length)] ?? family[0]!;
-}
-
-export function itemGradient(item: Pick<CatalogueItem, 'id' | 'vendorCategory'>): string {
-  const family = CATEGORY_GRADIENTS[item.vendorCategory] ?? CATEGORY_GRADIENTS.other;
-  return family[shadeOf(item.id, family.length)] ?? family[0]!;
 }
 
 // ---------------------------------------------------------------------------
