@@ -3,8 +3,7 @@
 /**
  * The cart.
  *
- * Three things are load-bearing and none is obvious from the layout, which is
- * unchanged from the approved design:
+ * Three things are load-bearing and none is obvious from the layout:
  *
  * 1. **The cart comes from localStorage and can come back empty.** A private
  *    window, cleared site data, a different phone. So the empty state is the
@@ -16,8 +15,10 @@
  *    `{ menuItemId, qty, note }` and no price at all, and the money on this page
  *    is whatever `customer_price_cart` returns — the same code path
  *    `place_order` is about to charge through. Nothing here adds prices up in
- *    TypeScript. That is what makes the cart total and the order total the same
- *    number by construction rather than by coincidence, and it is why
+ *    TypeScript, and that includes the per-line totals: a row shows the server's
+ *    `line_total_kobo` or nothing, never `qty × price` worked out in the browser.
+ *    That is what makes the cart total and the order total the same number by
+ *    construction rather than by coincidence, and it is why
  *    `below_minimum_basket` and `item_not_available` appear here instead of at
  *    the Pay button.
  *
@@ -26,13 +27,20 @@
  *    this page shows the items and asks for one. The fixture it replaced faked
  *    it with a hardcoded service fee, which is how a customer learns one number
  *    here and meets another at checkout and stops believing both.
+ *
+ * The surface is the rebuild's system (docs/customer-build/01-DESIGN.md): white
+ * on cream with a hairline, sections that are a heading and their content rather
+ * than a stack of cards, and exactly one orange thing — the button that takes
+ * you to checkout.
  */
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ChevronLeft,
+  ChevronRight,
   Info,
   MapPin,
   ShoppingBag,
@@ -42,11 +50,15 @@ import {
 } from 'lucide-react';
 import { createBrowserClient } from '@errand/api-client/browser';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
+import { IconTile } from '@/components/ui/icon-tile';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Drawer } from '@/components/drawer';
+import { ErrandCard } from '@/components/errand-card';
 import { AddressForm, type AddressFormValue } from '@/components/address/address-form';
 import { toast } from '@/components/ui/toast';
-import { formatNaira } from '@/lib/format';
+import { formatDistance, formatNaira } from '@/lib/format';
+import { itemIcon } from '@/lib/catalogue/presentation';
 import { reconcile, setNoteForVendor, setQty, type Cart, type CartLine } from '@/lib/cart';
 import { useAllCarts, useCartReady } from '@/lib/use-cart';
 import { useAddresses } from '@/lib/use-addresses';
@@ -67,6 +79,19 @@ interface VendorRow {
   slug: string;
 }
 
+/**
+ * The row's glyph, from the item's own name.
+ *
+ * This page reads `menu_items` for id, name, description and price — it has no
+ * `section` and no vendor category, so `itemIcon`'s two later fallbacks cannot
+ * be reached from here and `kind: 'menu'` short-circuits to a fork and knife.
+ * Adding those columns would be a change to the data layer, which this build
+ * does not make; see docs/customer-build/05-FINDINGS.md.
+ */
+function rowIcon(name: string) {
+  return itemIcon({ kind: 'menu', name, section: '', vendorCategory: 'food' });
+}
+
 export function CartView() {
   const carts = useAllCarts();
   const ready = useCartReady();
@@ -84,22 +109,25 @@ export function CartView() {
   if (!active) return <EmptyCart />;
 
   return (
-    <>
-      {carts.length > 1 && (
-        <VendorSwitcher
-          carts={carts}
-          activeId={active.vendorId}
-          onPick={(id) => router.replace(`/cart?vendor=${id}`)}
-        />
-      )}
-      <VendorCart key={active.vendorId} cart={active} />
-    </>
+    <VendorCart
+      key={active.vendorId}
+      cart={active}
+      switcher={
+        carts.length > 1 ? (
+          <VendorSwitcher
+            carts={carts}
+            activeId={active.vendorId}
+            onPick={(id) => router.replace(`/cart?vendor=${id}`)}
+          />
+        ) : null
+      }
+    />
   );
 }
 
 /* -------------------------------------------------------------------------- */
 
-function VendorCart({ cart }: { cart: Cart }) {
+function VendorCart({ cart, switcher }: { cart: Cart; switcher: React.ReactNode }) {
   const [vendor, setVendor] = useState<VendorRow | null>(null);
   const [menu, setMenu] = useState<Map<string, MenuRow> | null>(null);
   const [dropped, setDropped] = useState(0);
@@ -162,6 +190,15 @@ function VendorCart({ cart }: { cart: Cart }) {
     [cartLines, menu],
   );
 
+  // The server's own per-line money, keyed by item. Absent until there is an
+  // address to price against, and absent is what a row shows then — see the
+  // note at the top of this file.
+  const priced = priceState.status === 'priced' ? priceState.price : null;
+  const lineTotals = useMemo(
+    () => new Map((priced?.lines ?? []).map((l) => [l.menu_item_id, l.line_total_kobo])),
+    [priced],
+  );
+
   async function handleAddAddress(value: AddressFormValue) {
     const result = await addAddress({
       label: value.label,
@@ -181,11 +218,17 @@ function VendorCart({ cart }: { cart: Cart }) {
   if (failed) {
     return (
       <div className="mx-auto max-w-3xl px-5 py-16 text-center md:px-8">
-        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-orange-50 text-orange-500">
-          <TriangleAlert className="h-6 w-6" />
-        </span>
-        <h1 className="mt-4 font-display text-xl font-bold text-ink">Could not load your cart</h1>
-        <p className="mt-2 text-sm text-ink-muted">
+        <IconTile
+          icon={TriangleAlert}
+          size="lg"
+          tint="bg-orange-50"
+          iconClass="text-orange-600"
+          className="mx-auto"
+        />
+        <h1 className="font-display text-display-lg text-ink mt-4 font-bold">
+          Could not load your cart
+        </h1>
+        <p className="text-body text-ink-muted mt-2">
           Your items are safe on this phone. Check your connection and try again.
         </p>
       </div>
@@ -194,26 +237,28 @@ function VendorCart({ cart }: { cart: Cart }) {
 
   if (!menu) return <CartSkeleton />;
 
-  const total = priceState.status === 'priced' ? priceState.price.total_kobo : null;
+  const total = priced ? priced.total_kobo : null;
   const canCheckout = priceState.status === 'priced';
 
   return (
-    <div className="mx-auto max-w-3xl px-5 pb-32 pt-4 md:px-8 md:pt-8">
-      <div className="mb-6 flex items-center gap-3">
+    <div className="mx-auto max-w-3xl px-5 pb-28 pt-4 md:px-8 md:pb-0 md:pt-8">
+      <header className="flex items-center gap-3">
         <Link
-          href={vendor ? `/vendor/${vendor.slug}` : '/'}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-ink shadow-soft md:hidden"
+          href={(vendor ? `/vendor/${vendor.slug}` : '/') as Route}
+          className="border-ink/5 text-ink grid h-10 w-10 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95 md:hidden"
           aria-label="Back"
         >
           <ChevronLeft className="h-4 w-4" />
         </Link>
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Your cart</p>
-          <h1 className="truncate font-display text-2xl font-bold text-ink md:text-3xl">
-            {vendor?.name ?? 'This vendor'}
+          <p className="eyebrow text-ink-muted">Your basket</p>
+          <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg font-bold">
+            Your cart
           </h1>
         </div>
-      </div>
+      </header>
+
+      {switcher}
 
       {dropped > 0 && (
         <Notice>
@@ -225,53 +270,43 @@ function VendorCart({ cart }: { cart: Cart }) {
       {lines.length === 0 ? (
         <EmptyCart inline />
       ) : (
-        <>
-          <div className="space-y-3">
-            {lines.map(({ line, item }) => (
-              <div
-                key={item.id}
-                className="flex items-start gap-3 rounded-xl2 bg-white p-3 shadow-soft md:p-4"
-              >
-                <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-orange-100 to-orange-200 text-orange-600">
-                  <ShoppingBag className="h-6 w-6" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-display text-sm font-bold text-ink">{item.name}</h3>
-                  {item.description && (
-                    <p className="mt-0.5 line-clamp-1 text-xs text-ink-muted">{item.description}</p>
-                  )}
-                  {/* The unit price as the database has it. The line and order
-                      totals are the server's, below. */}
-                  <p className="mt-1 text-sm font-semibold text-ink-muted">
-                    {formatNaira(item.price_kobo)} each
-                  </p>
-                  {line.note && <p className="mt-0.5 text-xs italic text-ink-muted">{line.note}</p>}
-                </div>
-                <div className="flex flex-col items-end gap-2">
-                  <QuantityStepper
-                    value={line.qty}
-                    onChange={(v) => setQty(cart.vendorId, item.id, v)}
-                    size="sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setQty(cart.vendorId, item.id, 0)}
-                    className="grid h-7 w-7 place-items-center rounded-full text-ink-muted transition hover:bg-red-50 hover:text-red-600"
-                    aria-label={`Remove ${item.name}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+        <div className="mt-7 space-y-7">
+          {/* The stall, and the way back to it. One cart is one vendor: an
+              order has a single `vendor_id` and cannot be split. */}
+          <section>
+            {/* `flex-wrap`: at 360px a stall name and the action do not share a
+                line, and a truncated stall name is worse than a second row. */}
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h2 className="font-display text-display-md text-ink font-bold">
+                {vendor?.name ?? 'This stall'}
+              </h2>
+              {vendor && (
+                <Link
+                  href={`/vendor/${vendor.slug}` as Route}
+                  className="text-body-sm flex shrink-0 items-center gap-0.5 whitespace-nowrap font-semibold text-orange-600 hover:text-orange-700"
+                >
+                  Order from this stall
+                  <ChevronRight className="h-4 w-4" />
+                </Link>
+              )}
+            </div>
 
-          <div className="mt-6 rounded-xl2 bg-white p-4 shadow-soft">
-            <label
-              htmlFor="cart-note"
-              className="text-xs font-semibold uppercase tracking-wider text-ink-muted"
-            >
-              Note for the vendor
+            <ul className="divide-ink/5 border-ink/5 divide-y overflow-hidden rounded-2xl border bg-white">
+              {lines.map(({ line, item }) => (
+                <CartRow
+                  key={item.id}
+                  item={item}
+                  line={line}
+                  lineTotalKobo={lineTotals.get(item.id) ?? null}
+                  onQty={(v) => setQty(cart.vendorId, item.id, v)}
+                />
+              ))}
+            </ul>
+          </section>
+
+          <section>
+            <label htmlFor="cart-note" className="font-display text-display-md text-ink font-bold">
+              Note for the stall
             </label>
             <textarea
               id="cart-note"
@@ -281,9 +316,9 @@ function VendorCart({ cart }: { cart: Cart }) {
               placeholder="No pepper for the jollof please. Extra plantain if possible."
               rows={2}
               maxLength={500}
-              className="mt-2 w-full resize-none rounded-xl bg-cream-100 p-3 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+              className="border-ink/5 text-body text-ink shadow-soft placeholder:text-ink-faint mt-3 w-full resize-none rounded-2xl border bg-white p-3.5 focus:outline-none focus:ring-2 focus:ring-orange-500/25"
             />
-          </div>
+          </section>
 
           <Summary
             state={priceState}
@@ -292,29 +327,20 @@ function VendorCart({ cart }: { cart: Cart }) {
             onAddAddress={() => setAddingAddress(true)}
           />
 
-          <div className="fixed inset-x-0 bottom-16 z-20 mx-auto max-w-lg px-5 md:hidden">
-            <CheckoutCta
-              vendorId={cart.vendorId}
-              total={total}
-              ready={canCheckout}
-              hasAddress={Boolean(defaultAddress)}
-              onAddAddress={() => setAddingAddress(true)}
-            />
-          </div>
-
-          <div className="mt-6 hidden md:flex">
-            <div className="ml-auto">
+          {/* One button, pinned above the nav on a phone the way the cart bar
+              is, and back in the flow on desktop where nothing floats. */}
+          <div className="fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] z-20 mx-auto max-w-lg px-5 md:static md:flex md:max-w-none md:justify-end md:px-0">
+            <div className="md:w-72">
               <CheckoutCta
                 vendorId={cart.vendorId}
                 total={total}
                 ready={canCheckout}
                 hasAddress={Boolean(defaultAddress)}
                 onAddAddress={() => setAddingAddress(true)}
-                desktop
               />
             </div>
           </div>
-        </>
+        </div>
       )}
 
       <Drawer
@@ -338,6 +364,61 @@ function VendorCart({ cart }: { cart: Cart }) {
 
 /* -------------------------------------------------------------------------- */
 
+/**
+ * One line of the basket.
+ *
+ * The stepper and the line total share a row of their own under the name rather
+ * than sitting beside it. At 360px the name column would be 116px wide with the
+ * stepper on the right — three lines for "Chicken suya platter" — which is the
+ * same measurement that put the product card's add button on its stage.
+ */
+function CartRow({
+  item,
+  line,
+  lineTotalKobo,
+  onQty,
+}: {
+  item: MenuRow;
+  line: CartLine;
+  lineTotalKobo: number | null;
+  onQty: (v: number) => void;
+}) {
+  const Icon = rowIcon(item.name);
+  return (
+    <li className="flex items-start gap-3 p-3">
+      <IconTile icon={Icon} size="lg" tint="bg-cream-100" iconClass="text-ink-muted" />
+      <div className="min-w-0 flex-1 lg:flex lg:items-center lg:gap-5">
+        <div className="min-w-0 lg:flex-1">
+          <p className="text-body text-ink font-medium leading-snug">{item.name}</p>
+          {/* The unit price as the database has it. Every total is the server's. */}
+          <p className="text-body-sm text-ink-muted tabular-nums">
+            {formatNaira(item.price_kobo)} each
+          </p>
+          {line.note && <p className="text-body-sm text-ink-faint mt-0.5 italic">{line.note}</p>}
+        </div>
+        <div className="mt-2 flex items-center justify-between gap-3 lg:mt-0 lg:shrink-0 lg:justify-end lg:gap-5">
+          <QuantityStepper value={line.qty} onChange={onQty} size="sm" />
+          {lineTotalKobo !== null && (
+            <span className="font-display text-display-md text-ink font-bold tabular-nums lg:w-24 lg:text-right">
+              {formatNaira(lineTotalKobo)}
+            </span>
+          )}
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={() => onQty(0)}
+        className="text-ink-faint hover:bg-cream-100 hover:text-ink -mr-1 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full transition"
+        aria-label={`Remove ${item.name}`}
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
+    </li>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
 function Summary({
   state,
   address,
@@ -353,20 +434,18 @@ function Summary({
   // the one action that makes it knowable.
   if (!address) {
     return (
-      <section className="mt-6 rounded-xl2 bg-white p-5 shadow-soft">
-        <h2 className="font-display text-sm font-bold uppercase tracking-wide text-ink-muted">
-          Your total
-        </h2>
+      <section>
+        <SummaryHeading />
         {addressesLoading ? (
-          <div className="mt-3 animate-pulse space-y-2">
-            <div className="h-4 w-52 rounded bg-ink/5" />
-            <div className="h-4 w-36 rounded bg-ink/5" />
+          <div className="mt-3 space-y-2">
+            <Skeleton className="h-4 w-52" />
+            <Skeleton className="h-4 w-36" />
           </div>
         ) : (
-          <>
-            <p className="mt-2 text-sm text-ink-muted">
-              Delivery depends on how far the rider is coming, so Errand needs to know where this
-              is going before it can give you a total.
+          <div className="border-ink/5 mt-3 rounded-2xl border bg-white p-4">
+            <p className="text-body text-ink-muted">
+              Delivery depends on how far the rider is coming, so Errand needs to know where this is
+              going before it can give you a total.
             </p>
             <Button
               className="mt-4 w-full md:w-auto"
@@ -375,7 +454,7 @@ function Summary({
             >
               Add a delivery address
             </Button>
-          </>
+          </div>
         )}
       </section>
     );
@@ -383,11 +462,9 @@ function Summary({
 
   if (state.status === 'rejected') {
     return (
-      <section className="mt-6 rounded-xl2 bg-white p-5 shadow-soft">
-        <h2 className="font-display text-sm font-bold uppercase tracking-wide text-ink-muted">
-          Your total
-        </h2>
-        <p className="mt-3 flex items-start gap-2 rounded-xl bg-orange-50 p-3 text-xs text-orange-800">
+      <section>
+        <SummaryHeading />
+        <p className="text-body-sm mt-3 flex items-start gap-2 rounded-2xl border border-orange-200 bg-orange-50 p-3.5 text-orange-800">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{state.message}</span>
         </p>
@@ -397,12 +474,12 @@ function Summary({
 
   if (state.status !== 'priced') {
     return (
-      <section className="mt-6 animate-pulse rounded-xl2 bg-white p-5 shadow-soft">
-        <div className="h-3 w-24 rounded bg-ink/5" />
-        <div className="mt-4 space-y-3">
-          <div className="h-4 w-full rounded bg-ink/5" />
-          <div className="h-4 w-full rounded bg-ink/5" />
-          <div className="h-5 w-32 rounded bg-ink/10" />
+      <section>
+        <SummaryHeading />
+        <div className="border-ink/5 mt-3 space-y-3 rounded-2xl border bg-white p-4">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-6 w-32" />
         </div>
       </section>
     );
@@ -410,29 +487,23 @@ function Summary({
 
   const p = state.price;
   return (
-    <section className="mt-6 rounded-xl2 bg-white p-5 shadow-soft">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-sm font-bold uppercase tracking-wide text-ink-muted">
-          Your total
-        </h2>
-        <span className="truncate text-xs text-ink-muted">to {address.label}</span>
-      </div>
-      <div className="space-y-2">
+    <section>
+      <SummaryHeading to={address.label} />
+      <dl className="divide-ink/5 border-ink/5 mt-3 divide-y overflow-hidden rounded-2xl border bg-white px-4">
         <Row label="Items" value={formatNaira(p.subtotal_kobo)} />
         <Row
           label="Delivery"
           value={formatNaira(p.delivery_fee_kobo)}
           hint={
             p.distance_meters !== null
-              ? `${(p.distance_meters / 1000).toFixed(1)} km to ${address.label}`
+              ? `${formatDistance(p.distance_meters)} to ${address.label}`
               : undefined
           }
         />
         <Row label="Service fee" value={formatNaira(p.service_fee_kobo)} />
-        <div className="my-2 h-px bg-ink/5" />
         <Row label="Total" value={formatNaira(p.total_kobo)} strong />
-      </div>
-      <p className="mt-3 flex items-start gap-2 text-xs text-ink-muted">
+      </dl>
+      <p className="text-body-sm text-ink-faint mt-3 flex items-start gap-2">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
           Errand works this out on the server, so it is exactly what you will be charged. It can
@@ -440,6 +511,15 @@ function Summary({
         </span>
       </p>
     </section>
+  );
+}
+
+function SummaryHeading({ to }: { to?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <h2 className="font-display text-display-md text-ink font-bold">Your total</h2>
+      {to && <span className="text-body-sm text-ink-muted min-w-0 truncate">to {to}</span>}
+    </div>
   );
 }
 
@@ -455,22 +535,27 @@ function Row({
   strong?: boolean;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 text-sm">
-      <span className="min-w-0">
-        <span className={strong ? 'font-display text-base font-bold text-ink' : 'text-ink-muted'}>
+    <div className="flex items-start justify-between gap-3 py-3">
+      <dt className="min-w-0">
+        <span
+          className={
+            strong ? 'font-display text-display-md text-ink font-bold' : 'text-body text-ink-muted'
+          }
+        >
           {label}
         </span>
-        {hint && <span className="block text-[11px] text-ink-faint">{hint}</span>}
-      </span>
-      <span
-        className={
+        {hint && <span className="text-caption text-ink-faint block tabular-nums">{hint}</span>}
+      </dt>
+      <dd
+        className={cn(
+          'shrink-0 tabular-nums',
           strong
-            ? 'font-display text-lg font-bold text-ink'
-            : 'shrink-0 font-semibold text-ink'
-        }
+            ? 'font-display text-display-lg text-ink font-bold'
+            : 'text-body text-ink font-semibold',
+        )}
       >
         {value}
-      </span>
+      </dd>
     </div>
   );
 }
@@ -481,50 +566,43 @@ function CheckoutCta({
   ready,
   hasAddress,
   onAddAddress,
-  desktop,
 }: {
   vendorId: string;
   total: number | null;
   ready: boolean;
   hasAddress: boolean;
   onAddAddress: () => void;
-  desktop?: boolean;
 }) {
   if (!hasAddress) {
     return (
-      <Button size="lg" className={desktop ? '' : 'w-full'} onClick={onAddAddress}>
+      <Button className="h-[52px] w-full rounded-2xl text-base" onClick={onAddAddress}>
         Add a delivery address
       </Button>
     );
   }
   if (!ready || total === null) {
     return (
-      <Button size="lg" disabled className={desktop ? '' : 'w-full'}>
+      <Button disabled className="h-[52px] w-full rounded-2xl text-base">
         Working out your total…
       </Button>
     );
   }
-  if (desktop) {
-    return (
-      <Link href={`/checkout?vendor=${vendorId}`}>
-        <Button size="lg">Checkout · {formatNaira(total)}</Button>
-      </Link>
-    );
-  }
   return (
     <Link
-      href={`/checkout?vendor=${vendorId}`}
-      className="flex items-center justify-between gap-4 rounded-2xl bg-orange-500 px-4 py-3.5 text-white shadow-glow"
+      href={`/checkout?vendor=${vendorId}` as Route}
+      className="shadow-glow flex h-[52px] items-center justify-between gap-4 rounded-2xl bg-orange-500 px-5 text-white transition active:scale-[0.99]"
     >
-      <span className="text-sm font-semibold">Proceed to checkout</span>
-      <span className="font-display text-base font-bold">{formatNaira(total)}</span>
+      <span className="text-body font-semibold">Checkout</span>
+      <span className="font-display text-display-md font-bold tabular-nums">
+        {formatNaira(total)}
+      </span>
     </Link>
   );
 }
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mb-4 flex items-start gap-2 rounded-xl bg-orange-50 p-3 text-xs text-orange-800">
+    <p className="text-body-sm mt-5 flex items-start gap-2 rounded-2xl border border-orange-200 bg-orange-50 p-3.5 text-orange-800">
       <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
       <span>{children}</span>
     </p>
@@ -548,11 +626,9 @@ function VendorSwitcher({
   onPick: (vendorId: string) => void;
 }) {
   return (
-    <div className="mx-auto max-w-3xl px-5 pt-4 md:px-8 md:pt-8">
-      <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-        You have {carts.length} carts
-      </p>
-      <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+    <div className="mt-5">
+      <p className="eyebrow text-ink-muted">You have {carts.length} carts</p>
+      <div className="scroll-x mt-2 flex gap-2 pb-1">
         {carts.map((c) => {
           const units = c.lines.reduce((n, l) => n + l.qty, 0);
           return (
@@ -561,14 +637,16 @@ function VendorSwitcher({
               type="button"
               onClick={() => onPick(c.vendorId)}
               className={cn(
-                'flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition',
+                'text-body-sm flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 font-semibold transition',
                 c.vendorId === activeId
-                  ? 'bg-orange-500 text-white shadow-glow'
-                  : 'bg-white text-ink-soft shadow-soft hover:bg-cream-100',
+                  ? 'border-orange-500 bg-orange-50 text-orange-700'
+                  : 'border-ink/5 text-ink-muted hover:bg-cream-100 bg-white',
               )}
             >
               <Store className="h-3.5 w-3.5" />
-              {units} item{units === 1 ? '' : 's'}
+              <span className="tabular-nums">
+                {units} item{units === 1 ? '' : 's'}
+              </span>
             </button>
           );
         })}
@@ -579,49 +657,86 @@ function VendorSwitcher({
 
 function EmptyCart({ inline }: { inline?: boolean }) {
   return (
-    <div className={cn('mx-auto max-w-2xl px-5 text-center md:px-8', inline ? 'py-10' : 'py-16')}>
-      <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-orange-50 text-orange-500">
-        <ShoppingBag className="h-7 w-7" />
-      </span>
-      <h1 className="mt-4 font-display text-2xl font-bold text-ink">Your cart is empty</h1>
-      <p className="mx-auto mt-2 max-w-xs text-sm text-ink-muted">
-        Browse vendors in Umunnachi and add what you need. Your cart stays on this phone.
-      </p>
-      <Link href="/" className="mt-6 inline-flex">
-        <Button>Browse vendors</Button>
-      </Link>
+    <div
+      className={cn(
+        'mx-auto max-w-md',
+        // Inline it already sits inside the page's gutter; on its own it is the page.
+        inline ? 'py-10' : 'px-5 pb-16 pt-14 md:px-8',
+      )}
+    >
+      <div className="text-center">
+        <IconTile
+          icon={ShoppingBag}
+          size="lg"
+          tint="bg-cream-100"
+          iconClass="text-ink-muted"
+          className="mx-auto"
+        />
+        <h1 className="font-display text-display-lg text-ink mt-4 font-bold">Your cart is empty</h1>
+        <p className="text-body text-ink-muted mt-2">
+          Browse vendors in Umunnachi and add what you need. Your cart stays on this phone.
+        </p>
+        <Link href={'/' as Route} className="mt-5 inline-flex">
+          <Button variant="outline">Browse vendors</Button>
+        </Link>
+      </div>
+
+      {/* Nothing in a stall is what you wanted? The app's other verb. */}
+      <p className="eyebrow text-ink-muted mt-9">Or send someone</p>
+      <div className="mt-3">
+        <ErrandCard />
+      </div>
     </div>
   );
 }
 
+/** The page's own layout in blocks, so nothing jumps when the real one lands. */
 export function CartSkeleton() {
   return (
-    <div className="mx-auto max-w-3xl animate-pulse px-5 pb-32 pt-4 md:px-8 md:pt-8">
-      <div className="mb-6 flex items-center gap-3">
-        <div className="h-10 w-10 rounded-full bg-ink/5 md:hidden" />
-        <div>
-          <div className="h-3 w-16 rounded bg-ink/5" />
-          <div className="mt-2 h-7 w-44 rounded bg-ink/10" />
+    <div className="mx-auto max-w-3xl px-5 pb-28 pt-4 md:px-8 md:pb-0 md:pt-8" aria-busy="true">
+      <div className="flex items-center gap-3">
+        <Skeleton className="h-10 w-10 rounded-full md:hidden" />
+        <div className="space-y-2">
+          <Skeleton className="h-3 w-20" />
+          <Skeleton className="h-7 w-40" />
         </div>
       </div>
-      <div className="space-y-3">
-        {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            className="flex items-start gap-3 rounded-xl2 bg-white p-3 shadow-soft md:p-4"
-          >
-            <div className="h-16 w-16 shrink-0 rounded-2xl bg-orange-50" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="h-4 w-32 rounded bg-ink/10" />
-              <div className="h-3 w-48 rounded bg-ink/5" />
-              <div className="h-4 w-20 rounded bg-ink/10" />
-            </div>
-            <div className="h-8 w-24 shrink-0 rounded-xl bg-cream-100" />
+
+      <div className="mt-7 space-y-7">
+        <section>
+          <Skeleton className="mb-3 h-5 w-44" />
+          <div className="divide-ink/5 border-ink/5 divide-y overflow-hidden rounded-2xl border bg-white">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex gap-3 p-3">
+                <Skeleton className="h-14 w-14 shrink-0 rounded-2xl" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Skeleton className="h-4 w-2/5" />
+                  <Skeleton className="h-3 w-24" />
+                  <div className="flex items-center justify-between pt-1">
+                    <Skeleton className="h-10 w-[104px] rounded-xl" />
+                    <Skeleton className="h-5 w-16" />
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
+        </section>
+
+        <section>
+          <Skeleton className="h-5 w-36" />
+          <Skeleton className="mt-3 h-[74px] w-full rounded-2xl" />
+        </section>
+
+        <section>
+          <Skeleton className="h-5 w-28" />
+          <div className="border-ink/5 mt-3 space-y-3 rounded-2xl border bg-white p-4">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="h-6 w-32" />
+          </div>
+        </section>
       </div>
-      <div className="mt-6 h-24 rounded-xl2 bg-white shadow-soft" />
-      <div className="mt-6 h-32 rounded-xl2 bg-white shadow-soft" />
     </div>
   );
 }
