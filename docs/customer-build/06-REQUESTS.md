@@ -28,3 +28,21 @@ lands, that whole mechanism reduces to `sticky top-0` — the `pinned` state, th
 sentinel and the spacer all come out.
 
 **Supervisor:** approved and applied on `main` the same hour (`0aebca7`). `overflow-x: clip` clips identically, is not a scroll container, and is in Tailwind 3.4 as `overflow-x-clip`. Sticky elements inside pages work from that commit on. The fixed-plus-sentinel mechanism in `section-tabs.tsx` is collapsed to `sticky top-0` on `main` after this merge. Any later phase that needs a sticky element uses `sticky`, nothing more.
+
+
+## 2026-09-14 — Phase 4 — `lib/order-display.ts`: the banner's progress table wants a home
+
+`components/active-order-banner.tsx` holds a module-local `PROGRESS` map
+(`placed` 0.2, `preparing` 0.45, `finding_rider` 0.65, `delivering` 0.88) and
+does not export it. The orders list's rail card and the tracking page's header
+draw the same bar for the same order, so all three have to agree, and two of
+them now read a copy of that table in
+`app/(customer)/orders/_lib/stage-visuals.ts`.
+
+Asking for `stageProgress(stage: OrderStage): number` in `lib/order-display.ts`
+— next to `stageMeta`, which is already the shared vocabulary the banner and
+both order screens read — and for the banner to call it. It is pure, it has no
+server import, and the numbers are a product decision, not a component's.
+
+Not blocking: the copy is six lines and carries a comment pointing here. If the
+answer is no, the comment should say so instead.

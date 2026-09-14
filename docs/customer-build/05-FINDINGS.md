@@ -95,6 +95,57 @@ already being edited; otherwise left here for whoever owns it.
    stalls and folds the rest away because it is a home screen, while a
    category page is the place you go to see everything in it.
 
+## 2026-09-14 — Phase 4 (orders)
+
+1. **A customer cannot cancel an order, and cannot raise a dispute.** The task
+   named four confirmations to keep as drawers — cancel, rate, tip, dispute —
+   and only two of them exist: `lib/order-actions.ts` is `rateOrder` and
+   `tipOrder`, and nothing under `apps/customer-pwa/src` calls a cancel or a
+   dispute RPC from anywhere. The 40 `cancelled_by_customer` rows are written
+   by `scripts/seed-demo.mjs`, not by anything a customer can reach. So the
+   gate passes by construction — both surviving confirmations were already
+   drawers and still are — but the honest reading is that an order sitting at
+   `awaiting_payment` has exactly one way out of the tracking page, and it is
+   "Finish paying". Worth a phase of its own rather than a restyle.
+
+2. **`buildTimeline` marks "Order placed" as the CURRENT step on an unpaid
+   order.** `out[lastDone].state = 'active'` fires whenever `o.is_active`, and
+   `customer_orders.is_active` is true at `created` — correct as data, since
+   that is the furthest thing that has happened. Drawn in the rebuild's
+   vocabulary it was wrong: the live colour, on the one screen where nothing is
+   live and the whole point is that the customer has to act. Handled in the
+   renderer instead of the frozen lib — `order-timeline.tsx` picks its accent
+   from the stage (orange only while moving, emerald when delivered, grey
+   otherwise), which is also what stops a three-week-old delivered order
+   drawing an orange rail.
+
+3. **A refund is filed as a problem.** Every entry in `NOTABLE` comes back from
+   `buildTimeline` as `state: 'problem'`, `refunded` included, so a
+   vendor-cancelled order rendered three identical black crosses in a row —
+   "Vendor could not take it", "The vendor cancelled", "Refunded" — and the
+   money coming back read as a third thing going wrong. The timeline now draws
+   a `refunded-*` entry as an emerald check. The state itself is the frozen
+   lib's; a `state: 'resolved'` there would be the real fix.
+
+4. **`categoryGlyph` answers `store` for the `other` category**, where the rest
+   of the app draws a flame (`CATEGORY_META.other.icon`, the vendor card, the
+   category tile). Ikenna Gas & Household is the stall that lives in `other`,
+   so its row and its stall card disagreed about what it sells. Overridden in
+   `orders/_lib/stage-visuals.ts`; the one-line fix belongs in
+   `lib/order-display.ts`, which is frozen this phase.
+
+5. **"Rate your rider" was orange in every row that offered it** — fifteen
+   orange prompts on a list whose one loud thing is meant to be the order in
+   flight. It is now a quiet star and label in the row's meta line; the orange
+   rating card on the order's own page is where the ask belongs and where it
+   still is. The refund line keeps its emerald: it is money, not a prompt.
+
+6. **The list was 2,674px at 360 and is 2,076px**, with eighteen orders, and
+   the three that are moving are now the first thing on it rather than the
+   fourth, ninth and sixteenth identical white card. The past ones are one
+   hairlined panel of divided rows instead of eighteen floating cards, which is
+   most of the difference.
+
 ## Tooling traps (for the agents)
 
 - **Git Bash heredocs break on `→`** (and any character whose UTF-8 bytes
