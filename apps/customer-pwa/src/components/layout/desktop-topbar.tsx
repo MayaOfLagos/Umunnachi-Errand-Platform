@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { Bell, Search } from 'lucide-react';
-import { notificationsCount } from '@/data/user';
 
 /**
  * Slim top bar visible only on desktop (mobile uses TopBar).
@@ -27,11 +26,6 @@ export function DesktopTopBar() {
         className="relative grid h-11 w-11 place-items-center rounded-full border border-ink/5 bg-white text-ink shadow-soft transition hover:border-orange-300"
       >
         <Bell className="h-5 w-5" />
-        {notificationsCount > 0 && (
-          <span className="absolute right-2 top-2 grid h-4 min-w-4 place-items-center rounded-full bg-orange-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
-            {notificationsCount}
-          </span>
-        )}
       </Link>
     </header>
   );

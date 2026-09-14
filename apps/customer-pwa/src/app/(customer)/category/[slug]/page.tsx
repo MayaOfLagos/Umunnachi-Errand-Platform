@@ -92,7 +92,7 @@ export default async function CategoryPage({
           </div>
         ) : (
           <>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {open.map((v) => (
                 <VendorCard key={v.id} vendor={v} marketDay={marketDay} />
               ))}
@@ -104,7 +104,7 @@ export default async function CategoryPage({
                 <p className="mb-4 text-sm text-ink-muted">
                   You can look at the menu, but they are not taking orders right now.
                 </p>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {closed.map((v) => (
                     <VendorCard key={v.id} vendor={v} marketDay={marketDay} />
                   ))}

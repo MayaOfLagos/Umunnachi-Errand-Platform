@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Avatar } from '@/components/ui/avatar';
-import { notificationsCount } from '@/data/user';
 import type { Viewer } from '@/lib/viewer';
 
 const primary = [
@@ -44,7 +43,7 @@ export function DesktopSidebar({ viewer }: { viewer: Viewer | null }) {
       </div>
 
       <div className="px-4 pt-5">
-        <div className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+        <div className="eyebrow mb-2 px-3 text-ink-faint">
           Delivery to
         </div>
         <button className="flex w-full items-center justify-between rounded-xl bg-cream-100 px-3 py-3 text-left transition hover:bg-cream-200">
@@ -54,7 +53,7 @@ export function DesktopSidebar({ viewer }: { viewer: Viewer | null }) {
               <p className="text-sm font-semibold text-ink">
                 {viewer?.villageName ?? 'Umunnachi'}
               </p>
-              <p className="text-[11px] text-ink-muted">Umunnachi, Anambra</p>
+              <p className="text-caption text-ink-muted">Umunnachi, Anambra</p>
             </div>
           </div>
         </button>
@@ -102,11 +101,6 @@ export function DesktopSidebar({ viewer }: { viewer: Viewer | null }) {
                 <Icon className="h-[18px] w-[18px]" />
                 {label}
               </span>
-              {label === 'Notifications' && notificationsCount > 0 && (
-                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-orange-500 px-1 text-[10px] font-bold text-white">
-                  {notificationsCount}
-                </span>
-              )}
             </Link>
           );
         })}
@@ -120,7 +114,7 @@ export function DesktopSidebar({ viewer }: { viewer: Viewer | null }) {
           <Avatar name={viewer?.name ?? 'You'} size="md" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-ink">{viewer?.name ?? 'Your account'}</p>
-            <p className="truncate text-[11px] text-ink-muted">{viewer?.phone ?? ''}</p>
+            <p className="truncate text-caption text-ink-muted">{viewer?.phone ?? ''}</p>
           </div>
         </Link>
       </div>

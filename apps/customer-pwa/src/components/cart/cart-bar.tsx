@@ -34,7 +34,7 @@ export function CartBar() {
   const single = carts.length === 1 ? carts[0]! : null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-16 z-30 mx-auto max-w-lg px-5 md:bottom-6 md:max-w-md">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto max-w-lg px-5 md:bottom-6 md:max-w-md">
       <Link
         href={single ? `/cart?vendor=${single.vendorId}` : '/cart'}
         className="pointer-events-auto flex items-center justify-between gap-4 rounded-2xl bg-ink px-4 py-3.5 text-white shadow-float transition active:scale-[0.99]"

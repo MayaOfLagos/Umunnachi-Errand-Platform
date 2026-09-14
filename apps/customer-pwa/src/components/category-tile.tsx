@@ -10,12 +10,17 @@ interface CategoryTileProps {
   variant?: 'grid' | 'row';
 }
 
+/**
+ * A way into the shop: Food, Groceries, Pharmacy, Gas & home.
+ *
+ * Fixed height, four to a row. The first version was `aspect-square` at three
+ * columns, which at 360px cut "Groceries" and "Pharmacy" mid-word; a tile that
+ * is 84px tall whatever its width never clips a label.
+ */
 export function CategoryTile({ category, variant = 'grid' }: CategoryTileProps) {
   const meta = CATEGORY_META[category.slug];
   const Icon = meta.icon;
-  const href = (
-    category.slug === 'errand' ? '/errand/new' : `/category/${category.slug}`
-  ) as Route;
+  const href = (category.slug === 'errand' ? '/errand/new' : `/category/${category.slug}`) as Route;
 
   const count =
     category.slug === 'errand'
@@ -26,19 +31,14 @@ export function CategoryTile({ category, variant = 'grid' }: CategoryTileProps) 
     return (
       <Link
         href={href}
-        className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-soft transition hover:-translate-y-0.5 hover:shadow-pop"
+        className="flex items-center gap-3 rounded-2xl border border-ink/5 bg-white p-3 transition active:scale-[0.99]"
       >
-        <span
-          className={cn(
-            'grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-soft',
-            meta.gradient,
-          )}
-        >
-          <Icon className="h-5 w-5" />
+        <span className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-xl', meta.accent)}>
+          <Icon className={cn('h-5 w-5', meta.ink)} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-ink">{category.title}</p>
-          <p className="truncate text-[11px] text-ink-muted">{count}</p>
+          <p className="text-body-sm font-bold text-ink">{category.title}</p>
+          <p className="truncate text-caption text-ink-muted">{count}</p>
         </div>
         <ChevronRight className="h-4 w-4 text-ink-faint" />
       </Link>
@@ -48,20 +48,13 @@ export function CategoryTile({ category, variant = 'grid' }: CategoryTileProps) 
   return (
     <Link
       href={href}
-      className="group relative flex aspect-square flex-col items-start justify-between overflow-hidden rounded-xl2 bg-white p-4 shadow-soft transition hover:-translate-y-0.5 hover:shadow-pop"
+      className={cn(
+        'flex h-[84px] flex-col justify-between rounded-2xl p-3 transition active:scale-[0.97]',
+        meta.accent,
+      )}
     >
-      <span
-        className={cn(
-          'grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-soft transition group-hover:scale-105',
-          meta.gradient,
-        )}
-      >
-        <Icon className="h-6 w-6" />
-      </span>
-      <div>
-        <p className="text-base font-bold text-ink">{category.title}</p>
-        <p className="mt-0.5 text-[11px] leading-tight text-ink-muted">{count}</p>
-      </div>
+      <Icon className={cn('h-[22px] w-[22px]', meta.ink)} strokeWidth={2} />
+      <span className="text-body-sm font-bold leading-tight text-ink">{category.title}</span>
     </Link>
   );
 }

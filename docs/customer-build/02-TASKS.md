@@ -4,7 +4,11 @@ Phases 0 and 1 are the supervisor's. Phases 2–5 are one agent each, started
 only when the system is frozen and home is merged. A task is done when its
 gate passes, not when its code compiles.
 
-## Phase 0 — the system
+## Phase 0 — the system — DONE 2026-09-14
+
+All eight tasks landed with Phase 1 in one commit. Font gate: Sora and Manrope
+resolve on `/login` (`.qa/customer/login-390-nosession.png`), and ọ/ị/ụ/₦ are
+real glyphs. Harness: `scripts/qa/customer-shots.mjs`.
 
 | # | Task | Gate |
 |---|---|---|
@@ -17,7 +21,11 @@ gate passes, not when its code compiles.
 | 0.7 | `vendor-card.tsx` rewritten to the grid card; `VendorCardSkeleton` matches | Renders `tags`, `logoUrl` branch, featured/today/closed states |
 | 0.8 | `product-card.tsx` new; `MenuItemRow` restyled | Stepper swaps in place at `qty > 0`; `canOrder=false` state |
 
-## Phase 1 — home
+## Phase 1 — home — DONE 2026-09-14
+
+Home is 1,642px at 360 (was 8,016). Both primary actions above the fold.
+No stall renders twice; no emoji in `src/`. `?market=` honoured by search.
+See `05-FINDINGS.md` for what the build turned up.
 
 | # | Task | Gate |
 |---|---|---|

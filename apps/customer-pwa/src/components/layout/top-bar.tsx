@@ -2,77 +2,75 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import type { Route } from 'next';
 import { Bell, ChevronDown, MapPin, Search } from 'lucide-react';
 import { Avatar } from '@/components/ui/avatar';
-import { notificationsCount } from '@/data/user';
 import type { Viewer } from '@/lib/viewer';
 
-// Pages with their own hero + back button don't need the sticky top bar.
-// `/search` renders its own field and its own filter chips; the bar's search
-// link on top of them was two search boxes stacked.
-const HIDE_ON_PREFIXES = [
-  '/vendor/',
-  '/category/',
-  '/orders/',
-  '/cart',
-  '/checkout',
-  '/errand',
-  '/search',
-];
+// Pages with their own hero + back button don't need the top bar. `/search`
+// renders its own field; the bar's search link on top of it was two search
+// boxes stacked.
+const HIDE_ON_PREFIXES = ['/vendor/', '/category/', '/orders/', '/cart', '/checkout', '/errand', '/search'];
 
 /**
- * Sticky top bar for mobile. On desktop this bar is hidden (sidebar takes over).
- * Also hidden on deep-flow pages that render their own hero.
+ * The mobile header. Two rows, and only the second one sticks.
+ *
+ * The greeting row scrolls away like content; the search field stays. That is
+ * done with `position: sticky` on the field's own wrapper, which is why this
+ * renders a fragment rather than one `<header>`: a sticky element is pinned
+ * only while its parent is on screen, so the field has to be a direct child of
+ * the page, not of a 100px header that leaves the viewport with it.
+ *
+ * There is no notification count. The one this used to show was
+ * `notificationsCount = 3` from a fixture file — every customer saw "3",
+ * always — and a number that looks real and is not is worse than none.
  */
-export function TopBar({ viewer }: { viewer: Viewer | null }) {
+export function TopBar({ viewer, greeting }: { viewer: Viewer | null; greeting: string }) {
   const pathname = usePathname();
   const hidden = HIDE_ON_PREFIXES.some((p) => pathname === p || pathname.startsWith(p));
   if (hidden) return null;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-ink/5 bg-cream/85 backdrop-blur-lg md:hidden">
-      <div className="safe-top">
-        <div className="flex items-center justify-between gap-3 px-5 pt-3 pb-3">
+    <>
+      <div className="safe-top md:hidden">
+        <div className="flex items-center gap-3 px-5 pb-1 pt-3">
           <Link href="/profile" aria-label="Profile" className="shrink-0">
-            <Avatar name={viewer?.name ?? 'You'} size="md" />
+            <Avatar name={viewer?.name ?? 'You'} size="sm" />
           </Link>
 
-          <button
-            type="button"
-            className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left"
-          >
-            <span className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">
-              Delivery to
-            </span>
-            <span className="flex items-center gap-1 text-sm font-bold text-ink">
-              <MapPin className="h-3.5 w-3.5 text-orange-500" />
+          <div className="min-w-0 flex-1">
+            <p className="text-body-sm leading-tight text-ink-muted">
+              {greeting}, {viewer?.firstName ?? 'there'}
+            </p>
+            <Link
+              href={'/profile/addresses' as Route}
+              className="mt-0.5 inline-flex max-w-full items-center gap-1 font-display text-body font-semibold text-ink"
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-orange-500" strokeWidth={2.5} />
               <span className="truncate">{viewer?.villageName ?? 'Umunnachi'}</span>
-              <ChevronDown className="h-3.5 w-3.5 text-ink-muted" />
-            </span>
-          </button>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-faint" />
+            </Link>
+          </div>
 
           <Link
-            href="/notifications"
+            href={'/notifications' as Route}
             aria-label="Notifications"
-            className="relative grid h-11 w-11 place-items-center rounded-full bg-white text-ink shadow-soft transition active:scale-95"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-ink/5 bg-white text-ink transition active:scale-95"
           >
-            <Bell className="h-5 w-5" />
-            {notificationsCount > 0 && (
-              <span className="absolute right-2 top-2 grid h-4 min-w-4 place-items-center rounded-full bg-orange-500 px-1 text-[10px] font-bold text-white ring-2 ring-cream">
-                {notificationsCount}
-              </span>
-            )}
+            <Bell className="h-[18px] w-[18px]" />
           </Link>
         </div>
+      </div>
 
+      <div className="sticky top-0 z-30 bg-cream/90 px-5 py-2 backdrop-blur-lg md:hidden">
         <Link
-          href="/search"
-          className="mx-5 mb-3 flex h-12 items-center gap-3 rounded-2xl border border-ink/5 bg-white px-4 text-ink-muted shadow-soft"
+          href={'/search' as Route}
+          className="flex h-[52px] items-center gap-3 rounded-2xl border border-ink/5 bg-white px-4 text-ink-muted shadow-soft"
         >
-          <Search className="h-5 w-5" />
-          <span className="text-sm">Search vendors, food, groceries…</span>
+          <Search className="h-5 w-5" strokeWidth={2.2} />
+          <span className="text-body">What do you need today?</span>
         </Link>
       </div>
-    </header>
+    </>
   );
 }

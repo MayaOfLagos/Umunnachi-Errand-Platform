@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { BadgeCheck, ChevronLeft, Clock, Info, MapPin, Star } from 'lucide-react';
-import { MenuItemRow } from '@/components/menu-item-row';
+import { ProductCard } from '@/components/product-card';
 import { Badge } from '@/components/ui/badge';
 import {
   etaRange,
@@ -222,9 +222,9 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
                   </h2>
                   <span className="text-xs font-semibold text-ink-muted">{group.length}</span>
                 </div>
-                <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {group.map((i) => (
-                    <MenuItemRow key={i.id} item={i} />
+                    <ProductCard key={i.id} item={i} />
                   ))}
                 </div>
               </section>

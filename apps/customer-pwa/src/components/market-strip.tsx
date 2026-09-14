@@ -1,0 +1,48 @@
+import Link from 'next/link';
+import type { Route } from 'next';
+import { MARKET_DAYS } from '@/lib/catalogue/presentation';
+import { cn } from '@/lib/cn';
+
+/**
+ * The four-day Igbo market week, as a row of chips with today's lit.
+ *
+ * Umunnachi's markets run on Eke, Orie, Afọ and Nkwọ, and which one is on
+ * decides which stalls are trading. That is real content no other app has, and
+ * it used to be a grey one-line note. Each chip filters the search page by day.
+ */
+export function MarketStrip({ today }: { today: string | null }) {
+  return (
+    <section aria-label="Market days">
+      <p className="eyebrow text-ink-muted">
+        {today ? (
+          <>
+            Today is <span className="text-ink">{today}</span>
+          </>
+        ) : (
+          'Market days'
+        )}
+      </p>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {MARKET_DAYS.map((day) => {
+          const on = day === today;
+          return (
+            <Link
+              key={day}
+              href={`/search?market=${encodeURIComponent(day)}` as Route}
+              aria-current={on ? 'date' : undefined}
+              className={cn(
+                'inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-body-sm font-semibold transition active:scale-95',
+                on
+                  ? 'border-orange-100 bg-orange-50 text-ink'
+                  : 'border-ink/10 bg-white text-ink-soft',
+              )}
+            >
+              {on && <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />}
+              {day}
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

@@ -14,15 +14,15 @@ export function SectionHeader({ title, subtitle, action, right }: SectionHeaderP
   return (
     <div className="mb-4 flex items-end justify-between gap-4">
       <div>
-        <h2 className="font-display text-xl font-bold text-ink md:text-2xl">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>}
+        <h2 className="font-display text-display-lg font-bold text-ink md:text-display-lg-lg">{title}</h2>
+        {subtitle && <p className="mt-0.5 text-body-sm text-ink-muted">{subtitle}</p>}
       </div>
       {action && (
         <Link
           href={action.href}
           // `shrink-0 whitespace-nowrap`: at 320px "See all" was breaking after
           // "See" and taking the chevron with it.
-          className="flex shrink-0 items-center gap-0.5 whitespace-nowrap text-sm font-semibold text-orange-500 hover:text-orange-600"
+          className="flex shrink-0 items-center gap-0.5 whitespace-nowrap text-body-sm font-semibold text-orange-600 hover:text-orange-700"
         >
           {action.label}
           <ChevronRight className="h-4 w-4" />

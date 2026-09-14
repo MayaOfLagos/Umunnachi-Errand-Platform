@@ -41,6 +41,7 @@ Scale (mobile / desktop):
 | `display-xl` | 28/34 · 34/40 | Page title |
 | `display-lg` | 22/28 · 26/32 | Section title |
 | `display-md` | 17/22 | Card title, price |
+| `display-sm` | 14.5/18 | Grid card name |
 | `body` | 15/22 | Running text |
 | `body-sm` | 13/18 | Secondary |
 | `caption` | 11.5/16, tracking 0.02em | Meta, eyebrows (uppercase, semibold) |
@@ -94,11 +95,11 @@ for that cell first.
 ```
 +----------------------+
 | stage 4:3            |  tinted with CATEGORY_META.accent; logo via next/image
-|  [Today]      [4.5*] |  when logoUrl exists, else category icon in a 44px white
-|       +----+         |  tile bottom-left, overlapping the stage edge by 12px
-+-------| ic |---------+
-|       +----+         |
-| Mama Chika's         |  display-md 14.5, two-line clamp: at 154px most
+|  [Today]             |  when logoUrl exists, else category icon in a 44px white
+|       +----+  [4.5*] |  tile bottom-left, overlapping the stage edge by 12px;
++-------| ic |---------+  rating bottom-right, so it never collides with the
+|       +----+         |  top-left pill in a narrow cell
+| Mama Chika's         |  display-sm, two-line clamp: at 154px most
 | Store                |  stall names do not fit one line, and the name is the identity
 | Garri . Egusi . Oil  |  tags.join(' · '), body-sm muted, one line
 | 13-18 min . 150 m    |  caption faint, tabular

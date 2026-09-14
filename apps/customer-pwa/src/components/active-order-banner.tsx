@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import type { Route } from 'next';
-import { Bike, ChevronRight, Wallet } from 'lucide-react';
-import { getActiveOrder } from '@/lib/orders';
+import { getActiveOrder, type OrderStage } from '@/lib/orders';
 import { orderTitle, stageMeta } from '@/lib/order-display';
 import { formatEta, formatNaira } from '@/lib/format';
+import { cn } from '@/lib/cn';
 
 /**
  * The order in flight, on the home screen.
@@ -12,42 +12,48 @@ import { formatEta, formatNaira } from '@/lib/format';
  * customer is signed out — `getActiveOrder` reads through RLS, so a signed-out
  * visitor simply has none.
  *
- * An order at `created` gets a different banner, not a hidden one. It is
- * awaiting payment, invisible to the vendor, and the single most useful thing
- * the home screen can tell that customer is that nobody is cooking.
+ * White with an orange rail, not the ink gradient it used to be: the header is
+ * light now and a dark block directly under it fought it for attention. The
+ * rail and the progress bar are the "live" language, and the order detail's
+ * timeline speaks the same one so they read as the same thing.
+ *
+ * An order at `awaiting_payment` gets a different bar, not a hidden one. It is
+ * invisible to the vendor, and the most useful thing the home screen can tell
+ * that customer is that nobody is cooking.
  */
+const PROGRESS: Partial<Record<OrderStage, number>> = {
+  placed: 0.2,
+  preparing: 0.45,
+  finding_rider: 0.65,
+  delivering: 0.88,
+};
+
 export async function ActiveOrderBanner() {
   const order = await getActiveOrder().catch(() => null);
   if (!order) return null;
 
   const unpaid = order.stage === 'awaiting_payment';
   const meta = stageMeta(order.stage);
+  const progress = PROGRESS[order.stage] ?? 0;
 
   return (
     <Link
       href={`/orders/${order.id}` as Route}
-      className="rounded-xl2 from-ink to-ink-soft shadow-float group block overflow-hidden bg-gradient-to-br p-4 text-white md:p-5"
+      className="group relative block overflow-hidden rounded-2xl border border-ink/5 bg-white py-3.5 pl-[18px] pr-4 transition active:scale-[0.99]"
     >
-      <div className="flex items-center gap-4">
-        <div className="relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/10 backdrop-blur">
-          {unpaid ? (
-            <Wallet className="h-6 w-6 text-orange-300" />
-          ) : (
-            <>
-              <Bike className="h-6 w-6 text-orange-400" />
-              <span className="animate-pulse-soft ring-ink absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-emerald-400 ring-2" />
-            </>
-          )}
-        </div>
-
+      <span
+        aria-hidden="true"
+        className={cn('absolute inset-y-0 left-0 w-1', unpaid ? 'bg-ink' : 'bg-orange-500')}
+      />
+      <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-orange-300">
+          <p className={cn('eyebrow', unpaid ? 'text-ink-muted' : 'text-orange-600')}>
             {unpaid ? 'Waiting on payment' : meta.label}
           </p>
-          <p className="mt-0.5 truncate text-sm font-bold">
+          <p className="mt-0.5 truncate font-display text-display-sm font-semibold text-ink">
             {orderTitle(order)} · #{order.ref}
           </p>
-          <p className="mt-1 truncate text-xs text-white/70">
+          <p className="mt-0.5 truncate text-body-sm tabular-nums text-ink-muted">
             {unpaid
               ? `${formatNaira(order.total_kobo)} · the vendor has not seen this yet`
               : order.eta_minutes
@@ -55,11 +61,18 @@ export async function ActiveOrderBanner() {
                 : meta.blurb}
           </p>
         </div>
-
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-white transition group-hover:bg-white/20">
-          <ChevronRight className="h-4 w-4" />
+        <span className="shrink-0 rounded-full border border-ink/5 bg-cream-100 px-3 py-1.5 text-body-sm font-bold text-ink transition group-hover:bg-cream-200">
+          {unpaid ? 'Pay' : 'Track'}
         </span>
       </div>
+      {!unpaid && (
+        <div className="mt-3 h-1 overflow-hidden rounded-full bg-cream-200">
+          <div
+            className="h-full rounded-full bg-orange-500"
+            style={{ width: `${Math.round(progress * 100)}%` }}
+          />
+        </div>
+      )}
     </Link>
   );
 }

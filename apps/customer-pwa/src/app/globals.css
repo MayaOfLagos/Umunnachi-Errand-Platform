@@ -11,8 +11,9 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
+  /* The font comes from `font-body` on <body> (app/layout.tsx) — a
+     font-family here named Poppins, which nothing ever loaded. */
   body {
-    font-family: 'Poppins', 'Inter', system-ui, sans-serif;
     background: #FDFCF7;
     color: #1A1D26;
     -webkit-overflow-scrolling: touch;
@@ -31,6 +32,13 @@
   }
   .scroll-x::-webkit-scrollbar {
     display: none;
+  }
+}
+
+@layer components {
+  /* Uppercase label: section eyebrows, card meta. One place for its tracking. */
+  .eyebrow {
+    @apply text-caption font-semibold uppercase tracking-[0.06em];
   }
 }
 

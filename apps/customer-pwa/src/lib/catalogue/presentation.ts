@@ -75,7 +75,10 @@ interface CategoryMeta {
   icon: LucideIcon;
   /** Tailwind `from-… to-…` pair for the icon well and the card hero. */
   gradient: string;
+  /** Tailwind `bg-*-50` tint: the stage of a grid card, a category tile. */
   accent: string;
+  /** Tailwind `text-*` for an icon sitting on that tint. */
+  ink: string;
 }
 
 export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
@@ -85,6 +88,7 @@ export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
     icon: Utensils,
     gradient: 'from-orange-400 to-orange-600',
     accent: 'bg-orange-50',
+    ink: 'text-orange-600',
   },
   groceries: {
     title: 'Groceries',
@@ -92,6 +96,7 @@ export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
     icon: ShoppingBasket,
     gradient: 'from-emerald-500 to-emerald-700',
     accent: 'bg-emerald-50',
+    ink: 'text-emerald-600',
   },
   pharmacy: {
     title: 'Pharmacy',
@@ -99,6 +104,7 @@ export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
     icon: Pill,
     gradient: 'from-red-500 to-rose-600',
     accent: 'bg-red-50',
+    ink: 'text-red-600',
   },
   other: {
     title: 'Gas & home',
@@ -106,6 +112,7 @@ export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
     icon: Flame,
     gradient: 'from-blue-500 to-blue-700',
     accent: 'bg-blue-50',
+    ink: 'text-blue-600',
   },
   errand: {
     title: 'Zipu m',
@@ -113,6 +120,7 @@ export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
     icon: Send,
     gradient: 'from-diaspora-from to-diaspora-to',
     accent: 'bg-purple-50',
+    ink: 'text-diaspora-from',
   },
 };
 

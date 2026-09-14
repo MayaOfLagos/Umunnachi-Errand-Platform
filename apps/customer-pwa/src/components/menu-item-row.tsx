@@ -2,7 +2,7 @@
 
 import { Flame, Plus, Sparkles } from 'lucide-react';
 import type { CatalogueItem } from '@/lib/catalogue/types';
-import { itemGradient, itemIcon, unitLabel } from '@/lib/catalogue/presentation';
+import { CATEGORY_META, itemIcon, unitLabel } from '@/lib/catalogue/presentation';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { formatNaira } from '@/lib/format';
 import { addItem, setQty as writeQty } from '@/lib/cart';
@@ -46,38 +46,39 @@ export function MenuItemRow({ item }: MenuItemRowProps) {
   return (
     <div
       className={cn(
-        'flex items-center gap-4 rounded-xl2 bg-white p-3 shadow-soft transition md:p-4',
+        'flex items-center gap-4 rounded-2xl border border-ink/5 bg-white p-3 transition md:p-4',
         !item.canOrder && 'opacity-60',
       )}
     >
       <div
         className={cn(
-          'grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-soft md:h-24 md:w-24',
-          itemGradient(item),
+          'grid h-20 w-20 shrink-0 place-items-center rounded-xl md:h-24 md:w-24',
+          CATEGORY_META[item.vendorCategory].accent,
+          CATEGORY_META[item.vendorCategory].ink,
         )}
       >
-        <Icon className="h-8 w-8 md:h-9 md:w-9" strokeWidth={1.5} />
+        <Icon className="h-8 w-8 opacity-70 md:h-9 md:w-9" strokeWidth={1.75} />
       </div>
 
       <div className="min-w-0 flex-1">
-        <h3 className="font-display text-[15px] font-bold leading-snug text-ink">{item.name}</h3>
+        <h3 className="font-display text-display-sm font-semibold text-ink">{item.name}</h3>
         {item.description && (
-          <p className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{item.description}</p>
+          <p className="mt-0.5 line-clamp-2 text-body-sm text-ink-muted">{item.description}</p>
         )}
 
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
           {item.isPopular && (
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-700">
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-orange-50 px-2 py-0.5 text-caption font-bold text-orange-700">
               <Sparkles className="h-3 w-3" /> Popular
             </span>
           )}
           {item.isSpicy && (
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700">
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-red-50 px-2 py-0.5 text-caption font-bold text-red-700">
               <Flame className="h-3 w-3" /> Spicy
             </span>
           )}
           {item.isNew && (
-            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-caption font-bold text-emerald-700">
               New
             </span>
           )}
@@ -85,14 +86,14 @@ export function MenuItemRow({ item }: MenuItemRowProps) {
             !item.isOutOfStock &&
             item.stockQty != null &&
             item.stockQty <= 5 && (
-              <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+              <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-caption font-bold text-amber-700">
                 Only {item.stockQty} left
               </span>
             )}
         </div>
 
         <div className="mt-2 flex items-center justify-between gap-3">
-          <span className="font-display text-base font-bold text-ink">
+          <span className="font-display text-display-md font-bold tabular-nums text-ink">
             {formatNaira(item.priceKobo)}
             {unit && <span className="ml-1 text-xs font-semibold text-ink-muted">{unit}</span>}
           </span>
@@ -102,7 +103,7 @@ export function MenuItemRow({ item }: MenuItemRowProps) {
               <button
                 type="button"
                 onClick={() => setQty(1)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-orange-500 text-white shadow-glow transition hover:bg-orange-600 active:scale-95"
+                className="grid h-10 w-10 place-items-center rounded-xl border border-ink/5 bg-white text-orange-600 shadow-soft transition active:scale-95"
                 aria-label={`Add ${item.name}`}
               >
                 <Plus className="h-5 w-5" />
@@ -111,7 +112,7 @@ export function MenuItemRow({ item }: MenuItemRowProps) {
               <QuantityStepper value={qty} onChange={setQty} size="sm" />
             )
           ) : (
-            <span className="text-xs font-semibold uppercase tracking-wider text-ink-faint">
+            <span className="eyebrow text-ink-faint">
               {item.isOutOfStock ? 'Sold out' : !item.vendorIsOpen ? 'Closed' : 'Unavailable'}
             </span>
           )}

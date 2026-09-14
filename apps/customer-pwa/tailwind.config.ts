@@ -6,6 +6,27 @@ const config: Config = {
   content: ['./src/**/*.{ts,tsx}', '../../packages/ui/src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // The two faces `next/font` exposes from app/layout.tsx. The preset names
+      // Poppins and Inter, which nothing ever loaded; these variables are what
+      // actually resolve on a customer's phone.
+      fontFamily: {
+        display: ['var(--font-display)', 'Segoe UI', 'system-ui', 'sans-serif'],
+        body: ['var(--font-body)', 'Segoe UI', 'system-ui', 'sans-serif'],
+      },
+      // The type scale from docs/customer-build/01-DESIGN.md. Use these, not
+      // `text-[13px]`: a size that exists in one place can be changed in one place.
+      fontSize: {
+        'display-xl': ['28px', { lineHeight: '34px', letterSpacing: '-0.01em' }],
+        'display-xl-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.01em' }],
+        'display-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.01em' }],
+        'display-lg-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.01em' }],
+        'display-md': ['17px', { lineHeight: '22px' }],
+        'display-sm': ['14.5px', { lineHeight: '18px' }],
+        body: ['15px', { lineHeight: '22px' }],
+        'body-sm': ['13px', { lineHeight: '18px' }],
+        caption: ['11.5px', { lineHeight: '16px', letterSpacing: '0.02em' }],
+        nav: ['10.5px', { lineHeight: '14px' }],
+      },
       colors: {
         // Customer-app palette. Warmer + more layered than the base preset.
         cream: {
@@ -71,6 +92,10 @@ const config: Config = {
         shimmer: {
           '100%': { transform: 'translateX(100%)' },
         },
+        rise: {
+          '0%': { opacity: '0', transform: 'translateY(6px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
         'pulse-soft': {
           '0%, 100%': { opacity: '1' },
           '50%': { opacity: '0.6' },
@@ -83,6 +108,7 @@ const config: Config = {
         'scale-in': 'scale-in 180ms cubic-bezier(0.32, 0.72, 0, 1)',
         shimmer: 'shimmer 1.6s infinite',
         'pulse-soft': 'pulse-soft 2s ease-in-out infinite',
+        rise: 'rise 280ms ease-out both',
       },
     },
   },

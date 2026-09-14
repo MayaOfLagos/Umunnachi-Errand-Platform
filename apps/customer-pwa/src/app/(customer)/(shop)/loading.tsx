@@ -1,72 +1,45 @@
-import {
-  CategoryTileSkeleton,
-  Skeleton,
-  VendorCardSkeleton,
-} from '@/components/ui/skeleton';
+import { CategoryTileSkeleton, GridSkeleton, Skeleton } from '@/components/ui/skeleton';
 
-/**
- * The home page while the catalogue is being read.
- *
- * It lives in the `(shop)` route group rather than at `(customer)/` so it is
- * the fallback for `/` only — a home-shaped skeleton flashing in front of
- * `/wallet` or `/orders` would be worse than no skeleton at all. Each of those
- * routes brings its own.
- */
+/** Home, in skeleton: the same shapes in the same order, so nothing jumps. */
 export default function HomeLoading() {
   return (
-    <div className="mx-auto max-w-7xl" aria-busy="true">
+    <div className="mx-auto max-w-7xl">
       <div className="hidden px-8 pt-8 md:block">
-        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-9 w-72" />
         <Skeleton className="mt-2 h-4 w-48" />
       </div>
-
-      <div className="grid gap-6 px-5 pt-4 md:grid-cols-3 md:gap-8 md:px-8 md:pt-8">
-        <div className="min-w-0 space-y-6 md:col-span-2 md:space-y-8">
-          {/* Market-day strip */}
-          <Skeleton className="h-14 w-full rounded-xl2" />
-
-          {/* Diaspora hero */}
-          <Skeleton className="h-36 w-full rounded-xl2" />
-
-          <section>
-            <Skeleton className="h-6 w-56" />
-            <Skeleton className="mt-2 h-4 w-44" />
-            <div className="mt-4 grid grid-cols-3 gap-3 md:grid-cols-5 md:gap-4">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <CategoryTileSkeleton key={i} />
+      <div className="grid gap-7 px-5 pt-3 md:grid-cols-3 md:gap-8 md:px-8 md:pt-6">
+        <div className="min-w-0 space-y-7 md:col-span-2">
+          <Skeleton className="h-[92px] rounded-xl2" />
+          <div className="grid grid-cols-4 gap-2.5">
+            {Array.from({ length: 4 }, (_, i) => (
+              <CategoryTileSkeleton key={i} />
+            ))}
+          </div>
+          <div>
+            <Skeleton className="h-3 w-24" />
+            <div className="mt-2.5 flex gap-2">
+              {Array.from({ length: 4 }, (_, i) => (
+                <Skeleton key={i} className="h-9 w-16 rounded-full" />
               ))}
             </div>
-          </section>
-
-          <section>
-            <Skeleton className="h-6 w-44" />
-            <Skeleton className="mt-2 h-4 w-52" />
-            <div className="scroll-x -mx-5 mt-4 flex gap-4 px-5 pb-2 md:hidden">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <VendorCardSkeleton key={i} compact />
-              ))}
+          </div>
+          <div>
+            <div className="mb-4 flex items-end justify-between">
+              <div>
+                <Skeleton className="h-6 w-28" />
+                <Skeleton className="mt-1.5 h-3 w-40" />
+              </div>
+              <Skeleton className="h-4 w-14" />
             </div>
-            <div className="mt-4 hidden gap-4 md:grid md:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <VendorCardSkeleton key={i} />
-              ))}
-            </div>
-          </section>
-
-          <section>
-            <Skeleton className="h-6 w-40" />
-            <Skeleton className="mt-2 h-4 w-60" />
-            <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <VendorCardSkeleton key={i} />
-              ))}
-            </div>
-          </section>
+            <GridSkeleton count={4} className="xl:grid-cols-4" />
+          </div>
+          <Skeleton className="h-[62px] rounded-2xl" />
         </div>
-
-        <aside className="hidden space-y-6 md:block">
-          <Skeleton className="h-32 w-full rounded-xl2" />
-          <Skeleton className="h-40 w-full rounded-xl2" />
+        <aside className="hidden space-y-5 md:block">
+          <Skeleton className="h-32 rounded-xl2" />
+          <Skeleton className="h-28 rounded-xl2" />
+          <Skeleton className="h-28 rounded-xl2" />
         </aside>
       </div>
     </div>
