@@ -10,6 +10,7 @@ import {
   ClipboardCheckIcon,
   ClipboardListIcon,
   LandmarkIcon,
+  LifeBuoyIcon,
   LockIcon,
   PaletteIcon,
   ReceiptTextIcon,
@@ -81,6 +82,7 @@ const NAV: NavGroup[] = [
       { title: 'Store', href: '/settings', icon: StoreIcon },
       { title: 'Preferences', href: '/preferences', icon: PaletteIcon },
       { title: 'Security', href: '/security', icon: ShieldCheckIcon },
+      { title: 'Support', href: '/support', icon: LifeBuoyIcon },
     ],
   },
 ];

@@ -14,6 +14,8 @@ import { formatPhone } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { ActionButton } from '@/components/orders/action-button';
 import { AcceptCountdown } from '@/components/orders/accept-countdown';
+import { CannotFulfilDrawer } from '@/components/orders/cannot-fulfil-drawer';
+import { canReject } from '@/components/orders/reject-reasons';
 import { advanceOrder, respondToOrder } from '@/app/(vendor)/orders/_lib/actions';
 import type { QueueOrder } from '@/components/orders/types';
 
@@ -21,10 +23,12 @@ export interface OrderCardProps {
   order: QueueOrder;
   /** Highlight briefly — a new order arrived through realtime. */
   highlight?: boolean;
+  /** The board's `refetch`, for an action that must not wait on realtime. */
+  onChanged?: () => void;
   className?: string;
 }
 
-export function OrderCard({ order: o, highlight, className }: OrderCardProps) {
+export function OrderCard({ order: o, highlight, onChanged, className }: OrderCardProps) {
   const href = `/orders/${o.id}` as Route;
 
   return (
@@ -97,6 +101,12 @@ export function OrderCard({ order: o, highlight, className }: OrderCardProps) {
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <Money kobo={o.total_kobo} className="text-[15px] font-semibold" />
         <div className="flex flex-1 flex-wrap justify-end gap-2">
+          {/* Once the stall has said yes, "Decline" is the wrong word and the
+              wrong RPC: this is `vendor_reject_order`, a full refund, and it
+              stays available right up until the runner collects the order. */}
+          {canReject(o.status) && (
+            <CannotFulfilDrawer orderId={o.id ?? ''} orderRef={o.ref ?? null} onDone={onChanged} />
+          )}
           {o.status === 'vendor_pending' && (
             <>
               <ConfirmDialog

@@ -11,7 +11,10 @@ import { ConfirmDialog } from '@/components/ahia/confirm-dialog';
 import { humanize } from '@/lib/status';
 import { ActionButton } from '@/components/orders/action-button';
 import { AcceptCountdown } from '@/components/orders/accept-countdown';
+import { CannotFulfilDrawer } from '@/components/orders/cannot-fulfil-drawer';
+import { canReject } from '@/components/orders/reject-reasons';
 import { advanceOrder, reportIssue, respondToOrder } from '@/app/(vendor)/orders/_lib/actions';
+import { CancellationCard } from '@/components/orders/cancellation-card';
 import { parseOrderEvents, parseOrderItems, type OrderDetail } from '@/components/orders/types';
 
 export interface OrderDetailViewProps {
@@ -26,7 +29,11 @@ export function OrderDetailView({ order: o, feePct }: OrderDetailViewProps) {
   const backHref = '/orders' as Route;
 
   const subtotal = o.subtotal_kobo ?? 0;
-  const earned = feePct != null ? Math.round(subtotal * (1 - feePct / 100)) : null;
+  // An order that never arrived is never settled, so the stall earns nothing on
+  // it. Leaving "You earn ₦10,450" on a cancelled order is money the database
+  // does not back, sitting three inches above the card that explains the refund.
+  const settles = !(o.status ?? '').startsWith('cancelled') && o.status !== 'failed_no_runner';
+  const earned = settles && feePct != null ? Math.round(subtotal * (1 - feePct / 100)) : null;
 
   const showRunner =
     o.runner_id ||
@@ -97,6 +104,17 @@ export function OrderDetailView({ order: o, feePct }: OrderDetailViewProps) {
               >
                 Ready for pickup
               </ActionButton>
+            )}
+            {canReject(o.status) && (
+              <CannotFulfilDrawer
+                orderId={o.id ?? ''}
+                orderRef={o.ref ?? null}
+                trigger={
+                  <Button type="button" variant="outline">
+                    Can&rsquo;t take this order
+                  </Button>
+                }
+              />
             )}
           </div>
         }
@@ -301,19 +319,17 @@ export function OrderDetailView({ order: o, feePct }: OrderDetailViewProps) {
             </Card>
           )}
 
-          {(o.rating_stars != null || o.cancel_reason) && (
+          <CancellationCard order={o} events={events} />
+
+          {o.rating_stars != null && (
             <Card as="section">
-              <CardTitle>{o.cancel_reason ? 'Cancellation' : 'Rating'}</CardTitle>
-              {o.cancel_reason ? (
-                <p className="text-body text-text-muted mt-2">{o.cancel_reason}</p>
-              ) : (
-                <div className="mt-2">
-                  <p className="text-[20px] font-bold">{o.rating_stars} / 5</p>
-                  {o.rating_comment && (
-                    <p className="text-body text-text-muted mt-1">“{o.rating_comment}”</p>
-                  )}
-                </div>
-              )}
+              <CardTitle>Rating</CardTitle>
+              <div className="mt-2">
+                <p className="text-[20px] font-bold">{o.rating_stars} / 5</p>
+                {o.rating_comment && (
+                  <p className="text-body text-text-muted mt-1">“{o.rating_comment}”</p>
+                )}
+              </div>
             </Card>
           )}
         </div>

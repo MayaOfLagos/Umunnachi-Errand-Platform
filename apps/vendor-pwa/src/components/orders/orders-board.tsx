@@ -147,6 +147,7 @@ export function OrdersBoard({ vendorId, initialOrders }: OrdersBoardProps) {
                     key={o.id}
                     order={o}
                     highlight={o.id ? justArrived.has(o.id) : false}
+                    onChanged={refetch}
                   />
                 ))}
               </div>
