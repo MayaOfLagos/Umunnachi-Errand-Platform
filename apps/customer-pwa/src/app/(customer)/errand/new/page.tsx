@@ -14,7 +14,7 @@ import {
 import { ErrandForm } from './errand-form';
 
 export const metadata: Metadata = {
-  title: 'Zipu m · Custom errand',
+  title: 'Send a runner · Errand',
   description: 'Send a runner for anything — describe it, set a budget, and they bring it.',
 };
 

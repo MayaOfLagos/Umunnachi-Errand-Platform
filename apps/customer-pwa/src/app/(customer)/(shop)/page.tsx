@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
@@ -24,6 +25,11 @@ import { formatNaira } from '@/lib/format';
  * open stalls are one grid with the featured ones first, and the closed ones
  * fold away under a single line.
  */
+export const metadata: Metadata = {
+  title: 'Errand · Umunnachi',
+  description: 'Food, groceries, pharmacy and custom errands, delivered around Umunnachi.',
+};
+
 const HOME_STALLS = 6;
 
 export default async function HomePage() {

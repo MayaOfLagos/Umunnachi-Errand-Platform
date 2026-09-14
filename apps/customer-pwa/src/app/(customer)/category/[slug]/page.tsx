@@ -21,9 +21,9 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  if (!isVendorCategory(slug)) return { title: 'Not found' };
+  if (!isVendorCategory(slug)) return { title: 'Not found · Errand' };
   const meta = CATEGORY_META[slug];
-  return { title: `${meta.title} — Errand`, description: meta.tagline };
+  return { title: `${meta.title} · Errand`, description: meta.tagline };
 }
 
 const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4';
