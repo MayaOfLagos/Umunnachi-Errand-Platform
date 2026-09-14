@@ -192,3 +192,55 @@ export function cancelledBy(
       return null;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Reasons, read back
+// ---------------------------------------------------------------------------
+
+/**
+ * Every reason token the three RPCs store, in the words a customer picked.
+ *
+ * `customer_cancel_order` writes `_reason` straight into `orders.cancel_reason`
+ * and into the event payload, so what comes back out of the database is
+ * `changed_mind`, not "I changed my mind". The tracking page quotes that field
+ * in italics under the heading and the timeline uses it as an entry's subtitle,
+ * which means a customer who cancels an order is shown a snake_case identifier
+ * for their own sentence. This turns it back.
+ *
+ * The vendor's five are here too: a customer reads `out_of_stock` on their own
+ * order as soon as the vendor app can decline one, and that copy is the
+ * customer's problem wherever it is written.
+ *
+ * Anything not in the table is returned unchanged — `admin_cancel_order` stores
+ * free prose ("Power outage, cannot cook") and that is already a sentence.
+ */
+const REASON_LABELS: Record<string, string> = {
+  // customer_cancel_order
+  changed_mind: 'I changed my mind',
+  too_slow: 'It was taking too long',
+  wrong_address: 'Wrong address',
+  ordered_by_mistake: 'Ordered by mistake',
+  // vendor_reject_order
+  out_of_stock: 'Out of stock',
+  closed: 'The stall was closed',
+  too_busy: 'The stall was too busy',
+  cannot_deliver_there: 'They could not deliver there',
+  // customer_dispute_order
+  not_received: 'It never arrived',
+  wrong_items: 'Wrong items',
+  missing_items: 'Something was missing',
+  damaged: 'Damaged or spoiled',
+  overcharged: 'Overcharged',
+  rider_conduct: 'A problem with the rider',
+  // shared by all three, and the one that says nothing on its own
+  other: 'Something else',
+};
+
+export function isReasonToken(value: string | null | undefined): boolean {
+  return typeof value === 'string' && value in REASON_LABELS;
+}
+
+export function reasonLabel(value: string | null | undefined): string | null {
+  if (!value) return null;
+  return REASON_LABELS[value] ?? value;
+}

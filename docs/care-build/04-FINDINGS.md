@@ -90,3 +90,49 @@ One entry each, dated, with the file, under your agent's heading.
    `order-media/disputes/<order_id>/<uuid>.<ext>` as §4 says and keeps the
    real extension rather than forcing `.jpg`, since the bucket's mime list is
    what will police the file.
+
+### 2026-09-14 — customer agent, after proving the flows
+
+10. **`customer_cancel_order` writes `refunded` before `cancelled_by_customer`,
+    and the timeline reads backwards because of it.** Both events carry the same
+    `created_at`, `customer_order_detail` returns them in insertion order, and
+    `buildTimeline` appends them in that order, so a cancelled order reads
+    "Refunded" and then "You cancelled this order". `admin_cancel_order` and the
+    auto-decline write the cancellation first and read correctly (E14055 does).
+    One line's difference in the RPC; nothing in the app can tell them apart
+    because they share a timestamp. Not fixed here — reordering events in a
+    renderer is a lie about what happened.
+
+11. **The RPCs store a token and three surfaces printed it.** `orders.cancel_reason`
+    is `changed_mind`, and `buildTimeline` prefers `order_events.reason` over its
+    own subtitle, so a customer who cancelled an order was shown
+    `"changed_mind"` in italics under the heading and `changed_mind` again in the
+    timeline. `reasonLabel()` in `lib/order-care.ts` turns all sixteen tokens
+    (cancel, vendor reject, dispute) back into the sentence the customer picked,
+    and leaves free prose alone so `admin_cancel_order`'s "Power outage, cannot
+    cook" still reads as itself. Found by cancelling a real order and looking at
+    the result, not by reading the code.
+
+12. **`cancellation.refund_pct` still has no key for `runner_offered` or
+    `runner_accepted`.** §6 of the contract has the DB agent add every
+    cancellable status with `0` if missing; the live setting has six keys and
+    neither of those two. The drawer reads a missing key as 0 and says "No
+    refund at this stage", which is the same thing the RPC will pay, so nothing
+    is inconsistent — but the policy is silent rather than deliberate at the
+    exact stage where a customer is most likely to cancel.
+
+13. **The tracking page re-renders about five seconds after a cancel, measured.**
+    `revalidatePath` plus `router.refresh()` do land — the page goes to "You
+    cancelled" with no reload — but on the dev server against hosted Supabase it
+    takes ~5s, so a screenshot taken 3.5s after the tap still shows the old page
+    under the toast. Worth knowing before someone reports it as a bug: the toast
+    is immediate and honest, the page catches up.
+
+14. **`customer-login.mjs --who <n>` is positional and the list moved.** The DB
+    agent's new signup-trigger customers were inserted into the middle of the
+    ordering, so `--who 5` became Tochukwu Anyanwu (the DB agent's own customer)
+    and `--who 8` became Olaedo Okafor. I signed in as Olaedo Okafor once before
+    noticing, which rotated her QA password; nobody in `02-GUIDELINES.md` owns
+    her, but any worktree holding her credentials will need to delete its entry
+    and log in again. Pass the uuid, not the index:
+    `--who 264bd8ed-f27e-4c38-bea1-c510da6dcc9d`.

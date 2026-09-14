@@ -16,6 +16,7 @@ import {
   disputeWindowHours,
   isCancellable,
   isUnpaid,
+  reasonLabel,
   refundKobo,
   refundPct,
   windowLeftLabel,
@@ -393,8 +394,13 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
         <p className="text-body text-ink-muted mt-3">{meta.blurb}</p>
       )}
 
+      {/* `cancel_reason` is the token the RPC was given (`changed_mind`), not
+          a sentence. Quoting the customer's own reason back at them in
+          snake_case is the sort of thing that makes an app feel like a form. */}
       {order.cancel_reason && (
-        <p className="text-body-sm text-ink-muted mt-2 italic">“{order.cancel_reason}”</p>
+        <p className="text-body-sm text-ink-muted mt-2 italic">
+          “{reasonLabel(order.cancel_reason)}”
+        </p>
       )}
 
       {progress > 0 && (
