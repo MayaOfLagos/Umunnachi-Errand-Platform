@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import type { Route } from 'next';
 import {
   AlertCircle,
   Banknote,
   Check,
+  Clock,
   CreditCard,
   Crosshair,
   Fuel,
@@ -618,9 +620,19 @@ function ErrandPlaced({
   return (
     <div className="space-y-5">
       <div className="border-ink/5 rounded-2xl border bg-white p-6">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
-          <Check className="h-6 w-6" />
-        </span>
+        {/* An emerald tick over an errand that is waiting on payment says the
+            opposite of the sentence under it, and the tick is what a customer
+            reads first. Paid gets the tick; unpaid gets the clock, in the
+            colour the rest of the app uses for something still in flight. */}
+        {paid ? (
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
+            <Check className="h-6 w-6" />
+          </span>
+        ) : (
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-orange-50 text-orange-600">
+            <Clock className="h-6 w-6" />
+          </span>
+        )}
         <h2 className="font-display text-display-lg text-ink mt-4 font-bold">
           Errand {placed.ref} placed
         </h2>
@@ -640,9 +652,9 @@ function ErrandPlaced({
             <dd className="text-ink font-semibold tabular-nums">{formatNaira(placed.totalKobo)}</dd>
           </div>
           {budgetKobo > 0 ? (
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-start justify-between gap-3">
               <dt className="text-ink-muted">To pay your runner for the goods</dt>
-              <dd className="text-ink font-semibold tabular-nums">
+              <dd className="text-ink shrink-0 whitespace-nowrap font-semibold tabular-nums">
                 up to {formatNaira(budgetKobo)}
               </dd>
             </div>
@@ -650,10 +662,14 @@ function ErrandPlaced({
         </dl>
       </div>
 
+      {/* The errand itself, not the list it is at the top of. An unpaid one has
+          one thing left to do and the button that does it lives on that page;
+          sending the customer to eighteen rows to find it again is a step
+          nobody needs. */}
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Link href="/orders" className="flex-1">
+        <Link href={`/orders/${placed.orderId}` as Route} className="flex-1">
           <Button size="lg" className="w-full">
-            See my orders
+            {paid ? 'Track this errand' : 'Finish paying'}
           </Button>
         </Link>
         <Button size="lg" variant="outline" className="flex-1" onClick={onAgain}>
