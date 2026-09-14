@@ -23,10 +23,16 @@
  * The config is loaded by this component rather than passed in, so the page
  * holding it can stay a client component — the same shape as the address picker
  * beside it.
+ *
+ * The surface is the rebuild's system: a heading and its rows, hairline on
+ * cream, and the chosen row carrying an orange ring. The rows are the only
+ * thing on checkout that is orange besides the button that pays.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Banknote, Check, CreditCard, Landmark, Plus, Wallet } from 'lucide-react';
 import { createBrowserClient } from '@errand/api-client/browser';
+import { IconTile } from '@/components/ui/icon-tile';
+import { Skeleton } from '@/components/ui/skeleton';
 import { formatNaira } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import type { PaymentConfig, PaymentMethodId } from '@/lib/payments';
@@ -50,6 +56,8 @@ interface Option {
   icon: typeof Wallet;
   badge?: string;
   disabled?: boolean;
+  /** The hint is money, so it gets `tabular-nums` and never wraps mid-figure. */
+  hintIsMoney?: boolean;
 }
 
 export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig }: Props) {
@@ -123,14 +131,16 @@ export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig
   if (failed) {
     return (
       <Section>
-        <div className="border-ink/15 rounded-xl border-2 border-dashed p-4">
-          <p className="text-ink text-sm font-semibold">We could not load your payment options.</p>
-          <p className="text-ink-muted mt-1 text-xs">
+        <div className="border-ink/15 rounded-2xl border border-dashed p-4">
+          <p className="text-body text-ink font-semibold">
+            We could not load your payment options.
+          </p>
+          <p className="text-body-sm text-ink-muted mt-1">
             Nothing has been charged. Check your connection and try again.
           </p>
           <button
             onClick={() => void load()}
-            className="mt-3 text-sm font-semibold text-orange-500 hover:text-orange-600"
+            className="text-body-sm mt-3 font-semibold text-orange-600 hover:text-orange-700"
           >
             Try again
           </button>
@@ -144,11 +154,14 @@ export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig
       <Section>
         <div className="space-y-2" aria-busy="true" aria-label="Loading payment options">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="border-ink/5 flex items-center gap-3 rounded-xl border-2 p-3">
-              <div className="bg-cream-200 h-10 w-10 shrink-0 animate-pulse rounded-lg" />
+            <div
+              key={i}
+              className="border-ink/5 flex items-center gap-3 rounded-2xl border bg-white p-3"
+            >
+              <Skeleton className="h-11 w-11 shrink-0 rounded-xl" />
               <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="bg-cream-200 h-3.5 w-28 animate-pulse rounded" />
-                <div className="bg-cream-200/70 h-3 w-20 animate-pulse rounded" />
+                <Skeleton className="h-3.5 w-28" />
+                <Skeleton className="h-3 w-20" />
               </div>
             </div>
           ))}
@@ -169,19 +182,20 @@ export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig
       icon: Wallet,
       badge: walletCovers ? 'Instant' : undefined,
       disabled: !walletCovers,
+      hintIsMoney: true,
     });
   }
   if (config.cardEnabled) {
     options.push({
       id: 'card',
       label: 'Card',
-      hint: 'Pay on Paystack’s secure page',
+      hint: 'Pay on Paystack’s page',
       icon: CreditCard,
     });
     options.push({
       id: 'transfer',
       label: 'Bank transfer',
-      hint: 'Transfer from your bank app',
+      hint: 'From your bank app',
       icon: Landmark,
     });
   }
@@ -198,64 +212,76 @@ export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig
   return (
     <Section>
       {options.length === 0 ? (
-        <div className="border-ink/15 rounded-xl border-2 border-dashed p-4">
-          <p className="text-ink text-sm font-semibold">
+        <div className="border-ink/15 rounded-2xl border border-dashed p-4">
+          <p className="text-body text-ink font-semibold">
             No payment method is available right now.
           </p>
-          <p className="text-ink-muted mt-1 text-xs">
+          <p className="text-body-sm text-ink-muted mt-1">
             Errand has paused payments. Nothing has been charged — please try again shortly.
           </p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div role="radiogroup" aria-label="Payment method" className="space-y-2">
           {options.map((p) => {
-            const Icon = p.icon;
             const active = selected === p.id && !p.disabled;
             return (
               <button
                 key={p.id}
                 type="button"
+                role="radio"
                 onClick={() => !p.disabled && onSelect(p.id)}
-                aria-pressed={active}
+                aria-checked={active}
                 aria-disabled={p.disabled ? true : undefined}
                 className={cn(
-                  'flex w-full items-center gap-3 rounded-xl border-2 p-3 text-left transition',
+                  'flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition',
                   p.disabled
                     ? 'border-ink/5 bg-cream-100/60 cursor-not-allowed opacity-70'
                     : active
-                      ? 'border-orange-500 bg-orange-50/50'
+                      ? 'border-orange-500 bg-orange-50/60 ring-1 ring-orange-500'
                       : 'border-ink/5 hover:bg-cream-100 bg-white',
                 )}
               >
-                <span
-                  className={cn(
-                    'grid h-10 w-10 shrink-0 place-items-center rounded-lg',
-                    active ? 'bg-orange-500 text-white' : 'bg-cream-100 text-ink-muted',
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                </span>
+                <IconTile
+                  icon={p.icon}
+                  size="md"
+                  tint={active ? 'bg-white' : 'bg-cream-100'}
+                  iconClass={active ? 'text-orange-600' : 'text-ink-muted'}
+                />
+                {/* The badge sits beside the label, not out on the right: at
+                    360px a badge and a check on the right leave 130px for the
+                    hint, and "₦37,935 available" wrapped. */}
                 <div className="min-w-0 flex-1">
-                  <p className="text-ink text-sm font-bold">{p.label}</p>
+                  <span className="flex items-center gap-2">
+                    <span className="font-display text-display-sm text-ink font-bold">
+                      {p.label}
+                    </span>
+                    {p.badge && (
+                      <span className="bg-ink/5 text-caption text-ink-muted shrink-0 rounded-full px-2 py-0.5 font-bold">
+                        {p.badge}
+                      </span>
+                    )}
+                  </span>
                   <p
                     className={cn(
-                      'text-xs',
-                      p.disabled ? 'font-semibold text-orange-600' : 'text-ink-muted',
+                      'text-body-sm mt-0.5',
+                      p.hintIsMoney && 'tabular-nums',
+                      p.disabled ? 'font-semibold text-orange-700' : 'text-ink-muted',
                     )}
                   >
                     {p.hint}
                   </p>
                 </div>
-                {p.badge && (
-                  <span className="bg-ink/5 text-ink-muted shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold">
-                    {p.badge}
-                  </span>
-                )}
-                {active && (
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-orange-500 text-white">
-                    <Check className="h-3.5 w-3.5" />
-                  </span>
-                )}
+                {/* The mark is always there, empty or filled: a row that grows
+                    a 24px check only once you pick it reflows its own hint
+                    onto a second line as you tap it. */}
+                <span
+                  className={cn(
+                    'grid h-6 w-6 shrink-0 place-items-center rounded-full',
+                    active ? 'bg-orange-500 text-white' : 'border-ink/15 border',
+                  )}
+                >
+                  {active && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                </span>
               </button>
             );
           })}
@@ -266,7 +292,7 @@ export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig
         <button
           type="button"
           onClick={onTopUp}
-          className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-orange-500 hover:text-orange-600"
+          className="text-body-sm mt-3 inline-flex items-center gap-1.5 font-semibold text-orange-600 hover:text-orange-700"
         >
           <Plus className="h-4 w-4" />
           {shortfall > 0
@@ -278,12 +304,11 @@ export function PaymentPicker({ selected, onSelect, totalKobo, onTopUp, onConfig
   );
 }
 
+/** A heading and its rows — not a card. See docs/customer-build/01-DESIGN.md. */
 function Section({ children }: { children: React.ReactNode }) {
   return (
-    <section className="rounded-xl2 shadow-soft bg-white p-5">
-      <h2 className="font-display text-ink-muted mb-3 text-sm font-bold uppercase tracking-wide">
-        Payment method
-      </h2>
+    <section>
+      <h2 className="font-display text-display-md text-ink mb-3 font-bold">Payment method</h2>
       {children}
     </section>
   );
