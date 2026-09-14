@@ -21,7 +21,7 @@ export default async function AddressesPage() {
         <Link
           href={'/profile' as Route}
           aria-label="Back to profile"
-          className="border-ink/5 text-ink grid h-10 w-10 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95 md:hidden"
+          className="border-ink/5 text-ink grid h-11 w-11 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95 md:hidden"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
         </Link>

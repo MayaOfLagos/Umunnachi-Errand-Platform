@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
-import { Bell, ChevronRight, Globe, LogOut, MapPin, type LucideIcon } from 'lucide-react';
+import { Bell, ChevronRight, Globe, LifeBuoy, LogOut, MapPin, type LucideIcon } from 'lucide-react';
 import { requireUser } from '@errand/api-client/server';
 import { Avatar } from '@/components/ui/avatar';
 import { IconTile } from '@/components/ui/icon-tile';
@@ -100,6 +100,18 @@ export default async function ProfilePage() {
           label="Send an errand home"
           hint="Diaspora mode · pay in GBP, USD or EUR"
           href={'/errand/new?mode=diaspora' as Route}
+        />
+      </Group>
+
+      {/* Until now the only link to /support in the whole app was a card on the
+          desktop home rail, which a customer on a phone never sees. Support is
+          the row somebody looks for on this screen. */}
+      <Group title="Help">
+        <Row
+          icon={LifeBuoy}
+          label="Support"
+          hint="Message or call us about an order"
+          href={'/support' as Route}
         />
       </Group>
 

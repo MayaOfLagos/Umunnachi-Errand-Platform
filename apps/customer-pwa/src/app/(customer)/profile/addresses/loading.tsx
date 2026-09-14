@@ -5,7 +5,7 @@ export default function AddressesLoading() {
   return (
     <div className="mx-auto max-w-3xl px-5 pb-12 pt-4 md:px-8 md:pt-8">
       <div className="mb-5 flex items-center gap-3">
-        <Skeleton className="h-10 w-10 rounded-full md:hidden" />
+        <Skeleton className="h-11 w-11 rounded-full md:hidden" />
         <div>
           <Skeleton className="h-3 w-16" />
           <Skeleton className="mt-2 h-7 w-48" />
@@ -24,7 +24,7 @@ export default function AddressesLoading() {
               <Skeleton className="h-3 w-44" />
               <Skeleton className="h-3 w-32" />
             </div>
-            <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
+            <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
           </div>
         ))}
         <Skeleton className="h-[52px] rounded-2xl" />

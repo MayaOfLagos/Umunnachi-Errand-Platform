@@ -84,7 +84,7 @@ export default async function SupportPage({
             href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`}
             target="_blank"
             rel="noreferrer"
-            className="rounded-xl2 shadow-pop flex h-16 w-full items-center gap-3.5 bg-emerald-600 px-5 text-white transition active:scale-[0.99]"
+            className="rounded-xl2 shadow-pop flex min-h-16 w-full items-center gap-3.5 bg-emerald-600 px-5 py-3 text-white transition active:scale-[0.99]"
           >
             <MessageCircle className="h-6 w-6 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span className="min-w-0 flex-1">
@@ -108,7 +108,7 @@ export default async function SupportPage({
         {phone && (
           <a
             href={`tel:${phone}`}
-            className="rounded-xl2 border-ink/5 flex h-16 w-full items-center gap-3.5 border bg-white px-5 transition active:scale-[0.99]"
+            className="rounded-xl2 border-ink/5 flex min-h-16 w-full items-center gap-3.5 border bg-white px-5 py-3 transition active:scale-[0.99]"
           >
             <span className="bg-cream-100 text-ink-soft grid h-10 w-10 shrink-0 place-items-center rounded-full">
               <Phone className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
@@ -213,9 +213,7 @@ export default async function SupportPage({
         </div>
       </section>
 
-      <p className="text-caption text-ink-faint pb-2 pt-6 text-center">
-        {hours ? `${hours} · ` : ''}Errand · Umunnachi
-      </p>
+      <p className="text-caption text-ink-faint pb-2 pt-6 text-center">Errand · Umunnachi</p>
     </div>
   );
 }
