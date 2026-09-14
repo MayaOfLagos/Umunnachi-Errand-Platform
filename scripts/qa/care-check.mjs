@@ -33,7 +33,7 @@
  *   admin    from .qa/credentials.json — tops up wallets through the audited
  *            RPC and reads the dispute queue.
  *
- * Six real orders per run, three of them delivered for real. That is the price
+ * Seven real orders per run, three of them delivered for real. That is the price
  * of proving a money path as the people who use it, and it is the same price
  * `loop-end-to-end.mjs` pays.
  *
@@ -537,8 +537,79 @@ async function deliver(orderId) {
     vLedger.map((l) => naira(l.signed_kobo)).join(' ') || 'none',
   );
 
+  // Contract §7: read AS THE VENDOR. `vendor_orders_queue` is a security_invoker
+  // view scoped to the owner, so the service role — which has no auth.uid() —
+  // sees no rows at all and would report a false absence for any order.
+  //
+  // §7 says the queue "already excludes cancelled statuses". It does not: its
+  // only filter is `status <> 'created'`, and a cancelled order comes back with
+  // `stage = 'cancelled'` — which is one of the seven tabs the vendor app
+  // groups by, so the view is right and the sentence is wrong. What matters,
+  // and what this checks, is that the order leaves the live stages.
+  const vQueue = await fetch(
+    `${U}/rest/v1/vendor_orders_queue?select=id,stage&id=eq.${rejected.order_id}`,
+    { headers: { apikey: ANON, authorization: `Bearer ${VEND_TOK}` } },
+  ).then((r) => r.json());
+  check(
+    Array.isArray(vQueue) && vQueue.length === 1 && vQueue[0].stage === 'cancelled',
+    'and the vendor’s queue moves it out of the live tabs',
+    Array.isArray(vQueue) ? (vQueue[0] ? `stage=${vQueue[0].stage}` : 'absent') : 'unreadable',
+  );
+
   // -------------------------------------------------------------------------
-  step(6, 'Once the rider has it, nobody can cancel it (§2, §3)');
+  step(6, 'Cancelling after a rider has taken it lets the rider go (§2)');
+
+  const held = await place(actorTok, 'wallet');
+  await toRunnerAccepted(held.order_id);
+  const [rsBefore] = await get(`runner_status?select=status&user_id=eq.${RIDER.runner_id}`);
+  check(
+    rsBefore.status === 'on_delivery',
+    'the rider is on the delivery',
+    `status=${rsBefore.status}`,
+  );
+
+  const hCancel = await rpcAs(actorTok, 'customer_cancel_order', {
+    _order_id: held.order_id,
+    _reason: 'too_slow',
+  });
+  check(
+    hCancel.previous_status === 'runner_accepted' && hCancel.refund_pct === 20,
+    'a rider-accepted order prices as ready_for_pickup',
+    `${hCancel.previous_status} → ${hCancel.refund_pct}% = ${naira(hCancel.refund_kobo)}`,
+  );
+
+  const [rsAfter] = await get(`runner_status?select=status&user_id=eq.${RIDER.runner_id}`);
+  check(rsAfter.status === 'online', 'the rider is back online', `status=${rsAfter.status}`);
+
+  const hOffers = await get(`runner_offers?select=status&order_id=eq.${held.order_id}`);
+  check(
+    hOffers.every((o) => o.status !== 'pending'),
+    'no offer is left pending on it',
+    hOffers.map((o) => o.status).join(',') || 'none',
+  );
+
+  // Read AS THE RIDER, for the same reason the vendor queue is read as the
+  // vendor: this view answers about whoever is asking.
+  const active = await fetch(`${U}/rest/v1/runner_active_delivery?select=order_id,ref`, {
+    headers: { apikey: ANON, authorization: `Bearer ${RIDE_TOK}` },
+  }).then((r) => r.json());
+  check(
+    Array.isArray(active) && !active.some((a) => a.order_id === held.order_id),
+    'the cancelled order is gone from the rider’s active delivery',
+    Array.isArray(active) ? `${active.length} active` : 'unreadable',
+  );
+
+  const told = await get(
+    `notification_log?select=template_key&related_order_id=eq.${held.order_id}&user_id=eq.${RIDER.runner_id}`,
+  );
+  check(
+    told.some((n) => n.template_key === 'order_cancelled'),
+    'and the rider was told, rather than finding out',
+    told.map((n) => n.template_key).join(',') || 'nothing',
+  );
+
+  // -------------------------------------------------------------------------
+  step(7, 'Once the rider has collected it, nobody can cancel it (§2, §3)');
 
   const live = await place(actorTok, 'wallet');
   await refuses(
@@ -591,7 +662,7 @@ async function deliver(orderId) {
   check(delivered.status === 'delivered', 'the rider delivers it', `ref ${delivered.ref}`);
 
   // -------------------------------------------------------------------------
-  step(7, 'A customer disputes a delivered order (§4)');
+  step(8, 'A customer disputes a delivered order (§4)');
 
   await refuses(
     actorTok,
@@ -700,7 +771,7 @@ async function deliver(orderId) {
   check(dMoney.length === 0, 'a dispute moves no money', `${dMoney.length} refund rows`);
 
   // -------------------------------------------------------------------------
-  step(8, 'Entering a friend’s code (§5b)');
+  step(9, 'Entering a friend’s code (§5b)');
 
   await refuses(
     inviteeTok,
@@ -753,7 +824,7 @@ async function deliver(orderId) {
   );
 
   // -------------------------------------------------------------------------
-  step(9, 'The first order lands, and both wallets move (§5c)');
+  step(10, 'The first order lands, and both wallets move (§5c)');
 
   const r1 = await place(inviteeTok, 'wallet');
   await toPickedUp(r1.order_id);
@@ -825,7 +896,7 @@ async function deliver(orderId) {
   );
 
   // -------------------------------------------------------------------------
-  step(10, 'The settings, and the doors that must stay shut (§6)');
+  step(11, 'The settings, and the doors that must stay shut (§6)');
 
   const settings = await get(
     'admin_settings?select=key,value,is_public&key=in.(disputes.window_hours,cancellation.refund_pct)',
@@ -860,7 +931,7 @@ async function deliver(orderId) {
   }
 
   // -------------------------------------------------------------------------
-  step(11, 'Tidy up');
+  step(12, 'Tidy up');
 
   // The photo, and the referrer — who never ordered, so they can go. Every
   // care-check referrer from an earlier run goes with them.

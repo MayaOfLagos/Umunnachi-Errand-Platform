@@ -158,3 +158,22 @@ or replace`, and dropping a function with eleven callers to rename an
     halfway; the actor is stable and reused, and starts each run by cancelling
     whatever a previous run left live. Six orders a run, three of them
     delivered — the same price `loop-end-to-end.mjs` pays.
+
+### One more the contract assumed, found by proving it
+
+14. **`vendor_orders_queue` does not exclude cancelled statuses.** Contract §7
+    says it does and asks the DB agent to "confirm with one query". Its only
+    filter is `status <> 'created'`, so a cancelled order is still in it — with
+    `stage = 'cancelled'`, which is one of the seven tabs
+    `apps/vendor-pwa/src/components/orders/types.ts` groups by. The view is
+    right and the sentence is wrong; the vendor app fetches every row and
+    groups client-side. `care-check.mjs` therefore asserts the true thing: the
+    rejected order leaves the live tabs. Nothing to change, and worth knowing
+    before somebody "fixes" the view and empties the vendor's cancelled tab.
+
+    Also worth stating because of how it was found: the confirming query run as
+    a superuser returns **zero rows for the whole view**, because it is
+    `security_invoker` and `auth.uid()` is null there. A one-query confirmation
+    from `supabase db query --linked` would have "passed" and proved nothing.
+    Same for `runner_active_delivery`. Both are read as the real vendor and the
+    real rider in `care-check.mjs`.
