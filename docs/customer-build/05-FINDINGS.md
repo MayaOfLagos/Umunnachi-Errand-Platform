@@ -340,7 +340,19 @@ price_kobo` and `vendors` for `id, name, slug`. `itemIcon` wants `section`
     `layout/desktop-sidebar.tsx` is frozen and the seam is Lot D's; not requested
     from here, so that one lot answers for it.
 
-11. **`components/ui/skeleton.tsx`'s `CategoryTileSkeleton` still has `p-3`**
+11. **The `sm` stepper's new 44px row is tight on a product card at 320.**
+    Lot B's request (granted on `main`, `26ea5f6`) was measured against a cart
+    row; the same variant is the control the product card swaps its add button
+    for. Measured after merging: the stepper is 112 x 44 where it was 104 x 40,
+    and at 320 a grid cell is 134px, so the stepper plus its 8px inset leaves
+    14px between the minus button and the card's left edge - `01-DESIGN.md`
+    budgeted "a 92px stepper" on a 154px cell. It does not overflow or clip at
+    any of the six widths and it is comfortable from 360 up (34px of slack), so
+    nothing is changed here; recorded because the product card was not the
+    surface that decision was taken on. Screenshot:
+    `reports/finish-a/states/vendor-stepper-in-cart-320.png`.
+
+12. **`components/ui/skeleton.tsx`'s `CategoryTileSkeleton` still has `p-3`**
     where the tile it stands in for is now `px-2 py-3 sm:px-3`. Four pixels of
     side padding on a block whose height is fixed at 84px, so it shifts nothing;
     left alone rather than spend a request on it.
