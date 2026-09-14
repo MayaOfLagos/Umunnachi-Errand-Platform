@@ -21,6 +21,7 @@ const HIDE_ON_PREFIXES = [
   '/notifications',
   // The answer to "did my money go through?" gets no search field over it.
   '/payment',
+  '/support',
 ];
 
 /**

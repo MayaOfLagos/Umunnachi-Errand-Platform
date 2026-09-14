@@ -32,7 +32,7 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: 'Errand — Customer',
+  title: 'Errand · Umunnachi',
   description: 'Hyper-local errands & deliveries in Umunnachi',
   manifest: '/manifest.json',
   appleWebApp: {

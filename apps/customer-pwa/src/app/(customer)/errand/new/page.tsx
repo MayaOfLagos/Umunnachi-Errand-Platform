@@ -14,7 +14,7 @@ import {
 import { ErrandForm } from './errand-form';
 
 export const metadata: Metadata = {
-  title: 'Zipu m · Custom errand',
+  title: 'Send a runner · Errand',
   description: 'Send a runner for anything — describe it, set a budget, and they bring it.',
 };
 
@@ -48,7 +48,7 @@ export default async function ErrandPage() {
         <Link
           href={'/' as Route}
           aria-label="Back"
-          className="border-ink/5 text-ink grid h-10 w-10 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95 md:hidden"
+          className="border-ink/5 text-ink grid h-11 w-11 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95 md:hidden"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
         </Link>
@@ -58,7 +58,7 @@ export default async function ErrandPage() {
                 lead here — one identity for the app's verb, not purple on
                 this screen and orange on the last. */}
             <IconTile icon={Send} size="sm" tint="bg-orange-50" iconClass="text-orange-600" />
-            <p className="eyebrow text-ink-muted truncate">Zipu m · Custom errand</p>
+            <p className="eyebrow text-ink-muted truncate">Zipu m · Send a runner</p>
           </div>
           <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg mt-1 font-bold">
             What do you need?
@@ -72,7 +72,7 @@ export default async function ErrandPage() {
         <div className="border-ink/5 rounded-2xl border bg-white p-6">
           <h2 className="font-display text-display-md text-ink font-bold">Zipu m is paused</h2>
           <p className="text-body-sm text-ink-muted mt-2">
-            Custom errands are switched off at the moment. Everything else on Errand is still
+            Sending a runner is switched off at the moment. Everything else on Errand is still
             running — browse a stall and order from them instead.
           </p>
           <Link

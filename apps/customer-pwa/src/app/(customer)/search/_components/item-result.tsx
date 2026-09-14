@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { Route } from 'next';
 import { ChevronRight } from 'lucide-react';
 import type { CatalogueItem } from '@/lib/catalogue/types';
-import { CATEGORY_META, itemIcon, unitLabel } from '@/lib/catalogue/presentation';
+import { CATEGORY_META, itemIcon, unitSuffix } from '@/lib/catalogue/presentation';
 import { Stage } from '@/components/ui/stage';
 import { Pill } from '@/components/ui/pill';
 import { formatNaira } from '@/lib/format';
@@ -19,7 +19,7 @@ import { cn } from '@/lib/cn';
  */
 export function ItemResult({ item }: { item: CatalogueItem }) {
   const Icon = itemIcon(item);
-  const unit = unitLabel(item.unit);
+  const unit = unitSuffix(item.name, item.unit);
   const meta = CATEGORY_META[item.vendorCategory];
 
   return (

@@ -8,7 +8,7 @@ export default function Loading() {
   return (
     <div className="mx-auto max-w-3xl animate-pulse px-5 pb-44 pt-4 md:px-8 md:pt-8">
       <div className="mb-6 flex items-center gap-3">
-        <div className="border-ink/5 h-10 w-10 rounded-full border bg-white md:hidden" />
+        <div className="border-ink/5 h-11 w-11 rounded-full border bg-white md:hidden" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <div className="bg-cream-200 h-8 w-8 rounded-xl" />

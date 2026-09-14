@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { Package } from 'lucide-react';
@@ -9,7 +10,7 @@ import { OrderRailCard } from '../_components/order-rail-card';
 import { PastOrderRow } from '../_components/past-order-row';
 import { OrdersLive } from './_components/orders-live';
 
-export const metadata = { title: 'Your orders · Errand' };
+export const metadata: Metadata = { title: 'Your orders · Errand' };
 
 /**
  * The list lives in a `(list)` route group rather than directly under

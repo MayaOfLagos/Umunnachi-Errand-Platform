@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { VendorCard } from '@/components/vendor-card';
@@ -7,6 +8,8 @@ import { MARKET_DAYS, marketDayOf } from '@/lib/catalogue/presentation';
 import { SearchField } from './_components/search-field';
 import { ItemResult } from './_components/item-result';
 import { cn } from '@/lib/cn';
+
+export const metadata: Metadata = { title: 'Search · Errand' };
 
 type Filter = string;
 

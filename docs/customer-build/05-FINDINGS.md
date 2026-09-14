@@ -495,6 +495,173 @@ result.authorizationUrl) window.location.assign(...)` cannot fire: the RPC
    one separator and one shape for the whole app rather than have four lots
    each settle it locally. Not changed here for that reason.
 
+## 2026-09-14 - Finishing sweep, Lot D (profile, addresses, notifications, support, the referral seam, the audit)
+
+1. **Two rows where the name and the unit genuinely disagree.** The unit rule
+   (`unitSuffix`) drops the suffix when the name already ends in the unit and
+   prints both when it does not, so twenty-seven of the seed's forty-three units
+   come off and sixteen stay. Two of the sixteen are the stall and the price
+   list contradicting each other and want a human: Oyeagu Provisions'
+   **"Indomie · carton" priced `per crate`**, and Ikenna Gas & Household's
+   **"Cooking gas · 12.5kg refill" priced `per kg`** — the second is the worse
+   of the two, because a single price for a 12.5 kg refill drawn as "per kg"
+   invites a customer to multiply it by twelve. Both are `inventory_items` rows,
+   not a layout bug. Frames: `reports/finish-d/vendor-6bc370a3…-360.png` and
+   `-320.png`.
+
+2. **Abbreviated units are not caught, deliberately.** "Vegetable oil · 1L ·
+   per litre", "Kerosene · 4L · per litre": the name ends in an abbreviation of
+   the unit rather than the unit, so the rule leaves both. Matching "1L" to
+   "litre" means a table of abbreviations that a vendor typing free text will
+   always out-run, and the pair is at worst redundant rather than wrong.
+   "Sugar · 1kg · per pack" is the case that proves the rule should stay
+   conservative: the name is the size, the unit is what you buy, and printing
+   both is right.
+
+3. **Two of the five referral refusals cannot be produced from the profile.**
+   The entry row renders only when `getInvitedBy()` is null AND
+   `orders.length === 0`; `customer_apply_referral_code` refuses
+   `already_referred` when a `referrals` row exists and `not_a_new_customer`
+   when any non-cancelled order does. The page's gate is strictly narrower than
+   the RPC's on both, so neither message can reach a customer through this
+   screen. Both were proved against the RPC instead, as Amaka Chukwu with her
+   own JWT: `not_a_new_customer`, `P0001`, hint "A friend's code goes in before
+   your first order." The mapping in `lib/referral-actions.ts` is right and
+   worth keeping — it is the guard for a second tab, and for whoever puts the
+   entry somewhere else — but `07-FINISH`'s checklist asks for a frame of it and
+   there is not one to take. `own_code` and `code_not_found` are both real and
+   both photographed.
+
+4. **Nobody is without a referral code any longer, so the profile's no-code
+   branch is unreachable.** Phase 5 found 15 of 40 customers holding one and
+   built the card to render only for those; the care build then put a trigger on
+   the customer role and backfilled, and every customer on the project — plus
+   every throwaway the QA scripts mint — now holds one. The `referral === null`
+   branch stays as a guard, because a page that assumes a row exists is one
+   migration from a blank profile, but it is not a state anybody reaches. The
+   comment in `lib/referral.ts` that still described the old world is corrected.
+
+5. **The invitee CAN read the referrer's name now.** `customer_my_referral`
+   (`20260915000009`) returns `referrer_first_name`, measured as Chinedu Mbah:
+   "Ifeoma". So the care build's finding 5 and its `05-REQUESTS.md` entry are
+   answered, and the line reads "Invited by Ifeoma" rather than "Invited with
+   IFEOMA70". Two comments that said otherwise are fixed. The fallback to the
+   code stays for a row whose referrer has since gone.
+
+6. **A ruled-out referral was still promising money.** `InvitedBy` tested for
+   `credited` and drew everything else as pending, and `referrals.status` has
+   four values: the seed holds five `ineligible` rows and six `fraud_flagged`
+   ones. So Nkiru Nnaji, whose ADAEZE32 row was ruled ineligible on 26 August,
+   was being told "₦500 lands after your first order of ₦1,000 or more" — for
+   ever, about money nothing will ever pay. Fixed in this lot: ineligible says
+   it did not qualify, flagged says Errand is checking it, and neither draws a
+   figure. Frame:
+   `reports/finish-d/states/profile-invited-by-ineligible-360.png`.
+
+7. **The desktop sidebar's "Delivery to" block is a `<button>` with no
+   handler.** `grep -n "onClick" components/layout/desktop-sidebar.tsx` is
+   empty. It has a hover state, sits under an eyebrow promising it sets where
+   orders go, and is on every desktop screen in the app. Its mobile twin, the
+   header's location pill, links to `/profile/addresses`. Frozen file, so it is
+   in `06-REQUESTS.md` with the diff. Frame: `reports/finish-d/profile-1280.png`.
+
+8. **The header's location pill links to the page it is standing on.** On
+   `/profile/addresses` the mobile top bar renders, and the one control on it
+   that is about addresses goes to `/profile/addresses`. Same shape as the bell
+   on `/notifications`, which is why `/notifications` is on `HIDE_ON_PREFIXES`
+   and this is not. One request was spent on `/support`, which is the version of
+   this that actually costs something — a shopping search field over the screen
+   where an order has gone wrong; this one is a shrug and is recorded rather
+   than asked for.
+
+9. **`/support?order=` prints whatever it is given.** The reference is trimmed
+   to twenty characters and dropped into the WhatsApp message and the subtitle
+   ("Your name and order #E14068 are already typed in") without being checked
+   against the customer's own orders. Nothing escapes — React encodes it and
+   `encodeURIComponent` handles the URL — so it is cosmetic: a hand-typed
+   `?order=banana` claims banana is an order. The page now resolves the
+   reference against the five orders it already loads, in order to point its
+   back button, so the check is one line away if anyone wants the subtitle to
+   fall back too.
+
+10. **Toasts paint over an open drawer.** Saving or deleting an address leaves
+    its toast on screen for four seconds, and a drawer opened inside that window
+    has the toast across its buttons — visible in the first pass of the address
+    captures, which is why the final ones wait it out. The z-order is defensible
+    (a toast is meant to be the top thing) and nothing is unreachable, but the
+    address screen is the one place in the app where a customer plausibly opens
+    a second drawer straight after a save.
+
+11. **A ref that is only cleared on unmount is dead after strict mode.**
+    `AddressForm` did `useEffect(() => () => void (alive.current = false), [])`,
+    and React 18's strict mode mounts, unmounts and mounts again, so from the
+    second mount that ref was false and every guarded callback in the form was a
+    no-op: the location button never came back from "Finding you…", and a save
+    that failed showed nothing at all. `lib/cart-pricing.ts` and
+    `lib/use-addresses.ts` re-arm on mount and are correct. Fixed here; recorded
+    because it is a copyable pattern and those two are the ones to copy.
+
+12. **`/notifications` is still an honest empty state with nothing behind it.**
+    There is no `notifications` table, so nothing changed but the missing
+    `loading.tsx`, which it now has. Whoever builds the real thing inherits a
+    screen that promises three things — a rider on the way, an order changing,
+    money moving — and should either build those three or change the sentence.
+
+13. **Demo data this lot changed.**
+    - **Amaka Chukwu** (`494f7713-65e7-4dc9-b9a6-aeb85dc20781`) had no saved
+      address at all. Three were added through the drawer and two of them
+      deleted again through the delete drawer, to photograph the one-address
+      state, so she now holds one: Home, "Behind the primary school", Nagbana,
+      default. All of it through the app's own server actions with her own JWT;
+      no service role, nothing else touched. One `customer_apply_referral_code`
+      call as her, which refused `not_a_new_customer` and so wrote nothing.
+    - **Chinedu Mbah** (`264bd8ed-f27e-4c38-bea1-c510da6dcc9d`): his seeded
+      `referrals` row (IFEOMA70, pending) was deleted with the service role and
+      put back through the drawer, exactly as the care build did it and for the
+      same reason — he is the only seeded customer who can see the entry row at
+      all, and it cannot be photographed while he holds a row. He ends with one
+      pending IFEOMA70 row written by the RPC (`39295225-8532-489a-866e-1a118167686f`),
+      and `applied_at` is the only thing that differs from the seed's.
+    - **QA email identities** were attached by `customer-login.mjs` to Amaka
+      Chukwu, Chinedu Mbah, Nnamdi Agu and Nkiru Nnaji. The last two were signed
+      in only to photograph the credited and the ineligible "invited by" lines;
+      nothing was written as either of them.
+
+14. **No seeded customer has both a credited invitation and an empty order
+    list**, so the two halves of that row come from two people: Nnamdi Agu
+    (AMAKA41, credited, ₦500 landed) and Chinedu Mbah (IFEOMA70, pending). The
+    row does not depend on the order count, so nothing is untested — but it is
+    worth knowing the seed has no customer who was credited before their orders
+    were backdated.
+
+15. **The thin space after the naira sign is a breaking space, and it broke.**
+    Lot A asked for one so the sign's crossbars stop landing on the first digit,
+    and `main` shipped U+2009. U+2009 is breakable, so wherever a price falls at
+    the end of a line the sign goes on one line and the money on the next: at
+    320 the profile's referral pitch read "…completes their first order of ₦"
+    and then, on the next line, "1,000 or more, and they get ₦" — twice in one
+    sentence, and the second one before "500.". It is worst on the narrowest
+    phone, which is the one most likely to wrap a price at all. Changed to
+    U+202F, the narrow no-break space: identical width, same fix for the
+    crossbars, and a price can no longer be cut in half.
+
+    `lib/format.ts` is not on this sweep's frozen list, so it is fixed here
+    rather than requested — but it is the one change in this lot that touches
+    every screen of every other lot, and it arrived on `main` this morning, so
+    it is written down here rather than only in a commit message. Before:
+    `reports/finish-d/before/profile-320.png`. After: `reports/finish-d/profile-320.png`.
+
+16. **The stall page's "known for" line is not fixed by the unit rule, and Lot
+    A expected it might be.** Lot A's finding 6 hoped the ambiguous tags join
+    would "go away on its own if Lot D's unit fix normalises the names". It does
+    not: `unitSuffix` decides what a _card_ prints beside a name and changes no
+    row, so Oyeagu Provisions still reads "Detergent · 1kg · Eggs · crate ·
+    Indomie · carton" — six things where there are three, because the tags are
+    item names and the names contain the separator the join uses. Fixing it
+    means either a different separator on that line, or names without middle
+    dots in them. Both are somebody's decision rather than a sweep's, and the
+    second one would take findings 1 and 2 above with it.
+    Frame: `reports/finish-d/vendor-6bc370a3…-1280.png`.
 ## 2026-09-14 - Finishing sweep - Lot C (orders, the order page, the wallet)
 
 1. **`cn` is throwing away half the type scale, and every md Button's text

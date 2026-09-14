@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { CartSkeleton, CartView } from '@/components/cart/cart-view';
 
-export const metadata: Metadata = { title: 'Your cart — Errand' };
+export const metadata: Metadata = { title: 'Your cart · Errand' };
 
 /**
  * The cart lives in localStorage (contract §3.2), so everything here is client

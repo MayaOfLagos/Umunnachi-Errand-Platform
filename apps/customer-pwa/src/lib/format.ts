@@ -9,9 +9,14 @@ function toDate(value: string | Date | null | undefined): Date | null {
 
 export function formatNaira(kobo: number | null | undefined): string {
   const naira = (kobo ?? 0) / 100;
-  // A thin space: set tight, the sign's crossbars land on the first digit and
-  // a small price reads as struck-through money (Lot A, 06-REQUESTS).
-  return `₦\u2009${naira.toLocaleString('en-NG', { maximumFractionDigits: 0 })}`;
+  // A NARROW NO-BREAK space (U+202F), not a thin one (U+2009). Set tight, the
+  // sign's crossbars land on the first digit and a small price reads as
+  // struck-through money, which is why Lot A asked for a space at all
+  // (06-REQUESTS) — but a thin space breaks. At 320 the profile's referral
+  // pitch put "first order of" plus the sign at the end of one line and
+  // "1,000 or more" at the start of the next, stranding the sign with no money
+  // after it. U+202F is the same width and does not break (Lot D).
+  return `₦\u202F${naira.toLocaleString('en-NG', { maximumFractionDigits: 0 })}`;
 }
 
 export function formatDistance(meters: number | null | undefined): string {
