@@ -3,10 +3,16 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { VendorCard } from '@/components/vendor-card';
-import { CATEGORY_META, type CategorySlug } from '@/lib/catalogue/presentation';
+import { IconTile } from '@/components/ui/icon-tile';
+import { SectionHeader } from '@/components/ui/section-header';
+import {
+  CATEGORY_META,
+  isMarketDayToday,
+  type CategorySlug,
+} from '@/lib/catalogue/presentation';
 import { getCategories, getMarketDay, getVendorsByCategory } from '@/lib/catalogue/queries';
 import { getViewer } from '@/lib/viewer';
-import type { VendorCategory } from '@/lib/catalogue/types';
+import type { CatalogueVendor, VendorCategory } from '@/lib/catalogue/types';
 import { cn } from '@/lib/cn';
 
 function isVendorCategory(slug: string): slug is VendorCategory {
@@ -24,11 +30,15 @@ export async function generateMetadata({
   return { title: `${meta.title} — Errand`, description: meta.tagline };
 }
 
-export default async function CategoryPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4';
+
+/** "Eke Umunnachi" when every stall trading today is at one market, else the day. */
+function marketLabel(vendors: CatalogueVendor[], day: string): string {
+  const names = [...new Set(vendors.map((v) => v.marketName).filter(Boolean))];
+  return names.length === 1 ? (names[0] as string) : `${day} market`;
+}
+
+export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!isVendorCategory(slug)) notFound();
 
@@ -45,66 +55,100 @@ export default async function CategoryPage({
   ]);
 
   const meta = CATEGORY_META[slug];
-  const Icon = meta.icon;
   const open = vendors.filter((v) => v.isOpen);
   const closed = vendors.filter((v) => !v.isOpen);
 
+  // On a market day the stalls whose market is on today lead. Nothing else
+  // reorders the list: `getVendorsByCategory` is already nearest-first.
+  const onToday = marketDay ? open.filter((v) => isMarketDayToday(v.marketName, marketDay)) : [];
+  const alsoOpen = onToday.length > 0 ? open.filter((v) => !onToday.includes(v)) : open;
+
   return (
     <div>
-      <section
-        className={cn(
-          'relative overflow-hidden bg-gradient-to-br px-5 pb-8 pt-4 text-white md:px-8 md:pb-12 md:pt-8',
-          meta.gradient,
-        )}
-      >
-        <div className="grid-lines pointer-events-none absolute inset-0 opacity-30" />
-        <div className="pointer-events-none absolute -right-8 -top-8 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
-
+      {/* A soft band on the category's own tint rather than a full-bleed
+          gradient with white type: the tint is the same one the stall cards
+          below carry, so the page reads as one colour instead of two. */}
+      <section className={cn('safe-top border-b border-ink/5 px-5 pb-6 pt-3 md:px-8', meta.accent)}>
         <Link
           href="/"
-          className="relative inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-sm font-semibold text-white/90 backdrop-blur transition hover:bg-white/20 md:hidden"
+          className="inline-flex h-9 items-center gap-1 rounded-full border border-ink/10 bg-white pl-2 pr-3.5 text-body-sm font-semibold text-ink-soft transition active:scale-95 md:hidden"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
           Home
         </Link>
 
-        <div className="relative mt-4 max-w-3xl md:mt-6">
-          <div className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 backdrop-blur">
-            <Icon className="h-6 w-6" />
-          </div>
-          <h1 className="mt-4 font-display text-3xl font-bold md:text-4xl">{category.title}</h1>
-          <p className="mt-1 max-w-md text-sm text-white/85 md:text-base">{meta.tagline}</p>
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-white/70">
-            {open.length} open now · {vendors.length}{' '}
-            {vendors.length === 1 ? 'stall' : 'stalls'}
+        <div className="mt-4 max-w-2xl md:mt-0">
+          <IconTile
+            icon={meta.icon}
+            size="lg"
+            tint="bg-white"
+            iconClass={meta.ink}
+            strokeWidth={1.75}
+            className="border border-ink/5"
+          />
+          <h1 className="mt-3.5 font-display text-display-xl font-bold text-ink md:text-display-xl-lg">
+            {category.title}
+          </h1>
+          <p className="mt-1 text-body text-ink-muted">{meta.tagline}</p>
+          <p className="eyebrow mt-3 tabular-nums text-ink-muted">
+            {open.length} open now · {vendors.length} {vendors.length === 1 ? 'stall' : 'stalls'}
             {viewer?.villageName ? ` · ${viewer.villageName}` : ''}
           </p>
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-10">
+      <div className="mx-auto max-w-6xl px-5 py-7 md:px-8 md:py-10">
         {vendors.length === 0 ? (
-          <div className="rounded-xl2 bg-white p-10 text-center shadow-soft">
-            <p className="font-display text-lg font-bold text-ink">Coming soon</p>
-            <p className="mt-1 text-sm text-ink-muted">
+          <div className="rounded-xl2 border border-ink/5 bg-white p-10 text-center">
+            <p className="font-display text-display-md font-bold text-ink">Coming soon</p>
+            <p className="mx-auto mt-1.5 max-w-xs text-body-sm text-ink-muted">
               We&apos;re onboarding vendors for this category — check back next week.
             </p>
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {open.map((v) => (
-                <VendorCard key={v.id} vendor={v} marketDay={marketDay} />
-              ))}
-            </div>
+            {onToday.length > 0 ? (
+              <>
+                <section>
+                  <SectionHeader
+                    title={`On today at ${marketLabel(onToday, marketDay as string)}`}
+                    subtitle="Market day, so these are the busiest"
+                  />
+                  <div className={GRID}>
+                    {onToday.map((v) => (
+                      <VendorCard key={v.id} vendor={v} marketDay={marketDay} />
+                    ))}
+                  </div>
+                </section>
+
+                {alsoOpen.length > 0 && (
+                  <section className="mt-9">
+                    <SectionHeader title="Also open" />
+                    <div className={GRID}>
+                      {alsoOpen.map((v) => (
+                        <VendorCard key={v.id} vendor={v} marketDay={marketDay} />
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </>
+            ) : (
+              open.length > 0 && (
+                <div className={GRID}>
+                  {open.map((v) => (
+                    <VendorCard key={v.id} vendor={v} marketDay={marketDay} />
+                  ))}
+                </div>
+              )
+            )}
 
             {closed.length > 0 && (
-              <section className="mt-10">
-                <h2 className="mb-3 font-display text-lg font-bold text-ink">Closed today</h2>
-                <p className="mb-4 text-sm text-ink-muted">
-                  You can look at the menu, but they are not taking orders right now.
-                </p>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              <section className="mt-9">
+                <SectionHeader
+                  title="Closed today"
+                  subtitle={`You can look at the ${slug === 'food' ? 'menu' : 'shelf'}, but they are not taking orders.`}
+                />
+                <div className={GRID}>
                   {closed.map((v) => (
                     <VendorCard key={v.id} vendor={v} marketDay={marketDay} />
                   ))}

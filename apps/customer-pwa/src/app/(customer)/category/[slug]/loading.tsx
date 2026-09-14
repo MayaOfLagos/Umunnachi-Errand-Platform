@@ -1,29 +1,29 @@
-import { Skeleton, VendorCardSkeleton } from '@/components/ui/skeleton';
+import { GridSkeleton, Skeleton } from '@/components/ui/skeleton';
 
 /**
- * A category while its stalls are being read. The hero keeps its height so the
- * grid below does not jump when the real page arrives; its gradient is not
- * known yet, because the gradient belongs to the category we are loading.
+ * A category while its stalls are being read. The band keeps its height so the
+ * grid below does not jump when the real page arrives; it stays on cream,
+ * because the tint belongs to the category we are still loading.
  */
 export default function CategoryLoading() {
   return (
     <div aria-busy="true">
-      <section className="relative overflow-hidden bg-gradient-to-br from-cream-200 to-cream-100 px-5 pb-8 pt-4 md:px-8 md:pb-12 md:pt-8">
-        <Skeleton className="h-8 w-24 rounded-full bg-white/60 md:hidden" />
-        <div className="mt-4 max-w-3xl md:mt-6">
-          <Skeleton className="h-14 w-14 rounded-2xl bg-white/60" />
-          <Skeleton className="mt-4 h-9 w-48 bg-white/60" />
-          <Skeleton className="mt-2 h-4 w-64 bg-white/60" />
-          <Skeleton className="mt-4 h-3 w-40 bg-white/60" />
+      <section className="safe-top border-b border-ink/5 bg-cream-100 px-5 pb-6 pt-3 md:px-8">
+        <Skeleton className="h-9 w-24 rounded-full bg-cream-200 md:hidden" />
+        <div className="mt-4 max-w-2xl md:mt-0">
+          <Skeleton className="h-14 w-14 rounded-2xl bg-white" />
+          <Skeleton className="mt-3.5 h-8 w-44" />
+          <Skeleton className="mt-2 h-4 w-64" />
+          <Skeleton className="mt-3.5 h-3 w-40" />
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-10">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <VendorCardSkeleton key={i} />
-          ))}
+      <div className="mx-auto max-w-6xl px-5 py-7 md:px-8 md:py-10">
+        <div className="mb-4">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="mt-1.5 h-3 w-48" />
         </div>
+        <GridSkeleton count={6} />
       </div>
     </div>
   );
