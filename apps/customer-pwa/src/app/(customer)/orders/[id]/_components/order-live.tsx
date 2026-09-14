@@ -18,7 +18,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { createBrowserClient } from '@errand/api-client/browser';
+import { createBrowserClient, realtimeReady } from '@errand/api-client/browser';
 
 export function OrderLive({ orderId, isActive }: { orderId: string; isActive: boolean }) {
   const router = useRouter();
@@ -30,27 +30,36 @@ export function OrderLive({ orderId, isActive }: { orderId: string; isActive: bo
     const sb = createBrowserClient();
     const refresh = () => routerRef.current.refresh();
 
-    const channel = sb
-      .channel(`customer-order-${orderId}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` },
-        refresh,
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'order_events',
-          filter: `order_id=eq.${orderId}`,
-        },
-        refresh,
-      )
-      .subscribe();
+    // The socket must carry the session before the channel joins, or RLS sees
+    // nobody and the channel reports SUBSCRIBED while delivering nothing.
+    let channel: ReturnType<typeof sb.channel> | null = null;
+    let dropped = false;
+    void (async () => {
+      await realtimeReady(sb);
+      if (dropped) return;
+      channel = sb
+        .channel(`customer-order-${orderId}`)
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` },
+          refresh,
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'order_events',
+            filter: `order_id=eq.${orderId}`,
+          },
+          refresh,
+        )
+        .subscribe();
+    })();
 
     return () => {
-      void sb.removeChannel(channel);
+      dropped = true;
+      if (channel) void sb.removeChannel(channel);
     };
   }, [orderId, isActive]);
 

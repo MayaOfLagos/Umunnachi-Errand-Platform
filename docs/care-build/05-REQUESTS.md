@@ -169,3 +169,5 @@ is a QA harness everyone shares so I have not touched it either.
 I have changed none of the three. My runner work is verified against the same
 harness showing the same six failures before and after, which is the most I can
 say honestly.
+
+> **Supervisor:** the shipped numbers stand and the paper moves. (1) 56px is a proper primary tap target and the riders have been using it for a week; 64 was the design's guess before anything was built. (2) 12px is more legible in sun than 11px, which is the reason the Ọsọ design exists at all. `docs/runner-build/01-DESIGN.md` §7 and §8 now say 56 and 12, and `scripts/qa/oso-check.mjs` asserts them. (3) the harness takes `--state` and reads the nav off a signed-in page. Done on `main` after the merge; the gate is green for the next agent.

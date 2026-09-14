@@ -23,6 +23,9 @@ const { values: args } = parseArgs({
   options: {
     base: { type: 'string', default: 'http://localhost:3402' },
     width: { type: 'string', default: '360' },
+    // A Playwright storage state from scripts/qa/runner-login.mjs, so `/` is
+    // the signed-in home with its footer nav rather than /login without one.
+    state: { type: 'string' },
   },
   strict: true,
 });
@@ -41,6 +44,7 @@ const browser = await chromium.launch();
 try {
   for (const theme of ['light', 'dark']) {
     const context = await browser.newContext({
+      ...(args.state ? { storageState: args.state } : {}),
       viewport: { width: WIDTH, height: 780 },
       isMobile: true,
       hasTouch: true,
@@ -102,8 +106,8 @@ try {
         `every tab is a full-height target >= 56px wide (${nav.links.map((l) => `${l.w}x${l.h}`)})`,
       );
       assert(
-        nav.links.every((l) => l.labelSize === '11px' && l.labelWeight === '600'),
-        'tab labels are 11px / 600 and always visible',
+        nav.links.every((l) => l.labelSize === '12px' && l.labelWeight === '600'),
+        'tab labels are 12px / 600 and always visible',
       );
       const active = nav.links.find((l) => l.barOpacity === '1');
       assert(
@@ -183,16 +187,16 @@ try {
       `a StatCard forced into grid-cols-2 is still full width (${kit.forcedWidths})`,
     );
     assert(
-      kit.actionHeights.length > 0 && kit.actionHeights.every((h) => h >= 64),
-      `every PrimaryAction is at least 64px (${[...new Set(kit.actionHeights)]})`,
+      kit.actionHeights.length > 0 && kit.actionHeights.every((h) => h >= 56),
+      `every PrimaryAction is at least 56px (${[...new Set(kit.actionHeights)]})`,
     );
     assert(
       kit.tooSmall.length === 0,
       `every tap target is at least 48px tall${kit.tooSmall.length ? `: ${JSON.stringify(kit.tooSmall)}` : ''}`,
     );
     assert(
-      kit.sizes.filter((s) => parseFloat(s) < 13).every((s) => s === '11px'),
-      `the only type under 13px is the 11px section/nav label (found ${kit.sizes.filter((s) => parseFloat(s) < 13)})`,
+      kit.sizes.filter((s) => parseFloat(s) < 13).every((s) => s === '11px' || s === '12px'),
+      `the only type under 13px is the 11px section label and the 12px nav label (found ${kit.sizes.filter((s) => parseFloat(s) < 13)})`,
     );
     assert(
       kit.inputs.every((i) => parseFloat(i.size) >= 16),

@@ -18,7 +18,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { createBrowserClient } from '@errand/api-client/browser';
+import { createBrowserClient, realtimeReady } from '@errand/api-client/browser';
 
 export function OrdersLive({ customerId }: { customerId: string }) {
   const router = useRouter();
@@ -30,17 +30,26 @@ export function OrdersLive({ customerId }: { customerId: string }) {
     const sb = createBrowserClient();
     const refresh = () => routerRef.current.refresh();
 
-    const channel = sb
-      .channel(`customer-orders-${customerId}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'orders', filter: `customer_id=eq.${customerId}` },
-        refresh,
-      )
-      .subscribe();
+    // The socket must carry the session before the channel joins, or RLS sees
+    // nobody and the channel reports SUBSCRIBED while delivering nothing.
+    let channel: ReturnType<typeof sb.channel> | null = null;
+    let dropped = false;
+    void (async () => {
+      await realtimeReady(sb);
+      if (dropped) return;
+      channel = sb
+        .channel(`customer-orders-${customerId}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'orders', filter: `customer_id=eq.${customerId}` },
+          refresh,
+        )
+        .subscribe();
+    })();
 
     return () => {
-      void sb.removeChannel(channel);
+      dropped = true;
+      if (channel) void sb.removeChannel(channel);
     };
   }, [customerId]);
 

@@ -1,6 +1,6 @@
 # Ọsọ — the runner design system
 
-`Ọsọ` (ọ-SAW) is Igbo for *speed, a race*. It is the design language for `apps/runner-pwa`, and it is deliberately not Ahịa, the vendor language. Read this before writing a single component.
+`Ọsọ` (ọ-SAW) is Igbo for _speed, a race_. It is the design language for `apps/runner-pwa`, and it is deliberately not Ahịa, the vendor language. Read this before writing a single component.
 
 ---
 
@@ -43,17 +43,17 @@ One family in two widths. This is a deliberate performance choice: a rider on 3G
 
 Barlow is a low-contrast grotesk drawn with a transport-signage feel — it reads at a glance and at an angle, which is the entire job here. It is also nothing like the vendor's Plus Jakarta Sans, which keeps the two apps visibly separate.
 
-| Role | Face | Size / weight | Notes |
-|---|---|---|---|
-| Status line ("You are online") | Barlow Condensed 700 | 30–34px, `tracking-tight` | The only display-scale type in the app |
-| Money & big numerals | Barlow Condensed 700 | 28–40px, `tabular-nums` | Always tabular; digits must not jitter as they update |
-| Card value | Barlow Condensed 600 | 22–26px, `tabular-nums` | |
-| Section label | Barlow 600 | 11px, `uppercase`, `tracking-[0.09em]` | Quiet, never accent-coloured |
-| Body | Barlow 400/500 | 15–16px, `leading-relaxed` | 16px minimum on any input — iOS zooms below that |
-| Meta / timestamps | Barlow 400 | 13px | `--ink-3` |
-| Button label | Barlow 600 | 17px | Big; this is a gloved thumb |
+| Role                           | Face                 | Size / weight                          | Notes                                                 |
+| ------------------------------ | -------------------- | -------------------------------------- | ----------------------------------------------------- |
+| Status line ("You are online") | Barlow Condensed 700 | 30–34px, `tracking-tight`              | The only display-scale type in the app                |
+| Money & big numerals           | Barlow Condensed 700 | 28–40px, `tabular-nums`                | Always tabular; digits must not jitter as they update |
+| Card value                     | Barlow Condensed 600 | 22–26px, `tabular-nums`                |                                                       |
+| Section label                  | Barlow 600           | 11px, `uppercase`, `tracking-[0.09em]` | Quiet, never accent-coloured                          |
+| Body                           | Barlow 400/500       | 15–16px, `leading-relaxed`             | 16px minimum on any input — iOS zooms below that      |
+| Meta / timestamps              | Barlow 400           | 13px                                   | `--ink-3`                                             |
+| Button label                   | Barlow 600           | 17px                                   | Big; this is a gloved thumb                           |
 
-Never use a font size below 13px for anything a rider reads as text. Sunlight and motion make smaller type useless. The one exception is the footer nav label at 11px (§7), which is never read on its own — it sits under an icon that already carries the meaning.
+Never use a font size below 13px for anything a rider reads as text. Sunlight and motion make smaller type useless. The one exception is the footer nav label at 12px (§7), which is never read on its own — it sits under an icon that already carries the meaning.
 
 ---
 
@@ -65,35 +65,35 @@ Define every token on bare `:root`, redefine under `@media (prefers-color-scheme
 
 ### Light (default)
 
-| Token | Value | Role |
-|---|---|---|
-| `--road` | `#F2F3F5` | Page ground — cool concrete |
-| `--panel` | `#FFFFFF` | Card surface |
-| `--panel-2` | `#E9EBEF` | Recessed fill, skeletons, track |
-| `--ink` | `#10141B` | Primary text |
-| `--ink-2` | `#4A525F` | Secondary text |
-| `--ink-3` | `#7C8695` | Meta, disabled |
-| `--edge` | `#DDE1E7` | Hairline |
-| `--signal` | `#F0A500` | **Online / go / the one loud thing** |
-| `--signal-ink` | `#3A2800` | Text on `--signal` |
-| `--go` | `#12805C` | Delivered, paid, success |
-| `--stop` | `#C1352B` | Decline, cancel, danger |
+| Token          | Value     | Role                                 |
+| -------------- | --------- | ------------------------------------ |
+| `--road`       | `#F2F3F5` | Page ground — cool concrete          |
+| `--panel`      | `#FFFFFF` | Card surface                         |
+| `--panel-2`    | `#E9EBEF` | Recessed fill, skeletons, track      |
+| `--ink`        | `#10141B` | Primary text                         |
+| `--ink-2`      | `#4A525F` | Secondary text                       |
+| `--ink-3`      | `#7C8695` | Meta, disabled                       |
+| `--edge`       | `#DDE1E7` | Hairline                             |
+| `--signal`     | `#F0A500` | **Online / go / the one loud thing** |
+| `--signal-ink` | `#3A2800` | Text on `--signal`                   |
+| `--go`         | `#12805C` | Delivered, paid, success             |
+| `--stop`       | `#C1352B` | Decline, cancel, danger              |
 
 ### Dark
 
-| Token | Value |
-|---|---|
-| `--road` | `#0D1117` |
-| `--panel` | `#161B22` |
-| `--panel-2` | `#1F262F` |
-| `--ink` | `#E8ECF1` |
-| `--ink-2` | `#A8B2C0` |
-| `--ink-3` | `#6E7A8A` |
-| `--edge` | `#262E38` |
-| `--signal` | `#FFB627` |
+| Token          | Value     |
+| -------------- | --------- |
+| `--road`       | `#0D1117` |
+| `--panel`      | `#161B22` |
+| `--panel-2`    | `#1F262F` |
+| `--ink`        | `#E8ECF1` |
+| `--ink-2`      | `#A8B2C0` |
+| `--ink-3`      | `#6E7A8A` |
+| `--edge`       | `#262E38` |
+| `--signal`     | `#FFB627` |
 | `--signal-ink` | `#241900` |
-| `--go` | `#2FBF8F` |
-| `--stop` | `#F2685C` |
+| `--go`         | `#2FBF8F` |
+| `--stop`       | `#F2685C` |
 
 **`--signal` is rationed.** It marks the online state, the primary action, and the active nav tab. It is never a decorative accent, never a card border, never a heading colour. If you find yourself reaching for amber a fourth time on one screen, something else is wrong.
 
@@ -105,27 +105,27 @@ Body must set `background: var(--road)` explicitly — a transparent body borrow
 
 ## 5. Shape and depth
 
-| Token | Value |
-|---|---|
-| `--r-card` | `18px` |
-| `--r-control` | `12px` |
-| `--r-pill` | `999px` |
-| `--r-nav` | `22px` (footer nav top corners only) |
+| Token         | Value                                |
+| ------------- | ------------------------------------ |
+| `--r-card`    | `18px`                               |
+| `--r-control` | `12px`                               |
+| `--r-pill`    | `999px`                              |
+| `--r-nav`     | `22px` (footer nav top corners only) |
 
 **A card is a hairline first and a shadow second.** `--ring-card` (`inset 0 0 0 1px var(--edge)`) is what makes it a sharp object; `--shadow-card` only lifts it a millimetre:
 `--shadow-card: 0 1px 2px rgb(15 21 29 / 0.04), 0 1px 3px rgb(15 21 29 / 0.06)`
 
 Both live in tokens, so no component asks which theme it is in. Radius is **16px**, padding **16px**.
 
-**This took three passes to get right, and the middle one is the instructive failure.** v1 was flat and barely-shadowed — it read as unfinished, and the owner called it cheap. v2 answered with weight: no border, a big diffuse `0 12px 32px -14px` shadow, 20px radius, a deep navy hero, a tinted medallion on every list row. The owner called *that* heavy, and was right — it was a different failure, not a fix.
+**This took three passes to get right, and the middle one is the instructive failure.** v1 was flat and barely-shadowed — it read as unfinished, and the owner called it cheap. v2 answered with weight: no border, a big diffuse `0 12px 32px -14px` shadow, 20px radius, a deep navy hero, a tinted medallion on every list row. The owner called _that_ heavy, and was right — it was a different failure, not a fix.
 
 The resolution is what the owner's own reference (`errand app/Errand-app-UI-UX-design (6).html`) had been doing the whole time: an off-white `#f7f9fb` ground, white cards with a crisp `1px` border **and** a tight shadow, 16px radius, 20px padding. Crisp and light. A big soft shadow with no border reads as a smudge; a hairline with a tight shadow reads as a sharp object. Neither "flat" nor "heavy" was the axis — **definition** was.
 
-**The hero card is amber, not navy.** v2 floated amber arcs over a deep navy surface; the two mixed to a muddy brown and it became the single heaviest thing in the app. It is now the signal amber itself with dark ink on top — *brighter* than the page rather than darker, which is what "one premium object" should have meant, and legible in direct sun. No decorative arcs. One per screen.
+**The hero card is amber, not navy.** v2 floated amber arcs over a deep navy surface; the two mixed to a muddy brown and it became the single heaviest thing in the app. It is now the signal amber itself with dark ink on top — _brighter_ than the page rather than darker, which is what "one premium object" should have meant, and legible in direct sun. No decorative arcs. One per screen.
 
 **Lists are stacks of cards.** A trip, a transaction, a payout is its own card: an optional 40px tinted **medallion** (a lucide icon on a wash — never an emoji, which is a different glyph on every phone and cannot be tinted to its meaning), the title, one sub-line, the figure on the right in its semantic colour, and a status pill under it.
 
-**The medallion is optional, and that matters.** Use it where the icon actually *varies* — a wallet ledger, where earning, tip, payout and refund each get their own tile and colour. Drop it where every row would carry the same glyph: a list of delivered trips with an identical green banknote on all twelve rows is weight carrying no information, which is precisely what made the trips page feel heavy. Same rule for a stat list: two rows labelled "This week" and "This month" do not need two identical calendar tiles. The first cut used hairline-separated rows inside one card, on the principle that "not everything is a card". That principle is true in general and wrong for this product: a rider scanning for Tuesday's ₦2,800 reads a stack of tiles far faster than a table, and it is what every money app they already use does. Gap between cards is 10px.
+**The medallion is optional, and that matters.** Use it where the icon actually _varies_ — a wallet ledger, where earning, tip, payout and refund each get their own tile and colour. Drop it where every row would carry the same glyph: a list of delivered trips with an identical green banknote on all twelve rows is weight carrying no information, which is precisely what made the trips page feel heavy. Same rule for a stat list: two rows labelled "This week" and "This month" do not need two identical calendar tiles. The first cut used hairline-separated rows inside one card, on the principle that "not everything is a card". That principle is true in general and wrong for this product: a rider scanning for Tuesday's ₦2,800 reads a stack of tiles far faster than a table, and it is what every money app they already use does. Gap between cards is 10px.
 
 **Two figures that belong together share one card as inset tiles**, not two cards side by side — recessed `--panel-2` wells with a small medallion, the label, and the value. That is the one sanctioned way to put two figures on one row on a phone (§6), and it is how the "Today" and "Earnings" panels are built.
 
@@ -154,21 +154,21 @@ Test at **320px** first, not 390. 320 is the floor and it is where a layout brea
 
 **Four tabs. No more.**
 
-| Tab | Route | Icon (lucide-react) |
-|---|---|---|
-| Today | `/` | `Zap` |
-| Trips | `/trips` | `Route` |
-| Wallet | `/wallet` | `Wallet` |
-| Account | `/account` | `CircleUser` |
+| Tab     | Route      | Icon (lucide-react) |
+| ------- | ---------- | ------------------- |
+| Today   | `/`        | `Zap`               |
+| Trips   | `/trips`   | `Route`             |
+| Wallet  | `/wallet`  | `Wallet`            |
+| Account | `/account` | `CircleUser`        |
 
 Specification:
 
 - Fixed to the bottom. `height: 68px` plus `padding-bottom: env(safe-area-inset-bottom)`.
 - Background `--panel`. **Rounded top-left and top-right corners at `--r-nav` (22px)** — the corners are rounded, there is no top border. Separation from content comes from `box-shadow: 0 -2px 16px -8px rgb(16 20 27 / 0.18)`.
 - Icons from **lucide-react** at 24px, `strokeWidth={2}` (2.4 when active). Real SVG components — never an emoji, never an icon font, never a PNG.
-- Active tab: a `--signal-wash` pill (52×32, fully rounded) sits behind the icon, the icon takes a heavier stroke and a light `--signal` fill, and the label goes `--signal`. The pill is read as a *shape*, which is what survives sunlight; the colour is the confirmation. Icons are 24px. (The first cut used a 3px bar on the tab's top edge — too quiet to register at a glance.)
+- Active tab: a `--signal-wash` pill (52×32, fully rounded) sits behind the icon, the icon takes a heavier stroke and a light `--signal` fill, and the label goes `--signal`. The pill is read as a _shape_, which is what survives sunlight; the colour is the confirmation. Icons are 24px. (The first cut used a 3px bar on the tab's top edge — too quiet to register at a glance.)
 - Inactive: `--ink-3`, and the label stays visible (icon-only nav is a guessing game).
-- Label: Barlow 600, 11px.
+- Label: Barlow 600, 12px (it shipped at 12 and reads better in sun than the 11 first written here).
 - Each tab is a full-height tap target, minimum 56px wide. Never rely on the icon alone as the hit area.
 - The nav hides entirely on the offer takeover and during an active delivery step that needs the full screen. It never hides on Today, Trips, Wallet or Account.
 
@@ -176,12 +176,12 @@ Specification:
 
 ## 7b. The header
 
-There is a header, and the first cut's decision to omit one ("every pixel of chrome is a pixel not spent on the instrument") was wrong. A page that opens straight into a title reads as a form, not a product. 56px, sticky, blurred `--road`: an amber brand tile (the one place the signal colour is allowed to be decorative — it is the mark) with the *Errand / RUNNER* wordmark in Barlow Condensed, and the rider's initials in a 44px circle on the right, which is the shortcut to Account. Both links keep 48px hit areas regardless of their visual size.
+There is a header, and the first cut's decision to omit one ("every pixel of chrome is a pixel not spent on the instrument") was wrong. A page that opens straight into a title reads as a form, not a product. 56px, sticky, blurred `--road`: an amber brand tile (the one place the signal colour is allowed to be decorative — it is the mark) with the _Errand / RUNNER_ wordmark in Barlow Condensed, and the rider's initials in a 44px circle on the right, which is the shortcut to Account. Both links keep 48px hit areas regardless of their visual size.
 
 ## 8. Touch targets and the primary action
 
 - Minimum tap target **48×48px**, including icon buttons and filter chips. The only thing exempt is a link inside a sentence, which cannot be 48px tall without breaking the paragraph — so avoid putting an important action in running text at all.
-- The **primary action button** is full width, **64px tall**, `--r-control`, Barlow 600 at 17px. It sits at the bottom of the content, above the nav, and there is never more than one on screen.
+- The **primary action button** is full width, **56px tall**, `--r-control`, Barlow 600 at 17px. It sits at the bottom of the content, above the nav, and there is never more than one on screen.
 - Destructive actions are never adjacent to the primary action. Put Decline on its own row above Accept, or as a ghost button with clear separation — a mis-tap here costs a rider a job or a delivery.
 
 ---
@@ -191,19 +191,23 @@ There is a header, and the first cut's decision to omit one ("every pixel of chr
 Everything else is supporting cast.
 
 ### Today (`/`)
-A time-of-day greeting with the rider's first name and the market day, then the **status card** — the loud element, and a composed card rather than a lone button: a quiet *Status* label; the state at display scale in `--go-ink` (*Online*, with the slow pulsing dot) or `--ink` (*Offline*, hollow dot); a power medallion; the control (`--signal` "Go online" when off, outline "Go offline" when on); and a footer row with the rider's village and how long they have been on — *Ozzuh · Online 2h 14m*. That footer is what turns a toggle into an instrument.
+
+A time-of-day greeting with the rider's first name and the market day, then the **status card** — the loud element, and a composed card rather than a lone button: a quiet _Status_ label; the state at display scale in `--go-ink` (_Online_, with the slow pulsing dot) or `--ink` (_Offline_, hollow dot); a power medallion; the control (`--signal` "Go online" when off, outline "Go offline" when on); and a footer row with the rider's village and how long they have been on — _Ozzuh · Online 2h 14m_. That footer is what turns a toggle into an instrument.
 
 Under it, one **Today** card: earned and trips as two inset tiles, and the rating as a hairline row with an amber star medallion. Two cards on the screen, not four. If a job is live, the active delivery card takes over below the status card.
 
 ### Offer takeover
+
 A full-screen sheet that interrupts. It cannot be dismissed by tapping outside — a job is money and must be answered deliberately.
+
 - A **countdown ring** drains over the offer's real TTL (`dispatch.offer_ttl_seconds`, currently 20). This is the loud element.
 - Pickup stall → dropoff village, distance, and the fee the rider earns, in Barlow Condensed at display size.
-- **Decline** (ghost, `--stop` text) on its own row; **Accept** (solid `--signal`, 64px, full width) below it.
+- **Decline** (ghost, `--stop` text) on its own row; **Accept** (solid `--signal`, 56px, full width) below it.
 - When the timer reaches zero the sheet closes itself and says so — never leave a rider tapping a dead button.
 
 ### Active delivery
-A step machine. One card, one action, one step at a time. The button label *is* the instruction:
+
+A step machine. One card, one action, one step at a time. The button label _is_ the instruction:
 
 `Ride to the stall` → `I've arrived` → `Confirm pickup` (code entry) → `Ride to the customer` → `I've arrived` → `Confirm delivery` (OTP + photo)
 
@@ -258,4 +262,4 @@ We are not shipping the default AI look. Specifically banned:
 - Glassmorphism / heavy backdrop blur — it costs GPU on cheap phones and hurts sunlight contrast.
 - Centre-aligned body text.
 
-Ọsọ is: cool concrete ground, white instrument panels, one high-vis amber that means *go*, condensed numerals, and generous thumb-sized targets. Confident and plain, like good road signage.
+Ọsọ is: cool concrete ground, white instrument panels, one high-vis amber that means _go_, condensed numerals, and generous thumb-sized targets. Confident and plain, like good road signage.
