@@ -18,7 +18,18 @@ import { usePathname } from 'next/navigation';
 import { ShoppingBag } from 'lucide-react';
 import { useAllCarts, useCartReady } from '@/lib/use-cart';
 
-const HIDE_ON = ['/cart', '/checkout', '/login'];
+/**
+ * Where the bar does not belong.
+ *
+ * `/cart` and `/checkout` already show the cart. `/errand` is the important
+ * one: the errand form pins its own "Place errand" button in exactly this slot
+ * — `bottom-[calc(6rem+safe)]` — and this bar is `z-30` to that button's
+ * `z-20`, so a customer with anything in a basket could not see, let alone
+ * press, the only button on the screen. `/payment` is the answer the customer
+ * came back from Paystack to read; a floating shortcut to a basket over it is
+ * noise on the one screen that has to be read.
+ */
+const HIDE_ON = ['/cart', '/checkout', '/errand', '/payment', '/login'];
 
 export function CartBar() {
   const pathname = usePathname();
@@ -43,12 +54,12 @@ export function CartBar() {
           <span className="grid h-8 w-8 place-items-center rounded-full bg-white/15">
             <ShoppingBag className="h-4 w-4" />
           </span>
-          <span className="text-sm font-semibold">
+          <span className="text-body-sm font-semibold tabular-nums">
             {items} item{items === 1 ? '' : 's'}
             {carts.length > 1 ? ` · ${carts.length} carts` : ''}
           </span>
         </span>
-        <span className="font-display text-sm font-bold">View cart</span>
+        <span className="font-display text-body-sm font-bold">View cart</span>
       </Link>
     </div>
   );
