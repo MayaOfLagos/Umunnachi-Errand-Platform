@@ -449,7 +449,9 @@ export type Database = {
           description: string
           order_id: string
           photo_urls: string[]
+          receipt_path: string | null
           reimbursement_kobo: number | null
+          spend_recorded_at: string | null
           voice_note_url: string | null
         }
         Insert: {
@@ -458,7 +460,9 @@ export type Database = {
           description: string
           order_id: string
           photo_urls?: string[]
+          receipt_path?: string | null
           reimbursement_kobo?: number | null
+          spend_recorded_at?: string | null
           voice_note_url?: string | null
         }
         Update: {
@@ -467,7 +471,9 @@ export type Database = {
           description?: string
           order_id?: string
           photo_urls?: string[]
+          receipt_path?: string | null
           reimbursement_kobo?: number | null
+          spend_recorded_at?: string | null
           voice_note_url?: string | null
         }
         Relationships: [
@@ -17445,6 +17451,10 @@ export type Database = {
         Returns: Json
       }
       runner_plan_state: { Args: { _runner_id?: string }; Returns: Json }
+      runner_record_errand_spend: {
+        Args: { _order_id: string; _receipt_path: string; _spent_kobo: number }
+        Returns: Json
+      }
       runner_remove_bank_account: { Args: { _id: string }; Returns: undefined }
       runner_repay_debt: { Args: { _amount_kobo: number }; Returns: Json }
       runner_report_problem: {
@@ -17500,6 +17510,10 @@ export type Database = {
       score__weights: { Args: never; Returns: Json }
       settle__components: { Args: { _order_id: string }; Returns: Json }
       settle__debt_applied: { Args: { _order_id: string }; Returns: number }
+      settle__errand_goods: {
+        Args: { _order_id: string; _runner_id: string }
+        Returns: Json
+      }
       settle__payment_mode: { Args: { _order_id: string }; Returns: string }
       settle__resolve_runner_fee: {
         Args: { _order_id: string }
