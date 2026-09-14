@@ -66,17 +66,41 @@ export function isUnpaid(status: OrderStatus): boolean {
 }
 
 /**
+ * `cancellation.refund_pct` is keyed by the stage a customer recognises, not by
+ * the status enum, and three statuses price as another one.
+ *
+ * Lifted from `customer_cancel_order`
+ * (`20260915000002_customer_and_vendor_can_say_no.sql`, which lifted it from
+ * `admin_cancel_order`): the food is made and nobody has carried it yet at both
+ * `runner_offered` and `runner_accepted`, so both price as `ready_for_pickup`
+ * (20% today), and `en_route` prices as `picked_up`. Without this the drawer
+ * reads a key the policy does not have, says "No refund at this stage", and the
+ * server then pays 20% – a promise broken in the customer's favour is still a
+ * promise broken, and this is the stage people cancel from most.
+ */
+function refundPctKey(status: OrderStatus): string {
+  switch (status) {
+    case 'runner_offered':
+    case 'runner_accepted':
+      return 'ready_for_pickup';
+    case 'en_route':
+      return 'picked_up';
+    default:
+      return status;
+  }
+}
+
+/**
  * What `cancellation.refund_pct` promises at this status, 0–100.
  *
- * The setting is a json object keyed by status. A key it has no entry for is
- * read as 0 rather than as "unknown": the contract has the DB agent fill every
- * cancellable status in, and a screen that says "we are not sure what you get
- * back" is worse than one that says "nothing" and is then pleasantly wrong.
+ * A key the policy has no entry for is read as 0 rather than as "unknown", and
+ * so is the RPC's `coalesce(..., 0)`, so the drawer and the server agree even
+ * on a stage ops have not priced.
  */
 export function refundPct(status: OrderStatus, settings: Record<string, unknown>): number {
   const raw = settings['cancellation.refund_pct'];
   if (!raw || typeof raw !== 'object') return 0;
-  const value = (raw as Record<string, unknown>)[status];
+  const value = (raw as Record<string, unknown>)[refundPctKey(status)];
   const pct = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(pct)) return 0;
   return Math.min(100, Math.max(0, pct));

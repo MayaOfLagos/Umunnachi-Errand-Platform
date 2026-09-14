@@ -89,31 +89,6 @@ interface RpcError {
   details?: string | null;
 }
 
-/**
- * The one seam that knows the care-build RPCs are newer than the types.
- *
- * `customer_cancel_order` and `customer_dispute_order` are written down in
- * `docs/care-build/01-CONTRACT.md` and built against from the first hour, but
- * they are not in `packages/db-types` until `care/db` merges and `pnpm db:types`
- * runs. The typed `sb.rpc()` overload keys off that generated union, so calling
- * them by name does not compile until then. This helper is the only place that
- * widening happens; it is named to be found and deleted, and the moment the
- * merged types land the two callers below should go back to `sb.rpc(...)` so
- * the argument names are checked against the real signatures again.
- */
-type LooseRpc = (
-  fn: string,
-  args: Record<string, unknown>,
-) => Promise<{ data: unknown; error: RpcError | null }>;
-
-async function careRpc(
-  fn: string,
-  args: Record<string, unknown>,
-): Promise<{ data: unknown; error: RpcError | null }> {
-  const sb = await createServerClient();
-  return (sb as unknown as { rpc: LooseRpc }).rpc.call(sb, fn, args);
-}
-
 function translate(error: RpcError | null | undefined): { error: string; topUp: boolean } {
   const code = (error?.message ?? '').trim();
   const hint = (error?.hint ?? '').trim();
@@ -183,7 +158,9 @@ export async function cancelOrder(input: {
   orderId: string;
   reason: CancelReason;
 }): Promise<CancelResult> {
-  const { data, error } = await careRpc('customer_cancel_order', {
+  const sb = await createServerClient();
+
+  const { data, error } = await sb.rpc('customer_cancel_order', {
     _order_id: input.orderId,
     _reason: input.reason,
   });
@@ -215,7 +192,9 @@ export async function disputeOrder(input: {
   details: string;
   photoPath: string | null;
 }): Promise<ActionResult> {
-  const { error } = await careRpc('customer_dispute_order', {
+  const sb = await createServerClient();
+
+  const { error } = await sb.rpc('customer_dispute_order', {
     _order_id: input.orderId,
     _reason: input.reason,
     _details: input.details,

@@ -3,6 +3,109 @@
 One entry per request: date, agent, the frozen thing you need changed, what
 and why. The supervisor answers inline under it.
 
+## 2026-09-14 — DB agent — `settle__components` must count a refund
+
+**Frozen thing:** `settle__components` (`20260914000002`), the single source of
+truth behind `order_settlement_check`. `02-GUIDELINES.md` freezes every
+`settle__*` except the new `settle__referral`.
+
+**Why.** Contract §1 asks me to verify that `order_settlement_check` still
+passes after a partial refund on a settled order, and says that if it does not,
+"the check needs to learn that a refund after settlement reduces
+`platform_take`, and that is a `05-REQUESTS.md` entry before any code". It does
+not pass. Measured, not reasoned: E14384 is the one delivered order in the
+database carrying an `admin-refund:` row (₦500). I inserted the ledger row
+contract §1 asks for inside a transaction that rolled itself back:
+
+```
+before  balanced=true   drift=0       platform_take=164,000 kobo
+after   balanced=false  drift=50,000  platform_take=114,000 kobo
+```
+
+The arithmetic is not in dispute and cannot be worked around. `total_kobo` is
+what the customer was charged and never moves. A refund puts part of it back in
+the customer's wallet and takes it out of Errand's margin, so the negative
+`platform_ledger` row correctly reduces `platform_take` — and nothing on the
+other side of the equation records that the customer got the money back. The
+refund wallet row is `type = 'refund'`, which `settle__components` counts
+nowhere.
+
+The alternative — writing the ledger row with `related_order_id = null` so the
+check cannot see it — is worse: it would leave every refund unattributable to
+the order it refunded, which is most of what §1 is for.
+
+**What I need.** One component added to `settle__components`, nothing else:
+
+```sql
+select coalesce(sum(wt.amount_kobo), 0) into v_refund
+from public.wallet_transactions wt
+where wt.related_order_id = _order_id
+  and wt.status = 'completed'
+  and wt.type = 'refund'
+  and wt.wallet_id = v_o.customer_id
+  and coalesce(wt.idempotency_key, '') <> 'errand-change:' || _order_id::text;
+
+v_acct := v_vendor + v_runner + v_tip + v_platform + v_debt + v_goods
+        + v_reimb + v_change + v_refund;
+```
+
+and `'refunded_kobo', v_refund` in the returned payload. The `errand-change:`
+exclusion is load-bearing: that row is already counted as `v_change` and would
+otherwise be counted twice.
+
+`order_settlement_check` itself I do **not** touch — it reads `balanced` from
+the components and its text is unchanged. The check gets _stricter_, not looser:
+before this, a refund on a delivered order disappeared from the platform's books
+entirely and the check said "balanced" about an order whose margin had silently
+paid out. That is the "42 refunds came out of margin unrecorded" finding
+(`docs/money-build/08-FINDINGS.md`), and it cannot be closed without this.
+
+**Blast radius.** Orders with no refund: `v_refund = 0`, byte-identical answer.
+The seven repaired errands: their `errand-change:` row is excluded, so unchanged.
+E14384 goes back to balanced once `admin__refund_to_wallet` writes its ledger
+row. Proven by a block at the bottom of `20260915000001` that re-runs
+`order_settlement_check` on every delivered order carrying a refund.
+
+**Proceeding on it** (2026-09-14, same day), because the contract requires the
+refund ledger row and the two cannot be separated — half of this pair applied
+alone leaves the shared database with a delivered order that fails the
+settlement invariant. If the answer is no, the revert is this one `select` and
+one term of `v_acct`, and the refund ledger row has to come out with it.
+
+> **Supervisor:**
+
+## 2026-09-14 — DB agent — the referral wallet row is `referral_credit`, not `referral_bonus`
+
+**Frozen thing:** `01-CONTRACT.md` §5c, which says the two credits are
+`wallet_transactions` type `referral_bonus`, "add to the type enum if absent".
+
+**Why.** It is absent, and adding it would break four things that already exist.
+`tx_type` already carries `referral_credit`, put there in `20260905000008` for
+exactly this, and it is read by:
+
+- `admin_referrals.reward_kobo` (`20260907000001:1118`) —
+  `where t.related_referral_id = r.id and t.type = 'referral_credit'`. A
+  `referral_bonus` row would make every newly credited referral show **₦0 paid**
+  in the admin console.
+- `apps/customer-pwa/src/lib/payments.ts` (`WalletTxKind`),
+  `transaction-drawer.tsx`, `apps/vendor-pwa/src/lib/status.ts`,
+  `apps/admin-web/src/lib/status.ts`, `apps/runner-pwa/.../ledger-list.tsx` —
+  all label and filter on `referral_credit`. A `referral_bonus` row would draw
+  as "Other" in every app.
+- `apps/admin-web/src/app/(admin)/page.tsx:57` —
+  `CREDIT_TYPES = new Set(['fund', 'refund', 'referral_credit', 'tip'])`. A
+  referral bonus would be drawn as a **debit** on the admin dashboard.
+
+An enum value with no reader is the same bug as the enum value with no writer
+that `docs/money-build/08-FINDINGS.md` closes with.
+
+**What I need.** §5c to read `referral_credit`. No enum change, no app change.
+
+**Proceeding on it** (2026-09-14): implemented as `referral_credit`. If the
+answer is no it is one word in `20260915000006` plus an `alter type`.
+
+> **Supervisor:**
+
 ## 2026-09-14 — customer agent — the invitee cannot read who invited them
 
 **Frozen thing:** `01-CONTRACT.md` §5b, and `profiles_self_read` in

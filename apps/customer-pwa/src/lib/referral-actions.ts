@@ -36,22 +36,6 @@ const MESSAGES: Record<string, string> = {
     'A code has to go in before your first order, because the reward rides on it. Yours has already been placed.',
 };
 
-interface RpcError {
-  message?: string;
-  hint?: string | null;
-}
-
-/**
- * The same widening as `order-actions.ts`, for the same reason and with the
- * same expiry date: `customer_apply_referral_code` is in the contract and not
- * yet in `packages/db-types`. Delete it once the merged types know the name,
- * so the argument is checked against the real signature again.
- */
-type LooseRpc = (
-  fn: string,
-  args: Record<string, unknown>,
-) => Promise<{ data: unknown; error: RpcError | null }>;
-
 function num(value: unknown): number | null {
   const n = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(n) ? n : null;
@@ -62,11 +46,7 @@ export async function applyReferralCode(code: string): Promise<ApplyCodeResult> 
   if (!clean) return { ok: false, error: 'Type the code your friend gave you.' };
 
   const sb = await createServerClient();
-  const { data, error } = await (sb as unknown as { rpc: LooseRpc }).rpc.call(
-    sb,
-    'customer_apply_referral_code',
-    { _code: clean },
-  );
+  const { data, error } = await sb.rpc('customer_apply_referral_code', { _code: clean });
 
   if (error) {
     const raw = (error.message ?? '').trim();

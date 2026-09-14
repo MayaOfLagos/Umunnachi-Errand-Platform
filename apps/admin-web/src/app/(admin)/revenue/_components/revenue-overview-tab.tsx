@@ -62,6 +62,7 @@ export function RevenueOverviewTab({ days, sources }: RevenueOverviewTabProps) {
               runner_incentive_kobo: d.runner_incentive_kobo ?? 0,
               refund_kobo: d.refund_kobo ?? 0,
               adjustment_kobo: d.adjustment_kobo ?? 0,
+              referral_kobo: d.referral_kobo ?? 0,
             }))}
           />
         </CardContent>
