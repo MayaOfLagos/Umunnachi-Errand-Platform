@@ -750,7 +750,7 @@ export function CartSkeleton() {
                   <Skeleton className="h-4 w-2/5" />
                   <Skeleton className="h-3 w-24" />
                   <div className="flex items-center justify-between pt-1">
-                    <Skeleton className="h-10 w-[104px] rounded-xl" />
+                    <Skeleton className="h-11 w-[112px] rounded-xl" />
                     <Skeleton className="h-5 w-16" />
                   </div>
                 </div>

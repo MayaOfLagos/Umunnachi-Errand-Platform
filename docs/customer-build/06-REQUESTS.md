@@ -67,7 +67,7 @@ is the clearest case on the list.
 Screenshot: `reports/finish-b/payment-return-360.png` (and every other width —
 the header is `md:hidden`, so 320/360/390/430 all carry it).
 
-**Supervisor:**
+**Supervisor:** done on `main`. `/payment` is on the list; the return screen has the page to itself.
 
 ## 2026-09-14 — Finishing sweep, Lot B — `components/ui/quantity-stepper.tsx`
 
@@ -87,4 +87,4 @@ skeleton with it in the same merge.
 
 Screenshot: `reports/finish-b/states/cart-many-lines-360.png`.
 
-**Supervisor:**
+**Supervisor:** done on `main`. `sm` is 36px buttons with 14px glyphs in a 44px row, `md` untouched, and the cart skeleton moved with it (`h-11 w-[112px]`).
