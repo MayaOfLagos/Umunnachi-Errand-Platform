@@ -26,7 +26,7 @@ export async function ActiveOrderBanner() {
   if (!order) return null;
 
   const unpaid = order.stage === 'awaiting_payment';
-  const meta = stageMeta(order.stage);
+  const meta = stageMeta(order.stage, order.type);
   const progress = stageProgress(order.stage);
 
   return (

@@ -18,10 +18,12 @@
  * The two drawers — top-up and transaction detail — are untouched.
  */
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import type { Route } from 'next';
 import { ArrowDownLeft, ArrowUpRight, Plus, Wallet as WalletIcon } from 'lucide-react';
 import { Drawer } from '@/components/drawer';
 import { TopUpDrawer } from '@/components/payment/top-up-drawer';
-import { TransactionDrawer } from '@/components/payment/transaction-drawer';
+import { STATUS_COPY, TransactionDrawer } from '@/components/payment/transaction-drawer';
 import { formatNaira, formatTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import type { WalletTx, WalletTxKind, WalletView } from '@/lib/payments';
@@ -82,7 +84,11 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
 
   return (
     <div className="mx-auto max-w-3xl px-5 pt-4 md:px-8 md:pt-8">
-      <div className="mb-6 hidden md:block">
+      {/* The balance card is the title on a phone — but `hidden` took the
+          only `h1` out of the document with it, so the page began at "2.
+          Transactions" for anything reading the outline. `sr-only` keeps the
+          design and gives the page back its heading. */}
+      <div className="sr-only md:not-sr-only md:mb-6 md:block">
         <h1 className="font-display text-display-xl-lg text-ink font-bold">Wallet</h1>
         <p className="text-body text-ink-muted mt-1">
           Your Errand balance, and every movement of it
@@ -94,7 +100,7 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="eyebrow text-ink-muted">Errand balance</p>
-            <p className="font-display text-display-xl-lg text-ink mt-1.5 font-bold tabular-nums">
+            <p className="font-display text-display-xl md:text-display-xl-lg text-ink mt-1.5 font-bold tabular-nums">
               {formatNaira(wallet.balanceKobo)}
             </p>
           </div>
@@ -138,24 +144,28 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
       {/* Transactions */}
       <section className="mt-8">
         <h2 className="font-display text-display-lg text-ink font-bold">Transactions</h2>
-        <div className="scroll-x -mx-5 mt-3 flex gap-2 px-5 pb-1 md:mx-0 md:px-0">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setFilter(f.id)}
-              aria-pressed={filter === f.id}
-              className={cn(
-                'text-body-sm inline-flex h-9 shrink-0 items-center rounded-full border px-3.5 font-semibold transition active:scale-95',
-                filter === f.id
-                  ? 'border-ink bg-ink text-white'
-                  : 'border-ink/10 text-ink-soft bg-white',
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+        {/* A ledger with nothing in it has nothing to filter, and five chips
+            over "Nothing here yet" are five controls that do nothing. */}
+        {wallet.transactions.length > 0 && (
+          <div className="scroll-x -mx-5 mt-3 flex gap-2 px-5 pb-1 md:mx-0 md:px-0">
+            {FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilter(f.id)}
+                aria-pressed={filter === f.id}
+                className={cn(
+                  'text-body-sm inline-flex h-10 shrink-0 items-center rounded-full border px-3.5 font-semibold transition active:scale-95',
+                  filter === f.id
+                    ? 'border-ink bg-ink text-white'
+                    : 'border-ink/10 text-ink-soft bg-white',
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {visible.length === 0 ? (
           <div className="border-ink/5 mt-4 rounded-2xl border bg-white p-8 text-center">
@@ -198,8 +208,14 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="text-body text-ink truncate font-medium">{t.title}</p>
-                          <p className="text-caption text-ink-muted truncate">
-                            {t.subtitle} · {formatTime(t.at)}
+                          {/* Time first: the rows are already grouped under a
+                              day, and the thing that has to be allowed to
+                              truncate is the provider's reference, not the
+                              clock — "T729308790W212 · 15…" lost the only half
+                              a customer reads. */}
+                          <p className="text-caption text-ink-muted truncate tabular-nums">
+                            {formatTime(t.at)}
+                            {t.subtitle ? ` · ${t.subtitle}` : ''}
                           </p>
                         </div>
                         <div className="shrink-0 text-right">
@@ -213,7 +229,9 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
                             {formatNaira(t.amountKobo)}
                           </p>
                           {t.status !== 'completed' && (
-                            <p className="eyebrow text-orange-600">{t.status}</p>
+                            <p className={cn('eyebrow', STATUS_COPY[t.status].rowTone)}>
+                              {STATUS_COPY[t.status].short}
+                            </p>
                           )}
                         </div>
                       </button>
@@ -248,8 +266,15 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
           </div>
           <p className="text-body-sm text-ink-muted mt-4">
             Errand cannot pay a customer balance out to a bank account yet. Your money stays in your
-            wallet and you can spend it on any order. If you need it back, message support and an
-            admin will arrange it.
+            wallet and you can spend it on any order. If you need it back,{' '}
+            <Link
+              href={'/support' as Route}
+              onClick={() => setWithdraw(false)}
+              className="font-semibold text-orange-600 underline underline-offset-2 hover:text-orange-700"
+            >
+              message support
+            </Link>{' '}
+            and an admin will arrange it.
           </p>
         </div>
       </Drawer>
@@ -257,11 +282,24 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
   );
 }
 
+/**
+ * `justify-between` in a stretched grid cell, so the three figures share a
+ * baseline. "Spent this month" is the only label of the three that wraps — two
+ * lines at 360px and three at 320 — and with the numbers sitting directly under
+ * their own labels the row read as a staircase.
+ */
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="px-3 py-3 text-center md:py-4">
+    <div className="flex h-full flex-col justify-between px-3 py-3 text-center md:py-4">
       <p className="eyebrow text-ink-muted">{label}</p>
-      <p className="font-display text-display-md text-ink mt-1 font-bold tabular-nums">{value}</p>
+      {/* Belt and braces on the narrowest column in the app: "Spent this
+          month" is 82px wide at 320px, and a figure that wraps away from its
+          naira sign reads as a typo. `formatNaira` now joins them with U+202F
+          and cannot break there (06-REQUESTS, answered); this holds if the
+          separator is ever revisited. */}
+      <p className="font-display text-display-md text-ink mt-1 whitespace-nowrap font-bold tabular-nums">
+        {value}
+      </p>
     </div>
   );
 }

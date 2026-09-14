@@ -662,3 +662,106 @@ result.authorizationUrl) window.location.assign(...)` cannot fire: the RPC
     dots in them. Both are somebody's decision rather than a sweep's, and the
     second one would take findings 1 and 2 above with it.
     Frame: `reports/finish-d/vendor-6bc370a3…-1280.png`.
+## 2026-09-14 - Finishing sweep - Lot C (orders, the order page, the wallet)
+
+1. **`cn` is throwing away half the type scale, and every md Button's text
+   colour.** tailwind-merge files any `text-*` value it does not recognise
+   under `text-color`, so `text-body`, `text-body-sm`, `text-display-md`,
+   `text-caption` - the whole scale `01-DESIGN.md` requires - collide with
+   `text-white` and `text-ink`, and whichever is written last deletes the
+   other. Two consequences, measured: `variant="dark"` at the default size is
+   ink on ink (the **Call** button on the rider card is a black slab with no
+   word on it) and `variant="primary"` is ink on orange ("Add an address" on
+   `/profile/addresses`); and every chip in the app computes `font-size: 16px`
+   instead of 13px, because the chip strings write the size first and the
+   colour second. `06-REQUESTS.md` has the measurements, the two screenshots
+   and the four-line fix (`extendTailwindMerge` in `packages/ui/src/cn.ts`). It
+   became a regression this afternoon: `ui/button.tsx`'s `text-[15px]` parsed
+   as a length and survived the merge; `text-body` does not.
+
+2. **`runner_accepted` is drawn as "On the way".** `customer_orders.stage`
+   folds `runner_accepted`, `picked_up` and `en_route` into `delivering`, so a
+   rider who has accepted a job and is riding to the stall gives the header
+   "ON THE WAY" and "Arriving in 12 min" over a timeline that says, correctly,
+   "Rider assigned - Emeka Ude is on the way to collect it". Both are
+   defensible readings of "on the way" and the precise one sits directly under
+   the loose one, so it is left alone: making the header status-aware means a
+   third argument to `stageMeta` for one label, which is more than a sweep.
+   `reports/finish-c/states/order-delivering-360.png`.
+
+3. **The seed writes customer-facing prose into `orders.cancel_reason`, and
+   three of its sentences say "vendor" or "runner".** "Vendor did not accept in
+   time" (9 orders), "Vendor unreachable" (1), "No runner accepted within
+   radius expansion" (3). `reasonLabel` turns the sixteen RPC tokens back into
+   the customer's own words and passes free prose through unchanged, which is
+   right - `admin_cancel_order` stores real sentences - so these print as
+   written, in italics under the heading and again in the timeline. It is the
+   seed's copy, not the app's.
+   `reports/finish-c/states/order-cancelled-vendor-360.png`.
+
+4. **A cold `/orders?tab=cancelled` lands with the active chip half off the
+   screen**, because the strip is a scroller and nothing scrolls the current
+   chip into view on mount. The path a customer actually takes is fine -
+   measured at 360: tapping "Cancelled" leaves `scrollLeft: 81` with the chip
+   at 253-360px, fully visible, because the browser scrolls the focused link
+   into view. Only a deep link or a harness sees it cut, and nothing in the app
+   links to `?tab=`. Left as is rather than adding a client component to a
+   server-rendered strip. `reports/finish-c/states/orders-tab-cancelled-360.png`.
+
+5. **"No refund at this stage" cannot be reached with today's policy.**
+   `cancellation.refund_pct` is `{created:100, vendor_pending:100,
+vendor_accepted:50, preparing:50, ready_for_pickup:20, picked_up:0}` and
+   `picked_up` is the only zero - a status `isCancellable` excludes, and which
+   `refundPctKey` only ever maps `en_route` onto. Every stage a customer can
+   actually cancel from pays something. The branch is right and stays (ops can
+   price a stage at zero tomorrow); the frame in the report is that branch
+   forced for one screenshot, `states/drawer-cancel-no-refund-360.png`, and is
+   labelled as such. Nothing in the database was touched to take it.
+
+6. **"Top-ups are paused" is the same shape.** It renders when
+   `payments.card_enabled` is false, and that setting is `true`; flipping a
+   public setting mid-sweep is a data-layer change this lot does not make, and
+   it would also turn the card off at checkout for whoever else is looking. The
+   frame `states/wallet-topups-paused-360.png` is `topUpAvailable={false}`
+   forced in `wallet/page.tsx` for one screenshot and reverted, not a settings
+   change.
+
+7. **Every drawer in the app puts the page behind it first in the tab order.**
+   `components/drawer.tsx` prevents Radix's `onOpenAutoFocus`, so focus stays on
+   the trigger, which is outside the dialog - opening the cancel sheet and
+   pressing Tab walks the receipt's fold-out and all five nav items before
+   reaching "Close". Escape closes, the trap does hold once focus is inside,
+   and every control in this lot has a visible ring (21 of 21 on `/orders`, 22
+   of 22 on `/wallet`, 20 of 20 on a tracking page). The prevention is probably
+   there for the top-up drawer's own `autoFocus`; the fix is to focus the
+   content element rather than nothing. Shared by four lots, so it is written
+   here rather than changed in one.
+
+8. **A delivered order can carry a step drawn as still-to-come.**
+   `buildTimeline` keeps `upcoming` entries on a delivered order (it only drops
+   them when the order ended badly), so E14658 - walked to delivered by
+   `loop-end-to-end.mjs`, which never writes `preparing_started` - shows "Being
+   prepared" greyed between two green steps. It is honest about the event that
+   is missing and wrong about the tense. Left: dropping it would make the rail
+   jump from "The stall accepted" to "Ready" with nothing said, which is worse.
+   `reports/finish-c/states/order-fresh-delivered-360.png`.
+
+9. **`stageMeta` now takes the order's type**, and two callers outside this lot
+   do not pass it: `components/active-order-banner.tsx` does (fixed in passing,
+   one token) and `app/(customer)/support/page.tsx` does not - Lot D was in that
+   file this afternoon and a one-token edit there is a conflict waiting to
+   happen. Until it passes `o.type`, the support page's order list calls a
+   custom errand at `vendor_pending` "Sent to the stall".
+
+10. **One order does hold `status = 'picked_up'`.** The care build's finding 4
+    says no order ever does, because `runner_confirm_pickup` writes `en_route`
+    directly - true of the application, but the seed writes the status itself:
+    E14076 (Emeka Ude) is sitting at `picked_up` right now. Nothing in the
+    customer app depends on it either way - it is outside `CANCELLABLE_STATUSES`
+    and `stage` folds it into `delivering` - but anything that filters on it
+    will find exactly one row.
+
+11. **`components/drawer.tsx`'s own title and description are off the scale**
+    (`text-xl`, `text-sm`), which is every drawer in the app including the four
+    in this lot. Not changed for the same reason as 7: one shared primitive,
+    four lots. `display-lg` and `body-sm` are the tokens it wants.

@@ -48,7 +48,7 @@ export function MoneyBreakdown({ order }: { order: OrderDetailRow }) {
 
       {order.items.length > 0 && (
         <details className="group">
-          <summary className="bg-cream-100 flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3.5 py-3 [&::-webkit-details-marker]:hidden">
+          <summary className="bg-cream-100 flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3.5 py-3.5 [&::-webkit-details-marker]:hidden">
             <span className="text-body-sm text-ink font-semibold tabular-nums">
               {units} {units === 1 ? 'item' : 'items'} · {formatNaira(order.subtotal_kobo)}
             </span>

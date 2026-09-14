@@ -17,10 +17,10 @@ export default function OrdersLoading() {
       <Skeleton className="mt-2 h-4 w-40" />
 
       <div className="-mx-5 mt-4 flex gap-2 px-5 md:mx-0 md:px-0">
-        <Skeleton className="h-9 w-16 shrink-0 rounded-full" />
-        <Skeleton className="h-9 w-24 shrink-0 rounded-full" />
-        <Skeleton className="h-9 w-32 shrink-0 rounded-full" />
-        <Skeleton className="h-9 w-28 shrink-0 rounded-full" />
+        <Skeleton className="h-10 w-16 shrink-0 rounded-full" />
+        <Skeleton className="h-10 w-24 shrink-0 rounded-full" />
+        <Skeleton className="h-10 w-32 shrink-0 rounded-full" />
+        <Skeleton className="h-10 w-28 shrink-0 rounded-full" />
       </div>
 
       {/* The order in flight */}

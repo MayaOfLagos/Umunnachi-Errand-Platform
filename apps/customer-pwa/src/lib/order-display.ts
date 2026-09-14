@@ -11,7 +11,7 @@
  * kitchen has seen it. Calling it confirmed would be a lie the customer finds
  * out about when nothing arrives.
  */
-import type { OrderDetailRow, OrderEvent, OrderRow, OrderStage } from '@/lib/orders';
+import type { OrderDetailRow, OrderEvent, OrderRow, OrderStage, OrderType } from '@/lib/orders';
 
 export type Tone = 'orange' | 'emerald' | 'ink' | 'muted' | 'diaspora';
 
@@ -27,19 +27,19 @@ interface StageMeta {
 const STAGES: Record<OrderStage, StageMeta> = {
   awaiting_payment: {
     label: 'Awaiting payment',
-    blurb: 'Nobody has started on this yet — finish paying and it goes straight to the vendor.',
+    blurb: 'Nobody has started on this yet — finish paying and it goes straight to the stall.',
     tone: 'muted',
     live: false,
   },
   placed: {
-    label: 'Sent to the vendor',
-    blurb: 'Paid for and waiting for the vendor to accept.',
+    label: 'Sent to the stall',
+    blurb: 'Paid for and waiting for the stall to accept.',
     tone: 'orange',
     live: true,
   },
   preparing: {
     label: 'Being prepared',
-    blurb: 'The vendor has your order and is putting it together.',
+    blurb: 'The stall has your order and is putting it together.',
     tone: 'orange',
     live: true,
   },
@@ -69,7 +69,7 @@ const STAGES: Record<OrderStage, StageMeta> = {
   },
   no_rider: {
     label: 'No rider found',
-    blurb: 'We could not find a rider for this order. You have not been charged for the delivery.',
+    blurb: 'Nobody could take this one on, so it was cancelled.',
     tone: 'muted',
     live: false,
   },
@@ -81,7 +81,51 @@ const STAGES: Record<OrderStage, StageMeta> = {
   },
 };
 
-export function stageMeta(stage: OrderStage): StageMeta {
+/**
+ * A custom errand has no stall, and four of the stages above say it has one.
+ *
+ * `customer_orders.stage` is computed from `status` alone, so an errand paid
+ * for and waiting to be offered to a rider sits at `vendor_pending` and comes
+ * back as `placed` — which the table above calls "Sent to the stall", over a
+ * timeline built from `ERRAND_STEPS` that says "We are finding someone to run
+ * it". Two sentences on one screen, disagreeing, and the one in the bigger
+ * type is the false one: nobody is waiting on a stall, because there is none.
+ *
+ * Only the stages whose wording names a stall are overridden. `delivered`,
+ * `disputed` and the rest say nothing an errand cannot say.
+ */
+const ERRAND_STAGES: Partial<Record<OrderStage, StageMeta>> = {
+  awaiting_payment: {
+    label: 'Awaiting payment',
+    blurb: 'Nobody has started on this yet — finish paying and a rider can take it on.',
+    tone: 'muted',
+    live: false,
+  },
+  placed: {
+    label: 'Finding a rider',
+    blurb: 'Paid for. We are finding someone to run it.',
+    tone: 'orange',
+    live: true,
+  },
+  preparing: {
+    label: 'Being shopped for',
+    blurb: 'Your rider is getting the things on your list.',
+    tone: 'orange',
+    live: true,
+  },
+  delivering: {
+    label: 'On the way',
+    blurb: 'A rider has your errand and is heading to you.',
+    tone: 'orange',
+    live: true,
+  },
+};
+
+export function stageMeta(stage: OrderStage, type?: OrderType): StageMeta {
+  if (type === 'custom_errand') {
+    const errand = ERRAND_STAGES[stage];
+    if (errand) return errand;
+  }
   return STAGES[stage] ?? STAGES.cancelled;
 }
 
@@ -145,7 +189,7 @@ interface StepDef {
 
 const VENDOR_STEPS: StepDef[] = [
   { event: 'created', label: 'Order placed', sub: (o) => `Sent to ${orderTitle(o)}` },
-  { event: 'vendor_accepted', label: 'Vendor accepted', sub: () => 'They have your order' },
+  { event: 'vendor_accepted', label: 'The stall accepted', sub: () => 'They have your order' },
   {
     event: 'preparing_started',
     label: 'Being prepared',
@@ -181,16 +225,13 @@ const ERRAND_STEPS: StepDef[] = [
 
 /** Events that are news in their own right rather than a milestone. */
 const NOTABLE: Record<string, { label: string; sub: string }> = {
-  vendor_declined: { label: 'Vendor could not take it', sub: 'You have been refunded in full' },
+  vendor_declined: { label: 'The stall could not take it', sub: 'You have been refunded in full' },
   cancelled_by_customer: { label: 'You cancelled this order', sub: '' },
-  cancelled_by_vendor: { label: 'The vendor cancelled', sub: 'You have been refunded in full' },
-  failed_no_runner: {
-    label: 'No rider was available',
-    sub: 'You have not been charged for delivery',
-  },
+  cancelled_by_vendor: { label: 'The stall cancelled', sub: 'You have been refunded in full' },
+  failed_no_runner: { label: 'No rider was available', sub: 'Nobody could take this one on' },
   refunded: { label: 'Refunded', sub: 'The money is back in your Errand wallet' },
   disputed: { label: 'Raised for review', sub: 'Our team is looking into this order' },
-  en_route: { label: 'Left the vendor', sub: '' },
+  en_route: { label: 'Left the stall', sub: '' },
 };
 
 /**
@@ -241,7 +282,17 @@ export function buildTimeline(o: OrderDetailRow): TimelineEntry[] {
     if (byTime !== 0) return byTime;
     return Number(AFTER_ITS_CAUSE.has(a.type)) - Number(AFTER_ITS_CAUSE.has(b.type));
   });
+  // A stall that declines writes BOTH `vendor_declined` and
+  // `cancelled_by_vendor`, in the same transaction and usually the same minute
+  // — 30 of the 44 vendor-cancelled orders on this project, and every order
+  // that carries the first carries the second. Drawn in full that is two black
+  // crosses in a row saying "The stall could not take it" and "The stall
+  // cancelled", with the same reason under each. One thing happened, so the
+  // timeline says it once; the decline is the cause and keeps the entry.
+  const declined = firstOf.has('vendor_declined');
+
   for (const e of news) {
+    if (declined && e.type === 'cancelled_by_vendor') continue;
     const notable = NOTABLE[e.type];
     if (!notable) {
       if (e.type === 'note_added') {

@@ -326,3 +326,132 @@ instead.
 **Supervisor:** done on `main`. `/support` is on the list.
 
 **Supervisor, on the sidebar request above:** done on `main`, all three - Support in the secondary group, "Send a runner" as the errand row, and the delivery block is a link to `/profile/addresses` like the mobile pill it mirrors.
+
+## 2026-09-14 - Finishing sweep, Lot C - `packages/ui/src/cn.ts`: `cn` throws away half the type scale, and every md Button's text colour
+
+**What:** teach tailwind-merge the app's font-size tokens.
+
+```ts
+import { clsx, type ClassValue } from 'clsx';
+import { extendTailwindMerge } from 'tailwind-merge';
+
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      'font-size': [
+        {
+          text: [
+            'display-xl',
+            'display-xl-lg',
+            'display-lg',
+            'display-lg-lg',
+            'display-md',
+            'display-sm',
+            'body',
+            'body-sm',
+            'caption',
+            'nav',
+          ],
+        },
+      ],
+    },
+  },
+});
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+```
+
+(The other three apps' own tokens belong in the same list - the Ọsọ scale in
+`apps/runner-pwa`, whatever admin and vendor add - since one `cn` serves all
+four.)
+
+**Why:** tailwind-merge decides what a `text-*` class means by looking the
+value up. `xs`, `sm`, `base`, `lg`, `2xl` are font sizes it knows; anything
+else it has never heard of falls through to the `text-color` group, which
+accepts any value. So `text-body`, `text-body-sm`, `text-display-md`,
+`text-caption` - the entire scale `01-DESIGN.md` and `04-GUIDELINES.md` require
+us to use - are read as **colours**, put in the same group as `text-white` and
+`text-ink`, and whichever appears last wins. The other one is deleted from the
+class string before it reaches the DOM.
+
+Measured, in `packages/ui` with the installed version:
+
+```
+twMerge('bg-ink text-white h-12 px-5 text-[15px] rounded-xl')
+  -> bg-ink text-white h-12 px-5 text-[15px] rounded-xl      (both kept)
+twMerge('bg-ink text-white h-12 px-5 text-body  rounded-xl')
+  -> bg-ink        h-12 px-5 text-body rounded-xl            (text-white GONE)
+twMerge('text-body-sm inline-flex h-10 ... bg-ink text-white')
+  ->             inline-flex h-10 ... bg-ink text-white      (text-body-sm GONE)
+```
+
+Two things follow, and the first is this afternoon's regression:
+
+**1. Every `<Button>` at the default size renders without its variant's text
+colour.** `sizeClass.md` was `text-[15px]` until Lot A's request was applied on
+`main` today; `text-[15px]` is an arbitrary value, which tailwind-merge parses
+as a length and files as a font size, so `text-white` survived. As `text-body`
+it does not. `variant="dark"` is now ink on ink - **a black slab where the word
+"Call" should be, on the button that phones the rider carrying your food**
+(`reports/finish-c/requests/call-button-invisible-768.png`; it is the same at
+every width, and the probe reads `color: rgb(26,29,38)` against
+`background-color: rgb(26,29,38)`). `variant="primary"` is ink on orange -
+"Add an address" on `/profile/addresses`, Lot D's screen
+(`requests/add-an-address-ink-on-orange-390.png`). `secondary` the same.
+`outline` and `ghost` lose a colour that happens to match what they inherit,
+which is why nobody saw those.
+
+**2. Every chip in the app is rendering at 16px instead of 13px.** The chip
+strings put `text-body-sm` first and a colour second, so the size is what gets
+dropped. Measured in the browser at 390: the orders tabs and the wallet filters
+compute `font-size: 16px`, and their live `className` has no `text-body-sm` in
+it. The same shape is in `search/page.tsx`, `market-strip.tsx`,
+`vendor/[id]/_components/section-tabs.tsx`, `address-form.tsx`,
+`cart-view.tsx`, `product-card.tsx`, `item-result.tsx`, `payment-picker.tsx`,
+`bottom-nav.tsx` (`text-nav`), `ui/input.tsx` and both order drawers - roughly
+thirty `cn()` calls that pair a size token with a colour token. A plain
+`className="text-body-sm …"` string is untouched, because it never goes through
+`cn`; that is why the app looks mostly right and only the merged ones drift.
+
+**Expect the fix to change how things look, in the right direction:** every
+chip shrinks 16px -> 13px, the buttons get their white text back. That is four
+lots' screens moving at once, which is why it is here and not in my branch.
+
+**Meanwhile:** the Call button on `orders/[id]/page.tsx` carries
+`className="w-full text-white"` - a class on my own element, per
+`04-GUIDELINES.md` - which wins as the last `text-*` and survives the fix
+unchanged. It is commented with a pointer here. Nothing else in my lot is
+mis-coloured; my chips are the wrong size like everyone else's and I have left
+them alone rather than paper over a shared bug on two screens.
+
+**Supervisor:**
+
+## 2026-09-14 - Finishing sweep, Lot C - `lib/format.ts`: the thin space is breakable
+
+**What:** in `formatNaira`, `\u2009` (THIN SPACE) -> `\u202F` (NARROW NO-BREAK
+SPACE).
+
+**Why:** the space that now clears the naira sign off the first digit is a
+breaking one, so in any narrow column the line can break between the sign and
+the money. Measured at 320 on `/wallet`, in the 82px "Spent this month"
+column: the sign sits alone on one line with "22,933" under it, and the row
+of three figures reads as a typo.
+Screenshot: `reports/finish-c/requests/thin-space-breaks-320.png`.
+
+U+202F is the same width, is what a no-break thin space is for, and Sora,
+Manrope and the system fallbacks all render it as blank (it is a space
+character; a font without the glyph shows nothing, not a box - and the frame
+above is the same string with U+2009, which proves the app renders it
+invisibly already).
+
+Not fixed here for the reason Lot A gave for the thin space itself: every price
+on every screen goes through this function.
+
+**Meanwhile:** the three wallet figures carry `whitespace-nowrap`, a class on
+my own element, which holds them together whatever the character is.
+
+**Supervisor:** done on `main` before this was read — `formatNaira` uses U+202F,
+and Lot D hit the same break in the profile's referral pitch. The class stays as
+belt and braces on the narrowest column in the app.

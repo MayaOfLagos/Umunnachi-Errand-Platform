@@ -35,12 +35,43 @@ const KIND_LABEL: Record<WalletTx['kind'], string> = {
   other: 'Wallet movement',
 };
 
-/** A status a customer can act on reads differently from one they cannot. */
-const STATUS_COPY: Record<WalletTx['status'], { label: string; tone: string }> = {
-  completed: { label: 'Completed', tone: 'bg-emerald-50 text-emerald-700' },
-  pending: { label: 'Pending', tone: 'bg-orange-50 text-orange-700' },
-  failed: { label: 'Failed — you were not charged', tone: 'bg-red-50 text-red-700' },
-  reversed: { label: 'Reversed', tone: 'bg-slate-100 text-ink-muted' },
+/**
+ * A status a customer can act on reads differently from one they cannot.
+ *
+ * Exported because the wallet's own row needs the same table: it used to print
+ * `wallet_transactions.status` raw, so a row read "processing" or "failed" in
+ * lower case — the column's value, not a sentence — and in orange whatever it
+ * said, which put the live colour on a charge that had failed. `short` is the
+ * word for the row, where "Failed — you were not charged" has no room.
+ */
+export const STATUS_COPY: Record<
+  WalletTx['status'],
+  { label: string; short: string; tone: string; rowTone: string }
+> = {
+  completed: {
+    label: 'Completed',
+    short: 'Completed',
+    tone: 'bg-emerald-50 text-emerald-700',
+    rowTone: 'text-emerald-700',
+  },
+  pending: {
+    label: 'Pending',
+    short: 'Pending',
+    tone: 'bg-orange-50 text-orange-700',
+    rowTone: 'text-orange-600',
+  },
+  failed: {
+    label: 'Failed — you were not charged',
+    short: 'Failed',
+    tone: 'bg-red-50 text-red-700',
+    rowTone: 'text-red-600',
+  },
+  reversed: {
+    label: 'Reversed',
+    short: 'Reversed',
+    tone: 'bg-slate-100 text-ink-muted',
+    rowTone: 'text-ink-muted',
+  },
 };
 
 function fullTimestamp(iso: string) {
@@ -74,7 +105,7 @@ export function TransactionDrawer({
             <span
               className={cn(
                 'grid h-12 w-12 place-items-center rounded-2xl',
-                tx.credit ? 'bg-emerald-50 text-emerald-600' : 'bg-orange-50 text-orange-600',
+                tx.credit ? 'bg-emerald-50 text-emerald-600' : 'bg-cream-100 text-ink',
               )}
             >
               {tx.credit ? (
@@ -86,20 +117,21 @@ export function TransactionDrawer({
             <div>
               <p
                 className={cn(
-                  'font-display text-3xl font-bold',
+                  'font-display text-display-xl font-bold tabular-nums',
                   tx.credit ? 'text-emerald-600' : 'text-ink',
                 )}
               >
-                {tx.credit ? '+' : '−'} {formatNaira(tx.amountKobo)}
+                {tx.credit ? '+' : '−'}
+                {formatNaira(tx.amountKobo)}
               </p>
-              <p className="text-ink-muted mt-1 text-sm">{KIND_LABEL[tx.kind]}</p>
+              <p className="text-body-sm text-ink-muted mt-1">{KIND_LABEL[tx.kind]}</p>
             </div>
-            <span className={cn('rounded-full px-3 py-1 text-xs font-semibold', status.tone)}>
+            <span className={cn('text-caption rounded-full px-3 py-1 font-semibold', status.tone)}>
               {status.label}
             </span>
           </div>
 
-          <dl className="border-cream-200 divide-cream-200 divide-y border-y text-sm">
+          <dl className="text-body-sm border-ink/5 divide-ink/5 divide-y border-y">
             <Row label="When" value={fullTimestamp(tx.at)} />
             {tx.orderRef && <Row label="Order" value={tx.orderRef} />}
             {/* The ledger's own words, so a customer querying a charge is told
@@ -116,13 +148,13 @@ export function TransactionDrawer({
             <Link
               href={`/orders/${tx.orderId}` as Route}
               onClick={() => onOpenChange(false)}
-              className="bg-ink mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl font-semibold text-white"
+              className="bg-ink text-body mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl font-semibold text-white"
             >
               <Receipt className="h-4 w-4" />
               View this order
             </Link>
           ) : (
-            <p className="text-ink-muted mt-5 text-center text-xs">
+            <p className="text-caption text-ink-muted mt-5 text-center">
               Keep the reference if you need to ask us about this.
             </p>
           )}
@@ -136,7 +168,12 @@ function Row({ label, value, mono }: { label: string; value: string; mono?: bool
   return (
     <div className="flex items-start justify-between gap-4 py-3">
       <dt className="text-ink-muted shrink-0">{label}</dt>
-      <dd className={cn('text-ink text-right font-medium', mono && 'font-mono text-xs')}>
+      <dd
+        className={cn(
+          'text-ink text-right font-medium tabular-nums',
+          mono && 'text-caption font-mono',
+        )}
+      >
         {value}
       </dd>
     </div>

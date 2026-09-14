@@ -74,7 +74,8 @@ export default async function TrackOrderPage({
   // "not found" is the honest answer to a uuid somebody guessed.
   if (!order) notFound();
 
-  const meta = stageMeta(order.stage);
+  const isErrand = order.type === 'custom_errand';
+  const meta = stageMeta(order.stage, order.type);
   const live = meta.live;
   const showMap = order.is_active && order.stage !== 'awaiting_payment';
 
@@ -97,7 +98,7 @@ export default async function TrackOrderPage({
           <Link
             href={'/orders' as Route}
             aria-label="Back to your orders"
-            className="border-ink/10 text-ink-soft grid h-9 w-9 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95"
+            className="border-ink/10 text-ink-soft grid h-10 w-10 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95"
           >
             <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
           </Link>
@@ -120,7 +121,7 @@ export default async function TrackOrderPage({
           <div className="border-ink/5 overflow-hidden rounded-2xl border bg-white">
             <div className="h-44 md:h-56">
               <TrackingMap
-                fromLabel={orderTitle(order)}
+                fromLabel={isErrand ? 'Pickup' : orderTitle(order)}
                 toLabel={order.dropoff_label ?? order.dropoff_address_line1 ?? 'Your address'}
               />
             </div>
@@ -133,8 +134,12 @@ export default async function TrackOrderPage({
             <div className="flex items-center gap-3.5">
               <Avatar name={order.runner_name} size="lg" />
               <div className="min-w-0 flex-1">
+                {/* `is_active` is false for a disputed order and for one
+                    nobody ever collected, and "Delivered by" over a rider who
+                    delivered nothing is the screen telling the customer their
+                    order arrived. Only `delivered` says delivered. */}
                 <p className="eyebrow text-ink-muted">
-                  {order.is_active ? 'Your rider' : 'Delivered by'}
+                  {order.stage === 'delivered' ? 'Delivered by' : 'Your rider'}
                 </p>
                 <p className="font-display text-display-md text-ink mt-0.5 font-bold">
                   {order.runner_name}
@@ -157,10 +162,18 @@ export default async function TrackOrderPage({
             {order.is_active && order.runner_phone && (
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <a href={`tel:${order.runner_phone}`} className="contents">
+                  {/* `text-white` twice, and the second one is not a typo.
+                      `cn` is tailwind-merge, which reads the app's custom
+                      `text-body` as a COLOUR — it cannot know otherwise — and
+                      drops the variant's `text-white` for it, so this button
+                      renders ink on ink: a black slab where the word "Call"
+                      should be, on the control that phones the rider carrying
+                      your food. 06-REQUESTS asks for the one-file fix in
+                      `packages/ui/src/cn.ts`; this class survives it. */}
                   <Button
                     variant="dark"
                     leftIcon={<Phone className="h-4 w-4" />}
-                    className="w-full"
+                    className="w-full text-white"
                   >
                     Call
                   </Button>
@@ -182,7 +195,7 @@ export default async function TrackOrderPage({
                 <div className="min-w-0">
                   <p className="eyebrow text-ink-muted">Pickup code</p>
                   <p className="text-body-sm text-ink-muted mt-0.5">
-                    The vendor checks this with your rider at the counter
+                    The stall checks this with your rider at the counter
                   </p>
                 </div>
                 <span className="font-display text-display-lg text-ink shrink-0 font-bold tabular-nums tracking-widest">
@@ -213,7 +226,11 @@ export default async function TrackOrderPage({
             </span>
             <div className="min-w-0">
               <p className="eyebrow text-ink-muted">
-                {order.is_active ? 'Delivering to' : 'Delivered to'}
+                {order.stage === 'delivered'
+                  ? 'Delivered to'
+                  : order.is_active
+                    ? 'Delivering to'
+                    : 'Delivery address'}
               </p>
               <p className="font-display text-display-sm text-ink mt-0.5 font-semibold">
                 {order.dropoff_label ?? 'Dropoff'}
@@ -221,7 +238,8 @@ export default async function TrackOrderPage({
               <p className="text-body-sm text-ink-muted">{order.dropoff_address}</p>
               {order.distance_meters != null && (
                 <p className="text-caption text-ink-faint mt-1 tabular-nums">
-                  {formatDistance(order.distance_meters)} from the vendor
+                  {formatDistance(order.distance_meters)} from{' '}
+                  {order.type === 'custom_errand' ? 'the pickup point' : 'the stall'}
                 </p>
               )}
             </div>
@@ -230,7 +248,7 @@ export default async function TrackOrderPage({
             <div className="border-ink/5 mt-4 space-y-2 border-t pt-3">
               {order.notes_for_vendor && (
                 <p className="text-body-sm text-ink-muted">
-                  <span className="text-ink-soft font-semibold">For the vendor:</span>{' '}
+                  <span className="text-ink-soft font-semibold">For the stall:</span>{' '}
                   {order.notes_for_vendor}
                 </p>
               )}
@@ -321,7 +339,7 @@ export default async function TrackOrderPage({
  * and the one orange thing on the screen: the way out.
  */
 function OrderHeader({ order }: { order: OrderDetailRow }) {
-  const meta = stageMeta(order.stage);
+  const meta = stageMeta(order.stage, order.type);
   const unpaid = order.stage === 'awaiting_payment';
   const progress = stageProgress(order.stage);
   const stamp = order.delivered_at ?? order.cancelled_at;
@@ -361,8 +379,10 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
       {unpaid ? (
         <>
           <p className="text-body text-ink-soft mt-3">
-            {orderTitle(order)} has not seen this order and nobody has started on it. It is held
-            here, exactly as you built it, until the payment of{' '}
+            {order.type === 'custom_errand'
+              ? 'No rider can take this errand on yet.'
+              : `${orderTitle(order)} has not seen this order and nobody has started on it.`}{' '}
+            It is held here, exactly as you built it, until the payment of{' '}
             <span className="font-semibold tabular-nums">{formatNaira(order.total_kobo)}</span> goes
             through.
           </p>
@@ -379,19 +399,23 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
             {formatEta(order.eta_minutes)}
           </p>
         </div>
-      ) : ended ? (
-        <>
-          <p className="text-body text-ink-muted mt-3">{ended.blurb}</p>
-          {order.refunded_kobo > 0 && (
-            <p className="text-body mt-1 font-semibold tabular-nums text-emerald-700">
-              {ended.refundIsFull
-                ? `Refunded in full — ${formatNaira(order.refunded_kobo)} is back in your Errand wallet.`
-                : `${formatNaira(order.refunded_kobo)} is back in your Errand wallet.`}
-            </p>
-          )}
-        </>
       ) : (
-        <p className="text-body text-ink-muted mt-3">{meta.blurb}</p>
+        <p className="text-body text-ink-muted mt-3">{ended ? ended.blurb : meta.blurb}</p>
+      )}
+
+      {/* Outside the branch above, because money coming back is not only a
+          cancellation's news. An order nobody would ride for ends
+          `failed_no_runner`, which `cancelledBy` does not answer for, so the
+          ₦13,000 the seed refunded on E14030 was stated by the receipt at the
+          bottom of the page and nowhere near the heading that says what
+          happened. A dispute resolved in the customer's favour is the same
+          shape on a delivered order. */}
+      {order.refunded_kobo > 0 && (
+        <p className="text-body mt-1 font-semibold tabular-nums text-emerald-700">
+          {ended?.refundIsFull
+            ? `Refunded in full — ${formatNaira(order.refunded_kobo)} is back in your Errand wallet.`
+            : `${formatNaira(order.refunded_kobo)} is back in your Errand wallet.`}
+        </p>
       )}
 
       {/* `cancel_reason` is the token the RPC was given (`changed_mind`), not
