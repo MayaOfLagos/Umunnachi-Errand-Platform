@@ -1,0 +1,92 @@
+'use client';
+
+import { useState } from 'react';
+import { Check, Copy, Gift, MessageCircle } from 'lucide-react';
+import { IconTile } from '@/components/ui/icon-tile';
+import { toast } from '@/components/ui/toast';
+import { formatNaira } from '@/lib/format';
+import type { Referral } from '@/lib/referral';
+
+/**
+ * The customer's real referral code, with the two things that make a code
+ * useful: copy it, or send it on WhatsApp — which is where a code travels in
+ * Umunnachi. Rendered only when `getReferral` found a code.
+ */
+export function ReferralCard({ referral }: { referral: Referral }) {
+  const [copied, setCopied] = useState(false);
+
+  const reward = referral.rewardReferrerKobo;
+  const invitee = referral.rewardInviteeKobo;
+  const min = referral.minOrderKobo;
+
+  const pitch = reward
+    ? `You get ${formatNaira(reward)} when a friend completes their first order${
+        min ? ` of ${formatNaira(min)} or more` : ''
+      }${invitee ? `, and they get ${formatNaira(invitee)}` : ''}.`
+    : 'Share it with a friend; you are both credited when their first order completes.';
+
+  const message = encodeURIComponent(
+    `Order groceries, food and errands in Umunnachi on Errand. Use my code ${referral.code} when you sign up.`,
+  );
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(referral.code);
+      setCopied(true);
+      toast.success('Code copied', { description: referral.code });
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error('Could not copy', { description: `Your code is ${referral.code}` });
+    }
+  }
+
+  return (
+    <section className="mt-6" aria-label="Invite friends">
+      <div className="rounded-2xl border border-ink/5 bg-white p-4">
+        <div className="flex items-start gap-3">
+          <IconTile icon={Gift} size="md" tint="bg-orange-50" iconClass="text-orange-600" />
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-display-sm font-semibold text-ink">Invite a friend</p>
+            <p className="mt-0.5 text-body-sm text-ink-muted">{pitch}</p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex items-center gap-2">
+          <div className="flex h-[52px] min-w-0 flex-1 items-center rounded-2xl bg-cream-100 px-4">
+            <span className="eyebrow mr-3 shrink-0 text-ink-muted">Code</span>
+            <span className="truncate font-display text-display-md font-bold tracking-[0.12em] text-ink">
+              {referral.code}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={copy}
+            aria-label="Copy code"
+            className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl border border-ink/10 bg-white text-ink transition active:scale-95"
+          >
+            {copied ? (
+              <Check className="h-5 w-5 text-emerald-600" strokeWidth={2.5} />
+            ) : (
+              <Copy className="h-5 w-5" />
+            )}
+          </button>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <p className="text-caption tabular-nums text-ink-faint">
+            {referral.invited} invited · {referral.credited} credited
+          </p>
+          <a
+            href={`https://wa.me/?text=${message}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 text-body-sm font-semibold text-white transition active:scale-95"
+          >
+            <MessageCircle className="h-4 w-4" strokeWidth={2.25} />
+            Share on WhatsApp
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}

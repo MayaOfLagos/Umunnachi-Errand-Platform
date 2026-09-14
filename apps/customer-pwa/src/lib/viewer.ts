@@ -20,6 +20,8 @@ export interface Viewer {
   villageId: string | null;
   /** Where deliveries go by default until Nneka's saved addresses land. */
   villageName: string | null;
+  /** When the profile was created, ISO. The profile page's "member since". */
+  createdAt: string | null;
 }
 
 export const getViewer = cache(async function getViewer(): Promise<Viewer | null> {
@@ -29,7 +31,7 @@ export const getViewer = cache(async function getViewer(): Promise<Viewer | null
   const sb = await createServerClient();
   const { data } = await sb
     .from('profiles')
-    .select('id, display_name, phone, village_id, villages(name)')
+    .select('id, display_name, phone, village_id, created_at, villages(name)')
     .eq('id', user.id)
     .maybeSingle();
 
@@ -43,6 +45,7 @@ export const getViewer = cache(async function getViewer(): Promise<Viewer | null
     phone: data?.phone ?? null,
     villageId: data?.village_id ?? null,
     villageName: village?.name ?? null,
+    createdAt: data?.created_at ?? null,
   };
 });
 

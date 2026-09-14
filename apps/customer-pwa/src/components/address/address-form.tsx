@@ -214,7 +214,7 @@ export function AddressForm({
           ))}
         </div>
         {villages.length === 0 && (
-          <p className="mt-2 text-xs text-ink-muted">
+          <p className="mt-2 text-body-sm text-ink-muted">
             No villages are set up yet. Use your current location instead.
           </p>
         )}
@@ -244,7 +244,7 @@ export function AddressForm({
       {/* 4 · the point */}
       <section>
         <Label>Where is it on the map?</Label>
-        <p className="mt-1 text-xs text-ink-muted">
+        <p className="mt-1 text-body-sm text-ink-muted">
           This is what tells Errand how far the rider is coming, so it sets your delivery fee.
         </p>
 
@@ -253,10 +253,10 @@ export function AddressForm({
           onClick={useCurrentLocation}
           disabled={locating}
           className={cn(
-            'mt-3 flex w-full items-center gap-3 rounded-xl border-2 p-3.5 text-left transition',
+            'mt-3 flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition',
             pinSource === 'gps'
-              ? 'border-orange-500 bg-orange-50/50'
-              : 'border-ink/5 bg-white hover:bg-cream-100',
+              ? 'border-orange-500 bg-orange-50'
+              : 'border-ink/10 bg-white',
           )}
         >
           <span
@@ -272,10 +272,10 @@ export function AddressForm({
             )}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-ink">
+            <span className="block text-body font-semibold text-ink">
               {locating ? 'Finding you…' : 'Use my current location'}
             </span>
-            <span className="block text-xs text-ink-muted">
+            <span className="block text-caption text-ink-muted">
               {pinSource === 'gps'
                 ? accuracy
                   ? `Pinned to about ${formatDistance(accuracy)}`
@@ -290,10 +290,10 @@ export function AddressForm({
           onClick={useVillageCentre}
           disabled={!village}
           className={cn(
-            'mt-2 flex w-full items-center gap-3 rounded-xl border-2 p-3.5 text-left transition disabled:opacity-50',
+            'mt-2 flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition disabled:opacity-50',
             pinSource === 'village'
-              ? 'border-orange-500 bg-orange-50/50'
-              : 'border-ink/5 bg-white hover:bg-cream-100',
+              ? 'border-orange-500 bg-orange-50'
+              : 'border-ink/10 bg-white',
           )}
         >
           <span
@@ -305,10 +305,10 @@ export function AddressForm({
             <Target className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-ink">
+            <span className="block text-body font-semibold text-ink">
               {village ? `Use the centre of ${village.name}` : 'Use the centre of your village'}
             </span>
-            <span className="block text-xs text-ink-muted">
+            <span className="block text-caption text-ink-muted">
               {village
                 ? 'The rider finds you by your landmark from there'
                 : 'Pick a village above to use this'}
@@ -317,16 +317,16 @@ export function AddressForm({
         </button>
 
         {locationNote && (
-          <p className="mt-2 flex items-start gap-2 rounded-xl bg-orange-50 p-3 text-xs text-orange-800">
+          <p className="mt-2 flex items-start gap-2 rounded-2xl bg-orange-50 p-3 text-body-sm text-orange-800">
             <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" />
             <span>{locationNote}</span>
           </p>
         )}
 
         {pin && (
-          <div className="mt-3 flex items-start gap-2.5 rounded-xl bg-cream-100 p-3">
+          <div className="mt-3 flex items-start gap-2.5 rounded-2xl bg-cream-100 p-3">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
-            <div className="min-w-0 text-xs text-ink-muted">
+            <div className="min-w-0 text-caption text-ink-muted">
               <p className="font-semibold text-ink">
                 {pinSource === 'gps'
                   ? 'Pinned from your phone'
@@ -347,24 +347,24 @@ export function AddressForm({
 
       {/* 5 · default */}
       {!forceDefault && (
-        <label className="flex items-center gap-3 rounded-xl bg-white p-3.5 shadow-soft">
+        <label className="flex items-center gap-3 rounded-2xl border border-ink/5 bg-white p-3.5">
           <input
             type="checkbox"
             checked={isDefault}
             onChange={(e) => setIsDefault(e.target.checked)}
             className="h-5 w-5 shrink-0 accent-orange-500"
           />
-          <span className="text-sm font-semibold text-ink">Deliver here by default</span>
+          <span className="text-body font-semibold text-ink">Deliver here by default</span>
         </label>
       )}
       {forceDefault && (
-        <p className="text-xs text-ink-muted">
+        <p className="text-body-sm text-ink-muted">
           This is your first address, so Errand will deliver here by default.
         </p>
       )}
 
       {error && (
-        <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-50 p-3 text-xs text-red-700">
+        <p role="alert" className="flex items-start gap-2 rounded-2xl bg-red-50 p-3 text-body-sm text-red-700">
           <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" />
           <span>{error}</span>
         </p>
@@ -384,7 +384,7 @@ export function AddressForm({
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <span className="font-display text-xs font-bold uppercase tracking-wider text-ink-muted">
+    <span className="eyebrow text-ink-muted">
       {children}
     </span>
   );
@@ -404,10 +404,8 @@ function Chip({
       type="button"
       onClick={onClick}
       className={cn(
-        'rounded-full px-3.5 py-2 text-sm font-semibold transition active:scale-95',
-        active
-          ? 'bg-orange-500 text-white shadow-glow'
-          : 'bg-white text-ink-soft shadow-soft hover:bg-cream-100',
+        'inline-flex h-9 items-center rounded-full border px-3.5 text-body-sm font-semibold transition active:scale-95',
+        active ? 'border-orange-500 bg-orange-500 text-white' : 'border-ink/10 bg-white text-ink-soft',
       )}
     >
       {children}

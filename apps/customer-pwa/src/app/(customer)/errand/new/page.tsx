@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import type { Route } from 'next';
 import { ChevronLeft, Send } from 'lucide-react';
 import { createServerClient, requireUser } from '@errand/api-client/server';
+import { IconTile } from '@/components/ui/icon-tile';
 import {
   callErrandOptions,
   callPaymentConfig,
@@ -39,25 +41,26 @@ export default async function ErrandPage() {
   const villages = options.villages.length ? options.villages : await callVillages(supabase);
 
   return (
-    <div className="mx-auto max-w-3xl px-5 pb-32 pt-4 md:px-8 md:pt-8">
+    // The bottom padding clears the nav, the raised errand action, and the
+    // form's own pinned "Place errand" button above them.
+    <div className="mx-auto max-w-3xl px-5 pb-44 pt-4 md:px-8 md:pb-12 md:pt-8">
       <div className="mb-6 flex items-center gap-3">
         <Link
-          href="/"
-          className="text-ink shadow-soft grid h-10 w-10 place-items-center rounded-full bg-white md:hidden"
+          href={'/' as Route}
           aria-label="Back"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-ink/5 bg-white text-ink transition active:scale-95 md:hidden"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
         </Link>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="from-diaspora-from to-diaspora-to shadow-soft grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white">
-              <Send className="h-4 w-4" />
-            </span>
-            <p className="text-ink-muted truncate text-xs font-semibold uppercase tracking-wider">
-              Zipu m · Custom errand
-            </p>
+            {/* Orange, like the errand card and the nav's centre action that
+                lead here — one identity for the app's verb, not purple on
+                this screen and orange on the last. */}
+            <IconTile icon={Send} size="sm" tint="bg-orange-50" iconClass="text-orange-600" />
+            <p className="eyebrow truncate text-ink-muted">Zipu m · Custom errand</p>
           </div>
-          <h1 className="font-display text-ink mt-1 text-2xl font-bold md:text-3xl">
+          <h1 className="mt-1 font-display text-display-xl font-bold text-ink md:text-display-xl-lg">
             What do you need?
           </h1>
         </div>
@@ -66,15 +69,15 @@ export default async function ErrandPage() {
       {options.enabled ? (
         <ErrandForm options={{ ...options, villages }} payment={payment} />
       ) : (
-        <div className="rounded-xl2 shadow-soft bg-white p-6">
-          <h2 className="font-display text-ink text-lg font-bold">Zipu m is paused</h2>
-          <p className="text-ink-muted mt-2 text-sm">
+        <div className="rounded-2xl border border-ink/5 bg-white p-6">
+          <h2 className="font-display text-display-md font-bold text-ink">Zipu m is paused</h2>
+          <p className="mt-2 text-body-sm text-ink-muted">
             Custom errands are switched off at the moment. Everything else on Errand is still
-            running — browse a vendor and order from them instead.
+            running — browse a stall and order from them instead.
           </p>
           <Link
-            href="/"
-            className="shadow-glow mt-4 inline-flex h-12 items-center rounded-xl bg-orange-500 px-5 text-[15px] font-semibold text-white"
+            href={'/' as Route}
+            className="mt-4 inline-flex h-[52px] items-center rounded-2xl bg-orange-500 px-5 text-body font-semibold text-white shadow-glow"
           >
             Back to home
           </Link>

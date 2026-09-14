@@ -17,7 +17,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       <input
         ref={ref}
         className={cn(
-          'h-12 w-full rounded-xl bg-white border border-ink/8 pl-4 pr-4 text-[15px] text-ink placeholder:text-ink-faint',
+          'h-[52px] w-full rounded-2xl border border-ink/10 bg-white pl-4 pr-4 text-body text-ink placeholder:text-ink-faint',
           'focus:outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10',
           leftIcon && 'pl-11',
           rightIcon && 'pr-11',

@@ -10,7 +10,16 @@ import type { Viewer } from '@/lib/viewer';
 // Pages with their own hero + back button don't need the top bar. `/search`
 // renders its own field; the bar's search link on top of it was two search
 // boxes stacked.
-const HIDE_ON_PREFIXES = ['/vendor/', '/category/', '/orders/', '/cart', '/checkout', '/errand', '/search'];
+const HIDE_ON_PREFIXES = [
+  '/vendor/',
+  '/category/',
+  '/orders/',
+  '/cart',
+  '/checkout',
+  '/errand',
+  '/search',
+  '/notifications',
+];
 
 /**
  * The mobile header. Two rows, and only the second one sticks.
