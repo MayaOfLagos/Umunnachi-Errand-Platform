@@ -362,8 +362,13 @@ result.authorizationUrl) window.location.assign(...)` cannot fire: the RPC
      again after it against a nine-item basket.
    - three real errands placed through the form: **E14659** and **E14661** by
      card (both at `created`, nothing charged, still unpaid) and **E14660**
-     from the wallet, which settled and took ₦5,119 out of it. Balance now
-     ₦44,880.65.
+     from the wallet, which settled and took ₦5,119 out of it.
+   - **E14662**, placed by `scripts/qa/loop-end-to-end.mjs` and walked all the
+     way to `delivered`. The loop takes the first entry in the worktree's
+     `.qa/customer-credentials.json`, and a sweep worktree only ever holds its
+     own lot's customer, so it ran as Chinwe rather than as Nneka Okeke the way
+     it does in the main checkout: ₦12,568.65 out of her wallet, settlement
+     drift 0 kobo. Her balance is ₦32,312.00.
    - one abandoned Paystack top-up intent,
      `tup_5f379d7146bd4f4d80cddea5d4def165` for ₦1,000, status `processing` —
      started through the real drawer so the payment-return "did not go through"
@@ -379,3 +384,11 @@ result.authorizationUrl) window.location.assign(...)` cannot fire: the RPC
    ones are captured for real (no reference, unknown reference, a real unpaid
    reference, and a verify failure). Whoever demos the paid path should do it
    by hand the way the vendor build did (`docs/vendor-build/05-LOG.md`, 09:48).
+
+9. **The four titles in this lot use three conventions.** `Your cart — Errand`,
+   `Checkout — Errand`, `Confirming your payment · Errand` and
+   `Zipu m · Custom errand`, which carries no app name at all. Every route has
+   a title, which is what 07-FINISH asks for, so nothing is missing — but Lot
+   D is doing the one pass over every `page.tsx` for metadata and should pick
+   one separator and one shape for the whole app rather than have four lots
+   each settle it locally. Not changed here for that reason.

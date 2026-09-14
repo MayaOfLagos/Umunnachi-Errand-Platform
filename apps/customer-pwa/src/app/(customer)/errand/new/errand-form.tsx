@@ -286,7 +286,7 @@ export function ErrandForm({
           onChange={(e) => setText(e.target.value.slice(0, options.maxDescription))}
           placeholder="e.g. Buy 2 loaves of Agege bread from Sunrise Bakery + 1 tin of Peak milk from Oye Market. Deliver everything to my house at 12 Market Road."
           rows={5}
-          className="text-body text-ink placeholder:text-ink-faint w-full resize-none bg-transparent focus:outline-none"
+          className="text-body text-ink placeholder:text-ink-faint w-full resize-none rounded-xl bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/25"
         />
         <div className="border-ink/5 text-caption mt-4 flex items-center justify-between border-t pt-3">
           <span className="text-ink-faint">Be specific to help your runner</span>
@@ -330,7 +330,7 @@ export function ErrandForm({
             onChange={(e) => setBudget(e.target.value.replace(/[^\d]/g, '').slice(0, 9))}
             placeholder="0"
             inputMode="numeric"
-            className="font-display text-display-xl text-ink placeholder:text-ink-faint min-w-0 flex-1 bg-transparent font-bold tabular-nums focus:outline-none"
+            className="font-display text-display-xl text-ink placeholder:text-ink-faint min-w-0 flex-1 rounded-xl bg-transparent font-bold tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/25"
           />
         </div>
         <p className="bg-cream-100 text-body-sm text-ink-muted mt-3 rounded-xl px-3 py-2">

@@ -44,6 +44,8 @@ the same screen scrolled to the bottom, which is where the button belongs.
 | `cart-item-unavailable` | a line the menu no longer has: dropped, said so, re-priced                 |
 | `cart-no-address`       | the customer has no saved address                                          |
 | `cart-pinned`           | scrolled to the bottom; the Checkout button clears the summary and the nav |
+| `cart-bar-one-cart`     | the floating bar on a stall page, where it belongs                         |
+| `cart-bar-on-home`      | the bar with two carts: "5 items · 2 carts"                                |
 
 ### Checkout
 
@@ -87,3 +89,4 @@ Lot B, item 8.
 | `errand-placed-unpaid-card`        | the fix: a clock, and "Finish paying"                             |
 | `errand-placed-paid-wallet`        | settled from the wallet                                           |
 | `errand-unpaid-order-page`         | where "Finish paying" lands (Lot C's screen)                      |
+| `errand-focus-description`         | keyboard focus: both borderless fields had no visible ring        |
