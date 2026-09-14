@@ -16732,6 +16732,7 @@ export type Database = {
         Args: { _order_id: string; _reason: string }
         Returns: Json
       }
+      customer_claim_role: { Args: never; Returns: Json }
       customer_delete_address: { Args: { _address_id: string }; Returns: Json }
       customer_dispute_order: {
         Args: {
