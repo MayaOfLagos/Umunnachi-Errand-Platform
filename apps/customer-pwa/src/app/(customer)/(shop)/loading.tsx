@@ -8,8 +8,8 @@ export default function HomeLoading() {
         <Skeleton className="h-9 w-72" />
         <Skeleton className="mt-2 h-4 w-48" />
       </div>
-      <div className="grid gap-7 px-5 pt-3 md:grid-cols-3 md:gap-8 md:px-8 md:pt-6">
-        <div className="min-w-0 space-y-7 md:col-span-2">
+      <div className="grid gap-7 px-5 pt-3 md:gap-8 md:px-8 md:pt-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-7 lg:col-span-2">
           <Skeleton className="rounded-xl2 h-[92px]" />
           <div className="grid grid-cols-4 gap-2.5">
             {Array.from({ length: 4 }, (_, i) => (
@@ -32,7 +32,7 @@ export default function HomeLoading() {
               </div>
               <Skeleton className="h-4 w-14" />
             </div>
-            <GridSkeleton count={4} className="xl:grid-cols-4" />
+            <GridSkeleton count={6} className="lg:grid-cols-3 xl:grid-cols-4" />
           </div>
           <Skeleton className="h-[62px] rounded-2xl" />
         </div>

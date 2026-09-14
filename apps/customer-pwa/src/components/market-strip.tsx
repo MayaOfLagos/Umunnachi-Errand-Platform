@@ -22,7 +22,11 @@ export function MarketStrip({ today }: { today: string | null }) {
           'Market days'
         )}
       </p>
-      <div className="mt-2.5 flex flex-wrap gap-2">
+      {/* One row, always. Four chips and three gaps want 294px and a 320px
+          phone leaves 280, so `flex-wrap` dropped "Nkwọ" onto a line of its
+          own — a four-day week that reads as three days and an afterthought.
+          The same `scroll-x` row the search page draws these chips in. */}
+      <div className="scroll-x -mx-5 mt-2.5 flex gap-2 px-5 pb-1 md:mx-0 md:px-0">
         {MARKET_DAYS.map((day) => {
           const on = day === today;
           return (
@@ -31,7 +35,7 @@ export function MarketStrip({ today }: { today: string | null }) {
               href={`/search?market=${encodeURIComponent(day)}` as Route}
               aria-current={on ? 'date' : undefined}
               className={cn(
-                'text-body-sm inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 font-semibold transition active:scale-95',
+                'text-body-sm inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-semibold transition active:scale-95',
                 on
                   ? 'text-ink border-orange-100 bg-orange-50'
                   : 'border-ink/10 text-ink-soft bg-white',
