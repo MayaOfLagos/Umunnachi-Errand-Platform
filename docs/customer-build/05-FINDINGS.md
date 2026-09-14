@@ -40,6 +40,61 @@ already being edited; otherwise left here for whoever owns it.
 8. **`categoryGlyph` in `lib/order-display.ts` returns icon *names*, not
    emoji** — checked because the function name suggested otherwise. Fine.
 
+## 2026-09-14 — Phase 2 (browse)
+
+1. **`position: sticky` does not work anywhere inside `<main>`.** The customer
+   layout puts `overflow-x-hidden` on it, and a box whose overflow is not
+   `visible` on one axis computes `auto` on the other — so `main` is a scroll
+   container, and a sticky child sticks inside a box that never scrolls.
+   Measured at 360 on `/vendor/e4aeac0d…`: `getComputedStyle(main).overflowY`
+   is `auto`, and a sticky probe inserted into `main` reads `top: -900px`
+   after a 900px scroll. This is why `TopBar`'s search field is rendered
+   outside `main` and works. The vendor page's section chips pin themselves
+   with `position: fixed` + a spacer until `main` changes; `overflow-x-clip`
+   is the one-word fix and is asked for in `06-REQUESTS.md`.
+
+2. **`vendorGradient`, `itemGradient` and the `CATEGORY_GRADIENTS` table have
+   no callers left**, nor does the `.grid-lines` utility in `globals.css`.
+   The vendor hero, the category hero and the search item row were the last
+   four, and all of them are now tinted stages. Left in place rather than
+   deleted: Phases 3–5 are in flight and `presentation.ts` is shared. If none
+   of them wants a gradient, about 60 lines come out with it.
+
+3. **`MenuItemRow` and `MenuItemRowSkeleton` now have no callers either.** The
+   design kept the row variant "for search results, where a list is the right
+   shape", but search's row is `_components/item-result.tsx` — it carries the
+   vendor name and links to the stall instead of adding to a cart, which
+   `MenuItemRow` cannot do. Same note as above: left for whoever owns Phase 5.
+
+4. **The vendor page's "delivery from ₦X" was filler.** In the three-panel
+   info strip it only ever appeared in the middle box when the stall had
+   declared no hours, i.e. to stop a box being empty. With the strip gone it
+   now appears only when we do not know where the customer lives and so
+   cannot say a time, which is the one case where it tells them something.
+   `getPublicSettings` is still read.
+
+5. **Item names carry their own size, and then the unit is appended again.**
+   On `/vendor/6bc370a3…` the grid reads "Indomie · carton · per crate",
+   "Detergent · 1kg · per pack", "Milo · 400g tin · per tin". The unit column
+   and the name disagree in the first case. That is `menu_items.name` /
+   `inventory_items.name` in the seed plus `ProductCard`'s `name · unit`, not
+   a layout bug — but a vendor typing the unit into the name is going to keep
+   happening, so the card may eventually have to drop the unit when the name
+   already ends in one.
+
+6. **Two search placeholders are visible at once on desktop.** The search
+   field now says "What do you need today?", the same words the mobile header's
+   search link uses, so the box does not change its wording under a customer
+   who tapped it — but `DesktopTopBar` still says "Search vendors, food,
+   groceries…" above it, and both are on screen at 1280. `layout/*` is frozen;
+   one of the two should give.
+
+7. **`getVendorsByCategory` returns the closed stalls too**, so the category
+   page shows "Closed today" as a full grid rather than the folded
+   `ClosedStalls` line home uses. Left as a grid: home caps at six open
+   stalls and folds the rest away because it is a home screen, while a
+   category page is the place you go to see everything in it.
+
 ## Tooling traps (for the agents)
 
 - **Git Bash heredocs break on `→`** (and any character whose UTF-8 bytes
