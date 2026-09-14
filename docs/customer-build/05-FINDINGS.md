@@ -363,12 +363,13 @@ result.authorizationUrl) window.location.assign(...)` cannot fire: the RPC
    - three real errands placed through the form: **E14659** and **E14661** by
      card (both at `created`, nothing charged, still unpaid) and **E14660**
      from the wallet, which settled and took ₦5,119 out of it.
-   - **E14662**, placed by `scripts/qa/loop-end-to-end.mjs` and walked all the
+   - **E14662** and **E14663**, placed by `scripts/qa/loop-end-to-end.mjs` and walked all the
      way to `delivered`. The loop takes the first entry in the worktree's
      `.qa/customer-credentials.json`, and a sweep worktree only ever holds its
      own lot's customer, so it ran as Chinwe rather than as Nneka Okeke the way
-     it does in the main checkout: ₦12,568.65 out of her wallet, settlement
-     drift 0 kobo. Her balance is ₦32,312.00.
+     it does in the main checkout: ₦12,568.65 out of her wallet each time,
+     settlement
+     drift 0 kobo both times. Her balance is ₦19,743.35.
    - one abandoned Paystack top-up intent,
      `tup_5f379d7146bd4f4d80cddea5d4def165` for ₦1,000, status `processing` —
      started through the real drawer so the payment-return "did not go through"
