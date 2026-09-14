@@ -20,7 +20,10 @@ export function QuantityStepper({
   size = 'md',
   className,
 }: QuantityStepperProps) {
-  const btn = size === 'sm' ? 'h-8 w-8 rounded-lg text-sm' : 'h-10 w-10 rounded-xl text-base';
+  // `sm` is 36px buttons in a 44px row, the contract's minimum tap target;
+  // it shipped at 32 in 40 and the cart's minus and plus were the smallest
+  // targets on the money path (Lot B, 06-REQUESTS).
+  const btn = size === 'sm' ? 'h-9 w-9 rounded-lg text-sm' : 'h-10 w-10 rounded-xl text-base';
   const label = size === 'sm' ? 'w-6 text-sm' : 'w-8 text-base';
 
   return (
@@ -35,7 +38,7 @@ export function QuantityStepper({
           'text-ink shadow-soft flex items-center justify-center bg-white transition active:scale-95 disabled:opacity-40',
         )}
       >
-        <Minus className={size === 'sm' ? 'h-3 w-3' : 'h-4 w-4'} />
+        <Minus className={size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
       </button>
       <span className={cn(label, 'text-ink text-center font-bold tabular-nums')}>{value}</span>
       <button
@@ -48,7 +51,7 @@ export function QuantityStepper({
           'shadow-soft flex items-center justify-center bg-orange-500 text-white transition hover:bg-orange-600 active:scale-95 disabled:opacity-40',
         )}
       >
-        <Plus className={size === 'sm' ? 'h-3 w-3' : 'h-4 w-4'} />
+        <Plus className={size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
       </button>
     </div>
   );

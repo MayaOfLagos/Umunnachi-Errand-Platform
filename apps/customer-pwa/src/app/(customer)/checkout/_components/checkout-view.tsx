@@ -38,7 +38,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import type { Route } from 'next';
-import { Check, ChevronDown, ChevronLeft, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, MapPin, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { createBrowserClient } from '@errand/api-client/browser';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -87,6 +87,7 @@ export function CheckoutView() {
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
   const [topUp, setTopUp] = useState(false);
   const [itemsOpen, setItemsOpen] = useState(false);
+  const [askAddress, setAskAddress] = useState(false);
 
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
@@ -201,9 +202,9 @@ export function CheckoutView() {
     return (
       <Empty
         title="There is no cart to check out"
-        body="Pick a vendor and add something to your basket first."
+        body="Pick a stall and add something to your basket first."
         href={'/' as Route}
-        cta="Browse Errand"
+        cta="Browse stalls"
       />
     );
   }
@@ -213,7 +214,7 @@ export function CheckoutView() {
         title="Your basket is empty"
         body="Nothing to pay for yet. Add something and come back."
         href={`/vendor/${vendorId}` as Route}
-        cta="Back to the vendor"
+        cta="Back to the stall"
       />
     );
   }
@@ -240,7 +241,12 @@ export function CheckoutView() {
 
       <div className="mt-7 space-y-7">
         {/* Address — Nneka's picker owns the whole selection. */}
-        <AddressPicker selectedId={address?.id ?? null} onSelect={setAddress} />
+        <AddressPicker
+          selectedId={address?.id ?? null}
+          onSelect={setAddress}
+          openRequest={askAddress}
+          onOpenRequestHandled={() => setAskAddress(false)}
+        />
 
         {/* What is in the order, folded away. By this screen it has already been
             read once on the cart page; one line is enough to check it is the
@@ -248,7 +254,14 @@ export function CheckoutView() {
             to be sure. */}
         <section>
           <h2 className="font-display text-display-md text-ink mb-3 font-bold">Your order</h2>
-          {quote ? (
+          {!address ? (
+            // Without a dropoff there is nothing to price and nothing to wait
+            // for, so this said so with a skeleton that shimmered for ever.
+            <p className="border-ink/5 text-body text-ink-muted rounded-2xl border bg-white p-4">
+              Errand shows you the basket it is about to charge for once it knows where the order is
+              going.
+            </p>
+          ) : quote ? (
             <div className="border-ink/5 overflow-hidden rounded-2xl border bg-white">
               <button
                 type="button"
@@ -305,7 +318,15 @@ export function CheckoutView() {
         <section>
           <h2 className="font-display text-display-md text-ink mb-3 font-bold">What you pay</h2>
 
-          {quoteError ? (
+          {!address ? (
+            <p className="border-ink/5 text-body text-ink-muted flex items-start gap-2.5 rounded-2xl border bg-white p-4">
+              <MapPin className="text-ink-faint mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                Delivery depends on how far the rider is coming, so Errand needs a delivery address
+                before it can give you a total.
+              </span>
+            </p>
+          ) : quoteError ? (
             <div className="flex items-start gap-3 rounded-2xl border border-orange-200 bg-orange-50 p-4">
               <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
               <div className="min-w-0">
@@ -353,7 +374,7 @@ export function CheckoutView() {
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
             <span>
               You will finish on Paystack’s page and come straight back. Errand never sees your card
-              number, and your order only reaches the vendor once the payment is confirmed.
+              number, and your order only reaches the stall once the payment is confirmed.
             </span>
           </p>
         )}
@@ -377,6 +398,7 @@ export function CheckoutView() {
             canPay={canPay}
             paying={paying}
             onPay={() => void pay()}
+            onAddAddress={() => setAskAddress(true)}
           />
         </div>
       </div>
@@ -399,8 +421,8 @@ export function CheckoutView() {
           </h2>
           <p className="text-body text-ink-muted mt-2">
             {placed?.payment.method === 'cash'
-              ? `Paid at the door — have ${formatNaira(placed.total_kobo)} ready. The vendor has your order.`
-              : `${formatNaira(placed?.total_kobo ?? 0)} paid from your Errand wallet. The vendor has your order.`}
+              ? `Paid at the door — have ${formatNaira(placed.total_kobo)} ready. The stall has your order.`
+              : `${formatNaira(placed?.total_kobo ?? 0)} paid from your Errand wallet. The stall has your order.`}
           </p>
           <div className="mt-6 flex gap-3">
             <Link href={'/' as Route} className="flex-1">
@@ -421,6 +443,11 @@ export function CheckoutView() {
 /**
  * The one loud thing on the screen. It says what it will do and what it will
  * cost, and it never says "Pay" over a total the server has not given us.
+ *
+ * With no address it used to read "Add a delivery address" and be disabled —
+ * a button naming an action it would not perform, which is the one thing a
+ * button must never do. It now opens the address drawer, which is what the
+ * words say.
  */
 function PayButton({
   address,
@@ -430,6 +457,7 @@ function PayButton({
   canPay,
   paying,
   onPay,
+  onAddAddress,
 }: {
   address: SavedAddress | null;
   quote: Quote | null;
@@ -438,16 +466,23 @@ function PayButton({
   canPay: boolean;
   paying: boolean;
   onPay: () => void;
+  onAddAddress: () => void;
 }) {
-  const label = !address
-    ? 'Add a delivery address'
-    : !quote
-      ? 'Working out your total…'
-      : !payment
-        ? 'Choose how to pay'
-        : payment === 'card' || payment === 'transfer'
-          ? `Pay ${formatNaira(total)} on Paystack`
-          : `Place order · ${formatNaira(total)}`;
+  if (!address) {
+    return (
+      <Button className="h-[52px] w-full rounded-2xl text-base" onClick={onAddAddress}>
+        Add a delivery address
+      </Button>
+    );
+  }
+
+  const label = !quote
+    ? 'Working out your total…'
+    : !payment
+      ? 'Choose how to pay'
+      : payment === 'card' || payment === 'transfer'
+        ? `Pay ${formatNaira(total)} on Paystack`
+        : `Place order · ${formatNaira(total)}`;
 
   return (
     <Button
@@ -514,13 +549,13 @@ function Empty({
 function quoteMessage(code?: string, details?: string | null): string {
   switch (code) {
     case 'vendor_not_open':
-      return 'That vendor has closed. Nothing has been charged.';
+      return 'That stall has closed. Nothing has been charged.';
     case 'item_not_available':
       return details
         ? `Something in your basket has just sold out (${details}). Update your cart and come back.`
         : 'Something in your basket has just sold out. Update your cart and come back.';
     case 'below_minimum_basket':
-      return 'Your basket is below this vendor’s minimum order. Add a little more.';
+      return 'Your basket is below this stall’s minimum order. Add a little more.';
     case 'too_many_items':
       return 'That basket is larger than Errand accepts in one order.';
     case 'addresses_not_available':

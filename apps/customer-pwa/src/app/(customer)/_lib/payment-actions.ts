@@ -268,7 +268,7 @@ function humanMessage(code: string, detail: string | null, fallback?: string): s
         : 'That top-up is below the minimum.';
     }
     case 'below_minimum_basket':
-      return 'Your basket is below this vendor’s minimum order.';
+      return 'Your basket is below this stall’s minimum order.';
     case 'wallet_payments_disabled':
       return 'Wallet payments are switched off right now. Pay by card instead.';
     case 'card_payments_disabled':
@@ -276,7 +276,7 @@ function humanMessage(code: string, detail: string | null, fallback?: string): s
     case 'cash_disabled':
       return 'Cash on delivery is not available.';
     case 'vendor_not_open':
-      return 'That vendor has closed. Nothing has been charged.';
+      return 'That stall has closed. Nothing has been charged.';
     case 'item_not_available':
       return 'Something in your basket has just sold out. Check your cart and try again.';
     case 'too_many_items':

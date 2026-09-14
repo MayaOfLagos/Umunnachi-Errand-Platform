@@ -39,7 +39,7 @@ export default function Loading() {
             {[28, 22, 26, 20, 18, 22].map((w, i) => (
               <div
                 key={i}
-                className="border-ink/10 h-9 rounded-full border bg-white"
+                className="border-ink/10 h-11 rounded-full border bg-white"
                 style={{ width: `${w * 4}px` }}
               />
             ))}

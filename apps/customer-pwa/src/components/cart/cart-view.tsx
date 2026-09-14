@@ -34,7 +34,7 @@
  * you to checkout.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -112,23 +112,24 @@ export function CartView() {
     <VendorCart
       key={active.vendorId}
       cart={active}
-      switcher={
-        carts.length > 1 ? (
-          <VendorSwitcher
-            carts={carts}
-            activeId={active.vendorId}
-            onPick={(id) => router.replace(`/cart?vendor=${id}`)}
-          />
-        ) : null
-      }
+      carts={carts}
+      onPick={(id) => router.replace(`/cart?vendor=${id}`)}
     />
   );
 }
 
 /* -------------------------------------------------------------------------- */
 
-function VendorCart({ cart, switcher }: { cart: Cart; switcher: React.ReactNode }) {
-  const [vendor, setVendor] = useState<VendorRow | null>(null);
+function VendorCart({
+  cart,
+  carts,
+  onPick,
+}: {
+  cart: Cart;
+  carts: Cart[];
+  onPick: (vendorId: string) => void;
+}) {
+  const [stalls, setStalls] = useState<Map<string, VendorRow> | null>(null);
   const [menu, setMenu] = useState<Map<string, MenuRow> | null>(null);
   const [dropped, setDropped] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -141,6 +142,13 @@ function VendorCart({ cart, switcher }: { cart: Cart; switcher: React.ReactNode 
 
   const ids = useMemo(() => cart.lines.map((l) => l.menuItemId), [cart.lines]);
   const idsKey = ids.join(',');
+  // Every stall the customer holds a cart with, not just the open one. It is the
+  // same `vendors` read either way, and it is what lets the switcher say which
+  // stall each chip belongs to instead of offering two chips reading "3 items".
+  const stallIdsKey = useMemo(
+    () => [...new Set(carts.map((c) => c.vendorId))].sort().join(','),
+    [carts],
+  );
 
   // The menu read is what renders the rows and what detects a line the database
   // no longer has. It is deliberately not what produces any total.
@@ -152,7 +160,7 @@ function VendorCart({ cart, switcher }: { cart: Cart; switcher: React.ReactNode 
     async function load() {
       setFailed(false);
       const [vendorRes, menuRes] = await Promise.all([
-        sb.from('vendors').select('id, name, slug').eq('id', cart.vendorId).maybeSingle(),
+        sb.from('vendors').select('id, name, slug').in('id', stallIdsKey.split(',')),
         sb.from('menu_items').select('id, name, description, price_kobo').in('id', wanted),
       ]);
       if (cancelled) return;
@@ -160,7 +168,7 @@ function VendorCart({ cart, switcher }: { cart: Cart; switcher: React.ReactNode 
         setFailed(true);
         return;
       }
-      setVendor(vendorRes.data as VendorRow | null);
+      setStalls(new Map(((vendorRes.data ?? []) as VendorRow[]).map((v) => [v.id, v])));
       const rows = (menuRes.data ?? []) as MenuRow[];
       setMenu(new Map(rows.map((r) => [r.id, r])));
 
@@ -179,7 +187,9 @@ function VendorCart({ cart, switcher }: { cart: Cart; switcher: React.ReactNode 
     return () => {
       cancelled = true;
     };
-  }, [cart.vendorId, idsKey]);
+  }, [cart.vendorId, idsKey, stallIdsKey]);
+
+  const vendor = stalls?.get(cart.vendorId) ?? null;
 
   const cartLines = cart.lines;
   const lines = useMemo(
@@ -258,7 +268,9 @@ function VendorCart({ cart, switcher }: { cart: Cart; switcher: React.ReactNode 
         </div>
       </header>
 
-      {switcher}
+      {carts.length > 1 && (
+        <VendorSwitcher carts={carts} stalls={stalls} activeId={cart.vendorId} onPick={onPick} />
+      )}
 
       {dropped > 0 && (
         <Notice>
@@ -324,7 +336,6 @@ function VendorCart({ cart, switcher }: { cart: Cart; switcher: React.ReactNode 
             state={priceState}
             address={defaultAddress}
             addressesLoading={addressesLoading}
-            onAddAddress={() => setAddingAddress(true)}
           />
 
           {/* One button, pinned above the nav on a phone the way the cart bar
@@ -405,13 +416,17 @@ function CartRow({
           )}
         </div>
       </div>
+      {/* 44px, not the 32px it drew before: a bin is the one control on this
+          row that cannot be undone by tapping again, and it was the smallest
+          target on the screen. The negative margins keep the glyph where it
+          already sat, so only the hit area grew. */}
       <button
         type="button"
         onClick={() => onQty(0)}
-        className="text-ink-faint hover:bg-cream-100 hover:text-ink -mr-1 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full transition"
+        className="text-ink-faint hover:bg-cream-100 hover:text-ink -mr-3 -mt-3 grid h-11 w-11 shrink-0 place-items-center rounded-full transition"
         aria-label={`Remove ${item.name}`}
       >
-        <Trash2 className="h-3.5 w-3.5" />
+        <Trash2 className="h-4 w-4" />
       </button>
     </li>
   );
@@ -423,12 +438,10 @@ function Summary({
   state,
   address,
   addressesLoading,
-  onAddAddress,
 }: {
   state: CartPriceState;
   address: { label: string; line1: string } | null;
   addressesLoading: boolean;
-  onAddAddress: () => void;
 }) {
   // No address: the honest answer is that the total is not knowable yet, plus
   // the one action that makes it knowable.
@@ -442,19 +455,17 @@ function Summary({
             <Skeleton className="h-4 w-36" />
           </div>
         ) : (
-          <div className="border-ink/5 mt-3 rounded-2xl border bg-white p-4">
-            <p className="text-body text-ink-muted">
+          // The sentence explains; the pinned button below acts. This card used
+          // to carry a second orange "Add a delivery address" of its own, which
+          // put two identical calls to action on one screen and left the page
+          // with no single loud thing.
+          <p className="border-ink/5 text-body text-ink-muted mt-3 flex items-start gap-2.5 rounded-2xl border bg-white p-4">
+            <MapPin className="text-ink-faint mt-0.5 h-4 w-4 shrink-0" />
+            <span>
               Delivery depends on how far the rider is coming, so Errand needs to know where this is
               going before it can give you a total.
-            </p>
-            <Button
-              className="mt-4 w-full md:w-auto"
-              onClick={onAddAddress}
-              leftIcon={<MapPin className="h-4 w-4" />}
-            >
-              Add a delivery address
-            </Button>
-          </div>
+            </span>
+          </p>
         )}
       </section>
     );
@@ -618,34 +629,55 @@ function Notice({ children }: { children: React.ReactNode }) {
  */
 function VendorSwitcher({
   carts,
+  stalls,
   activeId,
   onPick,
 }: {
   carts: Cart[];
+  stalls: Map<string, VendorRow> | null;
   activeId: string;
   onPick: (vendorId: string) => void;
 }) {
+  // Carts are newest-first, so the one being shown is often not the first chip
+  // — and a strip that scrolls can open with the chosen chip off the right-hand
+  // edge, which is how a customer ends up believing they are looking at the
+  // other stall's cart. Nudging it into view is horizontal only; `nearest` on
+  // the block axis is what keeps it from scrolling the page as well.
+  const activeChip = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    activeChip.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [activeId]);
+
   return (
     <div className="mt-5">
       <p className="eyebrow text-ink-muted">You have {carts.length} carts</p>
       <div className="scroll-x mt-2 flex gap-2 pb-1">
         {carts.map((c) => {
           const units = c.lines.reduce((n, l) => n + l.qty, 0);
+          const active = c.vendorId === activeId;
+          // Named, because two chips reading "3 items" ask the customer to
+          // choose between two things they cannot tell apart.
+          const name = stalls?.get(c.vendorId)?.name;
           return (
             <button
               key={c.vendorId}
               type="button"
+              ref={active ? activeChip : undefined}
               onClick={() => onPick(c.vendorId)}
+              aria-pressed={active}
               className={cn(
-                'text-body-sm flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 font-semibold transition',
-                c.vendorId === activeId
+                'text-body-sm flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-semibold transition',
+                active
                   ? 'border-orange-500 bg-orange-50 text-orange-700'
                   : 'border-ink/5 text-ink-muted hover:bg-cream-100 bg-white',
               )}
             >
-              <Store className="h-3.5 w-3.5" />
-              <span className="tabular-nums">
-                {units} item{units === 1 ? '' : 's'}
+              <Store className="h-3.5 w-3.5 shrink-0" />
+              <span className="max-w-[9rem] truncate">{name ?? 'This stall'}</span>
+              <span
+                className={cn('shrink-0 tabular-nums', active ? 'opacity-70' : 'text-ink-faint')}
+              >
+                · {units} item{units === 1 ? '' : 's'}
               </span>
             </button>
           );
@@ -656,6 +688,7 @@ function VendorSwitcher({
 }
 
 function EmptyCart({ inline }: { inline?: boolean }) {
+  const Heading = inline ? 'h2' : 'h1';
   return (
     <div
       className={cn(
@@ -672,12 +705,16 @@ function EmptyCart({ inline }: { inline?: boolean }) {
           iconClass="text-ink-muted"
           className="mx-auto"
         />
-        <h1 className="font-display text-display-lg text-ink mt-4 font-bold">Your cart is empty</h1>
+        {/* Inline it sits under the page's own "Your cart", so it is a section
+            heading there and the page's heading when it is the whole page. */}
+        <Heading className="font-display text-display-lg text-ink mt-4 font-bold">
+          Your cart is empty
+        </Heading>
         <p className="text-body text-ink-muted mt-2">
-          Browse vendors in Umunnachi and add what you need. Your cart stays on this phone.
+          Browse the stalls in Umunnachi and add what you need. Your cart stays on this phone.
         </p>
         <Link href={'/' as Route} className="mt-5 inline-flex">
-          <Button variant="outline">Browse vendors</Button>
+          <Button variant="outline">Browse stalls</Button>
         </Link>
       </div>
 
@@ -713,7 +750,7 @@ export function CartSkeleton() {
                   <Skeleton className="h-4 w-2/5" />
                   <Skeleton className="h-3 w-24" />
                   <div className="flex items-center justify-between pt-1">
-                    <Skeleton className="h-10 w-[104px] rounded-xl" />
+                    <Skeleton className="h-11 w-[112px] rounded-xl" />
                     <Skeleton className="h-5 w-16" />
                   </div>
                 </div>

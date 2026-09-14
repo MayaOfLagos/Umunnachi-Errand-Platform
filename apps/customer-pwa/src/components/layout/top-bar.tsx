@@ -19,6 +19,8 @@ const HIDE_ON_PREFIXES = [
   '/errand',
   '/search',
   '/notifications',
+  // The answer to "did my money go through?" gets no search field over it.
+  '/payment',
 ];
 
 /**
