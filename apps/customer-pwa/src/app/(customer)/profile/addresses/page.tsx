@@ -25,12 +25,9 @@ export default async function AddressesPage() {
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
         </Link>
-        <div className="min-w-0">
-          <p className="eyebrow text-ink-muted">Account</p>
-          <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg font-bold">
-            Saved addresses
-          </h1>
-        </div>
+        <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg min-w-0 font-bold">
+          Saved addresses
+        </h1>
       </div>
 
       <p className="bg-cream-100 text-body-sm text-ink-soft mb-5 flex items-start gap-2.5 rounded-2xl p-3.5">

@@ -12,10 +12,10 @@ import type { InvitedBy as InvitedByRow } from '@/lib/referral';
  * `settle__referral` has paid, the same row says so in the past tense and the
  * money is in Wallet with the rest.
  *
- * `referrerName` is null until an invitee can read the referrer's display name
- * (`profiles_self_read`; see `lib/referral.ts` and `05-REQUESTS.md`), so the
- * code stands in for the name. It is minted from the referrer's first name, so
- * it is not a stranger's string.
+ * `referrerName` comes from `customer_my_referral`, which is allowed to read
+ * the referrer's first name and does — "Invited by Ifeoma", measured. The
+ * fallback to the code is for a row whose referrer is no longer there; the code
+ * is minted from their first name, so it is not a stranger's string either.
  */
 export function InvitedBy({ invited }: { invited: InvitedByRow }) {
   const credited = invited.status === 'credited';

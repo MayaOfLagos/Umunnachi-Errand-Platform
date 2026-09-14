@@ -30,8 +30,8 @@ export interface ApplyCodeResult {
 const MESSAGES: Record<string, string> = {
   not_authenticated: 'Sign in again and try that once more.',
   code_not_found: 'We do not know that code. Check the spelling with your friend.',
-  own_code: "That's your own code.",
-  already_referred: 'A code is already on your account — only one per person.',
+  own_code: 'That is your own code — ask your friend for theirs.',
+  already_referred: 'A code is already on your account — one per person, so this one cannot go on.',
   not_a_new_customer:
     'A code has to go in before your first order, because the reward rides on it. Yours has already been placed.',
 };

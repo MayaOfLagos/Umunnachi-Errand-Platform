@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
-import { ChevronDown, ChevronRight, MessageCircle, Phone } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, MessageCircle, Phone } from 'lucide-react';
 import { requireUser } from '@errand/api-client/server';
 import { getPublicSettings } from '@/lib/catalogue/queries';
 import { getViewer } from '@/lib/viewer';
@@ -67,12 +67,29 @@ export default async function SupportPage({
 
   const recent = orders.slice(0, 5);
 
+  // Back goes where they came from. Arriving from an order (`?order=E13996`)
+  // it is that order; arriving from the profile's Help row it is the profile.
+  // A single hard-coded parent would be wrong for whichever half is not it.
+  const from = ref ? recent.find((o) => o.ref === ref) : undefined;
+  const backHref = (from ? `/orders/${from.id}` : '/profile') as Route;
+
   return (
     <div className="mx-auto max-w-3xl px-5 pb-4 pt-4 md:px-8 md:pt-8">
-      <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg font-bold">
-        We&apos;re here
-      </h1>
-      {hours && <p className="eyebrow text-ink-muted mt-1.5">{hours}</p>}
+      <div className="flex items-start gap-3">
+        <Link
+          href={backHref}
+          aria-label={from ? `Back to order ${from.ref}` : 'Back to profile'}
+          className="border-ink/5 text-ink mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95 md:hidden"
+        >
+          <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
+        </Link>
+        <div className="min-w-0">
+          {hours && <p className="eyebrow text-ink-muted">{hours}</p>}
+          <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg font-bold">
+            We&apos;re here
+          </h1>
+        </div>
+      </div>
       <p className="text-body text-ink-muted mt-2">
         A person in Umunnachi reads these, not a robot. Tell us what happened and we will sort it.
       </p>
