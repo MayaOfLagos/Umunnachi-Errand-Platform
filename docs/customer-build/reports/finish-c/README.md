@@ -62,19 +62,19 @@ window), `order-delivered-old` (window closed), `order-disputed`,
 
 ### The drawers, as viewport captures
 
-| frame                           | what it is                                                        |
-| ------------------------------- | ----------------------------------------------------------------- |
-| `drawer-cancel-refund`          | cancel at `preparing`: "You get N10,350 back", 50% of N20,700     |
-| `drawer-cancel-reason-picked`   | a reason chosen, the button armed                                 |
-| `drawer-cancel-unpaid`          | cancel at `created`: no refund block, nothing was charged         |
-| `drawer-cancel-no-refund`       | the zero-refund branch, **forced for one frame** - see FINDINGS 5 |
-| `drawer-dispute`                | opened from `?dispute=1`                                          |
-| `drawer-dispute-filled`         | a reason and enough detail                                        |
-| `drawer-dispute-photo(-bottom)` | a real photo uploaded to `order-media`, signed back and rendered  |
-| `drawer-rate`                   | the rating sheet on a delivered order                             |
-| `drawer-topup` (+ `-768`)       | the top-up drawer, sheet and desktop dialog                       |
-| `drawer-transaction`            | one wallet movement in full                                       |
-| `drawer-withdraw`               | the honest empty state                                            |
+| frame                             | what it is                                                         |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `drawer-cancel-refund`            | cancel at `preparing`: "You get N10,350 back", 50% of N20,700      |
+| `drawer-cancel-reason-picked`     | a reason chosen, the button armed                                  |
+| `drawer-cancel-unpaid`            | cancel at `created`: no refund block, nothing was charged          |
+| `drawer-cancel-no-refund`         | the zero-refund branch, **forced for one frame** - see FINDINGS 5  |
+| `drawer-dispute`                  | opened from `?dispute=1`                                           |
+| `drawer-dispute-filled`           | a reason and enough detail                                         |
+| `drawer-dispute-photo(-bottom)`   | a real photo uploaded to `order-media`, signed back and rendered   |
+| `drawer-rate`                     | the rating sheet on a delivered order                              |
+| `drawer-topup` (+ `-320`, `-768`) | the top-up drawer at its narrowest, at 360 and as a desktop dialog |
+| `drawer-transaction`              | one wallet movement in full                                        |
+| `drawer-withdraw`                 | the honest empty state                                             |
 
 ### The wallet
 
