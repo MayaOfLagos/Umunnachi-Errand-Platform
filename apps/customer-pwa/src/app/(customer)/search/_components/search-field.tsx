@@ -11,6 +11,10 @@ import { Input } from '@/components/ui/input';
  * parameter, so this component's only job is to keep the URL in step with what
  * is typed — which also means a search is a link you can share, a back button
  * works, and `loading.tsx` shows a real skeleton while the query runs.
+ *
+ * It is drawn as the 52px field the header wears, because on every other screen
+ * this is the box a customer tapped to get here and it must not change shape
+ * underneath them.
  */
 export function SearchField({ initialTerm }: { initialTerm: string }) {
   const router = useRouter();
@@ -47,9 +51,10 @@ export function SearchField({ initialTerm }: { initialTerm: string }) {
     <Input
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      placeholder="Search vendors, food, groceries…"
-      leftIcon={<Search className="h-5 w-5" />}
+      placeholder="What do you need today?"
+      leftIcon={<Search className="h-5 w-5" strokeWidth={2.2} />}
       aria-label="Search the shop"
+      className="h-[52px] rounded-2xl border-ink/5 shadow-soft"
       rightIcon={
         isPending ? (
           <Loader2 className="h-4 w-4 animate-spin" aria-label="Searching" />
@@ -61,10 +66,10 @@ export function SearchField({ initialTerm }: { initialTerm: string }) {
               if (debounce.current) clearTimeout(debounce.current);
               push('');
             }}
-            className="pointer-events-auto"
+            className="pointer-events-auto grid h-7 w-7 place-items-center rounded-full bg-cream-100 text-ink-muted"
             aria-label="Clear search"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" strokeWidth={2.5} />
           </button>
         ) : undefined
       }
