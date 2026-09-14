@@ -249,8 +249,26 @@ export function ErrandForm({
     }
   }, [supabase, payload, idempotencyKey, placing, method]);
 
+  /**
+   * "Send another" used to be a link to `/errand/new` from `/errand/new`: a
+   * soft navigation to the page you are already on, which keeps this
+   * component mounted and every piece of its state — so the button did
+   * nothing at all. It clears the form instead.
+   */
+  function again() {
+    setPlaced(null);
+    setPlaceError(null);
+    setText('');
+    setBudget('');
+    setLine1('');
+    setLine2('');
+    setLabel('');
+    setQuote(null);
+    setQuoteError(null);
+  }
+
   if (placed) {
-    return <ErrandPlaced placed={placed} budgetKobo={budgetKobo} method={method} />;
+    return <ErrandPlaced placed={placed} budgetKobo={budgetKobo} method={method} onAgain={again} />;
   }
 
   return (
@@ -284,7 +302,7 @@ export function ErrandForm({
               key={s.label}
               type="button"
               onClick={() => setText((prev) => (prev ? `${prev}\n• ${s.label}` : `• ${s.label}`))}
-              className="border-ink/10 text-body-sm text-ink-soft inline-flex h-9 items-center gap-2 rounded-full border bg-white px-3.5 font-semibold transition active:scale-95"
+              className="border-ink/10 text-body-sm text-ink-soft inline-flex h-11 items-center gap-2 rounded-full border bg-white px-4 font-semibold transition active:scale-95"
             >
               <s.icon className="h-4 w-4 text-orange-600" />
               {s.label}
@@ -300,10 +318,14 @@ export function ErrandForm({
         </label>
         <div className="mt-2 flex items-baseline gap-2">
           <span className="font-display text-display-lg text-ink-faint font-bold">₦</span>
+          {/* Grouped as it is typed. The state stays bare digits — the payload
+              is `budgetKobo`, unchanged — but ₦9000000 at 28px is a number
+              nobody can read back to themselves, and this is the only figure
+              on the money path the customer types rather than is shown. */}
           <input
             id="errand-budget"
-            value={budget}
-            onChange={(e) => setBudget(e.target.value.replace(/[^\d]/g, ''))}
+            value={budget ? Number(budget).toLocaleString('en-NG') : ''}
+            onChange={(e) => setBudget(e.target.value.replace(/[^\d]/g, '').slice(0, 9))}
             placeholder="0"
             inputMode="numeric"
             className="font-display text-display-xl text-ink placeholder:text-ink-faint min-w-0 flex-1 bg-transparent font-bold tabular-nums focus:outline-none"
@@ -316,7 +338,8 @@ export function ErrandForm({
         </p>
         {budget !== '' && !budgetOk ? (
           <p className="text-body-sm mt-2 font-semibold text-orange-600">
-            Between {formatNaira(options.minBudgetKobo)} and {formatNaira(options.maxBudgetKobo)}.
+            A spending limit has to be between {formatNaira(options.minBudgetKobo)} and{' '}
+            {formatNaira(options.maxBudgetKobo)}.
           </p>
         ) : null}
       </div>
@@ -516,9 +539,16 @@ export function ErrandForm({
               </div>
             </dl>
           </>
+        ) : quoting ? (
+          <p className="font-display text-display-xl text-ink-faint mt-1 font-bold">Pricing…</p>
         ) : (
-          <p className="font-display text-display-xl text-ink-faint mt-1 font-bold">
-            {quoting ? 'Pricing…' : '—'}
+          // A lone em dash at 28px read as a broken element rather than as an
+          // absent number. Errand does not guess a fee, so this says what is
+          // still missing instead of drawing a placeholder for it.
+          <p className="text-body text-ink-muted mt-1">
+            {!budgetOk
+              ? 'Set a spending limit and Errand will price the trip.'
+              : 'Say where it is going and Errand will price the trip.'}
           </p>
         )}
 
@@ -571,10 +601,12 @@ function ErrandPlaced({
   placed,
   budgetKobo,
   method,
+  onAgain,
 }: {
   placed: PlacedErrand;
   budgetKobo: number;
   method: PaymentMethod;
+  onAgain: () => void;
 }) {
   // `status` is reported as the server returned it rather than assumed. An
   // order still at `created` has not been paid for and is invisible to every
@@ -619,18 +651,14 @@ function ErrandPlaced({
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Link
-          href="/orders"
-          className="shadow-glow inline-flex h-14 flex-1 items-center justify-center rounded-2xl bg-orange-500 px-6 text-base font-semibold text-white"
-        >
-          See my orders
+        <Link href="/orders" className="flex-1">
+          <Button size="lg" className="w-full">
+            See my orders
+          </Button>
         </Link>
-        <Link
-          href="/errand/new"
-          className="border-ink/10 text-ink inline-flex h-14 flex-1 items-center justify-center rounded-2xl border bg-white px-6 text-base font-semibold"
-        >
+        <Button size="lg" variant="outline" className="flex-1" onClick={onAgain}>
           Send another
-        </Link>
+        </Button>
       </div>
     </div>
   );
