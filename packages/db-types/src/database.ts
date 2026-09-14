@@ -16726,6 +16726,7 @@ export type Database = {
       customer__resolve: { Args: never; Returns: string }
       customer_add_address: { Args: { _payload: Json }; Returns: Json }
       customer_addresses_list: { Args: never; Returns: Json }
+      customer_apply_referral_code: { Args: { _code: string }; Returns: Json }
       customer_cancel_order: {
         Args: { _order_id: string; _reason: string }
         Returns: Json
@@ -17542,6 +17543,7 @@ export type Database = {
         Returns: Json
       }
       settle__payment_mode: { Args: { _order_id: string }; Returns: string }
+      settle__referral: { Args: { _order_id: string }; Returns: Json }
       settle__resolve_runner_fee: {
         Args: { _order_id: string }
         Returns: number
