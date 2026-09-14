@@ -11,7 +11,7 @@ export default function OrderLoading() {
   return (
     <div className="pb-4" aria-busy="true" aria-label="Loading your order">
       <div className="mx-auto flex max-w-3xl items-center gap-3 px-5 py-2.5 md:px-8 md:py-4">
-        <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
+        <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
         <Skeleton className="h-4 w-44 max-w-[55%]" />
       </div>
 

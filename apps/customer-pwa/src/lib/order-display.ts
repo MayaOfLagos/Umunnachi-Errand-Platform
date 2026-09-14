@@ -282,7 +282,17 @@ export function buildTimeline(o: OrderDetailRow): TimelineEntry[] {
     if (byTime !== 0) return byTime;
     return Number(AFTER_ITS_CAUSE.has(a.type)) - Number(AFTER_ITS_CAUSE.has(b.type));
   });
+  // A stall that declines writes BOTH `vendor_declined` and
+  // `cancelled_by_vendor`, in the same transaction and usually the same minute
+  // — 30 of the 44 vendor-cancelled orders on this project, and every order
+  // that carries the first carries the second. Drawn in full that is two black
+  // crosses in a row saying "The stall could not take it" and "The stall
+  // cancelled", with the same reason under each. One thing happened, so the
+  // timeline says it once; the decline is the cause and keeps the entry.
+  const declined = firstOf.has('vendor_declined');
+
   for (const e of news) {
+    if (declined && e.type === 'cancelled_by_vendor') continue;
     const notable = NOTABLE[e.type];
     if (!notable) {
       if (e.type === 'note_added') {

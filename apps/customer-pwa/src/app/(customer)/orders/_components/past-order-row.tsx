@@ -42,7 +42,13 @@ export function PastOrderRow({ order }: { order: OrderRow }) {
 
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="font-display text-display-sm text-ink min-w-0 truncate font-semibold">
+          {/* Two lines, not an ellipsis. At 360px the name column is 144px
+              once the tile, the chevron and the total have theirs, so
+              "Ikenna Gas & Household" became "Ikenna Gas & Hou…" — and beside
+              a five-figure total there is less again. The name is how a
+              customer recognises the order; the vendor card wraps to two
+              lines for the same reason. */}
+          <p className="font-display text-display-sm text-ink line-clamp-2 min-w-0 font-semibold">
             {orderTitle(order)}
           </p>
           <span className="text-body-sm text-ink shrink-0 font-semibold tabular-nums">

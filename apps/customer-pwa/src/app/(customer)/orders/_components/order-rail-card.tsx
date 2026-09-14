@@ -45,7 +45,10 @@ export function OrderRailCard({ order }: { order: OrderRow }) {
       <p className="font-display text-display-sm text-ink mt-0.5 truncate font-semibold">
         {orderTitle(order)} · #{order.ref}
       </p>
-      <p className="text-body-sm text-ink-muted mt-0.5 truncate tabular-nums">
+      {/* Two lines rather than an ellipsis: the stage blurbs are sentences and
+          the longest of them — "The stall has your order and is putting it
+          together." — wants 300px against the 286px this card has at 360. */}
+      <p className="text-body-sm text-ink-muted mt-0.5 line-clamp-2 tabular-nums">
         {unpaid
           ? `${formatNaira(order.total_kobo)} · nobody has seen this yet`
           : order.eta_minutes

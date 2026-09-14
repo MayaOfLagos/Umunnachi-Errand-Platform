@@ -98,7 +98,7 @@ export default async function TrackOrderPage({
           <Link
             href={'/orders' as Route}
             aria-label="Back to your orders"
-            className="border-ink/10 text-ink-soft grid h-9 w-9 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95"
+            className="border-ink/10 text-ink-soft grid h-10 w-10 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95"
           >
             <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
           </Link>
