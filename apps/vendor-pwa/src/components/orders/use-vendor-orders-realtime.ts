@@ -6,6 +6,15 @@
  * individual columns from the raw `orders` payload: the queue/detail views join
  * customer, runner and computed fields (`accept_deadline_at`, `stage`…) that the raw
  * row does not carry, so any change just asks the caller to refetch its view.
+ *
+ * **`setAuth` before `subscribe`, or this delivers nothing at all.**
+ * `createBrowserClient` builds the realtime socket on the anon key and only hands
+ * it the owner's JWT when an auth-state change fires; a page that never asks for
+ * the session never triggers one, so `auth.uid()` is null inside Realtime's own RLS
+ * check, `orders_vendor_read` matches no row, and every change is filtered out —
+ * while the channel still reports `SUBSCRIBED` and the board still shows "Live".
+ * That is what made this survive: it looked connected. Measured in the care build
+ * on a real cancel; see `docs/care-build/04-FINDINGS.md`.
  */
 import * as React from 'react';
 import { createBrowserClient } from '@errand/api-client/browser';
@@ -41,20 +50,31 @@ export function useVendorOrdersRealtime({
     if (!vendorId) return;
     setStatus('connecting');
     const sb = createBrowserClient();
-    const channel = sb
-      .channel(`vendor-orders-${vendorId}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'orders', filter: `vendor_id=eq.${vendorId}` },
-        (payload) => onChangeRef.current(payload),
-      )
-      .subscribe((subscribeStatus) => {
-        setStatus(subscribeStatus === 'SUBSCRIBED' ? 'connected' : 'connecting');
-      });
+    let channel: ReturnType<typeof sb.channel> | null = null;
+    let dropped = false;
+
+    void (async () => {
+      const { data } = await sb.auth.getSession();
+      const token = data.session?.access_token;
+      if (token) await sb.realtime.setAuth(token);
+      if (dropped) return;
+
+      channel = sb
+        .channel(`vendor-orders-${vendorId}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'orders', filter: `vendor_id=eq.${vendorId}` },
+          (payload) => onChangeRef.current(payload),
+        )
+        .subscribe((subscribeStatus) => {
+          setStatus(subscribeStatus === 'SUBSCRIBED' ? 'connected' : 'connecting');
+        });
+    })();
 
     return () => {
+      dropped = true;
       setStatus('disconnected');
-      void sb.removeChannel(channel);
+      if (channel) void sb.removeChannel(channel);
     };
   }, [vendorId]);
 
