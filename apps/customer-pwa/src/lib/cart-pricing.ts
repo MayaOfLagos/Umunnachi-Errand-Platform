@@ -68,7 +68,9 @@ export function cartPriceMessage(code: string, detail?: string | null): string {
     case 'vendor_not_open':
       return 'This vendor is closed right now, so Errand cannot price the delivery yet.';
     case 'too_many_items':
-      return detail ? `That is too many items for one order — ${detail}.` : 'That is too many items for one order.';
+      return detail
+        ? `That is too many items for one order — ${detail}.`
+        : 'That is too many items for one order.';
     case 'empty_cart':
       return 'Your cart is empty.';
     case 'dropoff_required':

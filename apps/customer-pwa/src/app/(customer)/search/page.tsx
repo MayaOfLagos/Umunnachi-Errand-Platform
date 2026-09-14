@@ -1,12 +1,7 @@
 import Link from 'next/link';
 import type { Route } from 'next';
 import { VendorCard } from '@/components/vendor-card';
-import {
-  getCategories,
-  getMarketDay,
-  getVendors,
-  searchCatalogue,
-} from '@/lib/catalogue/queries';
+import { getCategories, getMarketDay, getVendors, searchCatalogue } from '@/lib/catalogue/queries';
 import type { CatalogueVendor } from '@/lib/catalogue/types';
 import { MARKET_DAYS, marketDayOf } from '@/lib/catalogue/presentation';
 import { SearchField } from './_components/search-field';
@@ -73,7 +68,7 @@ export default async function SearchPage({
 
   return (
     <div className="safe-top mx-auto max-w-4xl px-5 pt-4 md:px-8 md:pt-8">
-      <h1 className="mb-4 hidden font-display text-display-xl-lg font-bold text-ink md:block">
+      <h1 className="font-display text-display-xl-lg text-ink mb-4 hidden font-bold md:block">
         Search
       </h1>
 
@@ -95,7 +90,7 @@ export default async function SearchPage({
 
       {/* The four-day market week, as on home. Tapping the one that is already
           on clears it, so the row is its own "off" switch. */}
-      <p className="eyebrow mt-4 text-ink-muted">
+      <p className="eyebrow text-ink-muted mt-4">
         {marketDay ? (
           <>
             Market day · today is <span className="text-ink">{marketDay}</span>
@@ -116,11 +111,13 @@ export default async function SearchPage({
               aria-current={on ? 'true' : undefined}
               className={cn(
                 chipClass(on),
-                !on && today && 'border-orange-100 bg-orange-50 text-ink',
+                !on && today && 'text-ink border-orange-100 bg-orange-50',
               )}
             >
               {today && (
-                <span className={cn('h-1.5 w-1.5 rounded-full', on ? 'bg-white' : 'bg-orange-500')} />
+                <span
+                  className={cn('h-1.5 w-1.5 rounded-full', on ? 'bg-white' : 'bg-orange-500')}
+                />
               )}
               {day}
             </Link>
@@ -128,7 +125,7 @@ export default async function SearchPage({
         })}
       </div>
 
-      <p className="mt-6 text-body-sm tabular-nums text-ink-muted">
+      <p className="text-body-sm text-ink-muted mt-6 tabular-nums">
         {term ? (
           <>
             {total} {total === 1 ? 'result' : 'results'} for “{term}”
@@ -142,15 +139,15 @@ export default async function SearchPage({
       </p>
 
       {total === 0 ? (
-        <div className="mt-8 rounded-xl2 border border-ink/5 bg-white p-10 text-center">
-          <p className="font-display text-display-md font-bold text-ink">Nothing matched</p>
-          <p className="mx-auto mt-1.5 max-w-xs text-body-sm text-ink-muted">
+        <div className="rounded-xl2 border-ink/5 mt-8 border bg-white p-10 text-center">
+          <p className="font-display text-display-md text-ink font-bold">Nothing matched</p>
+          <p className="text-body-sm text-ink-muted mx-auto mt-1.5 max-w-xs">
             Try a different word, or clear the filters. If nobody sells it, send a runner and say
             what you need.
           </p>
           <Link
             href="/errand/new"
-            className="mt-5 inline-flex h-11 items-center rounded-xl bg-orange-500 px-5 text-body font-semibold text-white shadow-glow transition active:scale-[0.98]"
+            className="text-body shadow-glow mt-5 inline-flex h-11 items-center rounded-xl bg-orange-500 px-5 font-semibold text-white transition active:scale-[0.98]"
           >
             Send a runner
           </Link>
@@ -167,7 +164,7 @@ export default async function SearchPage({
 
           {items.length > 0 && (
             <section className="mt-8 pb-6">
-              <h2 className="mb-3 font-display text-display-lg font-bold text-ink">
+              <h2 className="font-display text-display-lg text-ink mb-3 font-bold">
                 Items matching “{term}”
               </h2>
               <div className="space-y-2.5">

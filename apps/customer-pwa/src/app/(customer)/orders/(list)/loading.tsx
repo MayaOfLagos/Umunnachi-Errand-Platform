@@ -24,8 +24,8 @@ export default function OrdersLoading() {
       </div>
 
       {/* The order in flight */}
-      <div className="relative mt-6 overflow-hidden rounded-2xl border border-ink/5 bg-white py-3.5 pl-[18px] pr-4">
-        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-cream-200" />
+      <div className="border-ink/5 relative mt-6 overflow-hidden rounded-2xl border bg-white py-3.5 pl-[18px] pr-4">
+        <span aria-hidden="true" className="bg-cream-200 absolute inset-y-0 left-0 w-1" />
         <div className="flex items-center justify-between gap-3">
           <Skeleton className="h-3 w-28" />
           <Skeleton className="h-8 w-16 shrink-0 rounded-full" />
@@ -36,7 +36,7 @@ export default function OrdersLoading() {
       </div>
 
       {/* Everything that already happened */}
-      <div className="mt-7 divide-y divide-ink/5 overflow-hidden rounded-2xl border border-ink/5 bg-white">
+      <div className="divide-ink/5 border-ink/5 mt-7 divide-y overflow-hidden rounded-2xl border bg-white">
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <div key={i} className="flex items-center gap-3 px-3.5 py-3">
             <Skeleton className="h-11 w-11 shrink-0 rounded-xl" />

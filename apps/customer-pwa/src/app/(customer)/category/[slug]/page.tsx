@@ -5,11 +5,7 @@ import { ChevronLeft } from 'lucide-react';
 import { VendorCard } from '@/components/vendor-card';
 import { IconTile } from '@/components/ui/icon-tile';
 import { SectionHeader } from '@/components/ui/section-header';
-import {
-  CATEGORY_META,
-  isMarketDayToday,
-  type CategorySlug,
-} from '@/lib/catalogue/presentation';
+import { CATEGORY_META, isMarketDayToday, type CategorySlug } from '@/lib/catalogue/presentation';
 import { getCategories, getMarketDay, getVendorsByCategory } from '@/lib/catalogue/queries';
 import { getViewer } from '@/lib/viewer';
 import type { CatalogueVendor, VendorCategory } from '@/lib/catalogue/types';
@@ -68,10 +64,10 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       {/* A soft band on the category's own tint rather than a full-bleed
           gradient with white type: the tint is the same one the stall cards
           below carry, so the page reads as one colour instead of two. */}
-      <section className={cn('safe-top border-b border-ink/5 px-5 pb-6 pt-3 md:px-8', meta.accent)}>
+      <section className={cn('safe-top border-ink/5 border-b px-5 pb-6 pt-3 md:px-8', meta.accent)}>
         <Link
           href="/"
-          className="inline-flex h-9 items-center gap-1 rounded-full border border-ink/10 bg-white pl-2 pr-3.5 text-body-sm font-semibold text-ink-soft transition active:scale-95 md:hidden"
+          className="border-ink/10 text-body-sm text-ink-soft inline-flex h-9 items-center gap-1 rounded-full border bg-white pl-2 pr-3.5 font-semibold transition active:scale-95 md:hidden"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
           Home
@@ -84,13 +80,13 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
             tint="bg-white"
             iconClass={meta.ink}
             strokeWidth={1.75}
-            className="border border-ink/5"
+            className="border-ink/5 border"
           />
-          <h1 className="mt-3.5 font-display text-display-xl font-bold text-ink md:text-display-xl-lg">
+          <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg mt-3.5 font-bold">
             {category.title}
           </h1>
-          <p className="mt-1 text-body text-ink-muted">{meta.tagline}</p>
-          <p className="eyebrow mt-3 tabular-nums text-ink-muted">
+          <p className="text-body text-ink-muted mt-1">{meta.tagline}</p>
+          <p className="eyebrow text-ink-muted mt-3 tabular-nums">
             {open.length} open now · {vendors.length} {vendors.length === 1 ? 'stall' : 'stalls'}
             {viewer?.villageName ? ` · ${viewer.villageName}` : ''}
           </p>
@@ -99,9 +95,9 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
 
       <div className="mx-auto max-w-6xl px-5 py-7 md:px-8 md:py-10">
         {vendors.length === 0 ? (
-          <div className="rounded-xl2 border border-ink/5 bg-white p-10 text-center">
-            <p className="font-display text-display-md font-bold text-ink">Coming soon</p>
-            <p className="mx-auto mt-1.5 max-w-xs text-body-sm text-ink-muted">
+          <div className="rounded-xl2 border-ink/5 border bg-white p-10 text-center">
+            <p className="font-display text-display-md text-ink font-bold">Coming soon</p>
+            <p className="text-body-sm text-ink-muted mx-auto mt-1.5 max-w-xs">
               We&apos;re onboarding vendors for this category — check back next week.
             </p>
           </div>

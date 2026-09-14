@@ -34,25 +34,21 @@ const secondary = [
 export function DesktopSidebar({ viewer }: { viewer: Viewer | null }) {
   const pathname = usePathname();
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-ink/5 bg-white md:flex">
-      <div className="flex h-16 items-center gap-2 border-b border-ink/5 px-6">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 text-white shadow-glow">
+    <aside className="border-ink/5 fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r bg-white md:flex">
+      <div className="border-ink/5 flex h-16 items-center gap-2 border-b px-6">
+        <span className="shadow-glow grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 text-white">
           <Sparkles className="h-4 w-4" />
         </span>
-        <span className="font-display text-lg font-bold text-ink">Errand</span>
+        <span className="font-display text-ink text-lg font-bold">Errand</span>
       </div>
 
       <div className="px-4 pt-5">
-        <div className="eyebrow mb-2 px-3 text-ink-faint">
-          Delivery to
-        </div>
-        <button className="flex w-full items-center justify-between rounded-xl bg-cream-100 px-3 py-3 text-left transition hover:bg-cream-200">
+        <div className="eyebrow text-ink-faint mb-2 px-3">Delivery to</div>
+        <button className="bg-cream-100 hover:bg-cream-200 flex w-full items-center justify-between rounded-xl px-3 py-3 text-left transition">
           <div className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-orange-500" />
             <div>
-              <p className="text-sm font-semibold text-ink">
-                {viewer?.villageName ?? 'Umunnachi'}
-              </p>
+              <p className="text-ink text-sm font-semibold">{viewer?.villageName ?? 'Umunnachi'}</p>
               <p className="text-caption text-ink-muted">Umunnachi, Anambra</p>
             </div>
           </div>
@@ -74,16 +70,13 @@ export function DesktopSidebar({ viewer }: { viewer: Viewer | null }) {
               )}
             >
               <Icon
-                className={cn(
-                  'h-[18px] w-[18px]',
-                  active ? 'stroke-[2.5] text-orange-500' : '',
-                )}
+                className={cn('h-[18px] w-[18px]', active ? 'stroke-[2.5] text-orange-500' : '')}
               />
               {label}
             </Link>
           );
         })}
-        <div className="mx-3 my-3 h-px bg-ink/5" />
+        <div className="bg-ink/5 mx-3 my-3 h-px" />
         {secondary.map(({ href, label, icon: Icon }) => {
           const active = pathname.startsWith(href);
           return (
@@ -106,15 +99,17 @@ export function DesktopSidebar({ viewer }: { viewer: Viewer | null }) {
         })}
       </nav>
 
-      <div className="border-t border-ink/5 p-4">
+      <div className="border-ink/5 border-t p-4">
         <Link
           href="/profile"
-          className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-cream-100"
+          className="hover:bg-cream-100 flex items-center gap-3 rounded-xl p-2 transition"
         >
           <Avatar name={viewer?.name ?? 'You'} size="md" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-ink">{viewer?.name ?? 'Your account'}</p>
-            <p className="truncate text-caption text-ink-muted">{viewer?.phone ?? ''}</p>
+            <p className="text-ink truncate text-sm font-semibold">
+              {viewer?.name ?? 'Your account'}
+            </p>
+            <p className="text-caption text-ink-muted truncate">{viewer?.phone ?? ''}</p>
           </div>
         </Link>
       </div>

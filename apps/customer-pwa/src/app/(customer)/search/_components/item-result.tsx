@@ -25,7 +25,7 @@ export function ItemResult({ item }: { item: CatalogueItem }) {
   return (
     <Link
       href={`/vendor/${item.vendorId}` as Route}
-      className="flex items-center gap-3 rounded-2xl border border-ink/5 bg-white p-2.5 transition active:scale-[0.99]"
+      className="border-ink/5 flex items-center gap-3 rounded-2xl border bg-white p-2.5 transition active:scale-[0.99]"
     >
       <Stage
         ratio="1/1"
@@ -41,21 +41,21 @@ export function ItemResult({ item }: { item: CatalogueItem }) {
       <div className="min-w-0 flex-1">
         <p
           className={cn(
-            'truncate text-body font-medium',
+            'text-body truncate font-medium',
             item.canOrder ? 'text-ink' : 'text-ink-muted',
           )}
         >
           {item.name}
         </p>
-        <p className="truncate text-body-sm text-ink-muted">{item.vendorName}</p>
+        <p className="text-body-sm text-ink-muted truncate">{item.vendorName}</p>
         <p
           className={cn(
-            'mt-0.5 font-display text-display-md font-bold tabular-nums',
+            'font-display text-display-md mt-0.5 font-bold tabular-nums',
             item.canOrder ? 'text-ink' : 'text-ink-faint',
           )}
         >
           {formatNaira(item.priceKobo)}
-          {unit && <span className="ml-1 text-body-sm font-medium text-ink-muted">{unit}</span>}
+          {unit && <span className="text-body-sm text-ink-muted ml-1 font-medium">{unit}</span>}
         </p>
       </div>
 
@@ -65,7 +65,7 @@ export function ItemResult({ item }: { item: CatalogueItem }) {
             {item.isOutOfStock ? 'Sold out' : 'Closed'}
           </Pill>
         )}
-        <ChevronRight className="h-4 w-4 text-ink-faint" />
+        <ChevronRight className="text-ink-faint h-4 w-4" />
       </div>
     </Link>
   );

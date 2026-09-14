@@ -56,21 +56,21 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
     <div className="pb-4">
       <OrderLive orderId={order.id} isActive={order.is_active} />
 
-      <div className="sticky top-0 z-30 bg-cream/90 backdrop-blur-lg">
+      <div className="bg-cream/90 sticky top-0 z-30 backdrop-blur-lg">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-5 py-2.5 md:px-8 md:py-4">
           <Link
             href={'/orders' as Route}
             aria-label="Back to your orders"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ink/10 bg-white text-ink-soft transition active:scale-95"
+            className="border-ink/10 text-ink-soft grid h-9 w-9 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95"
           >
             <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
           </Link>
-          <p className="min-w-0 flex-1 truncate font-display text-body font-semibold text-ink">
+          <p className="font-display text-body text-ink min-w-0 flex-1 truncate font-semibold">
             {orderTitle(order)}
           </p>
           {live && order.eta_minutes != null && (
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-1 text-caption font-bold tabular-nums text-orange-700">
-              <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-orange-500" />
+            <span className="text-caption inline-flex shrink-0 items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-1 font-bold tabular-nums text-orange-700">
+              <span className="animate-pulse-soft h-1.5 w-1.5 rounded-full bg-orange-500" />
               {formatEta(order.eta_minutes)}
             </span>
           )}
@@ -81,7 +81,7 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
         <OrderHeader order={order} />
 
         {showMap && (
-          <div className="overflow-hidden rounded-2xl border border-ink/5 bg-white">
+          <div className="border-ink/5 overflow-hidden rounded-2xl border bg-white">
             <div className="h-44 md:h-56">
               <TrackingMap
                 fromLabel={orderTitle(order)}
@@ -93,17 +93,17 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
 
         {/* The rider ---------------------------------------------------- */}
         {order.runner_name && (
-          <section className="rounded-xl2 border border-ink/5 bg-white p-4 md:p-5">
+          <section className="rounded-xl2 border-ink/5 border bg-white p-4 md:p-5">
             <div className="flex items-center gap-3.5">
               <Avatar name={order.runner_name} size="lg" />
               <div className="min-w-0 flex-1">
                 <p className="eyebrow text-ink-muted">
                   {order.is_active ? 'Your rider' : 'Delivered by'}
                 </p>
-                <p className="mt-0.5 font-display text-display-md font-bold text-ink">
+                <p className="font-display text-display-md text-ink mt-0.5 font-bold">
                   {order.runner_name}
                 </p>
-                <p className="mt-0.5 truncate text-body-sm tabular-nums text-ink-muted">
+                <p className="text-body-sm text-ink-muted mt-0.5 truncate tabular-nums">
                   {[
                     order.runner_plate,
                     order.runner_rating ? `${Number(order.runner_rating).toFixed(1)} stars` : null,
@@ -121,7 +121,11 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
             {order.is_active && order.runner_phone && (
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <a href={`tel:${order.runner_phone}`} className="contents">
-                  <Button variant="dark" leftIcon={<Phone className="h-4 w-4" />} className="w-full">
+                  <Button
+                    variant="dark"
+                    leftIcon={<Phone className="h-4 w-4" />}
+                    className="w-full"
+                  >
                     Call
                   </Button>
                 </a>
@@ -138,14 +142,14 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
             )}
 
             {order.pickup_code && (
-              <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-cream-100 p-3">
+              <div className="bg-cream-100 mt-4 flex items-center justify-between gap-3 rounded-xl p-3">
                 <div className="min-w-0">
                   <p className="eyebrow text-ink-muted">Pickup code</p>
-                  <p className="mt-0.5 text-body-sm text-ink-muted">
+                  <p className="text-body-sm text-ink-muted mt-0.5">
                     The vendor checks this with your rider at the counter
                   </p>
                 </div>
-                <span className="shrink-0 font-display text-display-lg font-bold tabular-nums tracking-widest text-ink">
+                <span className="font-display text-display-lg text-ink shrink-0 font-bold tabular-nums tracking-widest">
                   {order.pickup_code}
                 </span>
               </div>
@@ -156,37 +160,37 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
         <OrderTimeline order={order} />
 
         {/* Where it went ------------------------------------------------ */}
-        <section className="rounded-xl2 border border-ink/5 bg-white p-5">
+        <section className="rounded-xl2 border-ink/5 border bg-white p-5">
           <div className="flex items-start gap-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream-100 text-emerald-600">
+            <span className="bg-cream-100 grid h-9 w-9 shrink-0 place-items-center rounded-full text-emerald-600">
               <MapPin className="h-4 w-4" strokeWidth={2} />
             </span>
             <div className="min-w-0">
               <p className="eyebrow text-ink-muted">
                 {order.is_active ? 'Delivering to' : 'Delivered to'}
               </p>
-              <p className="mt-0.5 font-display text-display-sm font-semibold text-ink">
+              <p className="font-display text-display-sm text-ink mt-0.5 font-semibold">
                 {order.dropoff_label ?? 'Dropoff'}
               </p>
               <p className="text-body-sm text-ink-muted">{order.dropoff_address}</p>
               {order.distance_meters != null && (
-                <p className="mt-1 text-caption tabular-nums text-ink-faint">
+                <p className="text-caption text-ink-faint mt-1 tabular-nums">
                   {formatDistance(order.distance_meters)} from the vendor
                 </p>
               )}
             </div>
           </div>
           {(order.notes_for_vendor || order.notes_for_runner) && (
-            <div className="mt-4 space-y-2 border-t border-ink/5 pt-3">
+            <div className="border-ink/5 mt-4 space-y-2 border-t pt-3">
               {order.notes_for_vendor && (
                 <p className="text-body-sm text-ink-muted">
-                  <span className="font-semibold text-ink-soft">For the vendor:</span>{' '}
+                  <span className="text-ink-soft font-semibold">For the vendor:</span>{' '}
                   {order.notes_for_vendor}
                 </p>
               )}
               {order.notes_for_runner && (
                 <p className="text-body-sm text-ink-muted">
-                  <span className="font-semibold text-ink-soft">For the rider:</span>{' '}
+                  <span className="text-ink-soft font-semibold">For the rider:</span>{' '}
                   {order.notes_for_runner}
                 </p>
               )}
@@ -213,15 +217,15 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ id:
         )}
 
         {order.stage === 'disputed' && (
-          <section className="flex items-start gap-3 rounded-xl2 border border-ink/5 bg-white p-5">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream-100 text-ink">
+          <section className="rounded-xl2 border-ink/5 flex items-start gap-3 border bg-white p-5">
+            <span className="bg-cream-100 text-ink grid h-9 w-9 shrink-0 place-items-center rounded-full">
               <AlertTriangle className="h-4 w-4" strokeWidth={2} />
             </span>
             <div className="min-w-0">
-              <p className="font-display text-display-md font-bold text-ink">
+              <p className="font-display text-display-md text-ink font-bold">
                 We are looking at this one
               </p>
-              <p className="mt-0.5 text-body-sm text-ink-muted">
+              <p className="text-body-sm text-ink-muted mt-0.5">
                 Our team has this order open. You do not need to do anything — we will be in touch
                 on the number on your account.
               </p>
@@ -254,7 +258,7 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
   const stamp = order.delivered_at ?? order.cancelled_at;
 
   return (
-    <section className="relative overflow-hidden rounded-xl2 border border-ink/5 bg-white py-4 pl-5 pr-4">
+    <section className="rounded-xl2 border-ink/5 relative overflow-hidden border bg-white py-4 pl-5 pr-4">
       <span
         aria-hidden="true"
         className={cn('absolute inset-y-0 left-0 w-1', railClass(order.stage))}
@@ -265,16 +269,16 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
           {unpaid ? 'Waiting on payment' : meta.label}
         </p>
         {stamp && (
-          <span className="shrink-0 text-caption tabular-nums text-ink-faint">
+          <span className="text-caption text-ink-faint shrink-0 tabular-nums">
             {formatDateTime(stamp)}
           </span>
         )}
       </div>
 
-      <h1 className="mt-1 font-display text-display-lg font-bold text-ink md:text-display-lg-lg">
+      <h1 className="font-display text-display-lg text-ink md:text-display-lg-lg mt-1 font-bold">
         <span className="[overflow-wrap:anywhere]">{orderTitle(order)}</span>
       </h1>
-      <p className="mt-0.5 text-body-sm tabular-nums text-ink-muted">
+      <p className="text-body-sm text-ink-muted mt-0.5 tabular-nums">
         #{order.ref}
         {order.units_count > 0 &&
           ` · ${order.units_count} ${order.units_count === 1 ? 'item' : 'items'}`}{' '}
@@ -283,13 +287,13 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
 
       {unpaid ? (
         <>
-          <p className="mt-3 text-body text-ink-soft">
+          <p className="text-body text-ink-soft mt-3">
             {orderTitle(order)} has not seen this order and nobody has started on it. It is held
             here, exactly as you built it, until the payment of{' '}
             <span className="font-semibold tabular-nums">{formatNaira(order.total_kobo)}</span> goes
             through.
           </p>
-          <p className="mt-2 text-body-sm text-ink-muted">
+          <p className="text-body-sm text-ink-muted mt-2">
             If you were taken to your bank and came back without finishing, nothing has been
             charged.
           </p>
@@ -298,20 +302,20 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
       ) : meta.live && order.eta_minutes != null ? (
         <div className="mt-4">
           <p className="eyebrow text-ink-muted">Arriving in</p>
-          <p className="mt-0.5 font-display text-display-xl font-bold tabular-nums text-ink md:text-display-xl-lg">
+          <p className="font-display text-display-xl text-ink md:text-display-xl-lg mt-0.5 font-bold tabular-nums">
             {formatEta(order.eta_minutes)}
           </p>
         </div>
       ) : (
-        <p className="mt-3 text-body text-ink-muted">{meta.blurb}</p>
+        <p className="text-body text-ink-muted mt-3">{meta.blurb}</p>
       )}
 
       {order.cancel_reason && (
-        <p className="mt-2 text-body-sm italic text-ink-muted">“{order.cancel_reason}”</p>
+        <p className="text-body-sm text-ink-muted mt-2 italic">“{order.cancel_reason}”</p>
       )}
 
       {progress > 0 && (
-        <div className="mt-4 h-1 overflow-hidden rounded-full bg-cream-200">
+        <div className="bg-cream-200 mt-4 h-1 overflow-hidden rounded-full">
           <div
             className="h-full rounded-full bg-orange-500"
             style={{ width: `${Math.round(progress * 100)}%` }}

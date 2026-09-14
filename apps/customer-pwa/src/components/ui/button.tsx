@@ -15,8 +15,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const variantClass: Record<Variant, string> = {
   primary:
     'bg-orange-500 text-white shadow-glow hover:bg-orange-600 active:scale-[0.98] active:shadow-none',
-  secondary:
-    'bg-emerald-600 text-white shadow-pop hover:bg-emerald-700 active:scale-[0.98]',
+  secondary: 'bg-emerald-600 text-white shadow-pop hover:bg-emerald-700 active:scale-[0.98]',
   ghost: 'bg-transparent text-ink-soft hover:bg-cream-100 active:bg-cream-200',
   outline:
     'border border-ink/10 bg-white text-ink hover:border-orange-400 hover:text-orange-500 active:scale-[0.98]',
@@ -32,7 +31,17 @@ const sizeClass: Record<Size, string> = {
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant = 'primary', size = 'md', leftIcon, rightIcon, loading, children, disabled, ...props },
+    {
+      className,
+      variant = 'primary',
+      size = 'md',
+      leftIcon,
+      rightIcon,
+      loading,
+      children,
+      disabled,
+      ...props
+    },
     ref,
   ) => (
     <button
@@ -40,7 +49,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       disabled={disabled || loading}
       className={cn(
         'inline-flex items-center justify-center gap-2 font-semibold transition-all',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:ring-offset-cream',
+        'focus-visible:ring-offset-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2',
         'disabled:pointer-events-none disabled:opacity-50',
         variantClass[variant],
         sizeClass[size],

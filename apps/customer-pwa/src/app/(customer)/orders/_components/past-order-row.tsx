@@ -28,7 +28,7 @@ export function PastOrderRow({ order }: { order: OrderRow }) {
   return (
     <Link
       href={`/orders/${order.id}` as Route}
-      className="group flex items-center gap-3 px-3.5 py-3 transition hover:bg-cream-50 active:bg-cream-100"
+      className="hover:bg-cream-50 active:bg-cream-100 group flex items-center gap-3 px-3.5 py-3 transition"
     >
       <span className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-xl', tint.tile)}>
         <Icon className={cn('h-5 w-5', tint.mark)} strokeWidth={1.75} />
@@ -36,18 +36,18 @@ export function PastOrderRow({ order }: { order: OrderRow }) {
 
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="min-w-0 truncate font-display text-display-sm font-semibold text-ink">
+          <p className="font-display text-display-sm text-ink min-w-0 truncate font-semibold">
             {orderTitle(order)}
           </p>
-          <span className="shrink-0 text-body-sm font-semibold tabular-nums text-ink">
+          <span className="text-body-sm text-ink shrink-0 font-semibold tabular-nums">
             {formatNaira(order.total_kobo)}
           </span>
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="rounded-full bg-cream-200 px-2 py-0.5 text-caption font-semibold text-ink-muted">
+          <span className="bg-cream-200 text-caption text-ink-muted rounded-full px-2 py-0.5 font-semibold">
             {meta.label}
           </span>
-          <span className="text-caption tabular-nums text-ink-faint">
+          <span className="text-caption text-ink-faint tabular-nums">
             {formatDate(order.placed_at)}
             {order.units_count > 0 &&
               ` · ${order.units_count} ${order.units_count === 1 ? 'item' : 'items'}`}
@@ -58,7 +58,7 @@ export function PastOrderRow({ order }: { order: OrderRow }) {
             </span>
           )}
           {order.can_rate && (
-            <span className="inline-flex items-center gap-1 text-caption font-semibold text-ink-soft">
+            <span className="text-caption text-ink-soft inline-flex items-center gap-1 font-semibold">
               <Star className="h-3 w-3" strokeWidth={2.5} />
               Rate your rider
             </span>
@@ -67,7 +67,7 @@ export function PastOrderRow({ order }: { order: OrderRow }) {
       </div>
 
       <ChevronRight
-        className="h-4 w-4 shrink-0 text-ink-faint transition group-hover:translate-x-0.5"
+        className="text-ink-faint h-4 w-4 shrink-0 transition group-hover:translate-x-0.5"
         strokeWidth={2.5}
       />
     </Link>

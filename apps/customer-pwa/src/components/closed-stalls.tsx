@@ -20,7 +20,7 @@ export function ClosedStalls({
   if (vendors.length === 0) return null;
   return (
     <details className="group mt-3">
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 py-2 text-body-sm font-medium text-ink-muted [&::-webkit-details-marker]:hidden">
+      <summary className="text-body-sm text-ink-muted flex cursor-pointer list-none items-center gap-1.5 py-2 font-medium [&::-webkit-details-marker]:hidden">
         {vendors.length} {vendors.length === 1 ? 'stall' : 'stalls'} closed today
         <ChevronDown className="h-4 w-4 transition group-open:rotate-180" strokeWidth={2.5} />
       </summary>

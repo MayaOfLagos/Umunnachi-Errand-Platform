@@ -94,12 +94,7 @@ export function TransactionDrawer({
               </p>
               <p className="text-ink-muted mt-1 text-sm">{KIND_LABEL[tx.kind]}</p>
             </div>
-            <span
-              className={cn(
-                'rounded-full px-3 py-1 text-xs font-semibold',
-                status.tone,
-              )}
-            >
+            <span className={cn('rounded-full px-3 py-1 text-xs font-semibold', status.tone)}>
               {status.label}
             </span>
           </div>

@@ -49,10 +49,10 @@ export default async function HomePage() {
     <div className="mx-auto max-w-7xl">
       {/* Desktop-only greeting; on mobile the header carries it. */}
       <div className="hidden px-8 pt-8 md:block">
-        <h1 className="font-display text-display-xl-lg font-bold text-ink">
+        <h1 className="font-display text-display-xl-lg text-ink font-bold">
           {greeting}, {viewer?.firstName ?? 'there'}
         </h1>
-        <p className="mt-1 text-body text-ink-muted">What are we running today?</p>
+        <p className="text-body text-ink-muted mt-1">What are we running today?</p>
       </div>
 
       <div className="grid gap-7 px-5 pt-3 md:grid-cols-3 md:gap-8 md:px-8 md:pt-6">
@@ -93,9 +93,11 @@ export default async function HomePage() {
               }}
             />
             {open.length === 0 ? (
-              <div className="rounded-2xl border border-ink/5 bg-white p-8 text-center">
-                <p className="font-display text-display-md font-bold text-ink">Everywhere is shut</p>
-                <p className="mt-1 text-body-sm text-ink-muted">
+              <div className="border-ink/5 rounded-2xl border bg-white p-8 text-center">
+                <p className="font-display text-display-md text-ink font-bold">
+                  Everywhere is shut
+                </p>
+                <p className="text-body-sm text-ink-muted mt-1">
                   No stall is taking orders at the moment. Try again shortly, or send a runner.
                 </p>
               </div>
@@ -118,11 +120,11 @@ export default async function HomePage() {
         <aside className="hidden space-y-5 md:block">
           {/* The caller's own `wallets` row, read under RLS — never a fixture. */}
           {payments.walletEnabled && (
-            <div className="rounded-xl2 border border-ink/5 bg-white p-5">
+            <div className="rounded-xl2 border-ink/5 border bg-white p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="eyebrow text-ink-muted">Errand balance</p>
-                  <p className="mt-1.5 font-display text-display-lg font-bold tabular-nums text-ink">
+                  <p className="font-display text-display-lg text-ink mt-1.5 font-bold tabular-nums">
                     {formatNaira(payments.walletBalanceKobo)}
                   </p>
                 </div>
@@ -132,19 +134,19 @@ export default async function HomePage() {
               </div>
               <Link
                 href={'/wallet' as Route}
-                className="mt-4 inline-flex text-body-sm font-semibold text-orange-600 hover:text-orange-700"
+                className="text-body-sm mt-4 inline-flex font-semibold text-orange-600 hover:text-orange-700"
               >
                 {payments.walletBalanceKobo > 0 ? 'Open your wallet →' : 'Add money →'}
               </Link>
             </div>
           )}
 
-          <div className="rounded-xl2 border border-ink/5 bg-white p-5">
+          <div className="rounded-xl2 border-ink/5 border bg-white p-5">
             <p className="eyebrow text-ink-muted">Umunnachi, today</p>
-            <p className="mt-2 font-display text-display-md font-bold text-ink">
+            <p className="font-display text-display-md text-ink mt-2 font-bold">
               {open.length} of {vendors.length} stalls open
             </p>
-            <p className="mt-1 text-body-sm text-ink-muted">
+            <p className="text-body-sm text-ink-muted mt-1">
               {vendors.reduce((n, v) => n + v.itemsCount, 0)} things you can order right now
               {marketDay ? ` · ${marketDay} day` : ''}.
             </p>
@@ -152,12 +154,12 @@ export default async function HomePage() {
 
           <div className="rounded-xl2 bg-cream-100 p-5">
             <p className="eyebrow text-ink-muted">Support</p>
-            <p className="mt-2 text-body-sm text-ink">
+            <p className="text-body-sm text-ink mt-2">
               Anything went wrong with an order? Our ops team responds in under 5 minutes.
             </p>
             <a
               href="/support"
-              className="mt-3 inline-flex text-body-sm font-semibold text-orange-600 hover:text-orange-700"
+              className="text-body-sm mt-3 inline-flex font-semibold text-orange-600 hover:text-orange-700"
             >
               Chat with support →
             </a>

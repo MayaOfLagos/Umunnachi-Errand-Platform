@@ -26,7 +26,7 @@ export function Pill({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-1 text-caption font-bold leading-none tabular-nums',
+        'text-caption inline-flex items-center gap-1 rounded-full px-2 py-1 font-bold tabular-nums leading-none',
         toneClass[tone],
         className,
       )}

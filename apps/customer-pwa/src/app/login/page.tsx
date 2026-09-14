@@ -141,7 +141,8 @@ function LoginForm() {
         {step === 'phone' ? (
           <>
             <label className="text-ink-soft mb-2 block text-sm font-semibold">
-              Phone number <span className="text-ink-faint font-normal">&middot; Nọmba ekwentị</span>
+              Phone number{' '}
+              <span className="text-ink-faint font-normal">&middot; Nọmba ekwentị</span>
             </label>
             <PhoneInput value={phone} onChange={setPhone} disabled={pending} className="mb-3" />
             {error && <ErrorNote>{error}</ErrorNote>}
@@ -157,7 +158,8 @@ function LoginForm() {
         ) : (
           <>
             <label className="text-ink-soft mb-3 block text-center text-sm font-semibold">
-              6-digit code <span className="text-ink-faint font-normal">&middot; Koodu digit isii</span>
+              6-digit code{' '}
+              <span className="text-ink-faint font-normal">&middot; Koodu digit isii</span>
             </label>
             <div className="mb-3 flex justify-center">
               <OtpInput
@@ -187,7 +189,7 @@ function LoginForm() {
               type="button"
               onClick={() => send(true)}
               disabled={pending || cooldown > 0}
-              className="text-ink-muted enabled:hover:text-orange-600 mt-4 block w-full text-center text-sm font-semibold disabled:cursor-default"
+              className="text-ink-muted mt-4 block w-full text-center text-sm font-semibold enabled:hover:text-orange-600 disabled:cursor-default"
             >
               {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
             </button>

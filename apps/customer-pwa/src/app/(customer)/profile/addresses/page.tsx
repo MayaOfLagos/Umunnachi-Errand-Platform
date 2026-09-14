@@ -21,24 +21,24 @@ export default async function AddressesPage() {
         <Link
           href={'/profile' as Route}
           aria-label="Back to profile"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-ink/5 bg-white text-ink transition active:scale-95 md:hidden"
+          className="border-ink/5 text-ink grid h-10 w-10 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95 md:hidden"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
         </Link>
         <div className="min-w-0">
           <p className="eyebrow text-ink-muted">Account</p>
-          <h1 className="font-display text-display-xl font-bold text-ink md:text-display-xl-lg">
+          <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg font-bold">
             Saved addresses
           </h1>
         </div>
       </div>
 
-      <p className="mb-5 flex items-start gap-2.5 rounded-2xl bg-cream-100 p-3.5 text-body-sm text-ink-soft">
+      <p className="bg-cream-100 text-body-sm text-ink-soft mb-5 flex items-start gap-2.5 rounded-2xl p-3.5">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
         <span>
-          Umunnachi has landmarks, not street numbers. Each address holds the landmark a rider
-          reads and a point on the map — the point is what sets your delivery fee, so it is worth
-          getting close.
+          Umunnachi has landmarks, not street numbers. Each address holds the landmark a rider reads
+          and a point on the map — the point is what sets your delivery fee, so it is worth getting
+          close.
         </span>
       </p>
 

@@ -72,7 +72,12 @@ export function AddressManager({ addresses, villages }: AddressManagerProps) {
       lat: value.lat,
     });
     if (!result.ok) return result;
-    setList((prev) => replaceDefault(result.data, prev.filter((a) => a.id !== result.data.id)));
+    setList((prev) =>
+      replaceDefault(
+        result.data,
+        prev.filter((a) => a.id !== result.data.id),
+      ),
+    );
     setEditing(null);
     toast.success('Address updated', { description: result.data.label });
     return { ok: true as const };
@@ -88,7 +93,10 @@ export function AddressManager({ addresses, villages }: AddressManagerProps) {
       return;
     }
     setList((prev) =>
-      replaceDefault(result.data, prev.filter((a) => a.id !== result.data.id)),
+      replaceDefault(
+        result.data,
+        prev.filter((a) => a.id !== result.data.id),
+      ),
     );
     toast.success(`Delivering to ${result.data.label} by default`);
   }
@@ -120,22 +128,31 @@ export function AddressManager({ addresses, villages }: AddressManagerProps) {
   return (
     <>
       {list.length === 0 ? (
-        <div className="rounded-2xl border border-ink/5 bg-white p-8 text-center">
+        <div className="border-ink/5 rounded-2xl border bg-white p-8 text-center">
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-orange-50 text-orange-600">
             <MapPin className="h-6 w-6" />
           </span>
-          <h2 className="mt-4 font-display text-display-md font-bold text-ink">No saved addresses yet</h2>
-          <p className="mx-auto mt-1.5 max-w-xs text-body-sm text-ink-muted">
+          <h2 className="font-display text-display-md text-ink mt-4 font-bold">
+            No saved addresses yet
+          </h2>
+          <p className="text-body-sm text-ink-muted mx-auto mt-1.5 max-w-xs">
             Save where you want deliveries brought, and checkout will be one tap.
           </p>
-          <Button className="mt-5" onClick={() => setAdding(true)} leftIcon={<Plus className="h-4 w-4" />}>
+          <Button
+            className="mt-5"
+            onClick={() => setAdding(true)}
+            leftIcon={<Plus className="h-4 w-4" />}
+          >
             Add an address
           </Button>
         </div>
       ) : (
         <div className="space-y-3">
           {list.map((a) => (
-            <div key={a.id} className="flex items-start gap-3 rounded-2xl border border-ink/5 bg-white p-4">
+            <div
+              key={a.id}
+              className="border-ink/5 flex items-start gap-3 rounded-2xl border bg-white p-4"
+            >
               <span
                 className={cn(
                   'grid h-11 w-11 shrink-0 place-items-center rounded-xl',
@@ -146,14 +163,14 @@ export function AddressManager({ addresses, villages }: AddressManagerProps) {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-display text-display-sm font-semibold text-ink">{a.label}</h3>
+                  <h3 className="font-display text-display-sm text-ink font-semibold">{a.label}</h3>
                   {a.is_default && (
                     <span className="eyebrow rounded-full bg-orange-50 px-2 py-0.5 text-orange-700">
                       Default
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-body-sm text-ink-muted">{a.line1}</p>
+                <p className="text-body-sm text-ink-muted mt-0.5">{a.line1}</p>
                 {addressSubtitle(a) && (
                   <p className="text-caption text-ink-muted">{addressSubtitle(a)}</p>
                 )}
@@ -162,7 +179,7 @@ export function AddressManager({ addresses, villages }: AddressManagerProps) {
                 type="button"
                 onClick={() => setActing(a)}
                 aria-label={`Options for ${a.label}`}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-muted transition active:bg-cream-100"
+                className="text-ink-muted active:bg-cream-100 grid h-10 w-10 shrink-0 place-items-center rounded-full transition"
               >
                 <MoreVertical className="h-4 w-4" />
               </button>
@@ -172,7 +189,7 @@ export function AddressManager({ addresses, villages }: AddressManagerProps) {
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-ink/15 text-body-sm font-semibold text-orange-600 transition active:scale-[0.99]"
+            className="border-ink/15 text-body-sm flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-dashed font-semibold text-orange-600 transition active:scale-[0.99]"
           >
             <Plus className="h-4 w-4" /> Add another address
           </button>
@@ -264,14 +281,19 @@ export function AddressManager({ addresses, villages }: AddressManagerProps) {
       >
         <div className="space-y-4 pt-1">
           <p className="text-body-sm text-ink-muted">
-            Orders you have already placed keep their own copy of where they were going, so
-            nothing you have ordered before is affected.
+            Orders you have already placed keep their own copy of where they were going, so nothing
+            you have ordered before is affected.
             {deleting?.is_default && list.length > 1
               ? ' Your next most recent address will become the default.'
               : ''}
           </p>
           <div className="flex gap-3">
-            <Button variant="outline" className="flex-1" onClick={() => setDeleting(null)} disabled={busy}>
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={() => setDeleting(null)}
+              disabled={busy}
+            >
               Keep it
             </Button>
             <Button
@@ -307,7 +329,7 @@ function ActionRow({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'flex w-full items-center gap-3 rounded-2xl border border-ink/5 bg-white p-3.5 text-left transition active:bg-cream-100 disabled:opacity-50',
+        'border-ink/5 active:bg-cream-100 flex w-full items-center gap-3 rounded-2xl border bg-white p-3.5 text-left transition disabled:opacity-50',
         tone === 'danger' ? 'text-red-600 hover:bg-red-50' : 'text-ink hover:bg-cream-100',
       )}
     >

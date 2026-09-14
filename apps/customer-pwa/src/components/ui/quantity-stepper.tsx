@@ -20,19 +20,11 @@ export function QuantityStepper({
   size = 'md',
   className,
 }: QuantityStepperProps) {
-  const btn =
-    size === 'sm'
-      ? 'h-8 w-8 rounded-lg text-sm'
-      : 'h-10 w-10 rounded-xl text-base';
+  const btn = size === 'sm' ? 'h-8 w-8 rounded-lg text-sm' : 'h-10 w-10 rounded-xl text-base';
   const label = size === 'sm' ? 'w-6 text-sm' : 'w-8 text-base';
 
   return (
-    <div
-      className={cn(
-        'inline-flex items-center gap-1 rounded-xl bg-cream-100 p-1',
-        className,
-      )}
-    >
+    <div className={cn('bg-cream-100 inline-flex items-center gap-1 rounded-xl p-1', className)}>
       <button
         type="button"
         onClick={() => onChange(Math.max(min, value - 1))}
@@ -40,14 +32,12 @@ export function QuantityStepper({
         aria-label="Decrease"
         className={cn(
           btn,
-          'flex items-center justify-center bg-white text-ink shadow-soft transition active:scale-95 disabled:opacity-40',
+          'text-ink shadow-soft flex items-center justify-center bg-white transition active:scale-95 disabled:opacity-40',
         )}
       >
         <Minus className={size === 'sm' ? 'h-3 w-3' : 'h-4 w-4'} />
       </button>
-      <span className={cn(label, 'text-center font-bold text-ink tabular-nums')}>
-        {value}
-      </span>
+      <span className={cn(label, 'text-ink text-center font-bold tabular-nums')}>{value}</span>
       <button
         type="button"
         onClick={() => onChange(Math.min(max, value + 1))}
@@ -55,7 +45,7 @@ export function QuantityStepper({
         aria-label="Increase"
         className={cn(
           btn,
-          'flex items-center justify-center bg-orange-500 text-white shadow-soft transition active:scale-95 disabled:opacity-40 hover:bg-orange-600',
+          'shadow-soft flex items-center justify-center bg-orange-500 text-white transition hover:bg-orange-600 active:scale-95 disabled:opacity-40',
         )}
       >
         <Plus className={size === 'sm' ? 'h-3 w-3' : 'h-4 w-4'} />

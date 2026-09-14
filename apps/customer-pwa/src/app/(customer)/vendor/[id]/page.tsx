@@ -47,7 +47,10 @@ export async function generateMetadata({
 
 /** A section name becomes an element id the chips can jump to. */
 const sectionId = (section: string) =>
-  `sec-${section.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+  `sec-${section
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')}`;
 
 /**
  * A stall. The header is compact and on the cream — the first build spent a
@@ -107,7 +110,7 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
       <header className="safe-top pt-3 md:pt-6">
         <Link
           href="/"
-          className="inline-flex h-9 items-center gap-1 rounded-full border border-ink/10 bg-white pl-2 pr-3.5 text-body-sm font-semibold text-ink-soft transition active:scale-95"
+          className="border-ink/10 text-body-sm text-ink-soft inline-flex h-9 items-center gap-1 rounded-full border bg-white pl-2 pr-3.5 font-semibold transition active:scale-95"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
           Home
@@ -115,7 +118,7 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
 
         <div className="mt-4 flex items-center gap-3.5">
           {vendor.logoUrl ? (
-            <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-ink/5 bg-white">
+            <span className="border-ink/5 relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border bg-white">
               <Image src={vendor.logoUrl} alt="" fill sizes="56px" className="object-cover" />
             </span>
           ) : (
@@ -131,7 +134,7 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
               Provisions" and "Mama Ngozi Kitchen" both lose their last word to
               an ellipsis, and the stall's name is the one thing on this page a
               customer came for. */}
-          <h1 className="min-w-0 font-display text-display-xl font-bold text-ink md:text-display-xl-lg">
+          <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg min-w-0 font-bold">
             <span className="[overflow-wrap:anywhere]">{vendor.displayName}</span>
             {vendor.isVerified && (
               <BadgeCheck
@@ -142,21 +145,21 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
           </h1>
         </div>
 
-        {vendor.tagline && <p className="mt-2.5 text-body-sm text-ink-muted">{vendor.tagline}</p>}
+        {vendor.tagline && <p className="text-body-sm text-ink-muted mt-2.5">{vendor.tagline}</p>}
 
         <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-2">
           {vendor.isOpen ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-caption font-bold text-emerald-600">
+            <span className="text-caption inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 font-bold text-emerald-600">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Open{hours ? ` · ${hours}` : ''}
             </span>
           ) : (
-            <span className="inline-flex items-center rounded-full bg-cream-200 px-2.5 py-1 text-caption font-bold text-ink-muted">
+            <span className="bg-cream-200 text-caption text-ink-muted inline-flex items-center rounded-full px-2.5 py-1 font-bold">
               Closed{hours ? ` · ${hours}` : ''}
             </span>
           )}
 
-          <p className="text-body-sm tabular-nums text-ink-muted">
+          <p className="text-body-sm text-ink-muted tabular-nums">
             {vendor.ratingsCount > 0 && (
               <span className="inline-flex items-center gap-1 align-[-1px]">
                 <Star className="h-3.5 w-3.5 fill-orange-500 text-orange-500" />
@@ -176,12 +179,12 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
             tabs below are chips you can tap, and two rows of pills where only
             one row is tappable reads as one broken row. */}
         {vendor.tags.length > 0 && (
-          <p className="mt-2 truncate text-body-sm text-ink-faint">{vendor.tags.join(' · ')}</p>
+          <p className="text-body-sm text-ink-faint mt-2 truncate">{vendor.tags.join(' · ')}</p>
         )}
 
         {!vendor.isOpen && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-ink/5 bg-cream-100 px-4 py-3">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted" />
+          <div className="border-ink/5 bg-cream-100 mt-4 flex items-start gap-2.5 rounded-2xl border px-4 py-3">
+            <Info className="text-ink-muted mt-0.5 h-4 w-4 shrink-0" />
             <p className="text-body-sm text-ink">
               {vendor.displayName} is closed right now, so nothing here can be added to a cart. You
               can still look through the {vendor.category === 'food' ? 'menu' : 'shelf'}.
@@ -200,9 +203,9 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
       </header>
 
       {items.length === 0 ? (
-        <div className="mt-8 rounded-xl2 border border-ink/5 bg-white p-10 text-center">
-          <p className="font-display text-display-md font-bold text-ink">Nothing listed yet</p>
-          <p className="mx-auto mt-1.5 max-w-xs text-body-sm text-ink-muted">
+        <div className="rounded-xl2 border-ink/5 mt-8 border bg-white p-10 text-center">
+          <p className="font-display text-display-md text-ink font-bold">Nothing listed yet</p>
+          <p className="text-body-sm text-ink-muted mx-auto mt-1.5 max-w-xs">
             This stall has not put anything up for sale. Send a runner instead and say what you
             need.
           </p>
@@ -218,10 +221,10 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
             return (
               <section key={section} id={sectionId(section)} className="scroll-mt-20 pt-7">
                 <div className="mb-3 flex items-baseline justify-between gap-3">
-                  <h2 className="font-display text-display-lg font-bold text-ink">
+                  <h2 className="font-display text-display-lg text-ink font-bold">
                     {sectionLabel(section)}
                   </h2>
-                  <span className="text-caption font-semibold tabular-nums text-ink-faint">
+                  <span className="text-caption text-ink-faint font-semibold tabular-nums">
                     {group.length}
                   </span>
                 </div>

@@ -59,9 +59,15 @@ export function VendorCard({ vendor, marketDay }: VendorCardProps) {
   return (
     <Link
       href={href}
-      className="group block overflow-hidden rounded-2xl border border-ink/5 bg-white transition active:scale-[0.98]"
+      className="border-ink/5 group block overflow-hidden rounded-2xl border bg-white transition active:scale-[0.98]"
     >
-      <Stage ratio="4/3" tint={meta.accent} imageUrl={vendor.coverUrl} alt="" muted={!vendor.isOpen}>
+      <Stage
+        ratio="4/3"
+        tint={meta.accent}
+        imageUrl={vendor.coverUrl}
+        alt=""
+        muted={!vendor.isOpen}
+      >
         {!vendor.isOpen ? (
           <Pill className="absolute left-2 top-2">Closed</Pill>
         ) : onToday ? (
@@ -82,7 +88,7 @@ export function VendorCard({ vendor, marketDay }: VendorCardProps) {
         )}
 
         {vendor.logoUrl ? (
-          <span className="absolute -bottom-3 left-2.5 h-11 w-11 overflow-hidden rounded-xl border border-ink/5 bg-white shadow-soft">
+          <span className="border-ink/5 shadow-soft absolute -bottom-3 left-2.5 h-11 w-11 overflow-hidden rounded-xl border bg-white">
             <Image src={vendor.logoUrl} alt="" fill sizes="44px" className="object-cover" />
           </span>
         ) : (
@@ -90,17 +96,17 @@ export function VendorCard({ vendor, marketDay }: VendorCardProps) {
             icon={Icon}
             size="md"
             iconClass={meta.ink}
-            className="absolute -bottom-3 left-2.5 border border-ink/5 shadow-soft"
+            className="border-ink/5 shadow-soft absolute -bottom-3 left-2.5 border"
           />
         )}
       </Stage>
 
       <div className="px-3 pb-3 pt-5">
-        <h3 className="line-clamp-2 font-display text-display-sm font-semibold text-ink">
+        <h3 className="font-display text-display-sm text-ink line-clamp-2 font-semibold">
           {vendor.displayName}
         </h3>
-        <p className="mt-0.5 truncate text-body-sm text-ink-muted">{knownFor}</p>
-        <p className="mt-1.5 truncate text-caption tabular-nums text-ink-faint">{metaLine}</p>
+        <p className="text-body-sm text-ink-muted mt-0.5 truncate">{knownFor}</p>
+        <p className="text-caption text-ink-faint mt-1.5 truncate tabular-nums">{metaLine}</p>
       </div>
     </Link>
   );

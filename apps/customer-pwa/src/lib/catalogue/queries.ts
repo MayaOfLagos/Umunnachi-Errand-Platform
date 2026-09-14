@@ -31,14 +31,16 @@ type PostgrestError = { message: string; code?: string } | null;
  * that show up in real item names becomes a space.
  */
 function sanitiseTerm(raw: string): string {
-  return raw
-    .normalize('NFC')
-    // `·` earns its place: the shops separate a name from its size with it
-    // ("Zobo · 1L", "Garri · 1 paint") and it means nothing to PostgREST.
-    .replace(/[^\p{L}\p{N} '+&·-]/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 60);
+  return (
+    raw
+      .normalize('NFC')
+      // `·` earns its place: the shops separate a name from its size with it
+      // ("Zobo · 1L", "Garri · 1 paint") and it means nothing to PostgREST.
+      .replace(/[^\p{L}\p{N} '+&·-]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 60)
+  );
 }
 
 function describe(where: string, error: NonNullable<PostgrestError>): string {
@@ -214,7 +216,13 @@ export function featureOn(settings: Record<string, unknown>, key: string): boole
 // Categories
 // ---------------------------------------------------------------------------
 
-const CATEGORY_ORDER: readonly CategorySlug[] = ['food', 'groceries', 'pharmacy', 'other', 'errand'];
+const CATEGORY_ORDER: readonly CategorySlug[] = [
+  'food',
+  'groceries',
+  'pharmacy',
+  'other',
+  'errand',
+];
 
 /**
  * The tiles on the home page, built from the `vendor_category` enum and live

@@ -35,12 +35,12 @@ export function MoneyBreakdown({ order }: { order: OrderDetailRow }) {
   const units = order.items.reduce((n, l) => n + l.qty, 0);
 
   return (
-    <section className="rounded-xl2 border border-ink/5 bg-white p-5">
+    <section className="rounded-xl2 border-ink/5 border bg-white p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="font-display text-display-md font-bold text-ink">
+        <h2 className="font-display text-display-md text-ink font-bold">
           {unpaid ? 'What you will pay' : 'What you paid'}
         </h2>
-        <span className="text-caption tabular-nums text-ink-muted">
+        <span className="text-caption text-ink-muted tabular-nums">
           #{order.ref}
           {!unpaid && <> · paid with {paidWithLabel(order.paid_with)}</>}
         </span>
@@ -48,34 +48,34 @@ export function MoneyBreakdown({ order }: { order: OrderDetailRow }) {
 
       {order.items.length > 0 && (
         <details className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl bg-cream-100 px-3.5 py-3 [&::-webkit-details-marker]:hidden">
-            <span className="text-body-sm font-semibold tabular-nums text-ink">
+          <summary className="bg-cream-100 flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3.5 py-3 [&::-webkit-details-marker]:hidden">
+            <span className="text-body-sm text-ink font-semibold tabular-nums">
               {units} {units === 1 ? 'item' : 'items'} · {formatNaira(order.subtotal_kobo)}
             </span>
             <ChevronDown
-              className="h-4 w-4 shrink-0 text-ink-muted transition group-open:rotate-180"
+              className="text-ink-muted h-4 w-4 shrink-0 transition group-open:rotate-180"
               strokeWidth={2.5}
               aria-hidden="true"
             />
           </summary>
           <ul className="mt-3 space-y-2.5 px-0.5">
             {order.items.map((line) => (
-              <li key={line.id} className="flex items-start justify-between gap-3 text-body-sm">
+              <li key={line.id} className="text-body-sm flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-ink">
                     <span className="font-semibold tabular-nums">{line.qty} ×</span> {line.name}
                     {line.unit && <span className="text-ink-muted"> ({line.unit})</span>}
                   </p>
                   {line.qty > 1 && (
-                    <p className="mt-0.5 text-caption tabular-nums text-ink-faint">
+                    <p className="text-caption text-ink-faint mt-0.5 tabular-nums">
                       {formatNaira(line.unit_price_kobo)} each
                     </p>
                   )}
                   {line.notes && (
-                    <p className="mt-0.5 text-caption italic text-ink-muted">“{line.notes}”</p>
+                    <p className="text-caption text-ink-muted mt-0.5 italic">“{line.notes}”</p>
                   )}
                 </div>
-                <span className="shrink-0 font-semibold tabular-nums text-ink">
+                <span className="text-ink shrink-0 font-semibold tabular-nums">
                   {formatNaira(line.subtotal_kobo)}
                 </span>
               </li>
@@ -85,10 +85,10 @@ export function MoneyBreakdown({ order }: { order: OrderDetailRow }) {
       )}
 
       {isErrand && order.errand_description && (
-        <div className="rounded-xl bg-cream-100 px-3.5 py-3">
+        <div className="bg-cream-100 rounded-xl px-3.5 py-3">
           <p className="text-body-sm text-ink">{order.errand_description}</p>
           {order.errand_budget_kobo != null && (
-            <p className="mt-1 text-caption tabular-nums text-ink-muted">
+            <p className="text-caption text-ink-muted mt-1 tabular-nums">
               Shopping budget {formatNaira(order.errand_budget_kobo)}
               {order.errand_reimbursement_kobo != null && (
                 <> · actually spent {formatNaira(order.errand_reimbursement_kobo)}</>
@@ -98,7 +98,7 @@ export function MoneyBreakdown({ order }: { order: OrderDetailRow }) {
         </div>
       )}
 
-      <dl className="mt-4 space-y-1.5 text-body-sm">
+      <dl className="text-body-sm mt-4 space-y-1.5">
         <Line label={isErrand ? 'Shopping' : 'Subtotal'} value={order.subtotal_kobo} />
         <Line label="Delivery" value={order.delivery_fee_kobo} />
         <Line label="Service fee" value={order.service_fee_kobo} />
@@ -111,9 +111,9 @@ export function MoneyBreakdown({ order }: { order: OrderDetailRow }) {
           />
         )}
 
-        <div className="mt-2 flex items-baseline justify-between border-t border-ink/5 pt-2.5">
-          <dt className="font-display font-bold text-ink">Total</dt>
-          <dd className="font-display text-display-md font-bold tabular-nums text-ink">
+        <div className="border-ink/5 mt-2 flex items-baseline justify-between border-t pt-2.5">
+          <dt className="font-display text-ink font-bold">Total</dt>
+          <dd className="font-display text-display-md text-ink font-bold tabular-nums">
             {formatNaira(order.total_kobo)}
           </dd>
         </div>
@@ -148,13 +148,13 @@ function Line({
         {label}
         {/* Its own line, not a trailing span: at 320px an inline note orphans
             its last word under the label and the row reads as broken. */}
-        {note && <span className="block text-caption text-ink-faint">{note}</span>}
+        {note && <span className="text-caption text-ink-faint block">{note}</span>}
       </dt>
       <dd
         className={
           tone === 'emerald'
             ? 'font-semibold tabular-nums text-emerald-700'
-            : 'tabular-nums text-ink-soft'
+            : 'text-ink-soft tabular-nums'
         }
       >
         {formatNaira(value)}

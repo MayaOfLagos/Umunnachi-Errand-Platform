@@ -46,7 +46,7 @@ export function MenuItemRow({ item }: MenuItemRowProps) {
   return (
     <div
       className={cn(
-        'flex items-center gap-4 rounded-2xl border border-ink/5 bg-white p-3 transition md:p-4',
+        'border-ink/5 flex items-center gap-4 rounded-2xl border bg-white p-3 transition md:p-4',
         !item.canOrder && 'opacity-60',
       )}
     >
@@ -61,24 +61,24 @@ export function MenuItemRow({ item }: MenuItemRowProps) {
       </div>
 
       <div className="min-w-0 flex-1">
-        <h3 className="font-display text-display-sm font-semibold text-ink">{item.name}</h3>
+        <h3 className="font-display text-display-sm text-ink font-semibold">{item.name}</h3>
         {item.description && (
-          <p className="mt-0.5 line-clamp-2 text-body-sm text-ink-muted">{item.description}</p>
+          <p className="text-body-sm text-ink-muted mt-0.5 line-clamp-2">{item.description}</p>
         )}
 
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
           {item.isPopular && (
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-orange-50 px-2 py-0.5 text-caption font-bold text-orange-700">
+            <span className="text-caption inline-flex items-center gap-0.5 rounded-full bg-orange-50 px-2 py-0.5 font-bold text-orange-700">
               <Sparkles className="h-3 w-3" /> Popular
             </span>
           )}
           {item.isSpicy && (
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-red-50 px-2 py-0.5 text-caption font-bold text-red-700">
+            <span className="text-caption inline-flex items-center gap-0.5 rounded-full bg-red-50 px-2 py-0.5 font-bold text-red-700">
               <Flame className="h-3 w-3" /> Spicy
             </span>
           )}
           {item.isNew && (
-            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-caption font-bold text-emerald-700">
+            <span className="text-caption inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 font-bold text-emerald-700">
               New
             </span>
           )}
@@ -86,16 +86,16 @@ export function MenuItemRow({ item }: MenuItemRowProps) {
             !item.isOutOfStock &&
             item.stockQty != null &&
             item.stockQty <= 5 && (
-              <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-caption font-bold text-amber-700">
+              <span className="text-caption inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 font-bold text-amber-700">
                 Only {item.stockQty} left
               </span>
             )}
         </div>
 
         <div className="mt-2 flex items-center justify-between gap-3">
-          <span className="font-display text-display-md font-bold tabular-nums text-ink">
+          <span className="font-display text-display-md text-ink font-bold tabular-nums">
             {formatNaira(item.priceKobo)}
-            {unit && <span className="ml-1 text-xs font-semibold text-ink-muted">{unit}</span>}
+            {unit && <span className="text-ink-muted ml-1 text-xs font-semibold">{unit}</span>}
           </span>
 
           {item.canOrder ? (
@@ -103,7 +103,7 @@ export function MenuItemRow({ item }: MenuItemRowProps) {
               <button
                 type="button"
                 onClick={() => setQty(1)}
-                className="grid h-10 w-10 place-items-center rounded-xl border border-ink/5 bg-white text-orange-600 shadow-soft transition active:scale-95"
+                className="border-ink/5 shadow-soft grid h-10 w-10 place-items-center rounded-xl border bg-white text-orange-600 transition active:scale-95"
                 aria-label={`Add ${item.name}`}
               >
                 <Plus className="h-5 w-5" />

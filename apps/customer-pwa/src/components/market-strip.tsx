@@ -31,10 +31,10 @@ export function MarketStrip({ today }: { today: string | null }) {
               href={`/search?market=${encodeURIComponent(day)}` as Route}
               aria-current={on ? 'date' : undefined}
               className={cn(
-                'inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-body-sm font-semibold transition active:scale-95',
+                'text-body-sm inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 font-semibold transition active:scale-95',
                 on
-                  ? 'border-orange-100 bg-orange-50 text-ink'
-                  : 'border-ink/10 bg-white text-ink-soft',
+                  ? 'text-ink border-orange-100 bg-orange-50'
+                  : 'border-ink/10 text-ink-soft bg-white',
               )}
             >
               {on && <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />}

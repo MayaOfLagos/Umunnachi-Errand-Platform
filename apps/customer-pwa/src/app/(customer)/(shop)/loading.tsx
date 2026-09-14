@@ -10,7 +10,7 @@ export default function HomeLoading() {
       </div>
       <div className="grid gap-7 px-5 pt-3 md:grid-cols-3 md:gap-8 md:px-8 md:pt-6">
         <div className="min-w-0 space-y-7 md:col-span-2">
-          <Skeleton className="h-[92px] rounded-xl2" />
+          <Skeleton className="rounded-xl2 h-[92px]" />
           <div className="grid grid-cols-4 gap-2.5">
             {Array.from({ length: 4 }, (_, i) => (
               <CategoryTileSkeleton key={i} />
@@ -37,9 +37,9 @@ export default function HomeLoading() {
           <Skeleton className="h-[62px] rounded-2xl" />
         </div>
         <aside className="hidden space-y-5 md:block">
-          <Skeleton className="h-32 rounded-xl2" />
-          <Skeleton className="h-28 rounded-xl2" />
-          <Skeleton className="h-28 rounded-xl2" />
+          <Skeleton className="rounded-xl2 h-32" />
+          <Skeleton className="rounded-xl2 h-28" />
+          <Skeleton className="rounded-xl2 h-28" />
         </aside>
       </div>
     </div>

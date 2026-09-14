@@ -10,9 +10,9 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
     <div
       ref={ref}
       className={cn(
-        'rounded-xl2 bg-white shadow-soft',
+        'rounded-xl2 shadow-soft bg-white',
         interactive &&
-          'cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-pop active:translate-y-0 active:shadow-soft',
+          'hover:shadow-pop active:shadow-soft cursor-pointer transition-all hover:-translate-y-0.5 active:translate-y-0',
         className,
       )}
       {...props}

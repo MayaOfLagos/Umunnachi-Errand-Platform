@@ -11,10 +11,13 @@ export default function AddressesLoading() {
           <Skeleton className="mt-2 h-7 w-48" />
         </div>
       </div>
-      <Skeleton className="mb-5 h-[72px] rounded-2xl bg-cream-100" />
+      <Skeleton className="bg-cream-100 mb-5 h-[72px] rounded-2xl" />
       <div className="space-y-3">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="flex items-start gap-3 rounded-2xl border border-ink/5 bg-white p-4">
+          <div
+            key={i}
+            className="border-ink/5 flex items-start gap-3 rounded-2xl border bg-white p-4"
+          >
             <Skeleton className="h-11 w-11 shrink-0 rounded-xl" />
             <div className="min-w-0 flex-1 space-y-2">
               <Skeleton className="h-4 w-28" />

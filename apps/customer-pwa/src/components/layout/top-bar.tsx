@@ -48,33 +48,33 @@ export function TopBar({ viewer, greeting }: { viewer: Viewer | null; greeting: 
           </Link>
 
           <div className="min-w-0 flex-1">
-            <p className="text-body-sm leading-tight text-ink-muted">
+            <p className="text-body-sm text-ink-muted leading-tight">
               {greeting}, {viewer?.firstName ?? 'there'}
             </p>
             <Link
               href={'/profile/addresses' as Route}
-              className="mt-0.5 inline-flex max-w-full items-center gap-1 font-display text-body font-semibold text-ink"
+              className="font-display text-body text-ink mt-0.5 inline-flex max-w-full items-center gap-1 font-semibold"
             >
               <MapPin className="h-3.5 w-3.5 shrink-0 text-orange-500" strokeWidth={2.5} />
               <span className="truncate">{viewer?.villageName ?? 'Umunnachi'}</span>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-faint" />
+              <ChevronDown className="text-ink-faint h-3.5 w-3.5 shrink-0" />
             </Link>
           </div>
 
           <Link
             href={'/notifications' as Route}
             aria-label="Notifications"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-ink/5 bg-white text-ink transition active:scale-95"
+            className="border-ink/5 text-ink grid h-10 w-10 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95"
           >
             <Bell className="h-[18px] w-[18px]" />
           </Link>
         </div>
       </div>
 
-      <div className="sticky top-0 z-30 bg-cream/90 px-5 py-2 backdrop-blur-lg md:hidden">
+      <div className="bg-cream/90 sticky top-0 z-30 px-5 py-2 backdrop-blur-lg md:hidden">
         <Link
           href={'/search' as Route}
-          className="flex h-[52px] items-center gap-3 rounded-2xl border border-ink/5 bg-white px-4 text-ink-muted shadow-soft"
+          className="border-ink/5 text-ink-muted shadow-soft flex h-[52px] items-center gap-3 rounded-2xl border bg-white px-4"
         >
           <Search className="h-5 w-5" strokeWidth={2.2} />
           <span className="text-body">What do you need today?</span>

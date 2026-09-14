@@ -29,7 +29,12 @@ export function SearchField({ initialTerm }: { initialTerm: string }) {
     setValue(initialTerm);
   }, [initialTerm]);
 
-  useEffect(() => () => { if (debounce.current) clearTimeout(debounce.current); }, []);
+  useEffect(
+    () => () => {
+      if (debounce.current) clearTimeout(debounce.current);
+    },
+    [],
+  );
 
   function push(next: string) {
     const query = new URLSearchParams(params.toString());
@@ -54,7 +59,7 @@ export function SearchField({ initialTerm }: { initialTerm: string }) {
       placeholder="What do you need today?"
       leftIcon={<Search className="h-5 w-5" strokeWidth={2.2} />}
       aria-label="Search the shop"
-      className="h-[52px] rounded-2xl border-ink/5 shadow-soft"
+      className="border-ink/5 shadow-soft h-[52px] rounded-2xl"
       rightIcon={
         isPending ? (
           <Loader2 className="h-4 w-4 animate-spin" aria-label="Searching" />
@@ -66,7 +71,7 @@ export function SearchField({ initialTerm }: { initialTerm: string }) {
               if (debounce.current) clearTimeout(debounce.current);
               push('');
             }}
-            className="pointer-events-auto grid h-7 w-7 place-items-center rounded-full bg-cream-100 text-ink-muted"
+            className="bg-cream-100 text-ink-muted pointer-events-auto grid h-7 w-7 place-items-center rounded-full"
             aria-label="Clear search"
           >
             <X className="h-3.5 w-3.5" strokeWidth={2.5} />

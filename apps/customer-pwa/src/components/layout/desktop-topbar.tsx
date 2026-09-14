@@ -9,21 +9,21 @@ import { Bell, Search } from 'lucide-react';
  */
 export function DesktopTopBar() {
   return (
-    <header className="sticky top-0 z-20 hidden h-16 items-center justify-between gap-4 border-b border-ink/5 bg-cream/80 px-8 backdrop-blur md:flex">
+    <header className="border-ink/5 bg-cream/80 sticky top-0 z-20 hidden h-16 items-center justify-between gap-4 border-b px-8 backdrop-blur md:flex">
       <Link
         href="/search"
-        className="flex h-11 flex-1 max-w-xl items-center gap-3 rounded-xl border border-ink/5 bg-white px-4 text-ink-muted shadow-soft hover:border-orange-300"
+        className="border-ink/5 text-ink-muted shadow-soft flex h-11 max-w-xl flex-1 items-center gap-3 rounded-xl border bg-white px-4 hover:border-orange-300"
       >
         <Search className="h-5 w-5" />
         <span className="text-body-sm">What do you need today?</span>
-        <span className="ml-auto hidden items-center gap-1 rounded-md border border-ink/10 px-2 py-0.5 text-[11px] font-mono text-ink-faint sm:flex">
+        <span className="border-ink/10 text-ink-faint ml-auto hidden items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] sm:flex">
           ⌘K
         </span>
       </Link>
       <Link
         href="/notifications"
         aria-label="Notifications"
-        className="relative grid h-11 w-11 place-items-center rounded-full border border-ink/5 bg-white text-ink shadow-soft transition hover:border-orange-300"
+        className="border-ink/5 text-ink shadow-soft relative grid h-11 w-11 place-items-center rounded-full border bg-white transition hover:border-orange-300"
       >
         <Bell className="h-5 w-5" />
       </Link>

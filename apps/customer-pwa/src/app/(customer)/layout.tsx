@@ -14,7 +14,7 @@ export default async function CustomerLayout({ children }: { children: ReactNode
   const viewer = await getViewer();
 
   return (
-    <div className="min-h-screen bg-cream text-ink">
+    <div className="bg-cream text-ink min-h-screen">
       <DesktopSidebar viewer={viewer} />
       {/* The greeting is computed here, on the server, in Africa/Lagos time.
           Computing it in the client bar would hydrate to a different hour on

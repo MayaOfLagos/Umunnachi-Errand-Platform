@@ -98,11 +98,11 @@ export function TrackingMap({ fromLabel, toLabel }: { fromLabel: string; toLabel
           underneath it, reading "...binna's Grill". `bottom-3` since the map
           became a card of its own with nothing overlapping its lower edge. */}
       <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
-        <span className="text-ink shadow-soft max-w-[48%] truncate rounded-full bg-white/95 px-3 py-1.5 text-caption font-bold backdrop-blur">
+        <span className="text-ink shadow-soft text-caption max-w-[48%] truncate rounded-full bg-white/95 px-3 py-1.5 font-bold backdrop-blur">
           <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-500" />
           {fromLabel}
         </span>
-        <span className="text-ink shadow-soft max-w-[48%] truncate rounded-full bg-white/95 px-3 py-1.5 text-caption font-bold backdrop-blur">
+        <span className="text-ink shadow-soft text-caption max-w-[48%] truncate rounded-full bg-white/95 px-3 py-1.5 font-bold backdrop-blur">
           <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-600" />
           {toLabel}
         </span>

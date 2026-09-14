@@ -77,7 +77,7 @@ export function SectionTabs({ tabs }: { tabs: SectionTab[] }) {
   if (tabs.length < 2) return null;
 
   return (
-    <div className="sticky top-0 z-30 -mx-5 bg-cream/90 px-5 backdrop-blur-lg md:static md:mx-0 md:bg-transparent md:px-0 md:backdrop-blur-none">
+    <div className="bg-cream/90 sticky top-0 z-30 -mx-5 px-5 backdrop-blur-lg md:static md:mx-0 md:bg-transparent md:px-0 md:backdrop-blur-none">
       <nav ref={scroller} aria-label="Sections" className="scroll-x flex gap-2 py-2">
         {tabs.map((tab) => (
           <button
@@ -87,10 +87,10 @@ export function SectionTabs({ tabs }: { tabs: SectionTab[] }) {
             onClick={() => jump(tab.id)}
             aria-current={active === tab.id ? 'true' : undefined}
             className={cn(
-              'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-body-sm font-semibold transition active:scale-95',
+              'text-body-sm inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-semibold transition active:scale-95',
               active === tab.id
                 ? 'border-ink bg-ink text-white'
-                : 'border-ink/10 bg-white text-ink-soft',
+                : 'border-ink/10 text-ink-soft bg-white',
             )}
           >
             {tab.label}

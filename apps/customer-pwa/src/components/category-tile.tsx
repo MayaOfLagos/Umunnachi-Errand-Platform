@@ -31,16 +31,16 @@ export function CategoryTile({ category, variant = 'grid' }: CategoryTileProps) 
     return (
       <Link
         href={href}
-        className="flex items-center gap-3 rounded-2xl border border-ink/5 bg-white p-3 transition active:scale-[0.99]"
+        className="border-ink/5 flex items-center gap-3 rounded-2xl border bg-white p-3 transition active:scale-[0.99]"
       >
         <span className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-xl', meta.accent)}>
           <Icon className={cn('h-5 w-5', meta.ink)} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-body-sm font-bold text-ink">{category.title}</p>
-          <p className="truncate text-caption text-ink-muted">{count}</p>
+          <p className="text-body-sm text-ink font-bold">{category.title}</p>
+          <p className="text-caption text-ink-muted truncate">{count}</p>
         </div>
-        <ChevronRight className="h-4 w-4 text-ink-faint" />
+        <ChevronRight className="text-ink-faint h-4 w-4" />
       </Link>
     );
   }
@@ -54,7 +54,7 @@ export function CategoryTile({ category, variant = 'grid' }: CategoryTileProps) 
       )}
     >
       <Icon className={cn('h-[22px] w-[22px]', meta.ink)} strokeWidth={2} />
-      <span className="text-body-sm font-bold leading-tight text-ink">{category.title}</span>
+      <span className="text-body-sm text-ink font-bold leading-tight">{category.title}</span>
     </Link>
   );
 }

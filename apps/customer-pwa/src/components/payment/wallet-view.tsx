@@ -83,16 +83,18 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
   return (
     <div className="mx-auto max-w-3xl px-5 pt-4 md:px-8 md:pt-8">
       <div className="mb-6 hidden md:block">
-        <h1 className="font-display text-display-xl-lg font-bold text-ink">Wallet</h1>
-        <p className="mt-1 text-body text-ink-muted">Your Errand balance, and every movement of it</p>
+        <h1 className="font-display text-display-xl-lg text-ink font-bold">Wallet</h1>
+        <p className="text-body text-ink-muted mt-1">
+          Your Errand balance, and every movement of it
+        </p>
       </div>
 
       {/* Balance */}
-      <div className="rounded-xl2 border border-ink/5 bg-white p-5 md:p-6">
+      <div className="rounded-xl2 border-ink/5 border bg-white p-5 md:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="eyebrow text-ink-muted">Errand balance</p>
-            <p className="mt-1.5 font-display text-display-xl-lg font-bold tabular-nums text-ink">
+            <p className="font-display text-display-xl-lg text-ink mt-1.5 font-bold tabular-nums">
               {formatNaira(wallet.balanceKobo)}
             </p>
           </div>
@@ -106,28 +108,28 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
             type="button"
             onClick={() => setTopUp(true)}
             disabled={!topUpAvailable}
-            className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl bg-orange-500 text-body font-bold text-white shadow-glow transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+            className="text-body shadow-glow flex h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl bg-orange-500 font-bold text-white transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
           >
             <Plus className="h-4 w-4" strokeWidth={2.5} /> Add money
           </button>
           <button
             type="button"
             onClick={() => setWithdraw(true)}
-            className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl border border-ink/10 bg-cream-100 text-body font-bold text-ink transition active:scale-[0.98]"
+            className="border-ink/10 bg-cream-100 text-body text-ink flex h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl border font-bold transition active:scale-[0.98]"
           >
             <ArrowUpRight className="h-4 w-4" strokeWidth={2.5} /> Withdraw
           </button>
         </div>
 
         {!topUpAvailable && (
-          <p className="mt-3 text-body-sm text-ink-muted">
+          <p className="text-body-sm text-ink-muted mt-3">
             Top-ups are paused right now. Your balance is safe and you can still spend it.
           </p>
         )}
       </div>
 
       {/* This month */}
-      <div className="mt-3 grid grid-cols-3 divide-x divide-ink/5 rounded-2xl border border-ink/5 bg-white">
+      <div className="divide-ink/5 border-ink/5 mt-3 grid grid-cols-3 divide-x rounded-2xl border bg-white">
         <Stat label="Spent this month" value={formatNaira(wallet.spentThisMonthKobo)} />
         <Stat label="Tips paid" value={formatNaira(wallet.tipsPaidKobo)} />
         <Stat label="Errands" value={String(wallet.errandsThisMonth)} />
@@ -135,7 +137,7 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
 
       {/* Transactions */}
       <section className="mt-8">
-        <h2 className="font-display text-display-lg font-bold text-ink">Transactions</h2>
+        <h2 className="font-display text-display-lg text-ink font-bold">Transactions</h2>
         <div className="scroll-x -mx-5 mt-3 flex gap-2 px-5 pb-1 md:mx-0 md:px-0">
           {FILTERS.map((f) => (
             <button
@@ -144,10 +146,10 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
               onClick={() => setFilter(f.id)}
               aria-pressed={filter === f.id}
               className={cn(
-                'inline-flex h-9 shrink-0 items-center rounded-full border px-3.5 text-body-sm font-semibold transition active:scale-95',
+                'text-body-sm inline-flex h-9 shrink-0 items-center rounded-full border px-3.5 font-semibold transition active:scale-95',
                 filter === f.id
                   ? 'border-ink bg-ink text-white'
-                  : 'border-ink/10 bg-white text-ink-soft',
+                  : 'border-ink/10 text-ink-soft bg-white',
               )}
             >
               {f.label}
@@ -156,11 +158,11 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
         </div>
 
         {visible.length === 0 ? (
-          <div className="mt-4 rounded-2xl border border-ink/5 bg-white p-8 text-center">
-            <p className="font-display text-display-md font-bold text-ink">
+          <div className="border-ink/5 mt-4 rounded-2xl border bg-white p-8 text-center">
+            <p className="font-display text-display-md text-ink font-bold">
               {wallet.transactions.length === 0 ? 'Nothing here yet' : 'Nothing of that kind yet'}
             </p>
-            <p className="mt-1 text-body-sm text-ink-muted">
+            <p className="text-body-sm text-ink-muted mt-1">
               {wallet.transactions.length === 0
                 ? 'Add money to your wallet and every movement will show up here.'
                 : 'Try another filter.'}
@@ -170,8 +172,8 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
           <div className="mt-4 space-y-5 pb-6">
             {days.map(([key, rows]) => (
               <div key={key}>
-                <p className="eyebrow mb-2 text-ink-muted">{dayLabel(key)}</p>
-                <ul className="divide-y divide-ink/5 overflow-hidden rounded-2xl border border-ink/5 bg-white">
+                <p className="eyebrow text-ink-muted mb-2">{dayLabel(key)}</p>
+                <ul className="divide-ink/5 border-ink/5 divide-y overflow-hidden rounded-2xl border bg-white">
                   {rows.map((t) => (
                     <li key={t.id}>
                       {/* A row is a button, not a link: the detail is a drawer
@@ -180,7 +182,7 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
                         type="button"
                         onClick={() => setDetail(t)}
                         aria-label={`${t.title}, ${t.credit ? 'received' : 'paid'} ${formatNaira(t.amountKobo)}`}
-                        className="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-cream-100"
+                        className="active:bg-cream-100 flex w-full items-center gap-3 px-4 py-3 text-left transition"
                       >
                         <span
                           className={cn(
@@ -195,8 +197,8 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
                           )}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-body font-medium text-ink">{t.title}</p>
-                          <p className="truncate text-caption text-ink-muted">
+                          <p className="text-body text-ink truncate font-medium">{t.title}</p>
+                          <p className="text-caption text-ink-muted truncate">
                             {t.subtitle} · {formatTime(t.at)}
                           </p>
                         </div>
@@ -238,13 +240,13 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
         description="Not available yet"
       >
         <div className="pt-2">
-          <div className="rounded-2xl bg-cream-100 p-5 text-center">
+          <div className="bg-cream-100 rounded-2xl p-5 text-center">
             <p className="eyebrow text-ink-muted">Available</p>
-            <p className="mt-1 font-display text-display-xl font-bold tabular-nums text-ink">
+            <p className="font-display text-display-xl text-ink mt-1 font-bold tabular-nums">
               {formatNaira(wallet.balanceKobo)}
             </p>
           </div>
-          <p className="mt-4 text-body-sm text-ink-muted">
+          <p className="text-body-sm text-ink-muted mt-4">
             Errand cannot pay a customer balance out to a bank account yet. Your money stays in your
             wallet and you can spend it on any order. If you need it back, message support and an
             admin will arrange it.
@@ -259,7 +261,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="px-3 py-3 text-center md:py-4">
       <p className="eyebrow text-ink-muted">{label}</p>
-      <p className="mt-1 font-display text-display-md font-bold tabular-nums text-ink">{value}</p>
+      <p className="font-display text-display-md text-ink mt-1 font-bold tabular-nums">{value}</p>
     </div>
   );
 }

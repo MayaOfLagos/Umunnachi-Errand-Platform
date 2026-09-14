@@ -54,7 +54,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${sora.variable} ${manrope.variable}`}>
-      <body className="min-h-screen bg-cream font-body text-ink antialiased">{children}</body>
+      <body className="bg-cream font-body text-ink min-h-screen antialiased">{children}</body>
     </html>
   );
 }

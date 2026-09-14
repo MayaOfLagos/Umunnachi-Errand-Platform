@@ -32,10 +32,7 @@ export function ProductCard({ item }: { item: CatalogueItem }) {
   const meta = CATEGORY_META[item.vendorCategory];
 
   const lowStock =
-    item.kind === 'inventory' &&
-    !item.isOutOfStock &&
-    item.stockQty != null &&
-    item.stockQty <= 5;
+    item.kind === 'inventory' && !item.isOutOfStock && item.stockQty != null && item.stockQty <= 5;
 
   function setQty(next: number) {
     if (next <= 0) writeQty(item.vendorId, item.id, 0);
@@ -44,7 +41,7 @@ export function ProductCard({ item }: { item: CatalogueItem }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-ink/5 bg-white">
+    <div className="border-ink/5 overflow-hidden rounded-2xl border bg-white">
       <Stage
         ratio="1/1"
         tint={meta.accent}
@@ -79,7 +76,7 @@ export function ProductCard({ item }: { item: CatalogueItem }) {
                 type="button"
                 onClick={() => setQty(1)}
                 aria-label={`Add ${item.name}`}
-                className="grid h-9 w-9 place-items-center rounded-xl border border-ink/5 bg-white text-orange-600 shadow-soft transition active:scale-95"
+                className="border-ink/5 shadow-soft grid h-9 w-9 place-items-center rounded-xl border bg-white text-orange-600 transition active:scale-95"
               >
                 <Plus className="h-[18px] w-[18px]" strokeWidth={2.5} />
               </button>
@@ -105,15 +102,17 @@ export function ProductCard({ item }: { item: CatalogueItem }) {
         </p>
         <p
           className={cn(
-            'mt-0.5 line-clamp-2 text-body-sm font-medium leading-snug',
+            'text-body-sm mt-0.5 line-clamp-2 font-medium leading-snug',
             item.canOrder ? 'text-ink' : 'text-ink-muted',
           )}
         >
           {item.name}
-          {unit && <span className="font-normal text-ink-muted"> · {unit}</span>}
+          {unit && <span className="text-ink-muted font-normal"> · {unit}</span>}
         </p>
         {lowStock && (
-          <p className="mt-1 text-caption font-semibold text-amber-700">Only {item.stockQty} left</p>
+          <p className="text-caption mt-1 font-semibold text-amber-700">
+            Only {item.stockQty} left
+          </p>
         )}
       </div>
     </div>

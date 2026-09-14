@@ -82,8 +82,8 @@ export function OrderTimeline({ order }: { order: OrderDetailRow }) {
         : ACCENTS.idle;
 
   return (
-    <section className="rounded-xl2 border border-ink/5 bg-white p-5">
-      <h2 className="font-display text-display-md font-bold text-ink">Progress</h2>
+    <section className="rounded-xl2 border-ink/5 border bg-white p-5">
+      <h2 className="font-display text-display-md text-ink font-bold">Progress</h2>
 
       <ol className="mt-4">
         {steps.map((step, i) => {
@@ -110,7 +110,7 @@ export function OrderTimeline({ order }: { order: OrderDetailRow }) {
                       <Check className="h-3.5 w-3.5" strokeWidth={3} />
                     </span>
                   ) : problem ? (
-                    <span className="grid h-6 w-6 place-items-center rounded-full bg-ink text-white">
+                    <span className="bg-ink grid h-6 w-6 place-items-center rounded-full text-white">
                       <X className="h-3.5 w-3.5" strokeWidth={3} />
                     </span>
                   ) : active ? (
@@ -141,7 +141,9 @@ export function OrderTimeline({ order }: { order: OrderDetailRow }) {
 
               <div className={cn('min-w-0 flex-1', last ? 'pb-0' : 'pb-5')}>
                 <div
-                  className={cn(active && ['-mx-2.5 -mt-1.5 rounded-xl px-2.5 py-1.5', accent.band])}
+                  className={cn(
+                    active && ['-mx-2.5 -mt-1.5 rounded-xl px-2.5 py-1.5', accent.band],
+                  )}
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                     <p
@@ -172,7 +174,7 @@ export function OrderTimeline({ order }: { order: OrderDetailRow }) {
                   {step.sub && (
                     <p
                       className={cn(
-                        'mt-0.5 text-body-sm',
+                        'text-body-sm mt-0.5',
                         active
                           ? 'text-ink-soft'
                           : step.state === 'upcoming'
@@ -190,7 +192,9 @@ export function OrderTimeline({ order }: { order: OrderDetailRow }) {
         })}
       </ol>
 
-      <p className="mt-1 text-caption text-ink-faint">Placed {formatRelativeTime(order.placed_at)}</p>
+      <p className="text-caption text-ink-faint mt-1">
+        Placed {formatRelativeTime(order.placed_at)}
+      </p>
     </section>
   );
 }

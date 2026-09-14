@@ -23,16 +23,16 @@ export default function NotificationsPage() {
         <Link
           href={'/' as Route}
           aria-label="Back"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-ink/5 bg-white text-ink transition active:scale-95 md:hidden"
+          className="border-ink/5 text-ink grid h-10 w-10 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95 md:hidden"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
         </Link>
-        <h1 className="font-display text-display-xl font-bold text-ink md:text-display-xl-lg">
+        <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg font-bold">
           Notifications
         </h1>
       </div>
 
-      <div className="rounded-2xl border border-ink/5 bg-white px-6 py-12 text-center">
+      <div className="border-ink/5 rounded-2xl border bg-white px-6 py-12 text-center">
         <IconTile
           icon={BellOff}
           size="lg"
@@ -40,8 +40,8 @@ export default function NotificationsPage() {
           iconClass="text-ink-muted"
           className="mx-auto"
         />
-        <p className="mt-4 font-display text-display-md font-bold text-ink">Nothing yet</p>
-        <p className="mx-auto mt-1 max-w-xs text-body-sm text-ink-muted">
+        <p className="font-display text-display-md text-ink mt-4 font-bold">Nothing yet</p>
+        <p className="text-body-sm text-ink-muted mx-auto mt-1 max-w-xs">
           We will tell you here when a rider is on the way, when an order changes, and when money
           moves in your wallet.
         </p>

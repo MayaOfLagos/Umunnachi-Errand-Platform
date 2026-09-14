@@ -83,10 +83,10 @@ export default async function OrdersPage({
     <div className="mx-auto max-w-3xl px-5 pt-3 md:px-8 md:pt-8">
       <OrdersLive customerId={user.id} />
 
-      <h1 className="font-display text-display-xl font-bold text-ink md:text-display-xl-lg">
+      <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg font-bold">
         Your orders
       </h1>
-      <p className="mt-1 text-body-sm tabular-nums text-ink-muted">
+      <p className="text-body-sm text-ink-muted mt-1 tabular-nums">
         {orders.length === 0
           ? 'Nothing here yet'
           : `${orders.length} ${orders.length === 1 ? 'order' : 'orders'} · ${completed} delivered`}
@@ -103,8 +103,8 @@ export default async function OrdersPage({
               scroll={false}
               aria-current={on ? 'page' : undefined}
               className={cn(
-                'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-body-sm font-semibold transition active:scale-95',
-                on ? 'border-ink bg-ink text-white' : 'border-ink/10 bg-white text-ink-soft',
+                'text-body-sm inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 font-semibold transition active:scale-95',
+                on ? 'border-ink bg-ink text-white' : 'border-ink/10 text-ink-soft bg-white',
               )}
             >
               {t.label}
@@ -119,16 +119,16 @@ export default async function OrdersPage({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="mt-6 rounded-xl2 border border-ink/5 bg-white p-10 text-center">
-          <span className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-cream-100 text-ink-muted">
+        <div className="rounded-xl2 border-ink/5 mt-6 border bg-white p-10 text-center">
+          <span className="bg-cream-100 text-ink-muted mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full">
             <Package className="h-6 w-6" strokeWidth={1.75} />
           </span>
-          <p className="font-display text-display-md font-bold text-ink">
+          <p className="font-display text-display-md text-ink font-bold">
             {tab === 'all'
               ? 'No orders yet'
               : `Nothing ${TABS.find((t) => t.id === tab)!.label.toLowerCase()}`}
           </p>
-          <p className="mx-auto mt-1 max-w-xs text-body-sm text-ink-muted">
+          <p className="text-body-sm text-ink-muted mx-auto mt-1 max-w-xs">
             {tab === 'all'
               ? 'When you place an order, it will show up here.'
               : 'Your other orders are under the tabs above.'}
@@ -152,7 +152,7 @@ export default async function OrdersPage({
           {past.length > 0 && (
             <section aria-label="Past orders">
               {headings && <SectionHeader title="Earlier" />}
-              <ul className="divide-y divide-ink/5 overflow-hidden rounded-2xl border border-ink/5 bg-white">
+              <ul className="divide-ink/5 border-ink/5 divide-y overflow-hidden rounded-2xl border bg-white">
                 {past.map((o) => (
                   <li key={o.id}>
                     <PastOrderRow order={o} />

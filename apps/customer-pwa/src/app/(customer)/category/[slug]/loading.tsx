@@ -8,8 +8,8 @@ import { GridSkeleton, Skeleton } from '@/components/ui/skeleton';
 export default function CategoryLoading() {
   return (
     <div aria-busy="true">
-      <section className="safe-top border-b border-ink/5 bg-cream-100 px-5 pb-6 pt-3 md:px-8">
-        <Skeleton className="h-9 w-24 rounded-full bg-cream-200 md:hidden" />
+      <section className="safe-top border-ink/5 bg-cream-100 border-b px-5 pb-6 pt-3 md:px-8">
+        <Skeleton className="bg-cream-200 h-9 w-24 rounded-full md:hidden" />
         <div className="mt-4 max-w-2xl md:mt-0">
           <Skeleton className="h-14 w-14 rounded-2xl bg-white" />
           <Skeleton className="mt-3.5 h-8 w-44" />

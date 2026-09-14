@@ -48,7 +48,7 @@ function ErrandToast({
     <div
       role={kind === 'error' ? 'alert' : 'status'}
       className={cn(
-        'pointer-events-auto flex w-[min(92vw,26rem)] items-start gap-3 rounded-xl2 bg-white p-3.5 pr-2 shadow-float',
+        'rounded-xl2 shadow-float pointer-events-auto flex w-[min(92vw,26rem)] items-start gap-3 bg-white p-3.5 pr-2',
         t.visible ? 'animate-slide-up' : 'animate-fade-in opacity-0',
       )}
     >
@@ -56,14 +56,14 @@ function ErrandToast({
         <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1 pt-0.5">
-        <p className="font-display text-sm font-bold text-ink">{title}</p>
-        {description && <p className="mt-0.5 text-xs text-ink-muted">{description}</p>}
+        <p className="font-display text-ink text-sm font-bold">{title}</p>
+        {description && <p className="text-ink-muted mt-0.5 text-xs">{description}</p>}
       </div>
       <button
         type="button"
         onClick={() => hot.dismiss(t.id)}
         aria-label="Dismiss"
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-faint transition hover:bg-cream-100 hover:text-ink"
+        className="text-ink-faint hover:bg-cream-100 hover:text-ink grid h-8 w-8 shrink-0 place-items-center rounded-full transition"
       >
         <X className="h-4 w-4" />
       </button>

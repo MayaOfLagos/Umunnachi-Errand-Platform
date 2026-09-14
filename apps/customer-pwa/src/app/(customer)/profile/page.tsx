@@ -41,22 +41,22 @@ export default async function ProfilePage() {
   return (
     <div className="mx-auto max-w-3xl px-5 pt-4 md:px-8 md:pt-8">
       <div className="mb-6 hidden md:block">
-        <h1 className="font-display text-display-xl-lg font-bold text-ink">Profile</h1>
+        <h1 className="font-display text-display-xl-lg text-ink font-bold">Profile</h1>
       </div>
 
-      <div className="flex items-center gap-4 rounded-xl2 border border-ink/5 bg-white p-5">
+      <div className="rounded-xl2 border-ink/5 flex items-center gap-4 border bg-white p-5">
         <Avatar name={viewer?.name ?? 'You'} size="xl" />
         <div className="min-w-0 flex-1">
           {/* Two lines, never an ellipsis: the name is the identity, and at
               360px next to an 80px avatar most Igbo names do not fit one. */}
-          <p className="line-clamp-2 font-display text-display-lg font-bold text-ink">
+          <p className="font-display text-display-lg text-ink line-clamp-2 font-bold">
             {viewer?.name ?? 'Your account'}
           </p>
-          <p className="mt-0.5 text-body-sm tabular-nums text-ink-muted">
+          <p className="text-body-sm text-ink-muted mt-0.5 tabular-nums">
             {viewer?.phone ?? 'No phone on file'}
           </p>
           {viewer?.villageName && (
-            <p className="mt-1 inline-flex items-center gap-1 text-body-sm text-ink-soft">
+            <p className="text-body-sm text-ink-soft mt-1 inline-flex items-center gap-1">
               <MapPin className="h-3.5 w-3.5 text-orange-500" strokeWidth={2.5} />
               {viewer.villageName}
             </p>
@@ -64,7 +64,7 @@ export default async function ProfilePage() {
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 divide-x divide-ink/5 rounded-2xl border border-ink/5 bg-white">
+      <div className="divide-ink/5 border-ink/5 mt-3 grid grid-cols-2 divide-x rounded-2xl border bg-white">
         <Stat label="Errands completed" value={String(completed)} />
         <Stat label="Member since" value={since ?? '—'} />
       </div>
@@ -98,13 +98,13 @@ export default async function ProfilePage() {
       <form action="/logout" method="POST" className="mt-6">
         <button
           type="submit"
-          className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-ink/5 bg-white text-body font-semibold text-red-600 transition active:scale-[0.99]"
+          className="border-ink/5 text-body flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border bg-white font-semibold text-red-600 transition active:scale-[0.99]"
         >
           <LogOut className="h-4 w-4" strokeWidth={2.25} /> Sign out
         </button>
       </form>
 
-      <p className="pb-2 pt-5 text-center text-caption text-ink-faint">Errand · Umunnachi</p>
+      <p className="text-caption text-ink-faint pb-2 pt-5 text-center">Errand · Umunnachi</p>
     </div>
   );
 }
@@ -113,7 +113,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="px-3 py-3 text-center">
       <p className="eyebrow text-ink-muted">{label}</p>
-      <p className="mt-1 font-display text-display-md font-bold tabular-nums text-ink">{value}</p>
+      <p className="font-display text-display-md text-ink mt-1 font-bold tabular-nums">{value}</p>
     </div>
   );
 }
@@ -121,8 +121,8 @@ function Stat({ label, value }: { label: string; value: string }) {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-6">
-      <h2 className="eyebrow mb-2 px-1 text-ink-muted">{title}</h2>
-      <div className="divide-y divide-ink/5 overflow-hidden rounded-2xl border border-ink/5 bg-white">
+      <h2 className="eyebrow text-ink-muted mb-2 px-1">{title}</h2>
+      <div className="divide-ink/5 border-ink/5 divide-y overflow-hidden rounded-2xl border bg-white">
         {children}
       </div>
     </section>
@@ -143,14 +143,14 @@ function Row({
   return (
     <Link
       href={href}
-      className="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-cream-100"
+      className="active:bg-cream-100 flex w-full items-center gap-3 px-4 py-3 text-left transition"
     >
       <IconTile icon={icon} size="sm" tint="bg-cream-100" iconClass="text-ink-soft" />
       <span className="min-w-0 flex-1">
-        <span className="block text-body font-semibold text-ink">{label}</span>
-        {hint && <span className="block truncate text-caption text-ink-muted">{hint}</span>}
+        <span className="text-body text-ink block font-semibold">{label}</span>
+        {hint && <span className="text-caption text-ink-muted block truncate">{hint}</span>}
       </span>
-      <ChevronRight className="h-4 w-4 shrink-0 text-ink-faint" />
+      <ChevronRight className="text-ink-faint h-4 w-4 shrink-0" />
     </Link>
   );
 }

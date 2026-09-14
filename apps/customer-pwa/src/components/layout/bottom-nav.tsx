@@ -36,11 +36,16 @@ export function BottomNav({ ordersBadge }: { ordersBadge?: ReactNode }) {
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/5 bg-white md:hidden"
+      className="border-ink/5 fixed inset-x-0 bottom-0 z-30 border-t bg-white md:hidden"
     >
       <ul className="safe-bottom mx-auto grid max-w-lg grid-cols-5 items-end px-2 pb-1 pt-1.5">
         {LEFT.map((t) => (
-          <Tab key={t.href} {...t} pathname={pathname} badge={t.href === '/orders' ? ordersBadge : null} />
+          <Tab
+            key={t.href}
+            {...t}
+            pathname={pathname}
+            badge={t.href === '/orders' ? ordersBadge : null}
+          />
         ))}
 
         <li className="flex flex-col items-center gap-0.5">
@@ -48,13 +53,18 @@ export function BottomNav({ ordersBadge }: { ordersBadge?: ReactNode }) {
             href={'/errand/new' as Route}
             aria-label="Send a runner"
             className={cn(
-              '-mt-7 grid h-14 w-14 place-items-center rounded-full bg-orange-500 text-white shadow-glow ring-4 ring-cream',
+              'shadow-glow ring-cream -mt-7 grid h-14 w-14 place-items-center rounded-full bg-orange-500 text-white ring-4',
               'transition active:scale-95',
             )}
           >
             <Send className="h-6 w-6" strokeWidth={2.2} />
           </Link>
-          <span className={cn('text-nav font-bold', errandActive ? 'text-orange-500' : 'text-ink-muted')}>
+          <span
+            className={cn(
+              'text-nav font-bold',
+              errandActive ? 'text-orange-500' : 'text-ink-muted',
+            )}
+          >
             Errand
           </span>
         </li>

@@ -37,7 +37,7 @@ export function CartBar() {
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto max-w-lg px-5 md:bottom-6 md:max-w-md">
       <Link
         href={single ? `/cart?vendor=${single.vendorId}` : '/cart'}
-        className="pointer-events-auto flex items-center justify-between gap-4 rounded-2xl bg-ink px-4 py-3.5 text-white shadow-float transition active:scale-[0.99]"
+        className="bg-ink shadow-float pointer-events-auto flex items-center justify-between gap-4 rounded-2xl px-4 py-3.5 text-white transition active:scale-[0.99]"
       >
         <span className="flex items-center gap-2.5">
           <span className="grid h-8 w-8 place-items-center rounded-full bg-white/15">

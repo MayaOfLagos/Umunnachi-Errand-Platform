@@ -19,7 +19,7 @@ export function Avatar({ name, size = 'md', className, emoji }: AvatarProps) {
   return (
     <div
       className={cn(
-        'grid place-items-center rounded-full bg-gradient-to-br from-orange-400 to-orange-600 font-bold text-white shadow-soft',
+        'shadow-soft grid place-items-center rounded-full bg-gradient-to-br from-orange-400 to-orange-600 font-bold text-white',
         sizeClass[size],
         className,
       )}

@@ -48,7 +48,7 @@ export default async function ErrandPage() {
         <Link
           href={'/' as Route}
           aria-label="Back"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-ink/5 bg-white text-ink transition active:scale-95 md:hidden"
+          className="border-ink/5 text-ink grid h-10 w-10 shrink-0 place-items-center rounded-full border bg-white transition active:scale-95 md:hidden"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
         </Link>
@@ -58,9 +58,9 @@ export default async function ErrandPage() {
                 lead here — one identity for the app's verb, not purple on
                 this screen and orange on the last. */}
             <IconTile icon={Send} size="sm" tint="bg-orange-50" iconClass="text-orange-600" />
-            <p className="eyebrow truncate text-ink-muted">Zipu m · Custom errand</p>
+            <p className="eyebrow text-ink-muted truncate">Zipu m · Custom errand</p>
           </div>
-          <h1 className="mt-1 font-display text-display-xl font-bold text-ink md:text-display-xl-lg">
+          <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg mt-1 font-bold">
             What do you need?
           </h1>
         </div>
@@ -69,15 +69,15 @@ export default async function ErrandPage() {
       {options.enabled ? (
         <ErrandForm options={{ ...options, villages }} payment={payment} />
       ) : (
-        <div className="rounded-2xl border border-ink/5 bg-white p-6">
-          <h2 className="font-display text-display-md font-bold text-ink">Zipu m is paused</h2>
-          <p className="mt-2 text-body-sm text-ink-muted">
+        <div className="border-ink/5 rounded-2xl border bg-white p-6">
+          <h2 className="font-display text-display-md text-ink font-bold">Zipu m is paused</h2>
+          <p className="text-body-sm text-ink-muted mt-2">
             Custom errands are switched off at the moment. Everything else on Errand is still
             running — browse a stall and order from them instead.
           </p>
           <Link
             href={'/' as Route}
-            className="mt-4 inline-flex h-[52px] items-center rounded-2xl bg-orange-500 px-5 text-body font-semibold text-white shadow-glow"
+            className="text-body shadow-glow mt-4 inline-flex h-[52px] items-center rounded-2xl bg-orange-500 px-5 font-semibold text-white"
           >
             Back to home
           </Link>

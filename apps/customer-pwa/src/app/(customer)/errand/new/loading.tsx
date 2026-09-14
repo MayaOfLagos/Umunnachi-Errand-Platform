@@ -8,7 +8,7 @@ export default function Loading() {
   return (
     <div className="mx-auto max-w-3xl animate-pulse px-5 pb-44 pt-4 md:px-8 md:pt-8">
       <div className="mb-6 flex items-center gap-3">
-        <div className="h-10 w-10 rounded-full border border-ink/5 bg-white md:hidden" />
+        <div className="border-ink/5 h-10 w-10 rounded-full border bg-white md:hidden" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <div className="bg-cream-200 h-8 w-8 rounded-xl" />
@@ -20,7 +20,7 @@ export default function Loading() {
 
       <div className="space-y-5">
         {/* description */}
-        <div className="rounded-2xl border border-ink/5 bg-white p-4">
+        <div className="border-ink/5 rounded-2xl border bg-white p-4">
           <div className="space-y-2">
             <div className="bg-cream-200 h-3.5 w-full rounded" />
             <div className="bg-cream-200 h-3.5 w-11/12 rounded" />
@@ -39,7 +39,7 @@ export default function Loading() {
             {[28, 22, 26, 20, 18, 22].map((w, i) => (
               <div
                 key={i}
-                className="h-9 rounded-full border border-ink/10 bg-white"
+                className="border-ink/10 h-9 rounded-full border bg-white"
                 style={{ width: `${w * 4}px` }}
               />
             ))}
@@ -47,14 +47,14 @@ export default function Loading() {
         </div>
 
         {/* spending limit */}
-        <div className="rounded-2xl border border-ink/5 bg-white p-4">
+        <div className="border-ink/5 rounded-2xl border bg-white p-4">
           <div className="bg-cream-200 h-3 w-28 rounded" />
           <div className="bg-cream-200 mt-3 h-9 w-40 rounded" />
           <div className="bg-cream-100 mt-4 h-12 rounded-lg" />
         </div>
 
         {/* deliver to */}
-        <div className="rounded-2xl border border-ink/5 bg-white p-4">
+        <div className="border-ink/5 rounded-2xl border bg-white p-4">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-xl bg-orange-50" />
             <div className="min-w-0 flex-1 space-y-2">
@@ -74,7 +74,7 @@ export default function Loading() {
         </div>
 
         {/* price */}
-        <div className="rounded-2xl bg-cream-100 p-4">
+        <div className="bg-cream-100 rounded-2xl p-4">
           <div className="bg-cream-200 h-3 w-24 rounded" />
           <div className="bg-cream-200 mt-3 h-8 w-32 rounded" />
           <div className="mt-4 h-16 rounded-xl bg-white" />

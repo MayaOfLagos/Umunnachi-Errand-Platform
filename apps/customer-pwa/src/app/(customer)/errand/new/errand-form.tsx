@@ -256,7 +256,7 @@ export function ErrandForm({
   return (
     <div className="space-y-5">
       {/* What the errand is */}
-      <div className="rounded-2xl border border-ink/5 bg-white p-4">
+      <div className="border-ink/5 rounded-2xl border bg-white p-4">
         <label htmlFor="errand-description" className="sr-only">
           Describe your errand
         </label>
@@ -266,9 +266,9 @@ export function ErrandForm({
           onChange={(e) => setText(e.target.value.slice(0, options.maxDescription))}
           placeholder="e.g. Buy 2 loaves of Agege bread from Sunrise Bakery + 1 tin of Peak milk from Oye Market. Deliver everything to my house at 12 Market Road."
           rows={5}
-          className="w-full resize-none bg-transparent text-body text-ink placeholder:text-ink-faint focus:outline-none"
+          className="text-body text-ink placeholder:text-ink-faint w-full resize-none bg-transparent focus:outline-none"
         />
-        <div className="mt-4 flex items-center justify-between border-t border-ink/5 pt-3 text-caption">
+        <div className="border-ink/5 text-caption mt-4 flex items-center justify-between border-t pt-3">
           <span className="text-ink-faint">Be specific to help your runner</span>
           <span className="font-semibold tabular-nums text-orange-600">
             {text.length}/{options.maxDescription}
@@ -277,16 +277,14 @@ export function ErrandForm({
       </div>
 
       <div>
-        <p className="eyebrow mb-2 text-ink-muted">
-          Quick suggestions
-        </p>
+        <p className="eyebrow text-ink-muted mb-2">Quick suggestions</p>
         <div className="flex flex-wrap gap-2">
           {suggestions.map((s) => (
             <button
               key={s.label}
               type="button"
               onClick={() => setText((prev) => (prev ? `${prev}\n• ${s.label}` : `• ${s.label}`))}
-              className="inline-flex h-9 items-center gap-2 rounded-full border border-ink/10 bg-white px-3.5 text-body-sm font-semibold text-ink-soft transition active:scale-95"
+              className="border-ink/10 text-body-sm text-ink-soft inline-flex h-9 items-center gap-2 rounded-full border bg-white px-3.5 font-semibold transition active:scale-95"
             >
               <s.icon className="h-4 w-4 text-orange-600" />
               {s.label}
@@ -296,45 +294,42 @@ export function ErrandForm({
       </div>
 
       {/* What the runner may spend */}
-      <div className="rounded-2xl border border-ink/5 bg-white p-4">
-        <label
-          htmlFor="errand-budget"
-          className="eyebrow text-ink-muted"
-        >
+      <div className="border-ink/5 rounded-2xl border bg-white p-4">
+        <label htmlFor="errand-budget" className="eyebrow text-ink-muted">
           Spending limit
         </label>
         <div className="mt-2 flex items-baseline gap-2">
-          <span className="font-display text-display-lg font-bold text-ink-faint">₦</span>
+          <span className="font-display text-display-lg text-ink-faint font-bold">₦</span>
           <input
             id="errand-budget"
             value={budget}
             onChange={(e) => setBudget(e.target.value.replace(/[^\d]/g, ''))}
             placeholder="0"
             inputMode="numeric"
-            className="min-w-0 flex-1 bg-transparent font-display text-display-xl font-bold tabular-nums text-ink placeholder:text-ink-faint focus:outline-none"
+            className="font-display text-display-xl text-ink placeholder:text-ink-faint min-w-0 flex-1 bg-transparent font-bold tabular-nums focus:outline-none"
           />
         </div>
-        <p className="mt-3 rounded-xl bg-cream-100 px-3 py-2 text-body-sm text-ink-muted">
+        <p className="bg-cream-100 text-body-sm text-ink-muted mt-3 rounded-xl px-3 py-2">
           The most your runner may spend on the goods. Errand does not charge this — you pay your
           runner for what they actually bought when they hand it over. Add a little room so they do
           not come up short.
         </p>
         {budget !== '' && !budgetOk ? (
-          <p className="mt-2 text-body-sm font-semibold text-orange-600">
+          <p className="text-body-sm mt-2 font-semibold text-orange-600">
             Between {formatNaira(options.minBudgetKobo)} and {formatNaira(options.maxBudgetKobo)}.
           </p>
         ) : null}
       </div>
 
       {/* Where it is going */}
-      <div className="rounded-2xl border border-ink/5 bg-white p-4">
+      <div className="border-ink/5 rounded-2xl border bg-white p-4">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-orange-600">
             <MapPin className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-display text-display-sm font-semibold text-ink">Deliver to</p>
-            <p className="truncate text-caption text-ink-muted">
+            <p className="font-display text-display-sm text-ink font-semibold">Deliver to</p>
+            <p className="text-caption text-ink-muted truncate">
               {point?.source === 'device'
                 ? 'Using your exact location'
                 : village
@@ -354,7 +349,7 @@ export function ErrandForm({
               value={line1}
               onChange={(e) => setLine1(e.target.value.slice(0, 120))}
               placeholder="12 Market Road"
-              className="h-[52px] w-full rounded-2xl border border-ink/10 bg-white px-4 text-body text-ink placeholder:text-ink-faint focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/10"
+              className="border-ink/10 text-body text-ink placeholder:text-ink-faint h-[52px] w-full rounded-2xl border bg-white px-4 focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/10"
             />
           </div>
 
@@ -368,7 +363,7 @@ export function ErrandForm({
                 value={line2}
                 onChange={(e) => setLine2(e.target.value.slice(0, 120))}
                 placeholder="Blue gate, beside the church"
-                className="h-[52px] w-full rounded-2xl border border-ink/10 bg-white px-4 text-body text-ink placeholder:text-ink-faint focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/10"
+                className="border-ink/10 text-body text-ink placeholder:text-ink-faint h-[52px] w-full rounded-2xl border bg-white px-4 focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/10"
               />
             </div>
             <div>
@@ -380,7 +375,7 @@ export function ErrandForm({
                 value={label}
                 onChange={(e) => setLabel(e.target.value.slice(0, 40))}
                 placeholder="Home"
-                className="h-[52px] w-full rounded-2xl border border-ink/10 bg-white px-4 text-body text-ink placeholder:text-ink-faint focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/10"
+                className="border-ink/10 text-body text-ink placeholder:text-ink-faint h-[52px] w-full rounded-2xl border bg-white px-4 focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/10"
               />
             </div>
           </div>
@@ -394,7 +389,7 @@ export function ErrandForm({
                 id="errand-village"
                 value={villageId}
                 onChange={(e) => setVillageId(e.target.value)}
-                className="h-[52px] w-full rounded-2xl border border-ink/10 bg-white px-4 text-body text-ink focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/10"
+                className="border-ink/10 text-body text-ink h-[52px] w-full rounded-2xl border bg-white px-4 focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/10"
               >
                 {options.villages.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -410,10 +405,10 @@ export function ErrandForm({
             onClick={locate}
             disabled={locating}
             className={cn(
-              'inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-dashed text-body-sm font-semibold transition',
+              'text-body-sm inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-dashed font-semibold transition',
               device
                 ? 'border-emerald-500 bg-emerald-50 text-emerald-600'
-                : 'border-ink/15 bg-white text-ink-muted',
+                : 'border-ink/15 text-ink-muted bg-white',
               locating && 'opacity-60',
             )}
           >
@@ -433,13 +428,11 @@ export function ErrandForm({
 
       {/* How it is paid for. The list comes from customer_payment_config: a
           method the platform has switched off is absent, not greyed out. */}
-      <div className="rounded-2xl border border-ink/5 bg-white p-4">
-        <p className="eyebrow text-ink-muted">
-          How you&apos;ll pay
-        </p>
+      <div className="border-ink/5 rounded-2xl border bg-white p-4">
+        <p className="eyebrow text-ink-muted">How you&apos;ll pay</p>
 
         {methods.length === 0 ? (
-          <p className="mt-3 text-body-sm text-ink-muted">
+          <p className="text-body-sm text-ink-muted mt-3">
             No payment method is available right now, so an errand cannot be placed. Try again
             shortly.
           </p>
@@ -467,10 +460,12 @@ export function ErrandForm({
                     <m.icon className="h-4 w-4" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-body font-semibold text-ink">{m.label}</span>
-                    <span className="block text-caption text-ink-muted">{m.hint}</span>
+                    <span className="text-body text-ink block font-semibold">{m.label}</span>
+                    <span className="text-caption text-ink-muted block">{m.hint}</span>
                   </span>
-                  {active ? <Check className="h-4 w-4 shrink-0 text-orange-600" strokeWidth={2.5} /> : null}
+                  {active ? (
+                    <Check className="h-4 w-4 shrink-0 text-orange-600" strokeWidth={2.5} />
+                  ) : null}
                 </button>
               );
             })}
@@ -478,7 +473,7 @@ export function ErrandForm({
         )}
 
         {walletShortBy > 0 ? (
-          <p className="mt-3 text-body-sm font-semibold text-orange-600">
+          <p className="text-body-sm mt-3 font-semibold text-orange-600">
             {formatNaira(walletShortBy)} short.{' '}
             <Link href="/wallet" className="underline">
               Top up your wallet
@@ -489,15 +484,15 @@ export function ErrandForm({
       </div>
 
       {/* What it costs */}
-      <div className="rounded-2xl bg-cream-100 p-4">
+      <div className="bg-cream-100 rounded-2xl p-4">
         <p className="eyebrow text-ink-muted">You pay now</p>
 
         {quote ? (
           <>
-            <p className="mt-1 font-display text-display-xl font-bold tabular-nums text-ink">
+            <p className="font-display text-display-xl text-ink mt-1 font-bold tabular-nums">
               {formatNaira(quote.totalKobo)}
             </p>
-            <dl className="mt-3 space-y-1.5 border-t border-ink/10 pt-3 text-body-sm">
+            <dl className="border-ink/10 text-body-sm mt-3 space-y-1.5 border-t pt-3">
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-ink-muted">
                   Delivery
@@ -509,23 +504,27 @@ export function ErrandForm({
                     </span>
                   ) : null}
                 </dt>
-                <dd className="font-semibold tabular-nums text-ink">{formatNaira(quote.deliveryFeeKobo)}</dd>
+                <dd className="text-ink font-semibold tabular-nums">
+                  {formatNaira(quote.deliveryFeeKobo)}
+                </dd>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-ink-muted">Errand service fee</dt>
-                <dd className="font-semibold tabular-nums text-ink">{formatNaira(quote.serviceFeeKobo)}</dd>
+                <dd className="text-ink font-semibold tabular-nums">
+                  {formatNaira(quote.serviceFeeKobo)}
+                </dd>
               </div>
             </dl>
           </>
         ) : (
-          <p className="mt-1 font-display text-display-xl font-bold text-ink-faint">
+          <p className="font-display text-display-xl text-ink-faint mt-1 font-bold">
             {quoting ? 'Pricing…' : '—'}
           </p>
         )}
 
         <div className="mt-3 rounded-2xl bg-white px-3 py-3">
-          <p className="text-body-sm font-semibold text-ink">Then pay your runner on delivery</p>
-          <p className="mt-1 text-caption text-ink-muted">
+          <p className="text-body-sm text-ink font-semibold">Then pay your runner on delivery</p>
+          <p className="text-caption text-ink-muted mt-1">
             {budgetKobo > 0
               ? `Up to ${formatNaira(budgetKobo)} for the goods — whatever they actually spend, paid to them directly. Errand does not hold this money.`
               : 'Whatever the goods actually cost, up to the limit you set, paid to them directly. Errand does not hold this money.'}
@@ -533,7 +532,7 @@ export function ErrandForm({
         </div>
 
         {quoteError ? (
-          <p className="mt-3 flex items-start gap-2 text-body-sm font-semibold text-orange-600">
+          <p className="text-body-sm mt-3 flex items-start gap-2 font-semibold text-orange-600">
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {quoteError}
           </p>
@@ -541,7 +540,7 @@ export function ErrandForm({
       </div>
 
       {placeError ? (
-        <p className="flex items-start gap-2 rounded-2xl border border-ink/5 bg-white p-4 text-body-sm font-semibold text-orange-600">
+        <p className="border-ink/5 text-body-sm flex items-start gap-2 rounded-2xl border bg-white p-4 font-semibold text-orange-600">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           {placeError}
         </p>
@@ -586,12 +585,14 @@ function ErrandPlaced({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-ink/5 bg-white p-6">
+      <div className="border-ink/5 rounded-2xl border bg-white p-6">
         <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
           <Check className="h-6 w-6" />
         </span>
-        <h2 className="mt-4 font-display text-display-lg font-bold text-ink">Errand {placed.ref} placed</h2>
-        <p className="mt-2 text-body-sm text-ink-muted">
+        <h2 className="font-display text-display-lg text-ink mt-4 font-bold">
+          Errand {placed.ref} placed
+        </h2>
+        <p className="text-body-sm text-ink-muted mt-2">
           {!paid
             ? 'It is saved and waiting on payment. Nothing has been charged and no runner has been sent yet.'
             : cash
@@ -599,17 +600,19 @@ function ErrandPlaced({
               : 'A runner is being found now. You will see them on your orders page as soon as one accepts.'}
         </p>
 
-        <dl className="mt-5 space-y-2 border-t border-ink/5 pt-4 text-body-sm">
+        <dl className="border-ink/5 text-body-sm mt-5 space-y-2 border-t pt-4">
           <div className="flex items-center justify-between gap-3">
             <dt className="text-ink-muted">
               {cash ? 'Fees, paid at the door' : paid ? 'Fees paid through Errand' : 'Fees due'}
             </dt>
-            <dd className="font-semibold tabular-nums text-ink">{formatNaira(placed.totalKobo)}</dd>
+            <dd className="text-ink font-semibold tabular-nums">{formatNaira(placed.totalKobo)}</dd>
           </div>
           {budgetKobo > 0 ? (
             <div className="flex items-center justify-between gap-3">
               <dt className="text-ink-muted">To pay your runner for the goods</dt>
-              <dd className="font-semibold tabular-nums text-ink">up to {formatNaira(budgetKobo)}</dd>
+              <dd className="text-ink font-semibold tabular-nums">
+                up to {formatNaira(budgetKobo)}
+              </dd>
             </div>
           ) : null}
         </dl>

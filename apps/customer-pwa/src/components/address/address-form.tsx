@@ -214,7 +214,7 @@ export function AddressForm({
           ))}
         </div>
         {villages.length === 0 && (
-          <p className="mt-2 text-body-sm text-ink-muted">
+          <p className="text-body-sm text-ink-muted mt-2">
             No villages are set up yet. Use your current location instead.
           </p>
         )}
@@ -244,7 +244,7 @@ export function AddressForm({
       {/* 4 · the point */}
       <section>
         <Label>Where is it on the map?</Label>
-        <p className="mt-1 text-body-sm text-ink-muted">
+        <p className="text-body-sm text-ink-muted mt-1">
           This is what tells Errand how far the rider is coming, so it sets your delivery fee.
         </p>
 
@@ -254,9 +254,7 @@ export function AddressForm({
           disabled={locating}
           className={cn(
             'mt-3 flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition',
-            pinSource === 'gps'
-              ? 'border-orange-500 bg-orange-50'
-              : 'border-ink/10 bg-white',
+            pinSource === 'gps' ? 'border-orange-500 bg-orange-50' : 'border-ink/10 bg-white',
           )}
         >
           <span
@@ -272,10 +270,10 @@ export function AddressForm({
             )}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-body font-semibold text-ink">
+            <span className="text-body text-ink block font-semibold">
               {locating ? 'Finding you…' : 'Use my current location'}
             </span>
-            <span className="block text-caption text-ink-muted">
+            <span className="text-caption text-ink-muted block">
               {pinSource === 'gps'
                 ? accuracy
                   ? `Pinned to about ${formatDistance(accuracy)}`
@@ -291,9 +289,7 @@ export function AddressForm({
           disabled={!village}
           className={cn(
             'mt-2 flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition disabled:opacity-50',
-            pinSource === 'village'
-              ? 'border-orange-500 bg-orange-50'
-              : 'border-ink/10 bg-white',
+            pinSource === 'village' ? 'border-orange-500 bg-orange-50' : 'border-ink/10 bg-white',
           )}
         >
           <span
@@ -305,10 +301,10 @@ export function AddressForm({
             <Target className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-body font-semibold text-ink">
+            <span className="text-body text-ink block font-semibold">
               {village ? `Use the centre of ${village.name}` : 'Use the centre of your village'}
             </span>
-            <span className="block text-caption text-ink-muted">
+            <span className="text-caption text-ink-muted block">
               {village
                 ? 'The rider finds you by your landmark from there'
                 : 'Pick a village above to use this'}
@@ -317,17 +313,17 @@ export function AddressForm({
         </button>
 
         {locationNote && (
-          <p className="mt-2 flex items-start gap-2 rounded-2xl bg-orange-50 p-3 text-body-sm text-orange-800">
+          <p className="text-body-sm mt-2 flex items-start gap-2 rounded-2xl bg-orange-50 p-3 text-orange-800">
             <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" />
             <span>{locationNote}</span>
           </p>
         )}
 
         {pin && (
-          <div className="mt-3 flex items-start gap-2.5 rounded-2xl bg-cream-100 p-3">
+          <div className="bg-cream-100 mt-3 flex items-start gap-2.5 rounded-2xl p-3">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
-            <div className="min-w-0 text-caption text-ink-muted">
-              <p className="font-semibold text-ink">
+            <div className="text-caption text-ink-muted min-w-0">
+              <p className="text-ink font-semibold">
                 {pinSource === 'gps'
                   ? 'Pinned from your phone'
                   : pinSource === 'village'
@@ -337,7 +333,10 @@ export function AddressForm({
               <p className="mt-0.5 tabular-nums">
                 {pin.lat.toFixed(5)}, {pin.lng.toFixed(5)}
                 {driftM !== null && village ? (
-                  <> · {formatDistance(driftM)} from {village.name}</>
+                  <>
+                    {' '}
+                    · {formatDistance(driftM)} from {village.name}
+                  </>
                 ) : null}
               </p>
             </div>
@@ -347,14 +346,14 @@ export function AddressForm({
 
       {/* 5 · default */}
       {!forceDefault && (
-        <label className="flex items-center gap-3 rounded-2xl border border-ink/5 bg-white p-3.5">
+        <label className="border-ink/5 flex items-center gap-3 rounded-2xl border bg-white p-3.5">
           <input
             type="checkbox"
             checked={isDefault}
             onChange={(e) => setIsDefault(e.target.checked)}
             className="h-5 w-5 shrink-0 accent-orange-500"
           />
-          <span className="text-body font-semibold text-ink">Deliver here by default</span>
+          <span className="text-body text-ink font-semibold">Deliver here by default</span>
         </label>
       )}
       {forceDefault && (
@@ -364,7 +363,10 @@ export function AddressForm({
       )}
 
       {error && (
-        <p role="alert" className="flex items-start gap-2 rounded-2xl bg-red-50 p-3 text-body-sm text-red-700">
+        <p
+          role="alert"
+          className="text-body-sm flex items-start gap-2 rounded-2xl bg-red-50 p-3 text-red-700"
+        >
           <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" />
           <span>{error}</span>
         </p>
@@ -383,11 +385,7 @@ export function AddressForm({
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="eyebrow text-ink-muted">
-      {children}
-    </span>
-  );
+  return <span className="eyebrow text-ink-muted">{children}</span>;
 }
 
 function Chip({
@@ -404,8 +402,10 @@ function Chip({
       type="button"
       onClick={onClick}
       className={cn(
-        'inline-flex h-9 items-center rounded-full border px-3.5 text-body-sm font-semibold transition active:scale-95',
-        active ? 'border-orange-500 bg-orange-500 text-white' : 'border-ink/10 bg-white text-ink-soft',
+        'text-body-sm inline-flex h-9 items-center rounded-full border px-3.5 font-semibold transition active:scale-95',
+        active
+          ? 'border-orange-500 bg-orange-500 text-white'
+          : 'border-ink/10 text-ink-soft bg-white',
       )}
     >
       {children}

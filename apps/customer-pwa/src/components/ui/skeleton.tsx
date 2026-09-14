@@ -10,17 +10,20 @@ import { cn } from '@/lib/cn';
  */
 export function Skeleton({ className }: { className?: string }) {
   return (
-    <div className={cn('animate-pulse-soft rounded-lg bg-cream-200', className)} aria-hidden="true" />
+    <div
+      className={cn('animate-pulse-soft bg-cream-200 rounded-lg', className)}
+      aria-hidden="true"
+    />
   );
 }
 
 /** The grid card of a stall: 4:3 stage, icon tile, two-line name, tags, meta. */
 export function VendorCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-ink/5 bg-white" aria-hidden="true">
+    <div className="border-ink/5 overflow-hidden rounded-2xl border bg-white" aria-hidden="true">
       <div className="relative aspect-[4/3]">
         <Skeleton className="absolute inset-0 rounded-none" />
-        <div className="absolute -bottom-3 left-2.5 h-11 w-11 rounded-xl border border-ink/5 bg-white" />
+        <div className="border-ink/5 absolute -bottom-3 left-2.5 h-11 w-11 rounded-xl border bg-white" />
       </div>
       <div className="space-y-2 px-3 pb-3 pt-5">
         <Skeleton className="h-3.5 w-4/5" />
@@ -35,7 +38,7 @@ export function VendorCardSkeleton() {
 /** The grid card of an item: square stage, price, two-line name. */
 export function ProductCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-ink/5 bg-white" aria-hidden="true">
+    <div className="border-ink/5 overflow-hidden rounded-2xl border bg-white" aria-hidden="true">
       <Skeleton className="aspect-square rounded-none" />
       <div className="space-y-2 p-3">
         <Skeleton className="h-4 w-2/5" />
@@ -70,7 +73,7 @@ export function GridSkeleton({
 export function MenuItemRowSkeleton() {
   return (
     <div
-      className="flex items-center gap-4 rounded-2xl border border-ink/5 bg-white p-3"
+      className="border-ink/5 flex items-center gap-4 rounded-2xl border bg-white p-3"
       aria-hidden="true"
     >
       <Skeleton className="h-20 w-20 shrink-0 rounded-xl" />
@@ -89,8 +92,11 @@ export function MenuItemRowSkeleton() {
 /** A home-page category tile: fixed height, icon top, label bottom. */
 export function CategoryTileSkeleton() {
   return (
-    <div className="flex h-[84px] flex-col justify-between rounded-2xl bg-cream-100 p-3" aria-hidden="true">
-      <Skeleton className="h-5 w-5 rounded-md bg-cream-200" />
+    <div
+      className="bg-cream-100 flex h-[84px] flex-col justify-between rounded-2xl p-3"
+      aria-hidden="true"
+    >
+      <Skeleton className="bg-cream-200 h-5 w-5 rounded-md" />
       <Skeleton className="h-3 w-3/4" />
     </div>
   );

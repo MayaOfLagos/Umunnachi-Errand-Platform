@@ -42,19 +42,19 @@ export function ReferralCard({ referral }: { referral: Referral }) {
 
   return (
     <section className="mt-6" aria-label="Invite friends">
-      <div className="rounded-2xl border border-ink/5 bg-white p-4">
+      <div className="border-ink/5 rounded-2xl border bg-white p-4">
         <div className="flex items-start gap-3">
           <IconTile icon={Gift} size="md" tint="bg-orange-50" iconClass="text-orange-600" />
           <div className="min-w-0 flex-1">
-            <p className="font-display text-display-sm font-semibold text-ink">Invite a friend</p>
-            <p className="mt-0.5 text-body-sm text-ink-muted">{pitch}</p>
+            <p className="font-display text-display-sm text-ink font-semibold">Invite a friend</p>
+            <p className="text-body-sm text-ink-muted mt-0.5">{pitch}</p>
           </div>
         </div>
 
         <div className="mt-4 flex items-center gap-2">
-          <div className="flex h-[52px] min-w-0 flex-1 items-center rounded-2xl bg-cream-100 px-4">
-            <span className="eyebrow mr-3 shrink-0 text-ink-muted">Code</span>
-            <span className="truncate font-display text-display-md font-bold tracking-[0.12em] text-ink">
+          <div className="bg-cream-100 flex h-[52px] min-w-0 flex-1 items-center rounded-2xl px-4">
+            <span className="eyebrow text-ink-muted mr-3 shrink-0">Code</span>
+            <span className="font-display text-display-md text-ink truncate font-bold tracking-[0.12em]">
               {referral.code}
             </span>
           </div>
@@ -62,7 +62,7 @@ export function ReferralCard({ referral }: { referral: Referral }) {
             type="button"
             onClick={copy}
             aria-label="Copy code"
-            className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl border border-ink/10 bg-white text-ink transition active:scale-95"
+            className="border-ink/10 text-ink grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl border bg-white transition active:scale-95"
           >
             {copied ? (
               <Check className="h-5 w-5 text-emerald-600" strokeWidth={2.5} />
@@ -73,7 +73,7 @@ export function ReferralCard({ referral }: { referral: Referral }) {
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-3">
-          <p className="whitespace-nowrap text-caption tabular-nums text-ink-faint">
+          <p className="text-caption text-ink-faint whitespace-nowrap tabular-nums">
             {referral.invited} invited · {referral.credited} credited
           </p>
           <a
@@ -81,7 +81,7 @@ export function ReferralCard({ referral }: { referral: Referral }) {
             target="_blank"
             rel="noreferrer"
             aria-label="Share your code on WhatsApp"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 text-body-sm font-semibold text-white transition active:scale-95"
+            className="text-body-sm inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 font-semibold text-white transition active:scale-95"
           >
             <MessageCircle className="h-4 w-4" strokeWidth={2.25} />
             WhatsApp

@@ -24,7 +24,7 @@ export function OrderRailCard({ order }: { order: OrderRow }) {
   return (
     <Link
       href={`/orders/${order.id}` as Route}
-      className="group relative block overflow-hidden rounded-2xl border border-ink/5 bg-white py-3.5 pl-[18px] pr-4 transition active:scale-[0.99]"
+      className="border-ink/5 group relative block overflow-hidden rounded-2xl border bg-white py-3.5 pl-[18px] pr-4 transition active:scale-[0.99]"
     >
       <span
         aria-hidden="true"
@@ -38,14 +38,14 @@ export function OrderRailCard({ order }: { order: OrderRow }) {
         <p className={cn('eyebrow min-w-0 truncate', stageTextClass(order.stage))}>
           {unpaid ? 'Waiting on payment' : meta.label}
         </p>
-        <span className="shrink-0 rounded-full border border-ink/5 bg-cream-100 px-3 py-1.5 text-body-sm font-bold text-ink transition group-hover:bg-cream-200">
+        <span className="border-ink/5 bg-cream-100 text-body-sm text-ink group-hover:bg-cream-200 shrink-0 rounded-full border px-3 py-1.5 font-bold transition">
           {unpaid ? 'Pay' : 'Track'}
         </span>
       </div>
-      <p className="mt-0.5 truncate font-display text-display-sm font-semibold text-ink">
+      <p className="font-display text-display-sm text-ink mt-0.5 truncate font-semibold">
         {orderTitle(order)} · #{order.ref}
       </p>
-      <p className="mt-0.5 truncate text-body-sm tabular-nums text-ink-muted">
+      <p className="text-body-sm text-ink-muted mt-0.5 truncate tabular-nums">
         {unpaid
           ? `${formatNaira(order.total_kobo)} · the vendor has not seen this yet`
           : order.eta_minutes
@@ -53,7 +53,7 @@ export function OrderRailCard({ order }: { order: OrderRow }) {
             : meta.blurb}
       </p>
       {progress > 0 && (
-        <div className="mt-3 h-1 overflow-hidden rounded-full bg-cream-200">
+        <div className="bg-cream-200 mt-3 h-1 overflow-hidden rounded-full">
           <div
             className="h-full rounded-full bg-orange-500"
             style={{ width: `${Math.round(progress * 100)}%` }}

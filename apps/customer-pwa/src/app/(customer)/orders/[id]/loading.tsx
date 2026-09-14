@@ -17,8 +17,8 @@ export default function OrderLoading() {
 
       <div className="mx-auto max-w-3xl space-y-4 px-5 pt-1 md:px-8 md:pt-2">
         {/* the rail card */}
-        <div className="relative overflow-hidden rounded-xl2 border border-ink/5 bg-white py-4 pl-5 pr-4">
-          <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-cream-200" />
+        <div className="rounded-xl2 border-ink/5 relative overflow-hidden border bg-white py-4 pl-5 pr-4">
+          <span aria-hidden="true" className="bg-cream-200 absolute inset-y-0 left-0 w-1" />
           <Skeleton className="h-3 w-28" />
           <Skeleton className="mt-2 h-6 w-56 max-w-[80%]" />
           <Skeleton className="mt-2 h-3 w-44 max-w-[65%]" />
@@ -31,7 +31,7 @@ export default function OrderLoading() {
         <Skeleton className="h-44 w-full rounded-2xl md:h-56" />
 
         {/* the rider */}
-        <div className="rounded-xl2 border border-ink/5 bg-white p-4 md:p-5">
+        <div className="rounded-xl2 border-ink/5 border bg-white p-4 md:p-5">
           <div className="flex items-center gap-3.5">
             <Skeleton className="h-14 w-14 shrink-0 rounded-full" />
             <div className="min-w-0 flex-1">
@@ -47,7 +47,7 @@ export default function OrderLoading() {
         </div>
 
         {/* the timeline */}
-        <div className="rounded-xl2 border border-ink/5 bg-white p-5">
+        <div className="rounded-xl2 border-ink/5 border bg-white p-5">
           <Skeleton className="h-5 w-24" />
           <div className="mt-4">
             {[0, 1, 2, 3, 4, 5, 6].map((i) => (
@@ -68,7 +68,7 @@ export default function OrderLoading() {
         </div>
 
         {/* where it went */}
-        <div className="flex items-start gap-3 rounded-xl2 border border-ink/5 bg-white p-5">
+        <div className="rounded-xl2 border-ink/5 flex items-start gap-3 border bg-white p-5">
           <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
           <div className="min-w-0 flex-1">
             <Skeleton className="h-3 w-24" />
@@ -78,7 +78,7 @@ export default function OrderLoading() {
         </div>
 
         {/* the receipt */}
-        <div className="rounded-xl2 border border-ink/5 bg-white p-5">
+        <div className="rounded-xl2 border-ink/5 border bg-white p-5">
           <div className="mb-3 flex items-baseline justify-between gap-3">
             <Skeleton className="h-5 w-32" />
             <Skeleton className="h-3 w-28" />
@@ -92,7 +92,7 @@ export default function OrderLoading() {
               </div>
             ))}
           </div>
-          <div className="mt-3 flex items-baseline justify-between border-t border-ink/5 pt-2.5">
+          <div className="border-ink/5 mt-3 flex items-baseline justify-between border-t pt-2.5">
             <Skeleton className="h-4 w-14" />
             <Skeleton className="h-5 w-24" />
           </div>

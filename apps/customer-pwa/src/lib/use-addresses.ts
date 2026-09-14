@@ -42,7 +42,9 @@ export function useAddresses() {
       sb.rpc('customer_villages'),
     ]);
     if (!alive.current) return;
-    setAddresses(Array.isArray(addressRes.data) ? (addressRes.data as unknown as SavedAddress[]) : []);
+    setAddresses(
+      Array.isArray(addressRes.data) ? (addressRes.data as unknown as SavedAddress[]) : [],
+    );
     setVillages(Array.isArray(villageRes.data) ? (villageRes.data as unknown as Village[]) : []);
     setLoading(false);
   }, []);
