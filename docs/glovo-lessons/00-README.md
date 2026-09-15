@@ -47,6 +47,13 @@ The sequencing constraints the plans call load-bearing:
   application form until an approved stall is neither silently live nor
   verified-and-invisible).
 
+## Work in progress
+
+- **Fix-first build**, started 2026-09-15: F1–F15 from the vendor plan and
+  Q17, Q19, Q20 from the four-sides plan. Brief, contract and task files in
+  `docs/fix-first-build/`. The contract records the supervisor's decisions
+  and three corrections to the plan.
+
 ## Provenance
 
 The workflow scripts live in the session's `workflows/scripts/` directory
