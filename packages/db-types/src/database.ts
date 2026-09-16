@@ -16850,6 +16850,10 @@ export type Database = {
         Args: { _order_id: string; _why: string }
         Returns: number
       }
+      order__fail_no_runner: {
+        Args: { _detail?: Json; _order_id: string }
+        Returns: Json
+      }
       order__owns_dispute_folder: { Args: { _name: string }; Returns: boolean }
       order__paid_kobo: { Args: { _order_id: string }; Returns: number }
       order__payment_view: { Args: { _order_id: string }; Returns: Json }
