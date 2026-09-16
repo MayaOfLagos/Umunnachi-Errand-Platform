@@ -389,7 +389,8 @@ try {
         `${width}px: no line says Errand does not charge or hold the budget`,
       );
       check(
-        t.includes('Goods, up to ₦4,500'),
+        // formatNaira puts a narrow no-break space after the sign; `\s+` above made it a space.
+        /Goods, up to ₦ ?4,500/.test(t),
         `${width}px: the price box has a goods row from the quote`,
       );
       check(
