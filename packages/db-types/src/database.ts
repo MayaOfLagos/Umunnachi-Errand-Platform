@@ -14405,6 +14405,7 @@ export type Database = {
           balance_kobo: number | null
           bank_accounts_count: number | null
           can_request_payout: boolean | null
+          debt_kobo: number | null
           default_bank_account: Json | null
           earnings_all_time_kobo: number | null
           earnings_prev_week_kobo: number | null
@@ -16850,6 +16851,7 @@ export type Database = {
         Returns: number
       }
       order__owns_dispute_folder: { Args: { _name: string }; Returns: boolean }
+      order__paid_kobo: { Args: { _order_id: string }; Returns: number }
       order__payment_view: { Args: { _order_id: string }; Returns: Json }
       order__prepare: {
         Args: { _customer_id: string; _payload: Json }
@@ -16857,6 +16859,7 @@ export type Database = {
       }
       order__price: { Args: { _lines: Json; _payload: Json }; Returns: Json }
       order__price_check: { Args: { _order_id: string }; Returns: Json }
+      order__refundable_kobo: { Args: { _order_id: string }; Returns: number }
       order__resolve_dropoff: {
         Args: { _customer_id: string; _dropoff: Json }
         Returns: Json
