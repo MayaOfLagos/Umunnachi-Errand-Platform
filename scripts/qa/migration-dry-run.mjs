@@ -50,7 +50,12 @@ if (files.length === 0) {
   process.exit(1);
 }
 
-let sql = 'begin;\n';
+// `qa.dry_run` is the key every writing `*.test.sql` checks before it does
+// anything (fix-second build P7). It is `set local`, so it exists only inside
+// this transaction — which is exactly the promise it stands for: this run ends
+// in `rollback`. Run a test file any other way and its first statement raises
+// `qa_dry_run_required`, and the implicit transaction writes nothing.
+let sql = "begin;\nset local qa.dry_run = 'on';\n";
 for (const f of files) {
   const path = resolve(root, f);
   if (!existsSync(path)) {
