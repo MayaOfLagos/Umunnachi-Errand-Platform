@@ -8,6 +8,7 @@
  */
 import * as React from 'react';
 import type { SupportLinks } from '@/lib/support';
+import { cn } from '@/lib/utils';
 
 export function SupportChannels({
   support,
@@ -40,7 +41,8 @@ export function SupportChannels({
             {i > 0 && ' or '}
             <a
               href={item.href}
-              className={linkClassName}
+              // A phone number broken across two lines is misread; each link stays whole.
+              className={cn('whitespace-nowrap', linkClassName)}
               {...(item.external ? { target: '_blank', rel: 'noreferrer' } : {})}
             >
               {label}

@@ -30,7 +30,7 @@ export default async function UnauthorizedPage() {
             set up your stall — have your market pitch, phone number and bank details ready.
           </p>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <div className="flex flex-col gap-2">
           {support.whatsapp && (
             <Button asChild className="rounded-control h-11">
               <a href={support.whatsapp} target="_blank" rel="noreferrer">
