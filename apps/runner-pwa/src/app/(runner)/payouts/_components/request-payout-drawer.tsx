@@ -27,16 +27,26 @@ import { NativeSelect } from './native-select';
  * whole of its honesty: the drawer says what arrives, what it costs and what
  * comes out, and the RPC resolves the same fee again from the plan so the
  * client is never part of the arithmetic.
+ *
+ * **The ceiling is what is free, not the wallet** (fix-second build P1).
+ * `availableKobo` is `runner_wallet_summary.available_kobo`: the wallet less
+ * what the rider owes Errand from cash orders, the same number
+ * `runner_request_payout` enforces with `payout_exceeds_free_balance`. It is
+ * passed in from the server and compared against, never derived here.
  */
 export function RequestPayoutDrawer({
-  balanceKobo,
+  availableKobo,
+  debtKobo,
   minPayoutKobo,
   canRequest,
   disabledReason,
   verifiedAccounts,
   options,
 }: {
-  balanceKobo: number;
+  /** Free to withdraw: wallet less debt, from the server. */
+  availableKobo: number;
+  /** Owed to Errand from cash orders, from the server. Only used to say why. */
+  debtKobo: number;
   minPayoutKobo: number;
   canRequest: boolean;
   disabledReason?: string;
@@ -50,11 +60,11 @@ export function RequestPayoutDrawer({
 
   React.useEffect(() => {
     if (!open) return;
-    setAmountNaira(balanceKobo > 0 ? String(Math.floor(balanceKobo / 100)) : '');
+    setAmountNaira(availableKobo > 0 ? String(Math.floor(availableKobo / 100)) : '');
     setAccountId(verifiedAccounts.find((a) => a.is_default)?.id ?? verifiedAccounts[0]?.id ?? '');
     // Never default to the one that costs money.
     setSpeed('standard');
-  }, [open, balanceKobo, verifiedAccounts]);
+  }, [open, availableKobo, verifiedAccounts]);
 
   const canRequestAtAll = canRequest && verifiedAccounts.length > 0;
   // Kobo, always an integer — the input only ever accepts whole naira digits.
@@ -107,13 +117,19 @@ export function RequestPayoutDrawer({
               code: 'invalid_input' as const,
             };
           }
-          if (amountKobo + feeKobo > balanceKobo) {
+          if (amountKobo + feeKobo > availableKobo) {
+            const why =
+              debtKobo > 0
+                ? `you can withdraw up to ${formatNaira(availableKobo)} after the ${formatNaira(debtKobo)} you owe Errand`
+                : `you only have ${formatNaira(availableKobo)}`;
             return {
               ok: false as const,
               error:
                 feeKobo > 0
-                  ? `That plus the ${formatNaira(feeKobo)} fee is ${formatNaira(amountKobo + feeKobo)}, and you only have ${formatNaira(balanceKobo)}.`
-                  : `You only have ${formatNaira(balanceKobo)} available.`,
+                  ? `That plus the ${formatNaira(feeKobo)} fee is ${formatNaira(amountKobo + feeKobo)}, and ${why}.`
+                  : debtKobo > 0
+                    ? `You can withdraw up to ${formatNaira(availableKobo)} after the ${formatNaira(debtKobo)} you owe Errand.`
+                    : `You only have ${formatNaira(availableKobo)} available.`,
               code: 'invalid_input' as const,
             };
           }
@@ -155,8 +171,14 @@ export function RequestPayoutDrawer({
               />
             </div>
             <FieldHint>
-              Available <Money kobo={balanceKobo} /> · Minimum <Money kobo={minPayoutKobo} />
+              Available <Money kobo={availableKobo} /> · Minimum <Money kobo={minPayoutKobo} />
             </FieldHint>
+            {debtKobo > 0 && (
+              <FieldHint>
+                That is your wallet less the <Money kobo={debtKobo} /> you owe Errand from cash
+                orders.
+              </FieldHint>
+            )}
           </Field>
 
           <Field>
