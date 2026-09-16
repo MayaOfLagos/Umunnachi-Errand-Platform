@@ -234,9 +234,13 @@ export function describeError(e: unknown): { code: ActionErrorCode; message: str
       case 'P0001':
       case 'P0002':
       case 'P0003':
-      case 'P0004':
+      case 'P0004': {
         // `raise exception '…'` inside an admin_* RPC — the text is written for operators.
-        return { code: 'rejected', message: cleanPgMessage(e.message) };
+        // A few named codes are bare snake_case and get a sentence here instead.
+        const text = cleanPgMessage(e.message);
+        const named = ADMIN_RAISE_MESSAGES[text];
+        return { code: 'rejected', message: named ? named(e) : text };
+      }
       default:
         return { code: 'unknown', message: cleanPgMessage(e.message) || 'Something went wrong.' };
     }
@@ -245,6 +249,21 @@ export function describeError(e: unknown): { code: ActionErrorCode; message: str
   if (e instanceof Error) return { code: 'unknown', message: e.message || 'Something went wrong.' };
   return { code: 'unknown', message: 'Something went wrong.' };
 }
+
+/**
+ * Named refusals an operator reads as a sentence rather than a code.
+ *
+ * `kyc_not_approved` (fix-first build F1, 20260915000010): raised by
+ * `admin_set_vendor_status(…, 'open')` and `admin_create_vendor` when the stall's
+ * KYC is not approved and it is not grandfathered by `is_verified`. `details`
+ * carries the KYC status. Reinstating a suspended stall asks for `open`, so this
+ * is also what an operator sees when she reinstates a stall that was never
+ * approved.
+ */
+const ADMIN_RAISE_MESSAGES: Record<string, (e: PostgrestLike) => string> = {
+  kyc_not_approved: (e) =>
+    `This stall's KYC is ${e.details ? e.details.replace(/_/g, ' ') : 'not approved'}, so it cannot be opened. Approve it on the vendor's KYC tab first; closing or suspending a stall needs no approval.`,
+};
 
 function cleanPgMessage(message: string): string {
   return message.replace(/^(ERROR:\s*)?(P0001:\s*)?/i, '').trim();

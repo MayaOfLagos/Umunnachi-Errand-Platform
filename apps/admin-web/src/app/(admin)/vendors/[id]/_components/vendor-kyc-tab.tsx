@@ -4,7 +4,7 @@ import * as React from 'react';
 import { CheckIcon, FileTextIcon, PaperclipIcon, RotateCcwIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 import {
   Table,
   TableBody,
@@ -224,13 +224,15 @@ export function VendorKycTab({
               checked={keepHidden}
               onCheckedChange={(v) => setKeepHidden(v === true)}
             />
-            <FieldLabel htmlFor="kyc-keep-hidden" className="font-normal">
-              Approve without making the stall visible
+            <FieldContent>
+              <FieldLabel htmlFor="kyc-keep-hidden">
+                Approve without making the stall visible
+              </FieldLabel>
               <FieldDescription>
-                The stall stays in review and no customer sees it. Make it visible later from the
-                vendor&apos;s status menu.
+                The stall stays in review and no customer sees it. To make it visible later, approve
+                again here with this box clear.
               </FieldDescription>
-            </FieldLabel>
+            </FieldContent>
           </Field>
         )}
       </ConfirmDialog>
