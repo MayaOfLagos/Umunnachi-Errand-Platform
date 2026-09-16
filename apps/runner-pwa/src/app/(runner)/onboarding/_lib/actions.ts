@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import type { Database } from '@errand/db-types';
-import { runnerAction, unwrap } from '@/lib/actions';
+import { ActionError, runnerAction, unwrap } from '@/lib/actions';
 
 // `Database` has no exported `Json` alias, so it is pulled off a real jsonb
 // column instead of duplicating the recursive type by hand.
@@ -49,12 +49,27 @@ export const submitKyc = runnerAction(
   { revalidate: ['/onboarding', '/account'], allowSuspended: true },
 );
 
-const fileUrlSchema = z.object({ path: z.string().min(1) });
+// Permissive on purpose: a real upload path is `<runnerId>/<key>/<timestamp>-<name>`,
+// two slashes by design (`wizard.tsx`), and the ownership check below is the guard.
+const fileUrlSchema = z.object({ path: z.string().min(1).max(300) });
 
-/** A short-lived signed URL to view/preview a KYC file (private bucket, owner + admin only). */
+/**
+ * A short-lived signed URL to view/preview a KYC file (private bucket, owner + admin only).
+ *
+ * The path arrives from the browser, so it is refused unless it sits in the caller's
+ * own folder — the guard F13 put on the vendor's twin
+ * (`apps/vendor-pwa/src/app/(vendor)/onboarding/_lib/actions.ts`), fix-second build P4.
+ * Storage RLS on `runner-kyc` already refuses another rider's object; this is the second
+ * lock, on the side the untrusted input comes in, for a bucket that holds every rider's
+ * ID document and licence.
+ */
 export const getKycFileUrl = runnerAction(
   'kyc.file_url',
-  async (sb, input: z.infer<typeof fileUrlSchema>) => {
+  async (sb, input: z.infer<typeof fileUrlSchema>, ctx) => {
+    const segments = input.path.split('/');
+    if (!input.path.startsWith(`${ctx.runnerId}/`) || segments.includes('..')) {
+      throw new ActionError('That file does not belong to you.', 'forbidden');
+    }
     const { data, error } = await sb.storage.from('runner-kyc').createSignedUrl(input.path, 300);
     if (error) throw error;
     return data.signedUrl;
