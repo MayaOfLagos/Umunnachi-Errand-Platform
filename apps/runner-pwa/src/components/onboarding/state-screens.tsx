@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { CheckCircle2Icon, ClockIcon, MessageCircleWarningIcon, XCircleIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/oso/surface';
+import { SupportChannels } from '@/components/oso/support-channels';
 import { formatDateTime } from '@/lib/format';
+import { hasSupportLinks, type SupportLinks } from '@/lib/support';
 
 /** After submit — waiting for an admin to look at it. No editing while `submitted`. */
 export function WaitingState({ submittedAt }: { submittedAt: string | null }) {
@@ -76,7 +78,7 @@ export function ChangesRequestedBanner({
 }
 
 /** Shown at the top of the wizard for `rejected`. */
-export function RejectedBanner({ note }: { note: string | null }) {
+export function RejectedBanner({ note, support }: { note: string | null; support: SupportLinks }) {
   return (
     <div className="bg-stop-wash text-stop-ink rounded-control flex items-start gap-3 p-4">
       <XCircleIcon className="mt-0.5 size-[18px] shrink-0" strokeWidth={2} aria-hidden />
@@ -86,9 +88,11 @@ export function RejectedBanner({ note }: { note: string | null }) {
           {note ?? 'We could not verify you from what was sent.'} You can update your answers and
           send them again, or call support if you think this is a mistake.
         </p>
-        <a href="tel:+2348000000000" className="mt-1.5 inline-block text-[13px] underline">
-          Call Errand support
-        </a>
+        {hasSupportLinks(support) && (
+          <p className="mt-1.5 text-[13px]">
+            <SupportChannels support={support} linkClassName="underline" />
+          </p>
+        )}
       </div>
     </div>
   );

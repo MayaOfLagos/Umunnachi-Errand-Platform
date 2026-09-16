@@ -14,6 +14,8 @@ import 'server-only';
 
 import { cache } from 'react';
 import { createServerClient } from '@errand/api-client/server';
+import { formatPhone } from '@/lib/format';
+import type { SupportLinks } from '@/lib/support';
 
 export const getPublicSettings = cache(async function getPublicSettings(): Promise<
   Record<string, unknown>
@@ -80,3 +82,18 @@ export const getSupportContact = cache(async function getSupportContact(): Promi
     hours: text(settings['support.hours']),
   };
 });
+
+/**
+ * The support channels as links a screen can draw, with a WhatsApp message already
+ * typed. A channel ops have not set comes back null and its button is not drawn;
+ * nothing here, or in any caller, substitutes a number of its own.
+ */
+export async function getSupportLinks(whatsappMessage?: string): Promise<SupportLinks> {
+  const support = await getSupportContact();
+  const tel = telHref(support.phone);
+  return {
+    whatsapp: whatsappHref(support.whatsapp, whatsappMessage),
+    tel,
+    phoneLabel: tel ? formatPhone(support.phone) : null,
+  };
+}

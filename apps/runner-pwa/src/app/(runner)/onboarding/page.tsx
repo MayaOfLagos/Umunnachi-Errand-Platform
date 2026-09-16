@@ -12,6 +12,8 @@ import {
 } from '@/components/onboarding/state-screens';
 import { KycWizard } from '@/components/onboarding/wizard';
 import { getRunnerContext } from '@/lib/runner';
+import { getSupportLinks } from '@/lib/settings';
+import { NO_SUPPORT_LINKS } from '@/lib/support';
 
 export const metadata: Metadata = { title: 'Know Your Rider' };
 
@@ -32,6 +34,15 @@ export default async function OnboardingPage() {
   const first = rows?.[0];
   const status = first?.kyc_status ?? 'not_started';
   const runnerName = profile?.display_name?.trim() || 'You';
+  // Only the rejected banner offers support's channels; the settings read is `cache()`d.
+  const support =
+    status === 'rejected'
+      ? await getSupportLinks(
+          runnerName === 'You'
+            ? 'Hello Errand, I am a rider. '
+            : `Hello Errand, this is ${runnerName}, a rider. `,
+        )
+      : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -75,7 +86,12 @@ export default async function OnboardingPage() {
               runnerId={ctx.runner.id}
               rows={rows}
               startAtReview
-              banner={<RejectedBanner note={first?.review_note ?? null} />}
+              banner={
+                <RejectedBanner
+                  note={first?.review_note ?? null}
+                  support={support ?? NO_SUPPORT_LINKS}
+                />
+              }
             />
           )}
         </>
