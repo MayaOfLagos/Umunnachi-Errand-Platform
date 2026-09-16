@@ -13,39 +13,39 @@ Two config systems. They don't overlap. Getting this split right is a security r
 **Preview**: Vercel + Supabase env per branch.
 **Production**: Vercel + Supabase Vault for edge functions.
 
-| Variable | Owner | Notes |
-|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase | Public — safe in client bundles |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase | Public — RLS-gated |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase | **Server-only** — bypasses RLS |
-| `PAYSTACK_SECRET_KEY` | Paystack | **Server-only** — Edge Function + webhook only |
-| `PAYSTACK_PUBLIC_KEY` | Paystack | Public — Paystack Popup init |
-| `FLUTTERWAVE_SECRET_KEY` | Flutterwave | **Server-only** |
-| `FLUTTERWAVE_PUBLIC_KEY` | Flutterwave | Public |
-| `STRIPE_SECRET_KEY` | Stripe | **Server-only** — diaspora |
-| `STRIPE_PUBLIC_KEY` | Stripe | Public |
-| `STRIPE_WEBHOOK_SECRET` | Stripe | Server-only — webhook signature |
-| `TERMII_API_KEY` | Termii | Server-only |
-| `TERMII_SENDER_ID` | Termii | Server-only |
-| `SEND_SMS_HOOK_SECRET` | our own | Auth send-sms hook signature |
-| `RESEND_API_KEY` | Resend | Server-only |
-| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Google | Restricted to our domains |
-| `GOOGLE_MAPS_SERVER_KEY` | Google | For Distance Matrix from Edge Function |
-| `SENTRY_DSN` | Sentry | Client + server |
-| `NEXT_PUBLIC_POSTHOG_KEY` | PostHog | Public |
-| `NEXT_PUBLIC_POSTHOG_HOST` | PostHog | Public |
-| `VAPID_PUBLIC_KEY` | our own | Web Push — public |
-| `VAPID_PRIVATE_KEY` | our own | Web Push — server only |
-| `VAPID_SUBJECT` | our own | `mailto:ops@errand.ng` |
-| `UPSTASH_REDIS_URL` | Upstash | Rate limiting |
-| `UPSTASH_REDIS_TOKEN` | Upstash | Rate limiting |
-| `SLACK_WEBHOOK_OPS` | Slack | Ops incident alerts |
-| `SMTP_HOST` | SMTP provider | If we self-send instead of Resend |
-| `SMTP_USER` | SMTP provider | |
-| `SMTP_PASS` | SMTP provider | |
-| `SMTP_FROM` | our own | `noreply@errand.ng` |
-| `WISE_API_TOKEN` | Wise | Daily FX rate for diaspora |
-| `INTERNAL_ADMIN_BOOTSTRAP_PHONE` | our own | First-time admin grant (dev only) |
+| Variable                          | Owner         | Notes                                          |
+| --------------------------------- | ------------- | ---------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`        | Supabase      | Public — safe in client bundles                |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`   | Supabase      | Public — RLS-gated                             |
+| `SUPABASE_SERVICE_ROLE_KEY`       | Supabase      | **Server-only** — bypasses RLS                 |
+| `PAYSTACK_SECRET_KEY`             | Paystack      | **Server-only** — Edge Function + webhook only |
+| `PAYSTACK_PUBLIC_KEY`             | Paystack      | Public — Paystack Popup init                   |
+| `FLUTTERWAVE_SECRET_KEY`          | Flutterwave   | **Server-only**                                |
+| `FLUTTERWAVE_PUBLIC_KEY`          | Flutterwave   | Public                                         |
+| `STRIPE_SECRET_KEY`               | Stripe        | **Server-only** — diaspora                     |
+| `STRIPE_PUBLIC_KEY`               | Stripe        | Public                                         |
+| `STRIPE_WEBHOOK_SECRET`           | Stripe        | Server-only — webhook signature                |
+| `TERMII_API_KEY`                  | Termii        | Server-only                                    |
+| `TERMII_SENDER_ID`                | Termii        | Server-only                                    |
+| `SEND_SMS_HOOK_SECRET`            | our own       | Auth send-sms hook signature                   |
+| `RESEND_API_KEY`                  | Resend        | Server-only                                    |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Google        | Restricted to our domains                      |
+| `GOOGLE_MAPS_SERVER_KEY`          | Google        | For Distance Matrix from Edge Function         |
+| `SENTRY_DSN`                      | Sentry        | Client + server                                |
+| `NEXT_PUBLIC_POSTHOG_KEY`         | PostHog       | Public                                         |
+| `NEXT_PUBLIC_POSTHOG_HOST`        | PostHog       | Public                                         |
+| `VAPID_PUBLIC_KEY`                | our own       | Web Push — public                              |
+| `VAPID_PRIVATE_KEY`               | our own       | Web Push — server only                         |
+| `VAPID_SUBJECT`                   | our own       | `mailto:ops@errand.ng`                         |
+| `UPSTASH_REDIS_URL`               | Upstash       | Rate limiting                                  |
+| `UPSTASH_REDIS_TOKEN`             | Upstash       | Rate limiting                                  |
+| `SLACK_WEBHOOK_OPS`               | Slack         | Ops incident alerts                            |
+| `SMTP_HOST`                       | SMTP provider | If we self-send instead of Resend              |
+| `SMTP_USER`                       | SMTP provider |                                                |
+| `SMTP_PASS`                       | SMTP provider |                                                |
+| `SMTP_FROM`                       | our own       | `noreply@errand.ng`                            |
+| `WISE_API_TOKEN`                  | Wise          | Daily FX rate for diaspora                     |
+| `INTERNAL_ADMIN_BOOTSTRAP_PHONE`  | our own       | First-time admin grant (dev only)              |
 
 ## What lives in `admin_settings`
 
@@ -63,25 +63,25 @@ CREATE TABLE public.admin_settings (
 
 ### Pricing
 
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `pricing.base_delivery_fee_kobo` | int | 60000 | ₦600 flat base fee |
-| `pricing.per_km_kobo` | int | 15000 | ₦150 per km |
-| `pricing.min_delivery_fee_kobo` | int | 60000 | Never lower than this |
-| `pricing.max_delivery_fee_kobo` | int | 350000 | Cap at ₦3500 |
-| `pricing.service_fee_pct` | number | 2.5 | Percentage on order total |
-| `pricing.service_fee_max_kobo` | int | 30000 | Cap service fee at ₦300 |
-| `pricing.night_multiplier` | number | 1.3 | 22:00 → 06:00 uplift |
-| `pricing.rain_multiplier` | number | 1.15 | Uplift applied while `pricing.rain_active` is on |
-| `pricing.rain_active` | bool | false | The manual weather switch. There is no weather feed — somebody turns it on when it rains |
-| `pricing.surge_zones` | object | `{}` | `{ "Ozzuh": 1.5, ... }` — per-village multipliers |
-| `pricing.min_order_kobo.food` | int | 100000 | Category-specific minimums |
-| `pricing.min_order_kobo.groceries` | int | 200000 | |
-| `pricing.min_order_kobo.pharmacy` | int | 100000 | |
-| `pricing.vendor_commission_pct` | number | 10.0 | Platform take from vendor payouts |
-| `pricing.custom_errand_service_fee_kobo` | int | 50000 | Flat ₦500 on Zipu m |
-| `pricing.market_day_multipliers` | object | `{"Eke":1.0,"Orie":1.0,"Afọ":1.0,"Nkwọ":1.0}` | Per-market-day uplift, keyed by `market_day()`. 1.0 everywhere means no effect |
-| `pricing.runner_fee_pct_of_delivery` | number | 100 | The runner's share of the customer's delivery fee. 100 means they are paid exactly what was charged. Clamped to 0–100 |
+| Key                                      | Type   | Default                                       | Description                                                                                                           |
+| ---------------------------------------- | ------ | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `pricing.base_delivery_fee_kobo`         | int    | 60000                                         | ₦600 flat base fee                                                                                                    |
+| `pricing.per_km_kobo`                    | int    | 15000                                         | ₦150 per km                                                                                                           |
+| `pricing.min_delivery_fee_kobo`          | int    | 60000                                         | Never lower than this                                                                                                 |
+| `pricing.max_delivery_fee_kobo`          | int    | 350000                                        | Cap at ₦3500                                                                                                          |
+| `pricing.service_fee_pct`                | number | 2.5                                           | Percentage on order total                                                                                             |
+| `pricing.service_fee_max_kobo`           | int    | 30000                                         | Cap service fee at ₦300                                                                                               |
+| `pricing.night_multiplier`               | number | 1.3                                           | 22:00 → 06:00 uplift                                                                                                  |
+| `pricing.rain_multiplier`                | number | 1.15                                          | Uplift applied while `pricing.rain_active` is on                                                                      |
+| `pricing.rain_active`                    | bool   | false                                         | The manual weather switch. There is no weather feed — somebody turns it on when it rains                              |
+| `pricing.surge_zones`                    | object | `{}`                                          | `{ "Ozzuh": 1.5, ... }` — per-village multipliers                                                                     |
+| `pricing.min_order_kobo.food`            | int    | 100000                                        | Category-specific minimums                                                                                            |
+| `pricing.min_order_kobo.groceries`       | int    | 200000                                        |                                                                                                                       |
+| `pricing.min_order_kobo.pharmacy`        | int    | 100000                                        |                                                                                                                       |
+| `pricing.vendor_commission_pct`          | number | 10.0                                          | Platform take from vendor payouts                                                                                     |
+| `pricing.custom_errand_service_fee_kobo` | int    | 50000                                         | Flat ₦500 on Zipu m                                                                                                   |
+| `pricing.market_day_multipliers`         | object | `{"Eke":1.0,"Orie":1.0,"Afọ":1.0,"Nkwọ":1.0}` | Per-market-day uplift, keyed by `market_day()`. 1.0 everywhere means no effect                                        |
+| `pricing.runner_fee_pct_of_delivery`     | number | 100                                           | The runner's share of the customer's delivery fee. 100 means they are paid exactly what was charged. Clamped to 0–100 |
 
 Every one of these is read by **`public.quote_order_pricing`**, and only by it. The fee is
 `clamp(round((base + round(km × per_km)) × night × surge × rain × market_day), min, max)` — the
@@ -90,11 +90,11 @@ multipliers are combined and rounded **once**. The night window comes from `hour
 
 ### Payments
 
-| Key | Type | Default | Public | Description |
-|---|---|---|---|---|
-| `payments.wallet_enabled` | bool | `true` | yes | Whether a customer may pay for an order from their Errand wallet |
-| `payments.card_enabled` | bool | `true` | yes | Whether card and bank transfer are offered — and, because a top-up is a card payment, whether wallet top-ups work |
-| `payments.min_topup_kobo` | int | `50000` | yes | The smallest wallet top-up Errand accepts (₦500) |
+| Key                       | Type | Default | Public | Description                                                                                                       |
+| ------------------------- | ---- | ------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
+| `payments.wallet_enabled` | bool | `true`  | yes    | Whether a customer may pay for an order from their Errand wallet                                                  |
+| `payments.card_enabled`   | bool | `true`  | yes    | Whether card and bank transfer are offered — and, because a top-up is a card payment, whether wallet top-ups work |
+| `payments.min_topup_kobo` | int  | `50000` | yes    | The smallest wallet top-up Errand accepts (₦500)                                                                  |
 
 Read through **`public.pay__config`** and surfaced to the customer app by
 **`public.customer_payment_config`**, which adds the caller's own balance. Both
@@ -110,83 +110,82 @@ option, nothing at all.
 
 ### Dispatch
 
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `dispatch.radius_expansion_km` | array | `[3, 5, 8]` | Search radius per attempt |
-| `dispatch.max_attempts` | int | 3 | Total dispatch attempts before failure |
-| `dispatch.candidates_per_attempt` | int | 5 | Runners to try per attempt |
-| `dispatch.offer_ttl_seconds` | int | 15 | How long a runner has to accept |
-| `dispatch.location_freshness_seconds` | int | 90 | Runner ping must be newer than this |
-| `dispatch.parallel_offers` | bool | false | Top-N in parallel (post-MVP) |
+| Key                                   | Type  | Default     | Description                            |
+| ------------------------------------- | ----- | ----------- | -------------------------------------- |
+| `dispatch.radius_expansion_km`        | array | `[3, 5, 8]` | Search radius per attempt              |
+| `dispatch.max_attempts`               | int   | 3           | Total dispatch attempts before failure |
+| `dispatch.candidates_per_attempt`     | int   | 5           | Runners to try per attempt             |
+| `dispatch.offer_ttl_seconds`          | int   | 15          | How long a runner has to accept        |
+| `dispatch.location_freshness_seconds` | int   | 90          | Runner ping must be newer than this    |
+| `dispatch.parallel_offers`            | bool  | false       | Top-N in parallel (post-MVP)           |
 
 ### Timings
 
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `orders.vendor_accept_timeout_minutes` | int | 5 | Auto-cancel unaccepted orders |
-| `orders.ready_pickup_timeout_minutes` | int | 30 | Escalate to admin if no pickup |
-| `orders.max_active_per_customer` | int | 3 | Concurrent orders limit |
+| Key                                    | Type | Default | Description                    |
+| -------------------------------------- | ---- | ------- | ------------------------------ |
+| `orders.vendor_accept_timeout_minutes` | int  | 5       | Auto-cancel unaccepted orders  |
+| `orders.ready_pickup_timeout_minutes`  | int  | 30      | Escalate to admin if no pickup |
+| `orders.max_active_per_customer`       | int  | 3       | Concurrent orders limit        |
 
 ### Cancellation policy
 
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `cancellation.refund_pct.created` | int | 100 | |
-| `cancellation.refund_pct.vendor_pending` | int | 100 | |
-| `cancellation.refund_pct.vendor_accepted` | int | 50 | |
-| `cancellation.refund_pct.preparing` | int | 50 | |
-| `cancellation.refund_pct.ready_for_pickup` | int | 20 | |
-| `cancellation.refund_pct.picked_up` | int | 0 | |
+| Key                                        | Type | Default | Description |
+| ------------------------------------------ | ---- | ------- | ----------- |
+| `cancellation.refund_pct.created`          | int  | 100     |             |
+| `cancellation.refund_pct.vendor_pending`   | int  | 100     |             |
+| `cancellation.refund_pct.vendor_accepted`  | int  | 50      |             |
+| `cancellation.refund_pct.preparing`        | int  | 50      |             |
+| `cancellation.refund_pct.ready_for_pickup` | int  | 20      |             |
+| `cancellation.refund_pct.picked_up`        | int  | 0       |             |
 
 ### Referrals + growth
 
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `referral.reward_referrer_kobo` | int | 50000 | ₦500 for the referrer |
-| `referral.reward_invitee_kobo` | int | 50000 | ₦500 for the invitee |
-| `referral.min_order_kobo` | int | 100000 | Min invitee order to qualify |
-| `referral.max_earnings_per_user_kobo` | int | 5000000 | Anti-fraud cap (₦50k) |
+| Key                                   | Type | Default | Description                  |
+| ------------------------------------- | ---- | ------- | ---------------------------- |
+| `referral.reward_referrer_kobo`       | int  | 50000   | ₦500 for the referrer        |
+| `referral.reward_invitee_kobo`        | int  | 50000   | ₦500 for the invitee         |
+| `referral.min_order_kobo`             | int  | 100000  | Min invitee order to qualify |
+| `referral.max_earnings_per_user_kobo` | int  | 5000000 | Anti-fraud cap (₦50k)        |
 
 ### Recommendation engine
 
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `recs.weights.rating` | number | 1.0 | Weight on vendor rating |
-| `recs.weights.distance` | number | 1.0 | Weight on inverse distance |
-| `recs.weights.past_orders` | number | 0.1 | Boost per past order with this vendor |
-| `recs.weights.open_now` | number | 3.3 | Multiplier when vendor is open |
-| `recs.refresh_interval_minutes` | int | 15 | Materialized view refresh cadence |
+| Key                             | Type   | Default | Description                           |
+| ------------------------------- | ------ | ------- | ------------------------------------- |
+| `recs.weights.rating`           | number | 1.0     | Weight on vendor rating               |
+| `recs.weights.distance`         | number | 1.0     | Weight on inverse distance            |
+| `recs.weights.past_orders`      | number | 0.1     | Boost per past order with this vendor |
+| `recs.weights.open_now`         | number | 3.3     | Multiplier when vendor is open        |
+| `recs.refresh_interval_minutes` | int    | 15      | Materialized view refresh cadence     |
 
 ### Operating hours
 
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `hours.platform_open` | time | `06:00` | Below this, no orders accepted |
-| `hours.platform_close` | time | `23:00` | Above this, night surge kicks in |
-| `hours.night_surge_start` | time | `22:00` | Uplift starts here |
-| `hours.night_surge_end` | time | `06:00` | Uplift ends here |
-| `hours.timezone` | string | `Africa/Lagos` | Reference timezone |
+| Key                       | Type   | Default        | Description                                                                                                     |
+| ------------------------- | ------ | -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `hours.platform_open`     | time   | `06:00`        | Display only, not enforced: nothing refuses an order before this time                                           |
+| `hours.platform_close`    | time   | `23:00`        | Display only, not enforced; does **not** start night pricing (Q19)                                              |
+| `hours.night_surge_start` | time   | `22:00`        | The one night window starts here: `pricing.night_multiplier` applies until `night_surge_end`, wrapping midnight |
+| `hours.night_surge_end`   | time   | `06:00`        | The one night window ends here                                                                                  |
+| `hours.timezone`          | string | `Africa/Lagos` | Reference timezone                                                                                              |
 
 ### Contact + support
 
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `support.phone` | string | `+2348012345678` | Displayed to customers |
-| `support.whatsapp` | string | `+2348012345678` | Support WhatsApp deeplink |
-| `support.hours` | string | `Mon–Sun 07:00–22:00` | Display copy |
-| `brand.name` | string | `Errand` | Displayed everywhere |
-| `brand.tagline` | string | `Errands, done.` | Marketing tagline |
+| Key                | Type   | Default               | Description               |
+| ------------------ | ------ | --------------------- | ------------------------- |
+| `support.phone`    | string | `+2348012345678`      | Displayed to customers    |
+| `support.whatsapp` | string | `+2348012345678`      | Support WhatsApp deeplink |
+| `support.hours`    | string | `Mon–Sun 07:00–22:00` | Display copy              |
+| `brand.name`       | string | `Errand`              | Displayed everywhere      |
+| `brand.tagline`    | string | `Errands, done.`      | Marketing tagline         |
 
 ### Feature flags
 
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `features.diaspora_mode` | bool | true | Master toggle |
-| `features.custom_errands` | bool | true | Zipu m availability |
-| `features.pharmacy_category` | bool | true | Hide category if false |
-| `features.fuel_category` | bool | false | Coming soon flag |
-| `features.parcels_category` | bool | false | Coming soon flag |
-| `features.rain_multiplier_active` | bool | false | **Superseded by `pricing.rain_active`.** Never drove anything; kept only so nothing that reads the key breaks |
+| Key                          | Type | Default | Description            |
+| ---------------------------- | ---- | ------- | ---------------------- |
+| `features.diaspora_mode`     | bool | true    | Master toggle          |
+| `features.custom_errands`    | bool | true    | Zipu m availability    |
+| `features.pharmacy_category` | bool | true    | Hide category if false |
+| `features.fuel_category`     | bool | false   | Coming soon flag       |
+| `features.parcels_category`  | bool | false   | Coming soon flag       |
 
 ## Access control
 
@@ -214,7 +213,11 @@ RLS policies enforce this.
 ```ts
 import { createAdminClient } from '@errand/api-client/admin';
 const sb = createAdminClient();
-const { data } = await sb.from('admin_settings').select('value').eq('key', 'pricing.per_km_kobo').single();
+const { data } = await sb
+  .from('admin_settings')
+  .select('value')
+  .eq('key', 'pricing.per_km_kobo')
+  .single();
 const perKm = data?.value as number;
 ```
 

@@ -183,12 +183,16 @@ select 1, 'settings',
      from public.admin_settings s
     where s.key in ('pricing.runner_fee_pct_of_delivery','pricing.rain_active','pricing.market_day_multipliers'));
 
--- the legacy flag now says it is superseded
+-- the legacy rain flag is gone (Q19, 20260915000015) and the multiplier's
+-- description names the switch the engine really reads
 insert into _r
-select 2, 'superseded descriptions',
-  (select jsonb_object_agg(s.key, s.description)
-     from public.admin_settings s
-    where s.key in ('features.rain_multiplier_active','pricing.rain_multiplier'));
+select 2, 'rain: one switch',
+  jsonb_build_object(
+    'legacy_flag_removed',
+      not exists (select 1 from public.admin_settings where key = 'features.rain_multiplier_active')
+      and not exists (select 1 from public.feature_flags where key = 'features.rain_multiplier_active'),
+    'rain_multiplier_description',
+      (select s.description from public.admin_settings s where s.key = 'pricing.rain_multiplier'));
 
 -- error paths (test-only wrapper so the codes can be read back)
 create or replace function public.pricing__err(_v uuid, _d geography) returns text

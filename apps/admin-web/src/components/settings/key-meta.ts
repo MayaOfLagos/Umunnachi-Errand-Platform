@@ -825,13 +825,33 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
   },
 
   // --- Hours ---------------------------------------------------------------
-  { key: 'hours.platform_open', group: 'hours', label: 'Platform opens', type: { kind: 'time' } },
-  { key: 'hours.platform_close', group: 'hours', label: 'Platform closes', type: { kind: 'time' } },
+  // Q19: one definition of night. The pricing engine reads the night_surge pair
+  // and nothing else; the platform hours are a sentence for display that no
+  // function enforces. Do not relabel them as "orders refused outside these
+  // hours" unless place_order starts refusing them in the same change.
+  {
+    key: 'hours.platform_open',
+    group: 'hours',
+    label: 'Platform opens (display only)',
+    type: { kind: 'time' },
+    consequence: () =>
+      'Display only. Nothing refuses an order before this time, and it has no effect on price.',
+  },
+  {
+    key: 'hours.platform_close',
+    group: 'hours',
+    label: 'Platform closes (display only)',
+    type: { kind: 'time' },
+    consequence: () =>
+      'Display only. Nothing refuses an order after this time, and it does not start night pricing — "Night pricing starts" does.',
+  },
   {
     key: 'hours.night_surge_start',
     group: 'hours',
     label: 'Night pricing starts',
     type: { kind: 'time' },
+    consequence: () =>
+      'The one night window. From this time until "Night pricing ends" every delivery fee is multiplied by the night multiplier.',
   },
   {
     key: 'hours.night_surge_end',
@@ -903,15 +923,6 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     group: 'features',
     label: 'Parcels category',
     type: { kind: 'boolean' },
-    readOnlyHere: true,
-  },
-  {
-    key: 'features.rain_multiplier_active',
-    group: 'features',
-    label: 'Rain multiplier active (superseded)',
-    type: { kind: 'boolean' },
-    consequence: () =>
-      'Superseded by "Rain pricing active" on the Pricing tab, which is what the pricing engine reads. This flag no longer changes any price.',
     readOnlyHere: true,
   },
 ];

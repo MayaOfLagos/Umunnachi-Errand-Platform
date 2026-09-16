@@ -17572,6 +17572,10 @@ export type Database = {
         }
         Returns: number
       }
+      settle__vendor_commission: {
+        Args: { _order_id: string; _subtotal_kobo: number; _vendor_id: string }
+        Returns: Json
+      }
       vendor__audit: {
         Args: {
           _action: string
@@ -17587,6 +17591,13 @@ export type Database = {
       vendor__feature_reason: {
         Args: { _feature: string; _vendor_id: string }
         Returns: string
+      }
+      vendor__fee_pct: {
+        Args: { _vendor_id: string }
+        Returns: {
+          fee_pct: number
+          fee_source: string
+        }[]
       }
       vendor__kyc_summary: { Args: { _vendor_id: string }; Returns: Json }
       vendor__lock_order: { Args: { _order_id: string }; Returns: string }
