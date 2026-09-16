@@ -114,11 +114,7 @@ export default async function PayoutsPage() {
           value={<Money kobo={availableKobo} size="value" />}
           icon={WalletIcon}
           tone="go"
-          hint={
-            debtKobo > 0
-              ? `Your ${formatNaira(balanceKobo)} wallet, less the ${formatNaira(debtKobo)} you owe Errand`
-              : 'What you can request today'
-          }
+          hint="What you can request today"
         />
         <StatCard
           title="Pending payouts"
@@ -141,6 +137,16 @@ export default async function PayoutsPage() {
           }
         />
       </StatGrid>
+
+      {/* Why the available figure is below the wallet. Its own line rather than the
+          card's hint: the hint clamps at two lines, and on the two-column grid
+          above `sm` the reason was the part that got cut off. */}
+      {debtKobo > 0 && (
+        <p className="text-ink-2 -mt-2 text-[15px] leading-relaxed">
+          That is your {formatNaira(balanceKobo)} wallet less the {formatNaira(debtKobo)} you owe
+          Errand from cash orders, which is not yours to withdraw.
+        </p>
+      )}
 
       <RequestPayoutDrawer
         availableKobo={availableKobo}
