@@ -16536,7 +16536,12 @@ export type Database = {
         Returns: Json
       }
       admin_review_kyc: {
-        Args: { _decision: string; _note?: string; _vendor_id: string }
+        Args: {
+          _decision: string
+          _keep_hidden?: boolean
+          _note?: string
+          _vendor_id: string
+        }
         Returns: Json
       }
       admin_review_runner_kyc: {
@@ -17607,6 +17612,29 @@ export type Database = {
         Returns: undefined
       }
       vendor__resolve: { Args: { _vendor_id?: string }; Returns: string }
+      vendor__set_attendance: {
+        Args: {
+          _note: string
+          _open: boolean
+          _source: string
+          _vendor_id: string
+        }
+        Returns: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: string
+          note: string | null
+          source: string
+          vendor_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "vendor_attendance_events"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       vendor_adjust_stock: {
         Args: {
           _delta: number
