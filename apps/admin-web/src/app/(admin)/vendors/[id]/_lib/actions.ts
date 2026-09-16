@@ -149,6 +149,12 @@ const reviewKycSchema = z.object({
   vendorId: z.string().uuid(),
   decision: z.enum(['approved', 'rejected', 'changes_requested']),
   note: z.string().trim().max(500).optional(),
+  /**
+   * Approving a stall that is still `pending_review` also makes it visible to
+   * customers, as `closed` — its owner does the opening. Tick this to approve
+   * the documents and leave the stall hidden.
+   */
+  keepHidden: z.boolean().optional(),
 });
 
 export const reviewVendorKyc = adminAction(
@@ -159,6 +165,7 @@ export const reviewVendorKyc = adminAction(
         _vendor_id: input.vendorId,
         _decision: input.decision,
         _note: input.note || undefined,
+        _keep_hidden: input.keepHidden ?? false,
       }),
     ),
   { schema: reviewKycSchema, revalidate: (i) => revalidateVendor(i.vendorId) },

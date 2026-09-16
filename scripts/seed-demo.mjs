@@ -636,7 +636,8 @@ const VENDORS = [
     market: 'Eke Umunnachi',
     tagline: 'Suya till late',
     owner: 'Uche Chukwu',
-    status: 'open',
+    // Fix-first build F1: a stall whose KYC is not approved is never open.
+    status: 'closed',
     verified: false,
     featured: false,
     menu: [
@@ -782,7 +783,8 @@ const VENDORS = [
     market: 'Nkwo',
     tagline: 'Gas refills and home essentials',
     owner: 'Ikenna Umeh',
-    status: 'open',
+    // Fix-first build F1: a stall whose KYC is not approved is never open.
+    status: 'closed',
     verified: true,
     featured: false,
     inventory: [
@@ -3697,7 +3699,7 @@ async function main() {
           : null;
       } else if (v.status === 'closed') {
         closeT = NOW - between(30, 120) * MIN;
-        note = 'Out of gas — back tomorrow';
+        note = v.category === 'other' ? 'Out of gas — back tomorrow' : 'Closed for today';
       }
       if (closeT && closeT > openT && closeT <= NOW) {
         attendance.push({

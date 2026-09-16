@@ -19,7 +19,23 @@ const RAISE_MESSAGES: Record<string, string | ((e: PostgrestLike) => string)> = 
     e.details
       ? `Your stall is suspended (${e.details}). Talk to Errand support.`
       : 'Your stall is suspended. Talk to Errand support.',
-  vendor_pending_review: 'Your stall is still under review. Errand will approve it soon.',
+  // `vendor_set_open` refuses a stall at `pending_review` before it looks at
+  // KYC at all, so this sentence has to be true whether the documents are
+  // approved or not: either way the stall is not visible yet, and only Errand
+  // can make it so (F2).
+  vendor_pending_review:
+    'Errand has not made your stall visible to customers yet. You can open it as soon as they do.',
+  // `vendor_set_open(true)` and `admin_set_vendor_status('open')`: the stall is
+  // visible but its Know Your Vendor details are not approved (F1). `details`
+  // carries that KYC status.
+  kyc_not_approved: (e) =>
+    e.details === 'changes_requested'
+      ? 'Errand sent your details back for a change. Update them in Onboarding and send them again; you can open the stall once they are approved.'
+      : e.details === 'rejected'
+        ? 'Your details were not approved, so the stall cannot open. Open Onboarding to see the note, or talk to Errand support.'
+        : e.details === 'submitted'
+          ? 'Errand is still checking your details. You can open your stall as soon as they are approved.'
+          : 'Send your Know Your Vendor details in first. You can open your stall once Errand approves them.',
   action_not_allowed: "That action isn't allowed.",
   order_not_found: 'That order no longer exists.',
   // `vendor_reject_order` (care build §3). Its `hint` is already a sentence

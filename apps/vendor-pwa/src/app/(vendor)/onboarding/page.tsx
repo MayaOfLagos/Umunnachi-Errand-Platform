@@ -36,7 +36,9 @@ export default async function OnboardingPage() {
         info="Errand checks who you are before your stall goes live. Finish every required step and send it in — once an admin approves, the rest of the app unlocks."
       />
 
-      {status === 'approved' && <ApprovedState vendorName={ctx.vendor.name} />}
+      {status === 'approved' && (
+        <ApprovedState vendorName={ctx.vendor.name} stallStatus={ctx.vendor.status} />
+      )}
 
       {status === 'submitted' && <WaitingState submittedAt={first?.submitted_at ?? null} />}
 

@@ -135,6 +135,7 @@ export default async function VendorDetailPage({ params, searchParams }: PagePro
           <VendorKycTab
             vendorId={vendor.id}
             vendorName={vendor.name ?? 'this vendor'}
+            vendorStatus={vendor.status}
             summary={kycSummary}
             answers={kycAnswers}
           />

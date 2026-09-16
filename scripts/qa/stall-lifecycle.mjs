@@ -21,8 +21,8 @@
  *   Ikenna     .qa/vendor-credentials.json — owns Ikenna Gas & Household,
  *              closed by the F1 backfill with KYC still `submitted`. Proves the
  *              second door: an owner cannot open an unapproved stall either.
- *   customer   .qa/customer-credentials.json — proves a hidden stall is not
- *              readable, and that a zero floor prices a tiny basket (F11).
+ *   customer   a throwaway account this script creates — proves a hidden stall
+ *              is not readable to a signed-in customer.
  *
  * The throwaway stall is created, approved, opened and deleted inside one run.
  * Nkwo Farm Produce is moved through closed and suspended and put back to
