@@ -30,6 +30,26 @@ import type { KycQueueRow } from '../_lib/queries';
 
 type SubjectFilter = 'all' | 'vendor' | 'runner';
 
+/**
+ * Two things a reviewer cannot otherwise see, both of them about the stall
+ * rather than the paperwork (F3).
+ *
+ *   approved_hidden  the documents are approved and the stall is still
+ *                    `pending_review`, so no customer can see it. Somebody has
+ *                    to make it visible; `closed` counts as visible, because a
+ *                    closed stall is browsable and its owner opens it herself.
+ *   live_unverified  the stall is open to customers and was never verified.
+ *                    This is the F1 case, and it is the filter that had rows in
+ *                    it on the morning this was written.
+ */
+type AttentionFilter = 'all' | 'approved_hidden' | 'live_unverified';
+
+const isApprovedHidden = (r: KycQueueRow) =>
+  r.subject === 'vendor' && r.status === 'approved' && r.vendor_status === 'pending_review';
+
+const isLiveUnverified = (r: KycQueueRow) =>
+  r.subject === 'vendor' && r.vendor_status === 'open' && !r.is_verified;
+
 function subjectHref(row: KycQueueRow): Route {
   return (
     row.subject === 'runner'
@@ -42,12 +62,19 @@ export function KycQueueTable({ rows }: { rows: KycQueueRow[] }) {
   const router = useRouter();
   const [subject, setSubject] = React.useState<SubjectFilter>('all');
   const [status, setStatus] = React.useState('all');
+  const [attention, setAttention] = React.useState<AttentionFilter>('all');
 
   const bySubject = subject === 'all' ? rows : rows.filter((r) => r.subject === subject);
-  const filtered = status === 'all' ? bySubject : bySubject.filter((r) => r.status === status);
+  const byStatus = status === 'all' ? bySubject : bySubject.filter((r) => r.status === status);
+  const filtered =
+    attention === 'all'
+      ? byStatus
+      : byStatus.filter(attention === 'approved_hidden' ? isApprovedHidden : isLiveUnverified);
 
   const vendorCount = rows.filter((r) => r.subject === 'vendor').length;
   const runnerCount = rows.filter((r) => r.subject === 'runner').length;
+  const approvedHiddenCount = rows.filter(isApprovedHidden).length;
+  const liveUnverifiedCount = rows.filter(isLiveUnverified).length;
 
   if (rows.length === 0) {
     return (
@@ -90,6 +117,21 @@ export function KycQueueTable({ rows }: { rows: KycQueueRow[] }) {
           </SelectContent>
         </Select>
 
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          value={attention}
+          onValueChange={(v) => v && setAttention(v as AttentionFilter)}
+        >
+          <ToggleGroupItem value="all">Any stall</ToggleGroupItem>
+          <ToggleGroupItem value="approved_hidden">
+            Approved but not live ({approvedHiddenCount})
+          </ToggleGroupItem>
+          <ToggleGroupItem value="live_unverified">
+            Live but not verified ({liveUnverifiedCount})
+          </ToggleGroupItem>
+        </ToggleGroup>
+
         <span className="text-muted-foreground ml-auto text-xs">
           {filtered.length} of {rows.length}
         </span>
@@ -110,6 +152,7 @@ export function KycQueueTable({ rows }: { rows: KycQueueRow[] }) {
                 <TableHead className="bg-muted/40">Name</TableHead>
                 <TableHead className="bg-muted/40">Person</TableHead>
                 <TableHead className="bg-muted/40">Status</TableHead>
+                <TableHead className="bg-muted/40">Stall</TableHead>
                 <TableHead className="bg-muted/40 text-right">Answered</TableHead>
                 <TableHead className="bg-muted/40">Submitted</TableHead>
                 <TableHead className="bg-muted/40">Waiting</TableHead>
@@ -146,6 +189,13 @@ export function KycQueueTable({ rows }: { rows: KycQueueRow[] }) {
                     </TableCell>
                     <TableCell>
                       <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+                    </TableCell>
+                    <TableCell>
+                      {row.vendor_status ? (
+                        <StatusBadge kind="vendor" value={row.vendor_status} />
+                      ) : (
+                        <span className="text-muted-foreground text-xs">—</span>
+                      )}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums">
                       {row.answered_required_count ?? 0}/{row.required_count ?? 0}
