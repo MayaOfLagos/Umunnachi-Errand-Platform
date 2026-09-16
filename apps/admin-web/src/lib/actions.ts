@@ -256,9 +256,9 @@ export function describeError(e: unknown): { code: ActionErrorCode; message: str
  * `kyc_not_approved` (fix-first build F1, 20260915000010): raised by
  * `admin_set_vendor_status(…, 'open')` and `admin_create_vendor` when the stall's
  * KYC is not approved and it is not grandfathered by `is_verified`. `details`
- * carries the KYC status. Reinstating a suspended stall asks for `open`, so this
- * is also what an operator sees when she reinstates a stall that was never
- * approved.
+ * carries the KYC status. No admin screen asks for `open` any more: Reinstate
+ * and Make visible ask for `closed` (or `pending_review` for an unapproved
+ * stall), so the owner performs the act of opening (fix-second build A1).
  */
 const ADMIN_RAISE_MESSAGES: Record<string, (e: PostgrestLike) => string> = {
   kyc_not_approved: (e) =>

@@ -12,6 +12,7 @@ import {
   ShieldCheckIcon,
   StarIcon,
   StarOffIcon,
+  StoreIcon,
   UtensilsIcon,
 } from 'lucide-react';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
@@ -35,7 +36,12 @@ import type { SortDir } from '@/lib/table-search-params';
 import type { MarketOption, VendorFormLookups, VillageOption } from '../_lib/queries';
 import { useVendorToggles } from '../_lib/use-vendor-toggles';
 import { VendorCommissionDialog } from './vendor-commission-dialog';
-import { VendorStatusConfirm } from './vendor-status-confirm';
+import {
+  VendorStatusConfirm,
+  stallIsApproved,
+  statusMenuActions,
+  type VendorStatusAction,
+} from './vendor-status-confirm';
 
 const col = createAdminColumnHelper<VendorRow>();
 
@@ -129,6 +135,8 @@ export interface VendorsTableProps {
   markets: MarketOption[];
   villages: VillageOption[];
   lookups: VendorFormLookups;
+  /** `vendor_kyc.status` for the rows on this page, keyed by vendor id. */
+  kycStatusById: Record<string, string>;
 }
 
 export function VendorsTable({
@@ -141,10 +149,23 @@ export function VendorsTable({
   markets,
   villages,
   lookups,
+  kycStatusById,
 }: VendorsTableProps) {
   const router = useRouter();
   const [commissionTarget, setCommissionTarget] = React.useState<VendorRow | null>(null);
-  const [statusTarget, setStatusTarget] = React.useState<VendorRow | null>(null);
+  // The last target stays put while the dialog animates closed, so its copy
+  // does not change under the operator's eyes.
+  const [statusTarget, setStatusTarget] = React.useState<{
+    row: VendorRow;
+    action: VendorStatusAction;
+  } | null>(null);
+  const [statusOpen, setStatusOpen] = React.useState(false);
+  const approvedRow = (row: VendorRow) =>
+    stallIsApproved(kycStatusById[row.id ?? ''], row.is_verified);
+  const openStatus = (row: VendorRow, action: VendorStatusAction) => {
+    setStatusTarget({ row, action });
+    setStatusOpen(true);
+  };
   const { pending: pendingToggle, toggleFeatured } = useVendorToggles();
 
   return (
@@ -187,13 +208,23 @@ export function VendorsTable({
               <PercentIcon />
               Set commission
             </DropdownMenuItem>
-            <DropdownMenuItem
-              variant={row.status === 'suspended' ? undefined : 'destructive'}
-              onSelect={() => setStatusTarget(row)}
-            >
-              <CoinsIcon />
-              {row.status === 'suspended' ? 'Reinstate' : 'Suspend'}
-            </DropdownMenuItem>
+            {statusMenuActions(row.status, approvedRow(row)).map((action) =>
+              action === 'make_visible' ? (
+                <DropdownMenuItem key={action} onSelect={() => openStatus(row, action)}>
+                  <StoreIcon />
+                  Make visible
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem
+                  key={action}
+                  variant={action === 'suspend' ? 'destructive' : undefined}
+                  onSelect={() => openStatus(row, action)}
+                >
+                  <CoinsIcon />
+                  {action === 'reinstate' ? 'Reinstate' : 'Suspend'}
+                </DropdownMenuItem>
+              ),
+            )}
           </>
         )}
       >
@@ -239,11 +270,12 @@ export function VendorsTable({
       />
 
       <VendorStatusConfirm
-        vendorId={statusTarget?.id ?? null}
-        vendorName={statusTarget?.name ?? 'this vendor'}
-        targetStatus={statusTarget?.status === 'suspended' ? 'open' : 'suspended'}
-        open={statusTarget !== null}
-        onOpenChange={(open) => !open && setStatusTarget(null)}
+        vendorId={statusTarget?.row.id ?? null}
+        vendorName={statusTarget?.row.name ?? 'this vendor'}
+        action={statusTarget?.action ?? null}
+        approved={statusTarget ? approvedRow(statusTarget.row) : false}
+        open={statusOpen}
+        onOpenChange={setStatusOpen}
       />
     </>
   );

@@ -99,7 +99,13 @@ export default async function VendorDetailPage({ params, searchParams }: PagePro
             <span>{vendor.village_name ?? 'No village'}</span>
           </>
         }
-        actions={<VendorHeaderActions vendor={vendor} lookups={lookups} />}
+        actions={
+          <VendorHeaderActions
+            vendor={vendor}
+            lookups={lookups}
+            kycStatus={kycSummary?.status ?? null}
+          />
+        }
       />
 
       <VendorTabs

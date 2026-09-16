@@ -12,6 +12,7 @@ import {
   ShieldOffIcon,
   StarIcon,
   StarOffIcon,
+  StoreIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,21 +25,35 @@ import type { VendorFormLookups } from '../../_lib/queries';
 import { useVendorToggles } from '../../_lib/use-vendor-toggles';
 import { VendorCommissionDialog } from '../../_components/vendor-commission-dialog';
 import { VendorFormDialog } from '../../_components/vendor-form-dialog';
-import { VendorStatusConfirm } from '../../_components/vendor-status-confirm';
+import {
+  VendorStatusConfirm,
+  stallIsApproved,
+  statusMenuActions,
+  type VendorStatusAction,
+} from '../../_components/vendor-status-confirm';
 import type { VendorRow } from '@/components/commerce/types';
 
 export function VendorHeaderActions({
   vendor,
   lookups,
+  kycStatus,
 }: {
   vendor: VendorRow;
   lookups: VendorFormLookups;
+  /** `vendor_kyc.status` (from `admin_kyc_queue`), null when it could not be read. */
+  kycStatus: string | null;
 }) {
   const [editOpen, setEditOpen] = React.useState(false);
   const [commissionOpen, setCommissionOpen] = React.useState(false);
   const [statusOpen, setStatusOpen] = React.useState(false);
+  const [statusAction, setStatusAction] = React.useState<VendorStatusAction | null>(null);
   const router = useRouter();
   const { pending, toggleFeatured } = useVendorToggles();
+  const approved = stallIsApproved(kycStatus, vendor.is_verified);
+  const openStatus = (action: VendorStatusAction) => {
+    setStatusAction(action);
+    setStatusOpen(true);
+  };
 
   return (
     <>
@@ -67,13 +82,23 @@ export function VendorHeaderActions({
             <PercentIcon />
             Set commission
           </DropdownMenuItem>
-          <DropdownMenuItem
-            variant={vendor.status === 'suspended' ? undefined : 'destructive'}
-            onSelect={() => setStatusOpen(true)}
-          >
-            {vendor.status === 'suspended' ? <BadgeCheckIcon /> : <ShieldOffIcon />}
-            {vendor.status === 'suspended' ? 'Reinstate' : 'Suspend'}
-          </DropdownMenuItem>
+          {statusMenuActions(vendor.status, approved).map((action) =>
+            action === 'make_visible' ? (
+              <DropdownMenuItem key={action} onSelect={() => openStatus(action)}>
+                <StoreIcon />
+                Make visible
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem
+                key={action}
+                variant={action === 'suspend' ? 'destructive' : undefined}
+                onSelect={() => openStatus(action)}
+              >
+                {action === 'reinstate' ? <BadgeCheckIcon /> : <ShieldOffIcon />}
+                {action === 'reinstate' ? 'Reinstate' : 'Suspend'}
+              </DropdownMenuItem>
+            ),
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -92,7 +117,8 @@ export function VendorHeaderActions({
       <VendorStatusConfirm
         vendorId={vendor.id}
         vendorName={vendor.name ?? 'this vendor'}
-        targetStatus={vendor.status === 'suspended' ? 'open' : 'suspended'}
+        action={statusAction}
+        approved={approved}
         open={statusOpen}
         onOpenChange={setStatusOpen}
       />

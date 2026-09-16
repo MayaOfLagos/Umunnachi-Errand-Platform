@@ -80,6 +80,27 @@ function reviewValue(row: KycProgressRow, a: KycFieldValue): string {
   return String(a.value);
 }
 
+/** What `saveKycAnswer` stores for a step: the value and the file path, nothing else. */
+interface SavedAnswer {
+  value: unknown;
+  filePath: string | null;
+}
+
+/** Key order does not change what a JSON value means; sort it before comparing. */
+function canonical(v: unknown): string {
+  return JSON.stringify(v ?? null, (_key, x: unknown) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(
+          Object.entries(x as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)),
+        )
+      : x,
+  );
+}
+
+function sameAnswer(a: SavedAnswer, b: SavedAnswer): boolean {
+  return (a.filePath ?? null) === (b.filePath ?? null) && canonical(a.value) === canonical(b.value);
+}
+
 function isAnswered(v: KycFieldValue): boolean {
   if (v.filePath) return true;
   if (v.value === null || v.value === undefined) return false;
@@ -97,6 +118,19 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
   const [uploading, setUploading] = React.useState<Record<string, boolean>>({});
   const [stepIndex, setStepIndex] = React.useState(startAtReview ? steps.length : 0);
   const [submitting, setSubmitting] = React.useState(false);
+  // The last value the server holds for each step: what the page loaded, then
+  // whatever a save succeeded with. Leaving a step saves only when the answer
+  // differs from this, because every `saveKycAnswer` rewrites the row's
+  // `updated_at` and adds a `kyc.answer_saved` audit row, and a vendor tapping
+  // through her steps to check them has changed nothing.
+  const savedRef = React.useRef<Record<string, SavedAnswer>>(
+    Object.fromEntries(
+      steps.map((r) => {
+        const a = toAnswerValue(r);
+        return [r.key as string, { value: a.value, filePath: a.filePath }];
+      }),
+    ),
+  );
 
   const requiredKeys = React.useMemo(
     () => steps.filter((r) => r.required).map((r) => r.key as string),
@@ -117,10 +151,14 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
       setSaving((s) => ({ ...s, [key]: true }));
       setErrors((e) => ({ ...e, [key]: null }));
       const next = { ...answers[key], ...patch };
+      const sent: SavedAnswer = {
+        value: patch.value !== undefined ? patch.value : next.value,
+        filePath: (patch.filePath !== undefined ? patch.filePath : next.filePath) ?? null,
+      };
       const res = await saveKycAnswer({
         key,
-        value: (patch.value !== undefined ? patch.value : next.value) as never,
-        filePath: patch.filePath !== undefined ? patch.filePath : next.filePath,
+        value: sent.value as never,
+        filePath: sent.filePath,
       });
       setSaving((s) => ({ ...s, [key]: false }));
       if (!res.ok) {
@@ -128,6 +166,7 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
         toast.error('Could not save that answer', { description: res.error });
         return false;
       }
+      savedRef.current[key] = sent;
       return true;
     },
     [answers],
@@ -148,6 +187,10 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
   const onBlurSave = (key: string) => {
     const v = answers[key];
     if (!v) return;
+    // Unchanged since the last successful save: nothing to write. A failed save
+    // never updates `savedRef`, so the next step change tries again.
+    const saved = savedRef.current[key];
+    if (saved && sameAnswer(saved, { value: v.value, filePath: v.filePath ?? null })) return;
     // A required checkbox cannot be saved as `false` — the RPC rejects it; clearing
     // it locally (leave unanswered) is the correct "unaccepted" state instead.
     void persist(key, { value: v.value, filePath: v.filePath });
@@ -173,6 +216,7 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
         toast.error('The file uploaded but could not be saved', { description: res.error });
         setErrors((e) => ({ ...e, [key]: res.error }));
       } else {
+        savedRef.current[key] = { value: meta, filePath: path };
         toast.success('File uploaded');
       }
     } catch (e) {
