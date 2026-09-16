@@ -4,7 +4,7 @@
  * browser against a running dev server, signed in with real owner sessions.
  *
  *   node scripts/qa/fix-first-apps-vendor.mjs --base http://localhost:3054
- *   node scripts/qa/fix-first-apps-vendor.mjs --base ... --only login,unauthorized --suffix -no-channel
+ *   node scripts/qa/fix-first-apps-vendor.mjs --base ... --only login,unauthorized --suffix=-no-channel
  *
  * Steps (`--only` takes a comma list):
  *   login         /login signed out, 360 and 1280; reads the support line's links
@@ -18,6 +18,10 @@
  *   kit           /kit's admin-locked LockedState with no support channel (360, 1280)
  *   rejected      the onboarding page for Uche Suya Spot, 360 and 1280 — used with a
  *                 temporary local edit that renders RejectedBanner (see the report)
+ *   billing, billing-return, payouts
+ *                 the "payments not set up" copy (plan cards, the Paystack return page,
+ *                 the add-bank dialog), which only renders with no provider: used with
+ *                 temporary local stubs that force that branch (see the report)
  *
  * f14 writes to the shared project: two `vendor_kyc_answers` rows of Uche Suya Spot
  * are replaced by the uploads and then PATCHed back to their original value and
@@ -475,6 +479,80 @@ try {
       const text = (await lock.innerText()).replace(/\s+/g, ' ');
       check(actions === 0, `${w}px: no action drawn`, text);
       await lock.screenshot({ path: join(OUT, `vendor-kit-admin-lock-no-channel-${w}.png`) });
+      await ctx.close();
+    }
+  }
+
+  // --- not-configured copy (needs the temporary stubs named in the report) -----
+  if (steps.has('billing')) {
+    console.log(
+      "\n/billing plan cards with Paystack not configured (stub), as Chef Obinna's Grill's owner",
+    );
+    const { file } = await stateFor(credsFor("Chef Obinna's Grill"));
+    for (const w of [360, 1280]) {
+      const ctx = await newContext(browser, w, file);
+      const page = await ctx.newPage();
+      await page.goto(`${args.base}/billing`, { waitUntil: 'networkidle', timeout: 120_000 });
+      await settle(page);
+      const note = page.locator('p', { hasText: 'Payments aren' }).first();
+      await note.scrollIntoViewIfNeeded();
+      const text = (await note.innerText()).replace(/\s+/g, ' ');
+      const hrefs = await note
+        .locator('a')
+        .evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+      check(!/support@errand|mailto:/.test(await page.content()), `${w}px: no mailto`, text);
+      console.log(`         ${w}px hrefs: ${JSON.stringify(hrefs)}`);
+      const card = note.locator('xpath=ancestor::*[contains(@class,"rounded-card")][1]');
+      await card.screenshot({ path: join(OUT, `vendor-billing-plan-not-configured-${w}.png`) });
+      await ctx.close();
+    }
+  }
+  if (steps.has('billing-return')) {
+    console.log("\n/billing/return not-configured branch (stub), as Chef Obinna's Grill's owner");
+    const { file } = await stateFor(credsFor("Chef Obinna's Grill"));
+    for (const w of [360, 1280]) {
+      const ctx = await newContext(browser, w, file);
+      const page = await ctx.newPage();
+      await page.goto(`${args.base}/billing/return?reference=QA-F15-REF`, {
+        waitUntil: 'networkidle',
+        timeout: 120_000,
+      });
+      await settle(page);
+      const note = page.locator('p', { hasText: 'connected Paystack' }).first();
+      const text = (await note.innerText()).replace(/\s+/g, ' ');
+      const hrefs = await note
+        .locator('a')
+        .evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+      check(!/support@errand|mailto:/.test(await page.content()), `${w}px: no mailto`, text);
+      console.log(`         ${w}px hrefs: ${JSON.stringify(hrefs)}`);
+      await page.screenshot({ path: join(OUT, `vendor-billing-return-not-configured-${w}.png`) });
+      await ctx.close();
+    }
+  }
+  if (steps.has('payouts')) {
+    console.log(
+      "\n/payouts add-bank dialog, provider not configured (stub), as Chef Obinna's Grill's owner",
+    );
+    const { file } = await stateFor(credsFor("Chef Obinna's Grill"));
+    for (const w of [360, 1280]) {
+      const ctx = await newContext(browser, w, file);
+      const page = await ctx.newPage();
+      await page.goto(`${args.base}/payouts`, { waitUntil: 'networkidle', timeout: 120_000 });
+      await settle(page);
+      await page
+        .getByRole('button', { name: /Add bank account/ })
+        .first()
+        .click();
+      const note = page.getByRole('status').filter({ hasText: 'set up yet' }).first();
+      await note.waitFor({ timeout: 30_000 });
+      await page.waitForTimeout(800);
+      const text = (await note.innerText()).replace(/\s+/g, ' ');
+      const hrefs = await note
+        .locator('a')
+        .evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+      check(!/support@errand|mailto:/.test(await page.content()), `${w}px: no mailto`, text);
+      console.log(`         ${w}px hrefs: ${JSON.stringify(hrefs)}`);
+      await page.screenshot({ path: join(OUT, `vendor-add-bank-not-configured-${w}.png`) });
       await ctx.close();
     }
   }
