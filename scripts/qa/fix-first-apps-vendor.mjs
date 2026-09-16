@@ -393,19 +393,23 @@ try {
       check((await view.count()) === 1, 'a PDF gets the View button');
       const [popup] = await Promise.all([wide.waitForEvent('page'), view.click()]);
       const firstUrl = popup.url();
-      await popup.waitForURL(/\/storage\/v1\/object\/sign\/vendor-kyc\//, { timeout: 30_000 });
       const opener = await popup.evaluate(() => window.opener === null).catch(() => 'unreadable');
+      // Headless Chromium hands a PDF to the download manager, so the navigation itself
+      // reports ERR_ABORTED; the request the tab makes is the proof of where it went.
+      const signedRequest = await popup
+        .waitForRequest(/\/storage\/v1\/object\/sign\/vendor-kyc\//, { timeout: 30_000 })
+        .catch(() => null);
       check(
         firstUrl === 'about:blank',
         'the tab opened synchronously inside the tap (about:blank first)',
         firstUrl,
       );
-      check(
-        /\/storage\/v1\/object\/sign\/vendor-kyc\//.test(popup.url()),
-        'then navigated to the signed PDF URL',
-        popup.url().split('?')[0].replace(U, ''),
-      );
       check(opener === true, 'window.opener is null in the tab');
+      check(
+        signedRequest !== null && signedRequest.isNavigationRequest(),
+        'then the tab navigated to the signed PDF URL',
+        signedRequest ? signedRequest.url().split('?')[0].replace(U, '') : 'no request',
+      );
       await popup.close();
       await wpage.waitForTimeout(4500);
       await wpage.screenshot({ path: join(OUT, 'vendor-kyc-pdf-row-1280.png'), fullPage: true });
