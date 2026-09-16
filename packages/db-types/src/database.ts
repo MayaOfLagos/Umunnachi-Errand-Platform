@@ -11118,6 +11118,7 @@ export type Database = {
           subject_name: string | null
           submitted_at: string | null
           updated_at: string | null
+          vendor_status: Database["public"]["Enums"]["vendor_status"] | null
           waiting_hours: number | null
         }
         Relationships: []
@@ -14427,13 +14428,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["runner_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -14443,8 +14437,8 @@ export type Database = {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
@@ -14456,13 +14450,20 @@ export type Database = {
           {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["wallet_id"]
+            columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -16680,10 +16681,6 @@ export type Database = {
       admin_upsert_kyc_requirement: { Args: { _payload: Json }; Returns: Json }
       admin_upsert_menu_item: { Args: { _payload: Json }; Returns: Json }
       admin_upsert_plan: { Args: { _payload: Json }; Returns: Json }
-      admin_verify_vendor: {
-        Args: { _vendor_id: string; _verified: boolean }
-        Returns: Json
-      }
       admin_void_referral_reward: {
         Args: { _id: string; _reason: string }
         Returns: Json
@@ -16885,6 +16882,7 @@ export type Database = {
         Args: { _items: Json; _vendor_id: string }
         Returns: Json
       }
+      order__was_settled: { Args: { _order_id: string }; Returns: boolean }
       order_party: {
         Args: { _order_id: string; _user_id: string }
         Returns: {
