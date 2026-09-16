@@ -24,23 +24,63 @@ export function WaitingState({ submittedAt }: { submittedAt: string | null }) {
   );
 }
 
-/** Approved — the celebration screen. */
-export function ApprovedState({ vendorName }: { vendorName: string }) {
+/**
+ * Approved. What happens next depends on the stall, not on the KYC row, so the
+ * screen reads the stall's real status (F2): approval moves a hidden stall to
+ * `closed` and its owner does the opening, unless an admin approved it and kept
+ * it hidden. Saying "everything is unlocked, open your stall" to an owner whose
+ * stall `vendor_set_open` will refuse is the sentence this replaces.
+ */
+export function ApprovedState({
+  vendorName,
+  stallStatus,
+}: {
+  vendorName: string;
+  stallStatus: 'open' | 'closed' | 'suspended' | 'pending_review';
+}) {
+  const copy = {
+    open: {
+      body: 'Everything on Errand is unlocked — orders, menu, wallet, payouts and more. Your stall is open, and customers can order from it now.',
+      action: { href: '/' as Route, label: 'Go to today' },
+    },
+    closed: {
+      body: 'Everything on Errand is unlocked — orders, menu, wallet, payouts and more. Your stall is listed but closed. Open it when you are ready to take orders.',
+      action: { href: '/' as Route, label: 'Open your stall' },
+    },
+    pending_review: {
+      body: 'Everything on Errand is unlocked — orders, menu, wallet, payouts and more. Errand has not made your stall visible to customers yet; you can open it as soon as they do.',
+      action: null,
+    },
+    suspended: {
+      body: 'Your details are verified, but your stall is suspended, so customers cannot see or order from it. Errand support can tell you why and reinstate it.',
+      action: { href: '/support' as Route, label: 'Talk to support' },
+    },
+  }[stallStatus];
+
   return (
     <Surface className="flex flex-col items-center gap-4 py-12 text-center">
-      <span className="rounded-card bg-good-soft text-good-ink grid size-14 place-items-center">
-        <CheckCircle2Icon className="size-6" />
+      <span
+        className={
+          stallStatus === 'suspended'
+            ? 'rounded-card bg-warn-soft text-warn-ink grid size-14 place-items-center'
+            : 'rounded-card bg-good-soft text-good-ink grid size-14 place-items-center'
+        }
+      >
+        {stallStatus === 'suspended' ? (
+          <MessageCircleWarningIcon className="size-6" />
+        ) : (
+          <CheckCircle2Icon className="size-6" />
+        )}
       </span>
       <div className="max-w-md">
         <p className="text-[19px] font-semibold">{vendorName} is verified</p>
-        <p className="text-body text-text-muted mt-2">
-          Everything on Errand is unlocked — orders, menu, wallet, payouts and more. Customers can
-          find and order from your stall once it&apos;s open.
-        </p>
+        <p className="text-body text-text-muted mt-2">{copy.body}</p>
       </div>
-      <Button asChild size="lg">
-        <Link href={'/' as Route}>Open your stall</Link>
-      </Button>
+      {copy.action && (
+        <Button asChild size="lg">
+          <Link href={copy.action.href}>{copy.action.label}</Link>
+        </Button>
+      )}
     </Surface>
   );
 }

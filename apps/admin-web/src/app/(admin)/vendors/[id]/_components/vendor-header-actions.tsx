@@ -1,12 +1,13 @@
 'use client';
 
 import * as React from 'react';
+import type { Route } from 'next';
+import { useRouter } from 'next/navigation';
 import {
   BadgeCheckIcon,
   ChevronDownIcon,
   PencilLineIcon,
   PercentIcon,
-  ShieldBanIcon,
   ShieldCheckIcon,
   ShieldOffIcon,
   StarIcon,
@@ -36,7 +37,8 @@ export function VendorHeaderActions({
   const [editOpen, setEditOpen] = React.useState(false);
   const [commissionOpen, setCommissionOpen] = React.useState(false);
   const [statusOpen, setStatusOpen] = React.useState(false);
-  const { pending, toggleVerified, toggleFeatured } = useVendorToggles();
+  const router = useRouter();
+  const { pending, toggleFeatured } = useVendorToggles();
 
   return (
     <>
@@ -52,10 +54,10 @@ export function VendorHeaderActions({
             <ChevronDownIcon />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem disabled={pending} onSelect={() => toggleVerified(vendor)}>
-            {vendor.is_verified ? <ShieldBanIcon /> : <ShieldCheckIcon />}
-            {vendor.is_verified ? 'Unverify' : 'Verify'}
+        <DropdownMenuContent align="end" className="min-w-48">
+          <DropdownMenuItem onSelect={() => router.push(`/vendors/${vendor.id}?tab=kyc` as Route)}>
+            <ShieldCheckIcon />
+            Review verification
           </DropdownMenuItem>
           <DropdownMenuItem disabled={pending} onSelect={() => toggleFeatured(vendor)}>
             {vendor.is_featured ? <StarOffIcon /> : <StarIcon />}

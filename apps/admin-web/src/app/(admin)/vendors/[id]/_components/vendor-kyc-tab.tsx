@@ -3,6 +3,8 @@
 import * as React from 'react';
 import { CheckIcon, FileTextIcon, PaperclipIcon, RotateCcwIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 import {
   Table,
   TableBody,
@@ -24,6 +26,8 @@ import type { VendorKycAnswerRow, VendorKycQueueRow } from '../_lib/queries';
 export interface VendorKycTabProps {
   vendorId: string;
   vendorName: string;
+  /** The stall's own status. Approval only moves a `pending_review` stall. */
+  vendorStatus: string | null;
   summary: VendorKycQueueRow | null;
   answers: VendorKycAnswerRow[];
 }
@@ -48,10 +52,20 @@ function answerText(row: VendorKycAnswerRow): React.ReactNode {
   return typeof row.value === 'string' ? row.value : JSON.stringify(row.value);
 }
 
-export function VendorKycTab({ vendorId, vendorName, summary, answers }: VendorKycTabProps) {
+export function VendorKycTab({
+  vendorId,
+  vendorName,
+  vendorStatus,
+  summary,
+  answers,
+}: VendorKycTabProps) {
   const [decision, setDecision] = React.useState<
     'approved' | 'changes_requested' | 'rejected' | null
   >(null);
+  // Only a hidden stall is moved by approval, so the checkbox only means
+  // anything there. It resets every time the dialog opens.
+  const hidden = vendorStatus === 'pending_review';
+  const [keepHidden, setKeepHidden] = React.useState(false);
   const status = kycStatusMeta(summary?.status);
   const canReview = summary
     ? !['not_started', 'in_progress'].includes(summary.status ?? '')
@@ -178,14 +192,50 @@ export function VendorKycTab({ vendorId, vendorName, summary, answers }: VendorK
 
       <ConfirmDialog
         open={decision === 'approved'}
-        onOpenChange={(o) => !o && setDecision(null)}
+        onOpenChange={(o) => {
+          if (!o) setDecision(null);
+          else setKeepHidden(false);
+        }}
         title={`Approve ${vendorName}'s verification?`}
-        description="Unlocks onboarding-gated features and marks the vendor verified."
+        description={
+          hidden
+            ? 'Unlocks onboarding-gated features, marks the vendor verified, and puts the stall in front of customers as closed. The owner opens it herself.'
+            : 'Unlocks onboarding-gated features and marks the vendor verified. The stall stays exactly where it is.'
+        }
         confirmLabel="Approve"
         requireReason={{ label: 'Note (optional)', minLength: 0 }}
-        onConfirm={(note) => reviewVendorKyc({ vendorId, decision: 'approved', note })}
-        successToast={{ title: 'KYC approved', description: vendorName }}
-      />
+        onConfirm={(note) =>
+          reviewVendorKyc({
+            vendorId,
+            decision: 'approved',
+            note,
+            keepHidden: hidden && keepHidden,
+          })
+        }
+        successToast={{
+          title: 'KYC approved',
+          description: hidden && !keepHidden ? `${vendorName} is now visible, closed` : vendorName,
+        }}
+      >
+        {hidden && (
+          <Field orientation="horizontal">
+            <Checkbox
+              id="kyc-keep-hidden"
+              checked={keepHidden}
+              onCheckedChange={(v) => setKeepHidden(v === true)}
+            />
+            <FieldContent>
+              <FieldLabel htmlFor="kyc-keep-hidden">
+                Approve without making the stall visible
+              </FieldLabel>
+              <FieldDescription>
+                The stall stays in review and no customer sees it. To make it visible later, approve
+                again here with this box clear.
+              </FieldDescription>
+            </FieldContent>
+          </Field>
+        )}
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={decision === 'changes_requested'}

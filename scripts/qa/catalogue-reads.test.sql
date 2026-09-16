@@ -122,7 +122,9 @@ select 6, 'rating, min order, market and village are joined through',
        count(*) > 0
    and count(*) filter (where market_name is null)  = 0
    and count(*) filter (where village_name is null) = 0
-   and count(*) filter (where min_order_kobo <= 0)  = 0
+   -- F11 (20260915000013) took every floor to zero: the assertion is that the
+   -- card carries a real number, not that the number blocks anybody.
+   and count(*) filter (where min_order_kobo is null or min_order_kobo < 0) = 0
    and bool_and(lat between 4 and 14 and lng between 2 and 15),   -- Nigeria
        jsonb_agg(jsonb_build_object('name', name, 'market', market_name, 'village', village_name,
                                     'rating', rating_avg, 'min_kobo', min_order_kobo,

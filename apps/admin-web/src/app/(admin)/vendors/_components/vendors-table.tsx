@@ -9,7 +9,6 @@ import {
   CoinsIcon,
   EyeIcon,
   PercentIcon,
-  ShieldBanIcon,
   ShieldCheckIcon,
   StarIcon,
   StarOffIcon,
@@ -146,7 +145,7 @@ export function VendorsTable({
   const router = useRouter();
   const [commissionTarget, setCommissionTarget] = React.useState<VendorRow | null>(null);
   const [statusTarget, setStatusTarget] = React.useState<VendorRow | null>(null);
-  const { pending: pendingToggle, toggleVerified, toggleFeatured } = useVendorToggles();
+  const { pending: pendingToggle, toggleFeatured } = useVendorToggles();
 
   return (
     <>
@@ -176,9 +175,9 @@ export function VendorsTable({
               <ClipboardListIcon />
               View orders
             </DropdownMenuItem>
-            <DropdownMenuItem disabled={pendingToggle} onSelect={() => toggleVerified(row)}>
-              {row.is_verified ? <ShieldBanIcon /> : <ShieldCheckIcon />}
-              {row.is_verified ? 'Unverify' : 'Verify'}
+            <DropdownMenuItem onSelect={() => router.push(`/vendors/${row.id}?tab=kyc` as Route)}>
+              <ShieldCheckIcon />
+              Review verification
             </DropdownMenuItem>
             <DropdownMenuItem disabled={pendingToggle} onSelect={() => toggleFeatured(row)}>
               {row.is_featured ? <StarOffIcon /> : <StarIcon />}

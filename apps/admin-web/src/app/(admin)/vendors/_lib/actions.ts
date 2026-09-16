@@ -53,16 +53,9 @@ export const setVendorStatus = adminAction(
   { schema: setStatusSchema, revalidate: (i) => ['/vendors', `/vendors/${i.id}`] },
 );
 
-const verifySchema = z.object({ id: z.string().uuid(), verified: z.boolean() });
-
-export const verifyVendor = adminAction(
-  'vendor.verify',
-  async (sb, input: z.infer<typeof verifySchema>) =>
-    unwrap(
-      await sb.rpc('admin_verify_vendor', { _vendor_id: input.id, _verified: input.verified }),
-    ) as VendorRow,
-  { schema: verifySchema, revalidate: (i) => ['/vendors', `/vendors/${i.id}`] },
-);
+// There is no `verifyVendor` action. `vendors.is_verified` has one writer,
+// `admin_review_kyc`, reached from the vendor's KYC tab (F9, 20260915000011);
+// the RPC this called no longer exists.
 
 const featureSchema = z.object({ id: z.string().uuid(), featured: z.boolean() });
 

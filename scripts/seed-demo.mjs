@@ -636,7 +636,8 @@ const VENDORS = [
     market: 'Eke Umunnachi',
     tagline: 'Suya till late',
     owner: 'Uche Chukwu',
-    status: 'open',
+    // Fix-first build F1: a stall whose KYC is not approved is never open.
+    status: 'closed',
     verified: false,
     featured: false,
     menu: [
@@ -782,7 +783,8 @@ const VENDORS = [
     market: 'Nkwo',
     tagline: 'Gas refills and home essentials',
     owner: 'Ikenna Umeh',
-    status: 'open',
+    // Fix-first build F1: a stall whose KYC is not approved is never open.
+    status: 'closed',
     verified: true,
     featured: false,
     inventory: [
@@ -1319,7 +1321,8 @@ async function main() {
         is_verified: v.verified,
         verified_at: v.verified ? iso(v.createdAt + between(1, 4) * DAY) : null,
         is_featured: v.featured,
-        min_order_kobo: v.category === 'groceries' ? 200000 : 100000,
+        // F11: a stall has no minimum basket unless somebody chooses one.
+        min_order_kobo: 0,
         preferences: prefs,
         display_name: prefs.shop_display_name ?? null,
         opens_at: `${String(v.opensHour).padStart(2, '0')}:00`,
@@ -3697,7 +3700,7 @@ async function main() {
           : null;
       } else if (v.status === 'closed') {
         closeT = NOW - between(30, 120) * MIN;
-        note = 'Out of gas — back tomorrow';
+        note = v.category === 'other' ? 'Out of gas — back tomorrow' : 'Closed for today';
       }
       if (closeT && closeT > openT && closeT <= NOW) {
         attendance.push({
