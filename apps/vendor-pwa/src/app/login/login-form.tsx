@@ -12,8 +12,10 @@ import { Spinner } from '@/components/ui/spinner';
 import { OtpInput, PhoneInput } from '@/components/ahia/fields';
 import { ErrandMark } from '@/components/ahia/logo';
 import { Surface } from '@/components/ahia/surface';
+import { SupportChannels } from '@/components/ahia/support-channels';
 import { toast } from '@/components/ahia/toast';
 import { formatPhone } from '@/lib/format';
+import { hasSupportLinks, type SupportLinks } from '@/lib/support';
 
 type Step = 'phone' | 'otp';
 
@@ -30,8 +32,11 @@ function friendlyAuthError(message: string): string {
 /**
  * Phone → OTP, the same flow as before, on the kit. The market-day line keeps the page
  * from feeling like a generic auth screen; the form itself is one surface, one job.
+ *
+ * The "need a stall?" line under the form offers only the support channels ops have set
+ * (`support.*` settings, read by the page); with none set, the line is not drawn.
  */
-export function LoginForm() {
+export function LoginForm({ support }: { support: SupportLinks }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get('next') ?? '/';
@@ -191,13 +196,16 @@ export function LoginForm() {
         )}
       </Surface>
 
-      <p className="text-text-faint mt-6 text-center text-[12.5px]">
-        Need a stall on Errand? Call support on{' '}
-        <a className="text-text-muted font-medium hover:underline" href="tel:+2348000000000">
-          0800 000 0000
-        </a>
-        .
-      </p>
+      {hasSupportLinks(support) && (
+        <p className="text-text-faint mt-6 text-center text-[12.5px]">
+          Need a stall on Errand?{' '}
+          <SupportChannels
+            support={support}
+            linkClassName="text-text-muted font-medium hover:underline"
+          />
+          .
+        </p>
+      )}
     </main>
   );
 }

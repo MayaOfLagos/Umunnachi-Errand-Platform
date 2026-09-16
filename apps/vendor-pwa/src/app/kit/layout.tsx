@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { AppShell } from '@/components/ahia/app-shell';
 import { VendorProvider, type VendorShellInput } from '@/components/ahia/vendor-provider';
 import { permissiveEntitlements } from '@/lib/entitlements';
+import { NO_SUPPORT_LINKS } from '@/lib/support';
 
 export const metadata: Metadata = { title: 'Kit' };
 
@@ -40,6 +41,8 @@ export default function KitLayout({ children }: { children: ReactNode }) {
       at: new Date(new Date().setHours(8, 12, 0, 0)).toISOString(),
       actorName: 'Ngozi Okafor',
     },
+    // No number in a demo either: the admin-locked example draws no support button.
+    support: NO_SUPPORT_LINKS,
     mock: true,
   };
 

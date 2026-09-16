@@ -6,7 +6,7 @@ import type { Route } from 'next';
 import { LockIcon, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Surface } from '@/components/ahia/surface';
-import { useVendorShell } from '@/components/ahia/vendor-provider';
+import { useOptionalVendorShell, useVendorShell } from '@/components/ahia/vendor-provider';
 import { lockCopy, lockReason, type FeatureKey, type LockReason } from '@/lib/entitlements';
 import { cn } from '@/lib/utils';
 
@@ -43,7 +43,11 @@ export interface LockedStateProps {
   className?: string;
 }
 
-/** The locked surface on its own — for pages that decide server-side (`featureLock`). */
+/**
+ * The locked surface on its own — for pages that decide server-side (`featureLock`).
+ * Support's channels come from the shell (the `support.*` settings); when an admin
+ * lock has no channel to offer, the surface explains and draws no button.
+ */
 export function LockedState({
   feature,
   reason,
@@ -51,16 +55,21 @@ export function LockedState({
   icon: Icon = LockIcon,
   className,
 }: LockedStateProps) {
-  const copy = lockCopy(reason, feature);
-  const external = copy.href.startsWith('mailto:');
+  const support = useOptionalVendorShell()?.support ?? null;
+  const copy = lockCopy(reason, feature, support);
 
-  const action = external ? (
+  const action = !copy.action ? null : copy.action.external ? (
     <Button asChild size={compact ? 'sm' : 'default'}>
-      <a href={copy.href}>{copy.actionLabel}</a>
+      <a
+        href={copy.action.href}
+        {...(copy.action.href.startsWith('https:') ? { target: '_blank', rel: 'noreferrer' } : {})}
+      >
+        {copy.action.label}
+      </a>
     </Button>
   ) : (
     <Button asChild size={compact ? 'sm' : 'default'}>
-      <Link href={copy.href as Route}>{copy.actionLabel}</Link>
+      <Link href={copy.action.href as Route}>{copy.action.label}</Link>
     </Button>
   );
 

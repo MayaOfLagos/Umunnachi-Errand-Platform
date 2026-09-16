@@ -6,7 +6,10 @@ import { CheckCircle2Icon, CircleXIcon, ShieldAlertIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ahia/display';
 import { Card } from '@/components/ahia/surface';
+import { SupportChannels } from '@/components/ahia/support-channels';
 import { EdgeFunctionError, invokeEdgeFunction } from '@/lib/edge';
+import { getSupportLinks } from '@/lib/settings';
+import { hasSupportLinks } from '@/lib/support';
 import { getVendorContext } from '@/lib/vendor';
 
 export const metadata: Metadata = { title: 'Confirming payment' };
@@ -48,6 +51,13 @@ export default async function BillingReturnPage({
   }
 
   const notConfigured = result?.configured === false;
+  // Only the not-configured branch asks the owner to reach support, with the reference
+  // already typed into the WhatsApp message.
+  const support = notConfigured
+    ? await getSupportLinks(
+        `Hello Errand, this is ${ctx.vendor.displayName}. My plan payment could not be verified. Reference: ${reference}. `,
+      )
+    : null;
   const success = result?.applied === true && result.status === 'success';
 
   return (
@@ -77,11 +87,18 @@ export default async function BillingReturnPage({
               <p className="text-[17px] font-semibold">Payments aren&apos;t set up yet</p>
               <p className="text-body text-text-muted mt-1">
                 Errand hasn&apos;t connected Paystack on this project, so this payment could not be
-                verified. Email{' '}
-                <a href="mailto:support@errand.ng" className="font-semibold underline">
-                  support@errand.ng
-                </a>{' '}
-                with your reference: <span className="font-mono">{reference}</span>.
+                verified.{' '}
+                {hasSupportLinks(support) ? (
+                  <>
+                    <SupportChannels support={support} linkClassName="font-semibold underline" />{' '}
+                    with your reference: <span className="font-mono">{reference}</span>.
+                  </>
+                ) : (
+                  <>
+                    Keep this reference for Errand support:{' '}
+                    <span className="font-mono">{reference}</span>.
+                  </>
+                )}
               </p>
             </div>
           </>

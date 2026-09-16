@@ -12,7 +12,7 @@ import { cache } from 'react';
 import { createServerClient, getUser } from '@errand/api-client/server';
 import {
   hasFeature,
-  lockCopy,
+  lockTitle,
   lockReason,
   parseEntitlements,
   permissiveEntitlements,
@@ -186,7 +186,7 @@ export class FeatureLockedError extends Error {
   readonly feature: FeatureKey;
   readonly reason: LockReason;
   constructor(feature: FeatureKey, reason: LockReason) {
-    super(lockCopy(reason, feature).title);
+    super(lockTitle(reason, feature));
     this.name = 'FeatureLockedError';
     this.feature = feature;
     this.reason = reason;

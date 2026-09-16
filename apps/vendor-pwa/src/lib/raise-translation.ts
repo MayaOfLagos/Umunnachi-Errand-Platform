@@ -5,7 +5,7 @@
  * codes are humanised rather than leaked raw. Client-safe (no server imports).
  */
 import type { ActionErrorCode, PostgrestLike } from '@/lib/actions-types';
-import { FEATURE_KEYS, lockCopy, type FeatureKey, type LockReason } from '@/lib/entitlements';
+import { FEATURE_KEYS, lockTitle, type FeatureKey, type LockReason } from '@/lib/entitlements';
 import { humanize } from '@/lib/status';
 
 const RAISE_MESSAGES: Record<string, string | ((e: PostgrestLike) => string)> = {
@@ -120,7 +120,7 @@ export function translateRaise(e: PostgrestLike): { code: ActionErrorCode; messa
   if (key === 'feature_locked') {
     const message =
       isLockReason(e.details) && isFeatureKey(e.hint)
-        ? lockCopy(e.details, e.hint).title
+        ? lockTitle(e.details, e.hint)
         : 'This feature is locked for your stall.';
     return { code: 'feature_locked', message };
   }

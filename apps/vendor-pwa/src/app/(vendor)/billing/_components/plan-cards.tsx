@@ -6,11 +6,13 @@ import { CheckIcon, SparklesIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Card, CardHeader, CardMeta, CardTitle } from '@/components/ahia/surface';
+import { SupportChannels } from '@/components/ahia/support-channels';
 import { toast } from '@/components/ahia/toast';
 import { FEATURE_LABELS, type FeatureKey } from '@/lib/entitlements';
 import { formatNaira } from '@/lib/format';
 import { humanize } from '@/lib/status';
 import { isFreePlan, planIntervalLabel } from '@/lib/providers/paystack';
+import { hasSupportLinks, type SupportLinks } from '@/lib/support';
 import { cn } from '@/lib/utils';
 import { startCheckout } from '../_lib/actions';
 
@@ -25,6 +27,7 @@ export function PlanCards({
   currentPlanId,
   isSubscriptionMode,
   paystackConfigured,
+  support,
 }: {
   plans: PlanRow[];
   currentPlanId: string | null;
@@ -32,6 +35,8 @@ export function PlanCards({
   isSubscriptionMode: boolean;
   /** Whether `billing-checkout` can hand back a real Paystack redirect for a paid plan. */
   paystackConfigured: boolean;
+  /** Errand support's channels, from the `support.*` settings; a null channel is not drawn. */
+  support: SupportLinks;
 }) {
   const [pendingId, setPendingId] = React.useState<string | null>(null);
 
@@ -54,7 +59,7 @@ export function PlanCards({
       setPendingId(null);
       toast.error("Payments aren't set up yet", {
         description:
-          'Errand hasn’t connected Paystack on this project. Email support@errand.ng to arrange this plan for now.',
+          'Errand hasn’t connected Paystack on this project, so this plan cannot be bought in the app yet.',
       });
       return;
     }
@@ -111,14 +116,19 @@ export function PlanCards({
             )}
             {blocked && !isCurrent && (
               <p className="text-meta">
-                Payments aren&apos;t set up yet — email{' '}
-                <a
-                  href="mailto:support@errand.ng"
-                  className="text-accent font-semibold hover:underline"
-                >
-                  support@errand.ng
-                </a>{' '}
-                to arrange this plan.
+                {hasSupportLinks(support) ? (
+                  <>
+                    Payments aren&apos;t set up yet —{' '}
+                    <SupportChannels
+                      support={support}
+                      capitalize={false}
+                      linkClassName="text-accent font-semibold hover:underline"
+                    />{' '}
+                    to arrange this plan.
+                  </>
+                ) : (
+                  'Payments aren’t set up yet, so this plan cannot be bought in the app.'
+                )}
               </p>
             )}
           </Card>

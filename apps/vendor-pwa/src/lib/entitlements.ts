@@ -2,6 +2,8 @@
  * Feature gating vocabulary (contract §Billing) — client-safe types and helpers.
  * The server side (`getEntitlements`, `requireFeature`) lives in `lib/vendor.ts`.
  */
+import type { SupportLinks } from '@/lib/support';
+
 export const FEATURE_KEYS = [
   'orders',
   'menu',
@@ -121,42 +123,73 @@ export function lockReason(
   return ent.reasons[feature] ?? (ent.onboarding_complete ? 'plan' : 'onboarding');
 }
 
-/** Copy for the locked state and the way back, per reason. */
-export function lockCopy(
-  reason: LockReason,
-  feature: FeatureKey,
-): { title: string; description: string; actionLabel: string; href: string } {
+/** The one-line lock sentence — for an action's error and a translated raise. */
+export function lockTitle(reason: LockReason, feature: FeatureKey): string {
   const label = FEATURE_LABELS[feature];
   switch (reason) {
     case 'onboarding':
+      return `${label} unlocks after onboarding`;
+    case 'plan':
+      return `${label} is not in your plan`;
+    case 'lapsed':
+      return 'Your subscription has lapsed';
+    case 'admin':
+      return `${label} is switched off for your stall`;
+  }
+}
+
+export interface LockAction {
+  label: string;
+  href: string;
+  /** A `wa.me` or `tel:` link rather than a route in this app. */
+  external: boolean;
+}
+
+/**
+ * Copy for the locked state and the way back, per reason.
+ *
+ * Pure: the `admin` reason's way back is Errand support, and the caller passes the
+ * channels in (`getSupportLinks` on the server, the shell context on the client)
+ * rather than this function fetching them. WhatsApp first, the phone line when that
+ * is all ops have set, and no action at all when neither is — never a made-up address.
+ */
+export function lockCopy(
+  reason: LockReason,
+  feature: FeatureKey,
+  support: SupportLinks | null,
+): { title: string; description: string; action: LockAction | null } {
+  const label = FEATURE_LABELS[feature];
+  const title = lockTitle(reason, feature);
+  switch (reason) {
+    case 'onboarding':
       return {
-        title: `${label} unlocks after onboarding`,
+        title,
         description:
           'Finish the Know-Your-Vendor steps and we will review your stall. Most reviews take a day.',
-        actionLabel: 'Complete onboarding',
-        href: '/onboarding',
+        action: { label: 'Complete onboarding', href: '/onboarding', external: false },
       };
     case 'plan':
       return {
-        title: `${label} is not in your plan`,
+        title,
         description: 'Move to a plan that includes it and it switches on straight away.',
-        actionLabel: 'See plans',
-        href: '/billing',
+        action: { label: 'See plans', href: '/billing', external: false },
       };
     case 'lapsed':
       return {
-        title: 'Your subscription has lapsed',
+        title,
         description: `${label} is paused until your subscription is renewed. Nothing has been deleted.`,
-        actionLabel: 'Renew subscription',
-        href: '/billing',
+        action: { label: 'Renew subscription', href: '/billing', external: false },
       };
     case 'admin':
       return {
-        title: `${label} is switched off for your stall`,
+        title,
         description:
           'Errand support turned this off. Ask them why, or what to change to get it back.',
-        actionLabel: 'Ask support',
-        href: 'mailto:support@errand.ng',
+        action: support?.whatsapp
+          ? { label: 'WhatsApp support', href: support.whatsapp, external: true }
+          : support?.tel
+            ? { label: 'Call support', href: support.tel, external: true }
+            : null,
       };
   }
 }

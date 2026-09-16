@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { AppShell } from '@/components/ahia/app-shell';
 import { LapseBanner } from '@/components/ahia/lapse-banner';
 import { VendorProvider, type VendorShellInput } from '@/components/ahia/vendor-provider';
+import { getSupportLinks } from '@/lib/settings';
 import { getShellStats, getVendorContext } from '@/lib/vendor';
 
 export default async function VendorLayout({ children }: { children: ReactNode }) {
@@ -13,7 +14,12 @@ export default async function VendorLayout({ children }: { children: ReactNode }
   if (!ctx) redirect('/login');
   if (!ctx.vendor) redirect('/unauthorized');
 
-  const [stats, cookieStore] = await Promise.all([getShellStats(ctx.vendor.id), cookies()]);
+  const [stats, cookieStore, support] = await Promise.all([
+    getShellStats(ctx.vendor.id),
+    cookies(),
+    // For the locked state's "ask support" (an admin switched a feature off).
+    getSupportLinks(`Hello Errand, this is ${ctx.vendor.displayName}. `),
+  ]);
   const defaultOpen = cookieStore.get('sidebar_state')?.value !== 'false';
 
   const value: VendorShellInput = {
@@ -37,6 +43,7 @@ export default async function VendorLayout({ children }: { children: ReactNode }
           actorName: stats.lastAttendance.actor_name,
         }
       : null,
+    support,
   };
 
   return (
