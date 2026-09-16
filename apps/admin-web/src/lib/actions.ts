@@ -263,6 +263,14 @@ export function describeError(e: unknown): { code: ActionErrorCode; message: str
 const ADMIN_RAISE_MESSAGES: Record<string, (e: PostgrestLike) => string> = {
   kyc_not_approved: (e) =>
     `This stall's KYC is ${e.details ? e.details.replace(/_/g, ' ') : 'not approved'}, so it cannot be opened. Approve it on the vendor's KYC tab first; closing or suspending a stall needs no approval.`,
+  // Fix-second R3 (20260916000010): `admin_issue_refund` on an order nothing was paid
+  // for through Errand (wallet or card). `details` is the order ref.
+  order_not_paid: (e) =>
+    `Nothing was paid for ${e.details ? `order ${e.details}` : 'this order'} through Errand, so there is nothing to refund. For goodwill, adjust the customer's wallet instead.`,
+  // Fix-second R3: the refund seam's own lock. Every admin path caps before it gets
+  // here, so seeing this means a path was missed; `details` names the amounts.
+  refund_exceeds_paid: (e) =>
+    `That refund is more than the customer paid through Errand${e.details ? ` (${e.details})` : ''}. Refund less.`,
 };
 
 function cleanPgMessage(message: string): string {
