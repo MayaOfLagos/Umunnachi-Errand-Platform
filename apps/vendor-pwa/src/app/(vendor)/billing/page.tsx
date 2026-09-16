@@ -6,6 +6,7 @@ import { StatusBadge } from '@/components/ahia/status-badge';
 import { Card, CardActions, CardHeader, CardMeta, CardTitle } from '@/components/ahia/surface';
 import { invokeEdgeFunction } from '@/lib/edge';
 import { formatDateTime } from '@/lib/format';
+import { getSupportLinks } from '@/lib/settings';
 import { getVendorContext } from '@/lib/vendor';
 import { CancelSubscriptionButton } from './_components/cancel-subscription-button';
 import { PaymentHistory } from './_components/payment-history';
@@ -35,6 +36,7 @@ export default async function BillingPage() {
     { data: plans },
     { data: payments },
     paystackConfigured,
+    support,
   ] = await Promise.all([
     sb.from('vendor_billing_state').select('*').eq('vendor_id', vendorId).maybeSingle(),
     sb
@@ -53,6 +55,9 @@ export default async function BillingPage() {
       .order('created_at', { ascending: false })
       .limit(50),
     checkPaystackConfigured(),
+    getSupportLinks(
+      `Hello Errand, this is ${ctx?.vendor?.displayName ?? 'a stall'}. I would like to arrange a plan. `,
+    ),
   ]);
 
   if (billingError || !billing) {
@@ -146,6 +151,7 @@ export default async function BillingPage() {
           currentPlanId={billing.plan_id}
           isSubscriptionMode={isSubscriptionMode}
           paystackConfigured={paystackConfigured}
+          support={support}
         />
       </div>
 

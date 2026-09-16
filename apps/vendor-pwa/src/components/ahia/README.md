@@ -36,6 +36,7 @@ Owner: Amara. Spec: [docs/VENDOR-DESIGN.md](../../../../../docs/VENDOR-DESIGN.md
 | `ConfirmDialog`                                                                                                                            | `confirm-dialog.tsx`             | client  |
 | `toast`, `AhiaToaster`                                                                                                                     | `toast.tsx`                      | client  |
 | `Gate`, `LockedState`                                                                                                                      | `gate.tsx`                       | client  |
+| `SupportChannels` (support links in a sentence; props from `getSupportLinks`)                                                              | `support-channels.tsx`           | both    |
 | `MoneyInput`, `PhoneInput`, `OtpInput`, `InputField`, `TextareaField`, `SelectField`, `SwitchField`, `MoneyField`, `PhoneField`            | `fields.tsx`                     | client  |
 | `TrendChart`, `BarsChart` + the shadcn chart primitives                                                                                    | `chart.tsx`                      | client  |
 | `ThemeProvider`                                                                                                                            | `theme-provider.tsx`             | client  |

@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { CheckCircle2Icon, ClockIcon, MessageCircleWarningIcon, XCircleIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Surface } from '@/components/ahia/surface';
+import { SupportChannels } from '@/components/ahia/support-channels';
 import { formatDateTime } from '@/lib/format';
+import { hasSupportLinks, type SupportLinks } from '@/lib/support';
 
 /** After submit — waiting for an admin to look at it. No editing while `submitted`. */
 export function WaitingState({ submittedAt }: { submittedAt: string | null }) {
@@ -110,7 +112,7 @@ export function ChangesRequestedBanner({
 }
 
 /** Shown at the top of the wizard for `rejected`. */
-export function RejectedBanner({ note }: { note: string | null }) {
+export function RejectedBanner({ note, support }: { note: string | null; support: SupportLinks }) {
   return (
     <div className="rounded-control bg-danger-soft text-danger-ink flex items-start gap-3 p-4">
       <XCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -120,9 +122,11 @@ export function RejectedBanner({ note }: { note: string | null }) {
           {note ?? "We couldn't verify your stall from what was sent."} You can update your answers
           and try again, or contact support if you think this is a mistake.
         </p>
-        <a href="mailto:support@errand.ng" className="mt-1 inline-block text-[12.5px] underline">
-          Contact support
-        </a>
+        {hasSupportLinks(support) && (
+          <p className="mt-1 text-[12.5px]">
+            <SupportChannels support={support} linkClassName="underline" />
+          </p>
+        )}
       </div>
     </div>
   );

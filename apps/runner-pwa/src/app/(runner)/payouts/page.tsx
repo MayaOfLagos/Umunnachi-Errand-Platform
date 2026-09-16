@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/oso/states';
 import { formatNaira } from '@/lib/format';
 import { readPayoutOptions } from '@/lib/money';
 import { getRunnerContext } from '@/lib/runner';
+import { getSupportLinks } from '@/lib/settings';
 import { BankAccountsCard } from './_components/bank-accounts-card';
 import { PayoutsHistory } from './_components/payouts-history';
 import { RequestPayoutDrawer } from './_components/request-payout-drawer';
@@ -55,6 +56,7 @@ export default async function PayoutsPage() {
     { data: accounts, error: accountsError },
     { data: payouts, error: payoutsError },
     { data: optionsJson },
+    support,
   ] = await Promise.all([
     sb.from('runner_wallet_summary').select('*').eq('runner_id', runnerId).maybeSingle(),
     sb
@@ -74,6 +76,7 @@ export default async function PayoutsPage() {
     // before anything is confirmed, and the RPC resolves it again server-side
     // so the client is never part of the arithmetic.
     sb.rpc('runner_payout_options'),
+    getSupportLinks('Hello Errand, I am a rider. Please add my bank account for payouts. '),
   ]);
   const payoutOptions = readPayoutOptions(optionsJson);
 
@@ -138,7 +141,7 @@ export default async function PayoutsPage() {
       {accountsError ? (
         <ErrorState message="Could not load your bank accounts. Refresh to try again." />
       ) : (
-        <BankAccountsCard accounts={bankAccounts} />
+        <BankAccountsCard accounts={bankAccounts} support={support} />
       )}
 
       {payoutsError ? (

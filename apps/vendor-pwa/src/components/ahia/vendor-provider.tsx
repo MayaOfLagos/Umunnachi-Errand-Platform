@@ -8,6 +8,7 @@
  */
 import * as React from 'react';
 import type { Entitlements } from '@/lib/entitlements';
+import type { SupportLinks } from '@/lib/support';
 
 export interface ShellUser {
   id: string;
@@ -39,6 +40,8 @@ export interface VendorShellInput {
   entitlements: Entitlements | null;
   counts: { pendingOrders: number; unreadNotifications: number };
   lastAttendance: ShellAttendance | null;
+  /** Errand support's channels from the `support.*` settings; a null channel is not drawn. */
+  support: SupportLinks;
   /** The `/kit` demo: shell actions act locally instead of calling the server. */
   mock?: boolean;
 }

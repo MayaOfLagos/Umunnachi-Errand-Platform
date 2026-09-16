@@ -19,8 +19,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardMeta } from '@/components/ahia/surface';
 import { toast } from '@/components/ahia/toast';
 import { cn } from '@/lib/utils';
-import { getKycFileUrl, saveKycAnswer, submitKyc } from '@/app/(vendor)/onboarding/_lib/actions';
+import { saveKycAnswer, submitKyc } from '@/app/(vendor)/onboarding/_lib/actions';
 import { KycField, type KycFieldValue } from '@/components/onboarding/kyc-field';
+import { openKycFileInTab } from '@/components/onboarding/kyc-file-preview';
 import {
   fileNameFromPath,
   isKycFieldType,
@@ -184,15 +185,6 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
     void requirementId;
   };
 
-  const onViewFile = async (path: string) => {
-    const res = await getKycFileUrl({ path });
-    if (!res.ok) {
-      toast.error('Could not open that file', { description: res.error });
-      return;
-    }
-    window.open(res.data, '_blank', 'noopener,noreferrer');
-  };
-
   const goNext = () => {
     if (current) onBlurSave(current.key as string);
     setStepIndex((i) => Math.min(i + 1, steps.length));
@@ -306,7 +298,7 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
             onFile={(f) => onFile(current.key as string, current.key as string, f)}
             onViewFile={
               answers[current.key as string]?.filePath
-                ? () => onViewFile(answers[current.key as string]!.filePath as string)
+                ? () => void openKycFileInTab(answers[current.key as string]!.filePath as string)
                 : undefined
             }
           />

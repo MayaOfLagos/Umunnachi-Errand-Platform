@@ -6,6 +6,7 @@ import { LockedState } from '@/components/ahia/gate';
 import { StatCard } from '@/components/ahia/stat-card';
 import { ErrorState } from '@/components/ahia/states';
 import { formatNaira } from '@/lib/format';
+import { getSupportLinks } from '@/lib/settings';
 import { featureLock, getVendorContext } from '@/lib/vendor';
 import { BankAccountsCard } from './_components/bank-accounts-card';
 import { PayoutsHistory } from './_components/payouts-history';
@@ -25,6 +26,7 @@ export default async function PayoutsPage() {
     { data: summary },
     { data: accounts, error: accountsError },
     { data: payouts, error: payoutsError },
+    support,
   ] = await Promise.all([
     sb.from('vendor_wallet_summary').select('*').eq('vendor_id', vendorId).maybeSingle(),
     sb
@@ -39,6 +41,9 @@ export default async function PayoutsPage() {
       .eq('vendor_id', vendorId)
       .order('requested_at', { ascending: false })
       .limit(50),
+    getSupportLinks(
+      `Hello Errand, this is ${ctx?.vendor?.displayName ?? 'a stall'}. Please add my bank account for payouts. `,
+    ),
   ]);
 
   const bankAccounts = accounts ?? [];
@@ -110,7 +115,7 @@ export default async function PayoutsPage() {
       {accountsError ? (
         <ErrorState message="Could not load your bank accounts. Refresh to try again." />
       ) : (
-        <BankAccountsCard accounts={bankAccounts} />
+        <BankAccountsCard accounts={bankAccounts} support={support} />
       )}
 
       {payoutsError ? (

@@ -1,5 +1,6 @@
 /**
- * Locked-state copy for the four gate reasons (`onboarding`, `plan`, `lapsed`, `admin`).
+ * Locked-state copy for the gate reasons (`onboarding`, `plan`, `lapsed`, `admin`, and the
+ * app-only `unavailable`).
  *
  * The single source of truth already lives in `@/lib/entitlements` (`lockCopy` /
  * `lockReason`) — `Gate` and `LockedState` (`src/components/ahia/gate.tsx`, frozen)

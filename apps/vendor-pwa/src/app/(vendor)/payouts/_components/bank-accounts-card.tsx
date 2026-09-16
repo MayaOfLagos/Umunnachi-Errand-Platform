@@ -17,12 +17,19 @@ import {
 } from '@/components/ahia/surface';
 import { toast } from '@/components/ahia/toast';
 import { formatBankAccount } from '@/lib/providers/paystack';
+import type { SupportLinks } from '@/lib/support';
 import { removeBankAccount, setDefaultBankAccount } from '../_lib/actions';
 import { AddBankDialog } from './add-bank-dialog';
 
 export type BankAccountRow = Database['public']['Tables']['vendor_bank_accounts']['Row'];
 
-export function BankAccountsCard({ accounts }: { accounts: BankAccountRow[] }) {
+export function BankAccountsCard({
+  accounts,
+  support,
+}: {
+  accounts: BankAccountRow[];
+  support: SupportLinks;
+}) {
   const hasDefault = accounts.some((a) => a.is_default);
   const [pendingId, setPendingId] = React.useState<string | null>(null);
 
@@ -42,7 +49,7 @@ export function BankAccountsCard({ accounts }: { accounts: BankAccountRow[] }) {
           <CardMeta>Payouts go to your default, verified account</CardMeta>
         </div>
         <CardActions>
-          <AddBankDialog hasDefault={hasDefault} />
+          <AddBankDialog hasDefault={hasDefault} support={support} />
         </CardActions>
       </CardHeader>
       {accounts.length === 0 ? (

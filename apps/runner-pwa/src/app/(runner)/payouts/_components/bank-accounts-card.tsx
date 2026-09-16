@@ -10,6 +10,7 @@ import { Card, CardActions, CardHeader, CardMeta, CardTitle, Rows } from '@/comp
 import { toast } from '@/components/oso/toast';
 import { cn } from '@/lib/utils';
 import { formatBankAccount } from '@/lib/providers/paystack';
+import type { SupportLinks } from '@/lib/support';
 import { removeBankAccount, setDefaultBankAccount } from '../_lib/actions';
 import { AddBankDrawer } from './add-bank-drawer';
 
@@ -34,7 +35,13 @@ function Pill({ tone, children }: { tone: 'quiet' | 'go'; children: React.ReactN
   );
 }
 
-export function BankAccountsCard({ accounts }: { accounts: BankAccountRow[] }) {
+export function BankAccountsCard({
+  accounts,
+  support,
+}: {
+  accounts: BankAccountRow[];
+  support: SupportLinks;
+}) {
   const hasDefault = accounts.some((a) => a.is_default);
   const [pendingId, setPendingId] = React.useState<string | null>(null);
 
@@ -54,7 +61,7 @@ export function BankAccountsCard({ accounts }: { accounts: BankAccountRow[] }) {
           <CardMeta>Payouts go to your default, verified account</CardMeta>
         </div>
         <CardActions>
-          <AddBankDrawer hasDefault={hasDefault} />
+          <AddBankDrawer hasDefault={hasDefault} support={support} />
         </CardActions>
       </CardHeader>
 

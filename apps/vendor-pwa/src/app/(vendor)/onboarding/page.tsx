@@ -10,20 +10,30 @@ import {
   WaitingState,
 } from '@/components/onboarding/state-screens';
 import { KycWizard } from '@/components/onboarding/wizard';
+import { getSupportLinks } from '@/lib/settings';
 import { getVendorContext } from '@/lib/vendor';
 
 export const metadata: Metadata = { title: 'Know Your Vendor' };
+
+// Never a cached render: the wizard fetches its signed file URLs in the browser, and
+// this page must stay a per-request read of the owner's own answers.
+export const dynamic = 'force-dynamic';
 
 export default async function OnboardingPage() {
   const ctx = await getVendorContext();
   if (!ctx?.vendor) redirect('/unauthorized');
 
   const sb = await createServerClient();
-  const { data: rows } = await sb
-    .from('vendor_kyc_progress')
-    .select('*')
-    .eq('vendor_id', ctx.vendor.id)
-    .order('sort_order', { ascending: true });
+  const [{ data: rows }, support] = await Promise.all([
+    sb
+      .from('vendor_kyc_progress')
+      .select('*')
+      .eq('vendor_id', ctx.vendor.id)
+      .order('sort_order', { ascending: true }),
+    // Only the rejected banner offers support's channels. The settings read is `cache()`d,
+    // so it is the same one the (vendor) layout already made for this request.
+    getSupportLinks(`Hello Errand, this is ${ctx.vendor.displayName}. `),
+  ]);
 
   const first = rows?.[0];
   const status = first?.kyc_status ?? 'not_started';
@@ -65,7 +75,7 @@ export default async function OnboardingPage() {
           vendorId={ctx.vendor.id}
           rows={rows ?? []}
           startAtReview
-          banner={<RejectedBanner note={first?.review_note ?? null} />}
+          banner={<RejectedBanner note={first?.review_note ?? null} support={support} />}
         />
       )}
     </div>

@@ -19,8 +19,10 @@ import {
   ResponsiveDialogTitle,
   ResponsiveDialogTrigger,
 } from '@/components/ahia/responsive-dialog';
+import { SupportChannels } from '@/components/ahia/support-channels';
 import { toast } from '@/components/ahia/toast';
 import { isValidNigerianAccountNumber, type BankOption } from '@/lib/providers/paystack';
+import { hasSupportLinks, type SupportLinks } from '@/lib/support';
 import { getBankList, resolveBankAccount } from '../_lib/actions';
 
 const INPUT = 'h-11 rounded-control bg-surface px-3.5 text-base md:h-10 md:text-sm';
@@ -38,7 +40,14 @@ function dedupeByCode(banks: BankOption[]): BankOption[] {
   return banks.filter((b) => (seen.has(b.code) ? false : (seen.add(b.code), true)));
 }
 
-export function AddBankDialog({ hasDefault }: { hasDefault: boolean }) {
+export function AddBankDialog({
+  hasDefault,
+  support,
+}: {
+  hasDefault: boolean;
+  /** Errand support's channels, from the `support.*` settings; a null channel is not drawn. */
+  support: SupportLinks;
+}) {
   const [open, setOpen] = React.useState(false);
   const [loadState, setLoadState] = React.useState<LoadState>('loading');
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -138,12 +147,16 @@ export function AddBankDialog({ hasDefault }: { hasDefault: boolean }) {
                 <p className="font-semibold">Bank verification isn&apos;t set up yet</p>
                 <p className="mt-1 opacity-90">
                   Errand hasn&apos;t connected a payments provider on this project, so new accounts
-                  can&apos;t be verified automatically right now. Email{' '}
-                  <a href="mailto:support@errand.ng" className="font-semibold underline">
-                    support@errand.ng
-                  </a>{' '}
-                  with your bank name, account number and the name on the account, and Errand
-                  support will add it for you in the meantime.
+                  can&apos;t be verified automatically right now.{' '}
+                  {hasSupportLinks(support) ? (
+                    <>
+                      <SupportChannels support={support} linkClassName="font-semibold underline" />{' '}
+                      with your bank name, account number and the name on the account, and Errand
+                      support will add it for you in the meantime.
+                    </>
+                  ) : (
+                    'Errand support can add it for you in the meantime.'
+                  )}
                 </p>
               </div>
             </div>

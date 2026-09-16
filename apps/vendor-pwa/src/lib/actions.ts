@@ -33,7 +33,7 @@ import type {
   ActionResult,
   PostgrestLike,
 } from '@/lib/actions-types';
-import { hasFeature, lockCopy, lockReason, type FeatureKey } from '@/lib/entitlements';
+import { hasFeature, lockReason, lockTitle, type FeatureKey } from '@/lib/entitlements';
 import { isMissingRelation, type Json } from '@/lib/rpc';
 import { cleanPgMessage, translateRaise } from '@/lib/raise-translation';
 import {
@@ -134,7 +134,7 @@ export function vendorAction<TInput = void, TOutput = void>(
     }
     if (opts.feature && !hasFeature(vendorCtx.entitlements, opts.feature)) {
       const reason = lockReason(vendorCtx.entitlements, opts.feature) ?? 'plan';
-      return fail('feature_locked', lockCopy(reason, opts.feature).title);
+      return fail('feature_locked', lockTitle(reason, opts.feature));
     }
 
     const ctx: VendorActionContext = {

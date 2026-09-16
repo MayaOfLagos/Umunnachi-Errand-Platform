@@ -17,12 +17,14 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldHint, Input, Label } from '@/components/ui/input';
 import { PrimaryAction } from '@/components/oso/primary-action';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SupportChannels } from '@/components/oso/support-channels';
 import { toast } from '@/components/oso/toast';
 import {
   dedupeBanksByCode,
   isValidNigerianAccountNumber,
   type BankOption,
 } from '@/lib/providers/paystack';
+import { hasSupportLinks, type SupportLinks } from '@/lib/support';
 import { getBankList, resolveBankAccount } from '../_lib/actions';
 import { NativeSelect } from './native-select';
 
@@ -39,7 +41,14 @@ type LoadState = 'loading' | 'ready' | 'not_configured' | 'error';
  * fill in, which `<ConfirmDrawer>` does not model — it validates once, on
  * confirm.
  */
-export function AddBankDrawer({ hasDefault }: { hasDefault: boolean }) {
+export function AddBankDrawer({
+  hasDefault,
+  support,
+}: {
+  hasDefault: boolean;
+  /** Errand support's channels, from the `support.*` settings; a null channel is not drawn. */
+  support: SupportLinks;
+}) {
   const [open, setOpen] = React.useState(false);
   const [loadState, setLoadState] = React.useState<LoadState>('loading');
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -152,12 +161,16 @@ export function AddBankDrawer({ hasDefault }: { hasDefault: boolean }) {
                 <p className="font-semibold">Bank verification isn&apos;t set up yet</p>
                 <p className="mt-1 opacity-90">
                   Errand hasn&apos;t connected a payments provider on this project, so new accounts
-                  can&apos;t be verified automatically right now. Email{' '}
-                  <a href="mailto:support@errand.ng" className="font-semibold underline">
-                    support@errand.ng
-                  </a>{' '}
-                  with your bank name, account number and the name on the account, and Errand
-                  support will add it for you in the meantime.
+                  can&apos;t be verified automatically right now.{' '}
+                  {hasSupportLinks(support) ? (
+                    <>
+                      <SupportChannels support={support} linkClassName="font-semibold underline" />{' '}
+                      with your bank name, account number and the name on the account, and Errand
+                      support will add it for you in the meantime.
+                    </>
+                  ) : (
+                    'Errand support can add it for you in the meantime.'
+                  )}
                 </p>
               </div>
             </div>

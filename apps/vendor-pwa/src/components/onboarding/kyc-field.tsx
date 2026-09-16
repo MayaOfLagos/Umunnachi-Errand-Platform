@@ -16,8 +16,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { PhoneInput } from '@/components/ahia/fields';
 import { toast } from '@/components/ahia/toast';
 import { cn } from '@/lib/utils';
+import { KycImagePreview } from '@/components/onboarding/kyc-file-preview';
 import {
   formatFileSize,
+  kycFileKind,
   parseKycOptions,
   type KycFieldType,
   type KycFileMeta,
@@ -44,6 +46,7 @@ export interface KycFieldProps {
   onChange: (value: string | number | boolean | null) => void;
   /** File type only — parent uploads to storage then calls `onChange`-equivalent via `onFile`. */
   onFile?: (file: File) => void;
+  /** File type only, for a file that is not drawn inline (a PDF): open it in a tab. */
   onViewFile?: () => void;
   uploading?: boolean;
 }
@@ -91,6 +94,7 @@ export function KycField({
   if (type === 'file') {
     const meta = answer.fileMeta;
     const hasFile = Boolean(answer.filePath);
+    const fileKind = hasFile ? kycFileKind(meta?.mime, answer.filePath) : null;
     const isImage = meta?.mime?.startsWith('image/');
     const inputId = `${id}-file`;
     return (
@@ -135,7 +139,7 @@ export function KycField({
               </p>
             )}
           </div>
-          {hasFile && onViewFile && (
+          {hasFile && onViewFile && fileKind !== 'image' && (
             <Button type="button" variant="ghost" size="sm" onClick={onViewFile}>
               View
             </Button>
@@ -170,6 +174,13 @@ export function KycField({
             }}
           />
         </div>
+        {answer.filePath && fileKind === 'image' && !uploading && (
+          <KycImagePreview
+            key={answer.filePath}
+            path={answer.filePath}
+            name={meta?.name ?? 'your file'}
+          />
+        )}
         {help && !error && <FieldDescription className="text-[12.5px]">{help}</FieldDescription>}
         {error && <FieldError className="text-[12.5px]">{error}</FieldError>}
       </Field>
