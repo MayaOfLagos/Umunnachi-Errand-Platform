@@ -16680,10 +16680,6 @@ export type Database = {
       admin_upsert_kyc_requirement: { Args: { _payload: Json }; Returns: Json }
       admin_upsert_menu_item: { Args: { _payload: Json }; Returns: Json }
       admin_upsert_plan: { Args: { _payload: Json }; Returns: Json }
-      admin_verify_vendor: {
-        Args: { _vendor_id: string; _verified: boolean }
-        Returns: Json
-      }
       admin_void_referral_reward: {
         Args: { _id: string; _reason: string }
         Returns: Json
@@ -17546,6 +17542,7 @@ export type Database = {
       score__weights: { Args: never; Returns: Json }
       settle__components: { Args: { _order_id: string }; Returns: Json }
       settle__debt_applied: { Args: { _order_id: string }; Returns: number }
+      settle__deferred_refunds: { Args: { _order_id: string }; Returns: Json }
       settle__errand_goods: {
         Args: { _order_id: string; _runner_id: string }
         Returns: Json

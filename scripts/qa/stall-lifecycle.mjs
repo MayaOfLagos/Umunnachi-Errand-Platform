@@ -395,7 +395,19 @@ async function main() {
   );
 
   // -------------------------------------------------------------------------
-  step(5, 'F1 — the backfill moved exactly the two stalls the brief named');
+  step(5, 'F9 — admin_verify_vendor is gone; is_verified has one writer');
+  const gone = await call(adminTok, 'admin_verify_vendor', {
+    _vendor_id: nkwo.vendor_id,
+    _verified: true,
+  });
+  check(
+    !gone.ok && gone.status === 404,
+    'admin_verify_vendor no longer exists for an admin JWT',
+    `${gone.status} ${typeof gone.body === 'object' ? (gone.body.message ?? '') : ''}`,
+  );
+
+  // -------------------------------------------------------------------------
+  step(6, 'F1 — the backfill moved exactly the two stalls the brief named');
   const closedByBackfill = await get(
     `vendor_attendance_events?note=like.Fix-first%20build%20F1*&select=vendor_id,action,source,vendors(name,status)`,
   );
@@ -422,7 +434,7 @@ async function main() {
   );
 
   // -------------------------------------------------------------------------
-  step(6, 'clean up');
+  step(7, 'clean up');
   const removed = await removeTestStall();
   check(removed === 1, 'the throwaway stall is gone', `${removed} removed`);
   await removeCustomer(testCustomerId);
