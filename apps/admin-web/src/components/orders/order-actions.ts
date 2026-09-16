@@ -45,6 +45,8 @@ const RPC_MESSAGES: Record<string, string> = {
   already_disputed: 'This order is already marked as disputed.',
   not_disputed: 'This order is not disputed, so there is nothing to resolve.',
   bad_outcome: 'Choose whether the order counts as delivered or cancelled.',
+  dispute_never_settled:
+    'This order never went through delivery settlement, so marking it delivered would leave money unaccounted for. Resolve it as cancelled, with a refund if the customer is owed one.',
   runner_not_found: 'That runner is no longer on the fleet. Pick someone else.',
   runner_suspended: 'That runner is suspended. Pick someone else.',
   wrong_state: 'The order moved on since this page loaded. Refresh and try again.',
