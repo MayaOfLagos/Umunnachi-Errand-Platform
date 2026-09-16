@@ -52,6 +52,22 @@ export function parseKycFileMeta(value: unknown): KycFileMeta | null {
   };
 }
 
+export type KycFileKind = 'image' | 'pdf' | 'other';
+
+/**
+ * How to show an uploaded file back: an image inline, a PDF in a tab. The saved `mime`
+ * wins; a seeded or older answer without one falls back to the path's extension.
+ */
+export function kycFileKind(mime: string | undefined, path: string | null): KycFileKind {
+  const m = mime?.toLowerCase();
+  if (m?.startsWith('image/')) return 'image';
+  if (m === 'application/pdf') return 'pdf';
+  const ext = path?.split('.').pop()?.toLowerCase();
+  if (ext === 'jpg' || ext === 'jpeg' || ext === 'png' || ext === 'webp') return 'image';
+  if (ext === 'pdf') return 'pdf';
+  return 'other';
+}
+
 /** Best-effort file name when `value` did not carry one — the last path segment. */
 export function fileNameFromPath(path: string | null): string | null {
   if (!path) return null;

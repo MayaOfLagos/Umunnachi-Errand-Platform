@@ -14,6 +14,10 @@ import { getVendorContext } from '@/lib/vendor';
 
 export const metadata: Metadata = { title: 'Know Your Vendor' };
 
+// Never a cached render: the wizard fetches its signed file URLs in the browser, and
+// this page must stay a per-request read of the owner's own answers.
+export const dynamic = 'force-dynamic';
+
 export default async function OnboardingPage() {
   const ctx = await getVendorContext();
   if (!ctx?.vendor) redirect('/unauthorized');

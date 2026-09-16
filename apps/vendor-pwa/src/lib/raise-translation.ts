@@ -98,6 +98,9 @@ const RAISE_MESSAGES: Record<string, string | ((e: PostgrestLike) => string)> = 
     e.details
       ? `Answer the rest before sending: ${cleanPgMessage(e.details)}`
       : 'Answer every required question before sending your details.',
+  // `vendor_save_kyc_answer` refuses a file path outside `<vendor_id>/` — in practice an
+  // upload that did not land where the wizard put it. Same sentence as the runner app.
+  invalid_file_path: 'That file did not upload properly. Try again.',
 };
 
 function isLockReason(v: unknown): v is LockReason {
