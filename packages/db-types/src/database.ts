@@ -11118,6 +11118,7 @@ export type Database = {
           subject_name: string | null
           submitted_at: string | null
           updated_at: string | null
+          vendor_status: Database["public"]["Enums"]["vendor_status"] | null
           waiting_hours: number | null
         }
         Relationships: []
@@ -14427,13 +14428,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["runner_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -14443,8 +14437,8 @@ export type Database = {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
@@ -14456,13 +14450,20 @@ export type Database = {
           {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["wallet_id"]
+            columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -16536,7 +16537,12 @@ export type Database = {
         Returns: Json
       }
       admin_review_kyc: {
-        Args: { _decision: string; _note?: string; _vendor_id: string }
+        Args: {
+          _decision: string
+          _keep_hidden?: boolean
+          _note?: string
+          _vendor_id: string
+        }
         Returns: Json
       }
       admin_review_runner_kyc: {
@@ -16675,10 +16681,6 @@ export type Database = {
       admin_upsert_kyc_requirement: { Args: { _payload: Json }; Returns: Json }
       admin_upsert_menu_item: { Args: { _payload: Json }; Returns: Json }
       admin_upsert_plan: { Args: { _payload: Json }; Returns: Json }
-      admin_verify_vendor: {
-        Args: { _vendor_id: string; _verified: boolean }
-        Returns: Json
-      }
       admin_void_referral_reward: {
         Args: { _id: string; _reason: string }
         Returns: Json
@@ -16880,6 +16882,7 @@ export type Database = {
         Args: { _items: Json; _vendor_id: string }
         Returns: Json
       }
+      order__was_settled: { Args: { _order_id: string }; Returns: boolean }
       order_party: {
         Args: { _order_id: string; _user_id: string }
         Returns: {
@@ -17541,6 +17544,7 @@ export type Database = {
       score__weights: { Args: never; Returns: Json }
       settle__components: { Args: { _order_id: string }; Returns: Json }
       settle__debt_applied: { Args: { _order_id: string }; Returns: number }
+      settle__deferred_refunds: { Args: { _order_id: string }; Returns: Json }
       settle__errand_goods: {
         Args: { _order_id: string; _runner_id: string }
         Returns: Json
@@ -17568,6 +17572,10 @@ export type Database = {
         }
         Returns: number
       }
+      settle__vendor_commission: {
+        Args: { _order_id: string; _subtotal_kobo: number; _vendor_id: string }
+        Returns: Json
+      }
       vendor__audit: {
         Args: {
           _action: string
@@ -17583,6 +17591,13 @@ export type Database = {
       vendor__feature_reason: {
         Args: { _feature: string; _vendor_id: string }
         Returns: string
+      }
+      vendor__fee_pct: {
+        Args: { _vendor_id: string }
+        Returns: {
+          fee_pct: number
+          fee_source: string
+        }[]
       }
       vendor__kyc_summary: { Args: { _vendor_id: string }; Returns: Json }
       vendor__lock_order: { Args: { _order_id: string }; Returns: string }
@@ -17607,6 +17622,29 @@ export type Database = {
         Returns: undefined
       }
       vendor__resolve: { Args: { _vendor_id?: string }; Returns: string }
+      vendor__set_attendance: {
+        Args: {
+          _note: string
+          _open: boolean
+          _source: string
+          _vendor_id: string
+        }
+        Returns: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: string
+          note: string | null
+          source: string
+          vendor_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "vendor_attendance_events"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       vendor_adjust_stock: {
         Args: {
           _delta: number

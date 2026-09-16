@@ -427,7 +427,10 @@ async function deliver(orderId) {
   );
 
   // -------------------------------------------------------------------------
-  step(4, 'A customer cancels a paid order — the policy refund, and a ledger row (§1, §2)');
+  step(
+    4,
+    'A customer cancels a paid order — the policy refund, and no ledger row (§1, §2, fix-first F4)',
+  );
 
   const paid = await place(actorTok, 'wallet');
   const pCancel = await rpcAs(actorTok, 'customer_cancel_order', {
@@ -458,9 +461,14 @@ async function deliver(orderId) {
     'one refund row, on the customer’s own wallet',
     pWallet.map((w) => `${w.type}${w.direction}${naira(w.amount_kobo)}`).join(' ') || 'none',
   );
+  // Fix-first F4 (20260915000020) changed this expectation. A cancelled order
+  // never earned margin -- commission and the service fee are recorded at
+  // delivery and only at delivery -- so its refund is a wallet row and NOT a
+  // negative platform_ledger row. Before F4 this asserted exactly one ledger row,
+  // and 130 of those rows were wrong.
   check(
-    pLedger.length === 1 && Number(pLedger[0].signed_kobo) === -Number(pCancel.refund_kobo),
-    'one platform_ledger row, source refund, negative',
+    pLedger.length === 0,
+    'no platform_ledger row: a cancelled order earned no margin to give back',
     pLedger.map((l) => `${l.source} ${naira(l.signed_kobo)}`).join(' ') || 'none',
   );
   check(pEvents.length === 1, 'one `refunded` event on the timeline', `${pEvents.length}`);
@@ -495,9 +503,11 @@ async function deliver(orderId) {
   const twiceL = await get(
     `platform_ledger?select=id&related_order_id=eq.${unpaid.order_id}&source=eq.refund`,
   );
+  // F4: the unpaid order is cancelled and earned nothing, so the one refund has
+  // no ledger row. Before F4 this expected one.
   check(
-    twiceW.length === 1 && twiceL.length === 1,
-    'the same refund issued twice writes once',
+    twiceW.length === 1 && twiceL.length === 0,
+    'the same refund issued twice writes once, and no ledger row on a cancelled order',
     `${twiceW.length} wallet row(s), ${twiceL.length} ledger row(s)`,
   );
 
@@ -531,9 +541,11 @@ async function deliver(orderId) {
     'the vendor rejects it and the customer is made whole',
     `${vReject.previous_status} → ${naira(vReject.refund_kobo)} of ${naira(rejected.total_kobo)}`,
   );
+  // F4: a rejected order never delivered and earned no margin. Before F4 this
+  // expected the whole refund as a negative platform_ledger row.
   check(
-    vLedger.length === 1 && Number(vLedger[0].signed_kobo) === -Number(rejected.total_kobo),
-    'the whole refund is on the platform ledger',
+    vLedger.length === 0,
+    'no platform_ledger row: a rejected order earned no margin to give back',
     vLedger.map((l) => naira(l.signed_kobo)).join(' ') || 'none',
   );
 

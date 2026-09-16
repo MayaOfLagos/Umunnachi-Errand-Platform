@@ -80,7 +80,7 @@ export default async function BillingPage() {
       <PageHeader
         title="Billing"
         description="How your stall is charged."
-        info="Your plan sets the commission taken from each delivered order. Switching takes effect right away — a paid plan starts billing immediately and the free plan applies at once."
+        info="Your plan sets the commission taken from each delivered order, and that is the rate charged when the order is delivered. Switching takes effect right away — a paid plan starts billing immediately and the free plan applies at once."
       />
 
       <Card as="section">

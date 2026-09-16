@@ -32,27 +32,27 @@ export function describeBillingMode(b: BillingStateRow): ModeCopy {
   if (b.mode === 'exempt' || b.exempt) {
     return {
       title: 'No commission — exempt',
-      body: 'Errand support has waived the per-order commission for your stall. You keep the full amount of every order, minus nothing.',
+      body: 'Errand support has waived the per-order commission for your stall. Every order delivered from now on pays you the full amount, minus nothing.',
     };
   }
   if (b.mode === 'custom_pct') {
     return {
       title: `Custom rate — ${fee ?? '—'} per order`,
-      body: 'Errand support arranged this rate for your stall instead of the standard platform percentage.',
+      body: 'Errand support arranged this rate for your stall instead of the standard platform percentage. It is the rate charged on every order delivered from now on.',
     };
   }
   if (b.mode === 'subscription') {
     return {
       title: b.plan_name ? `${b.plan_name} plan` : 'Subscription plan',
       body: fee
-        ? `Plus ${fee} commission on each delivered order, on top of your subscription.`
+        ? `Plus ${fee} commission on each order delivered from now on, on top of your subscription.`
         : 'No extra commission on top of your subscription.',
     };
   }
   // platform_pct — the default when a stall has no plan and no override.
   return {
     title: `Platform percentage — ${fee ?? '—'} per order`,
-    body: 'No monthly subscription. Errand takes this percentage from each delivered order; the rest is paid into your wallet as soon as it is delivered.',
+    body: 'No monthly subscription. Errand takes this percentage from each order it delivers for you; the rest is paid into your wallet as soon as it is delivered.',
   };
 }
 

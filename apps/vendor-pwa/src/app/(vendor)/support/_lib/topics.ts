@@ -26,7 +26,7 @@ export const SUPPORT_TOPICS: readonly SupportTopic[] = [
   {
     question: 'What does Errand take, and can I change it?',
     answer: [
-      'Errand takes a commission from each delivered order. Your plan sets the rate, and the order page shows you what you earn on that order after it.',
+      'Errand takes a commission from each delivered order. Your plan sets the rate, that is the rate charged the moment the order is delivered, and the order page shows you what you earned on that order after it.',
       'You can switch plan yourself at any time. A change takes effect straight away — it is not held to the end of a month.',
     ],
     link: { href: '/billing', label: 'See your plan' },

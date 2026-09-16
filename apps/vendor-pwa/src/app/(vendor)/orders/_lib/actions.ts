@@ -2,9 +2,17 @@
 
 /**
  * Order queue + detail actions — the only way the orders pages write anything.
- * Every mutation runs through `vendorAction` (feature: 'orders') onto the contract
- * RPCs (`vendor_respond_to_order`, `vendor_advance_order`, `vendor_report_issue`),
- * which audit themselves. `advanceOrder` additionally fires `dispatch-order` once an
+ * Every mutation runs through `vendorAction` onto the contract RPCs
+ * (`vendor_respond_to_order`, `vendor_advance_order`, `vendor_report_issue`),
+ * which audit themselves.
+ *
+ * `feature: 'orders'` is on `respondToOrder` ALONE, and that matches the
+ * database: fix-first F7 gates the accept branch of `vendor_respond_to_order`
+ * with `vendor__require_feature(vendor, 'orders')` and gates nothing else. A
+ * stall that has already taken a customer's paid order must always be able to
+ * finish it or hand it back — a lock means "cannot take new work", never
+ * "trapped holding a customer's money" — so advancing, rejecting and reporting
+ * an issue carry no entitlement on either side of the wire. `advanceOrder` additionally fires `dispatch-order` once an
  * order goes `ready_for_pickup`, scheduled with `after()` so the response is not held
  * up by the edge function's runner-polling loop (see docs/vendor-build/08-FINDINGS.md,
  * Obi 03:55 — dispatch-order accepts the vendor owner's JWT and polls for ~45s).
@@ -64,7 +72,6 @@ export const advanceOrder = vendorAction(
   },
   {
     schema: advanceSchema,
-    feature: 'orders',
     revalidate: (input) => ['/orders', `/orders/${input.order_id}`, '/'],
   },
 );
@@ -94,7 +101,6 @@ export const rejectOrder = vendorAction(
     ),
   {
     schema: rejectSchema,
-    feature: 'orders',
     revalidate: (input) => ['/orders', `/orders/${input.order_id}`, '/'],
   },
 );
@@ -110,7 +116,6 @@ export const reportIssue = vendorAction(
     unwrap(await sb.rpc('vendor_report_issue', { _order_id: input.order_id, _note: input.note })),
   {
     schema: reportIssueSchema,
-    feature: 'orders',
     revalidate: (input) => [`/orders/${input.order_id}`, '/orders'],
   },
 );
