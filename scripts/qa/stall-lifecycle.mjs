@@ -169,6 +169,7 @@ async function removeCustomer(id) {
 
 // ---------------------------------------------------------------------------
 
+const MEDIA_BUCKET = 'vendor-media';
 const TEST_NAME = 'QA Lifecycle Stall (delete me)';
 let testId = null;
 let testCustomerId = null;
@@ -442,7 +443,56 @@ async function main() {
   }
 
   // -------------------------------------------------------------------------
-  step(6, 'F9 — admin_verify_vendor is gone; is_verified has one writer');
+  step(6, 'F12 — the public media bucket takes images and nothing else');
+  const demoTok = await signIn(vendorCreds.email, vendorCreds.password);
+  const upload = async (name, type, body) => {
+    const r = await fetch(
+      `${U}/storage/v1/object/${MEDIA_BUCKET}/${vendorCreds.vendor_id}/${name}`,
+      {
+        method: 'POST',
+        headers: { apikey: ANON, authorization: `Bearer ${demoTok}`, 'content-type': type },
+        body,
+      },
+    );
+    return { ok: r.ok, status: r.status, text: (await r.text()).slice(0, 160) };
+  };
+
+  const svg = await upload(
+    'qa-lifecycle.svg',
+    'image/svg+xml',
+    '<svg xmlns="http://www.w3.org/2000/svg"/>',
+  );
+  check(
+    !svg.ok,
+    'the demo vendor cannot upload an image/svg+xml object to vendor-media',
+    `${svg.status} ${svg.text}`,
+  );
+
+  const png = await upload(
+    'qa-lifecycle.png',
+    'image/png',
+    Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    ),
+  );
+  check(png.ok, 'a PNG still uploads', `${png.status} ${png.text}`);
+  if (png.ok) {
+    await fetch(
+      `${U}/storage/v1/object/${MEDIA_BUCKET}/${vendorCreds.vendor_id}/qa-lifecycle.png`,
+      {
+        method: 'DELETE',
+        headers: { apikey: ANON, authorization: `Bearer ${demoTok}` },
+      },
+    );
+    const left = await get(
+      `objects?select=name&bucket_id=eq.${MEDIA_BUCKET}&name=eq.${vendorCreds.vendor_id}%2Fqa-lifecycle.png`,
+    ).catch(() => []);
+    check(left.length === 0, 'and the proof PNG is deleted again', `${left.length} left`);
+  }
+
+  // -------------------------------------------------------------------------
+  step(7, 'F9 — admin_verify_vendor is gone; is_verified has one writer');
   const gone = await call(adminTok, 'admin_verify_vendor', {
     _vendor_id: nkwo.vendor_id,
     _verified: true,
@@ -454,7 +504,7 @@ async function main() {
   );
 
   // -------------------------------------------------------------------------
-  step(7, 'F1 — the backfill moved exactly the two stalls the brief named');
+  step(8, 'F1 — the backfill moved exactly the two stalls the brief named');
   const closedByBackfill = await get(
     `vendor_attendance_events?note=like.Fix-first%20build%20F1*&select=vendor_id,action,source,vendors(name,status)`,
   );
@@ -481,7 +531,7 @@ async function main() {
   );
 
   // -------------------------------------------------------------------------
-  step(8, 'clean up');
+  step(9, 'clean up');
   const removed = await removeTestStall();
   check(removed === 1, 'the throwaway stall is gone', `${removed} removed`);
   await removeCustomer(testCustomerId);

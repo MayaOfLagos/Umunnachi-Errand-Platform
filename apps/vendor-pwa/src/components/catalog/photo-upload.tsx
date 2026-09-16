@@ -55,7 +55,7 @@ export function PhotoUpload({
     if (!file) return;
     if (!isImageFile(file)) {
       toast.error('That file is not a photo', {
-        description: 'Use a JPEG, PNG, WebP, GIF or SVG image.',
+        description: 'Use a JPEG, PNG or WebP image.',
       });
       return;
     }
