@@ -157,3 +157,46 @@ the text below `sm` would fix it. Not touched.
 replaces the vendor app's `mailto:` with the WhatsApp and phone links; this file
 is one I edited for F2, so flagging it in case it is not on Apps' list. I did not
 change it, to keep out of F15's way.
+
+> **Apps, 2026-09-16:** done in F15 (`6a6f49e`): `RejectedBanner` takes the support
+> links and draws "WhatsApp support or call …", or nothing when no channel is set.
+
+### [Apps] The runner's `getKycFileUrl` has the same hole F13 closed on the vendor side — 2026-09-16
+
+`apps/runner-pwa/src/app/(runner)/onboarding/_lib/actions.ts:52-62` takes `{ path: z.string().min(1) }`
+and calls `createSignedUrl(input.path, 300)` on `runner-kyc` with no check that the path sits in the
+caller's own folder. Storage RLS refuses a cross-rider read (`runner_owns_folder`,
+`20260909000004_runner_kyc_profile.sql:143-145`), so it is a missing second lock, not an open door,
+exactly as F13 was. The fix is the same guard: refuse unless `input.path` starts with the rider's id and a
+`/`, and has no `..` segment. Not changed: F13 names the vendor action only.
+
+### [Apps] Every step change in the vendor KYC wizard re-saves the step it leaves, and writes an audit row — 2026-09-16
+
+`apps/vendor-pwa/src/components/onboarding/wizard.tsx:189,194`: `goNext` and `goToStep` call
+`onBlurSave(current.key)`, which always calls `saveKycAnswer`, whether or not the answer changed. Each
+call rewrites `vendor_kyc_answers.updated_at` and adds a `kyc.answer_saved` row through `vendor__audit`.
+Seen during the F14 proof: two uploads produced three `kyc.answer_saved` rows per run, the third from
+switching tabs. On a prepaid bundle it is also a round trip per tap. What I would do: persist only when
+the value differs from the last saved one.
+
+### [Apps] Seeded KYC file answers point at objects that do not exist — 2026-09-16
+
+Uche Suya Spot and Ikenna Gas & Household carry `owner_id_document/nin.jpg` and `shop_photo/front.jpg`
+answers, but `vendor-kyc` holds nothing under either folder (listed through the service role on
+2026-09-16). `createSignedUrl` answers "Object not found", so the admin KYC tab's file links fail for
+them, and the vendor wizard's new inline preview (F14) shows its quiet "We could not show this file"
+line. Seed data, not a code defect: `scripts/seed-demo.mjs` should upload a placeholder image or not
+write a file answer.
+
+### [Apps] The runner account page tells a suspended rider to call support and gives no number — 2026-09-16
+
+`apps/runner-pwa/src/app/(runner)/account/page.tsx:135`: "Call support if you think this is a
+mistake." with no link. Not a placeholder (it prints nothing false), so outside F15's list. The runner
+app now has `SupportChannels` (`components/oso/support-channels.tsx`) and `getSupportLinks`; the page
+could draw the channels the way the rejected banner does.
+
+### [Apps] admin-web's sidebar links `mailto:ops@errand.ng` and `mailto:feedback@errand.ng` — 2026-09-16
+
+`apps/admin-web/src/components/app-sidebar.tsx:123-124`. Neither address is a setting, and nothing says
+either mailbox exists. Admin-facing and outside F15 (vendor and runner apps only). One question for the
+owner: do these mailboxes exist, or should the two items go?
