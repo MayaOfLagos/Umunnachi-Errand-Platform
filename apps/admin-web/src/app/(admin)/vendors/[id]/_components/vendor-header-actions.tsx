@@ -54,7 +54,7 @@ export function VendorHeaderActions({
             <ChevronDownIcon />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" className="min-w-48">
           <DropdownMenuItem onSelect={() => router.push(`/vendors/${vendor.id}?tab=kyc` as Route)}>
             <ShieldCheckIcon />
             Review verification

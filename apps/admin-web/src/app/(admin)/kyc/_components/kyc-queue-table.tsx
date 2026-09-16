@@ -120,6 +120,8 @@ export function KycQueueTable({ rows }: { rows: KycQueueRow[] }) {
         <ToggleGroup
           type="single"
           variant="outline"
+          // The labels are long; at 360px they wrap instead of pushing the page sideways.
+          className="flex-wrap"
           value={attention}
           onValueChange={(v) => v && setAttention(v as AttentionFilter)}
         >
