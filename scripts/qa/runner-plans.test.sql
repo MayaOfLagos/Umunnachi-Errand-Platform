@@ -1,6 +1,6 @@
 -- Runner plans and entitlements — acceptance suite for 20260911000004 (Amaka).
 --
---   supabase db query --linked -f scripts/qa/runner-plans.test.sql
+--   node scripts/qa/migration-dry-run.mjs scripts/qa/runner-plans.test.sql
 --
 -- One transaction, rolled back: it builds five exact plan states on real riders,
 -- asserts every acceptance criterion in docs/money-build/04-TASKS/amaka.md, and
@@ -24,6 +24,19 @@
 -- The companion `pnpm plans:verify` (scripts/qa/runner-plans.mjs) asserts the
 -- standing invariants against whatever is actually in the database; this one
 -- proves the behaviour by constructing it.
+
+-- Fix-second build P7: this file writes, so it refuses to run anywhere but
+-- `scripts/qa/migration-dry-run.mjs`, which sets `qa.dry_run` inside the
+-- transaction it rolls back. Run directly, this raises before anything else
+-- and the implicit transaction writes nothing.
+do $qa_guard$
+begin
+  if coalesce(current_setting('qa.dry_run', true), '') <> 'on' then
+    raise exception 'qa_dry_run_required'
+      using detail = 'This test writes. Run it through scripts/qa/migration-dry-run.mjs, which rolls it back.';
+  end if;
+end
+$qa_guard$;
 
 begin;
 
