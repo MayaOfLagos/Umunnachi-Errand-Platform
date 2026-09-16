@@ -254,7 +254,7 @@ select 9, 'customer_errand_options tells the form what it will be judged against
    and (o ->> 'max_budget_kobo')::bigint > (o ->> 'min_budget_kobo')::bigint
    and (o ->> 'service_fee_kobo')::bigint = (select (value #>> '{}')::bigint from public.admin_settings
                                               where key = 'pricing.custom_errand_service_fee_kobo')
-   and not (o ->> 'budget_charged')::boolean
+   and (o ->> 'budget_charged')::boolean      -- true since 20260916000022 (the budget is charged)
    and o -> 'villages' = public.customer_villages()   -- Nneka's list, not a second copy
    and jsonb_array_length(o -> 'villages') = (select count(*) from public.villages where active)
    and (o #>> '{villages,0,lng}')::numeric between -180 and 180
@@ -289,7 +289,7 @@ select 10, 'an errand is priced: subtotal 0, distance measured from a market, ti
    and (q #>> '{breakdown,priced_by}') = 'quote_errand_pricing'
    and (q #>> '{breakdown,pickup_source}') = 'nearest_market'
    and (q #>> '{breakdown,pickup_market_id}') = (select v ->> 'id' from qa_fx where k = 'pickup')
-   and not (q #>> '{breakdown,budget_charged}')::boolean,
+   and (q #>> '{breakdown,budget_charged}')::boolean,   -- true since 20260916000022
        q
   from (select v as q from qa_fx where k = 'quote') x;
 
