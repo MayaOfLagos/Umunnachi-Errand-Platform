@@ -8,7 +8,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { getOrder, getTipSettings, type OrderDetailRow } from '@/lib/orders';
 import { getPublicSettings } from '@/lib/catalogue/queries';
-import { orderTitle, stageMeta } from '@/lib/order-display';
+import { noRiderMoney, orderTitle, stageMeta } from '@/lib/order-display';
 import {
   canDispute,
   cancelledBy,
@@ -347,6 +347,9 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
   // wants to know when they open one, and the refund that came with it is the
   // second, so both are said here rather than left to the timeline.
   const ended = cancelledBy(order.status);
+  // Dispatch gave up. The heading says no rider could be found, and the line
+  // under it says where the money is, read from the order's refund rows.
+  const noRider = order.stage === 'no_rider' ? noRiderMoney(order) : null;
 
   return (
     <section className="rounded-xl2 border-ink/5 relative overflow-hidden border bg-white py-4 pl-5 pr-4">
@@ -409,13 +412,36 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
           ₦13,000 the seed refunded on E14030 was stated by the receipt at the
           bottom of the page and nowhere near the heading that says what
           happened. A dispute resolved in the customer's favour is the same
-          shape on a delivered order. */}
-      {order.refunded_kobo > 0 && (
-        <p className="text-body mt-1 font-semibold tabular-nums text-emerald-700">
-          {ended?.refundIsFull
-            ? `Refunded in full — ${formatNaira(order.refunded_kobo)} is back in your Errand wallet.`
-            : `${formatNaira(order.refunded_kobo)} is back in your Errand wallet.`}
-        </p>
+          shape on a delivered order. The no-rider order gets its own line
+          (`noRiderMoney`): the refund is automatic there, so the page says
+          whether it actually landed, and says so when it has not. */}
+      {noRider ? (
+        <>
+          <p
+            className={cn(
+              'text-body mt-1 font-semibold tabular-nums',
+              noRider.kind === 'back' ? 'text-emerald-700' : 'text-ink-soft',
+            )}
+          >
+            {noRider.text}
+          </p>
+          {noRider.kind === 'owed' && (
+            <Link
+              href={`/support?order=${order.ref}` as Route}
+              className="text-body-sm mt-2 inline-flex font-semibold text-orange-600 hover:text-orange-700"
+            >
+              Message support about this order
+            </Link>
+          )}
+        </>
+      ) : (
+        order.refunded_kobo > 0 && (
+          <p className="text-body mt-1 font-semibold tabular-nums text-emerald-700">
+            {ended?.refundIsFull
+              ? `Refunded in full — ${formatNaira(order.refunded_kobo)} is back in your Errand wallet.`
+              : `${formatNaira(order.refunded_kobo)} is back in your Errand wallet.`}
+          </p>
+        )
       )}
 
       {/* `cancel_reason` is the token the RPC was given (`changed_mind`), not

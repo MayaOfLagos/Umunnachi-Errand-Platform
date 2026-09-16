@@ -11,6 +11,7 @@
  * kitchen has seen it. Calling it confirmed would be a lie the customer finds
  * out about when nothing arrives.
  */
+import { formatNaira } from '@/lib/format';
 import type { OrderDetailRow, OrderEvent, OrderRow, OrderStage, OrderType } from '@/lib/orders';
 
 export type Tone = 'orange' | 'emerald' | 'ink' | 'muted' | 'diaspora';
@@ -69,7 +70,7 @@ const STAGES: Record<OrderStage, StageMeta> = {
   },
   no_rider: {
     label: 'No rider found',
-    blurb: 'Nobody could take this one on, so it was cancelled.',
+    blurb: 'No rider could be found, so this order was cancelled.',
     tone: 'muted',
     live: false,
   },
@@ -127,6 +128,58 @@ export function stageMeta(stage: OrderStage, type?: OrderType): StageMeta {
     if (errand) return errand;
   }
   return STAGES[stage] ?? STAGES.cancelled;
+}
+
+// ---------------------------------------------------------------------------
+// When dispatch gives up
+// ---------------------------------------------------------------------------
+
+/** What the page says about the money on a `failed_no_runner` order. */
+export interface NoRiderMoney {
+  text: string;
+  /** `back`: money is in the wallet. `owed`: it was paid and is not back yet. `none`: nothing was paid. */
+  kind: 'back' | 'owed' | 'none';
+}
+
+/** A card payment that went through: the provider holds the customer's money. */
+const CARD_PAID = new Set(['captured', 'settled', 'refunded', 'partially_refunded', 'disputed']);
+
+/**
+ * An order no rider would take ends `failed_no_runner`, and since the
+ * fix-second build (R1, `order__fail_no_runner`) Errand gives back everything
+ * the customer paid, automatically, in the same transaction, as `refund`
+ * wallet rows on the order. So the page reads the refund from those rows
+ * (`refunded_kobo`, completed `refund` wallet transactions on this order) and
+ * never from the status: a status says what should have happened, the money
+ * rows say what did.
+ *
+ * - Refund rows at least the order total: everything paid is back.
+ * - Some refund, less than the total: say the amount and no more.
+ * - No refund, but the order was paid (wallet spend, or a card payment that
+ *   went through): say so plainly and point at support, rather than tell
+ *   someone their money is back when it is not.
+ * - No refund and nothing paid (a cash order, an order never paid for):
+ *   nothing was taken.
+ */
+export function noRiderMoney(
+  o: Pick<OrderDetailRow, 'total_kobo' | 'refunded_kobo' | 'paid_with' | 'payment_status'>,
+): NoRiderMoney {
+  const refunded = Number(o.refunded_kobo) || 0;
+  if (refunded > 0) {
+    return refunded >= o.total_kobo
+      ? {
+          kind: 'back',
+          text: `Everything you paid, ${formatNaira(refunded)}, is back in your Errand wallet.`,
+        }
+      : { kind: 'back', text: `${formatNaira(refunded)} is back in your Errand wallet.` };
+  }
+  const paid = o.paid_with === 'wallet' || CARD_PAID.has(o.payment_status ?? '');
+  return paid
+    ? {
+        kind: 'owed',
+        text: 'What you paid is not back in your Errand wallet yet. Message support about this order.',
+      }
+    : { kind: 'none', text: 'Nothing was taken for it.' };
 }
 
 /**
@@ -228,7 +281,7 @@ const NOTABLE: Record<string, { label: string; sub: string }> = {
   vendor_declined: { label: 'The stall could not take it', sub: 'You have been refunded in full' },
   cancelled_by_customer: { label: 'You cancelled this order', sub: '' },
   cancelled_by_vendor: { label: 'The stall cancelled', sub: 'You have been refunded in full' },
-  failed_no_runner: { label: 'No rider was available', sub: 'Nobody could take this one on' },
+  failed_no_runner: { label: 'No rider could be found', sub: 'The order was cancelled' },
   refunded: { label: 'Refunded', sub: 'The money is back in your Errand wallet' },
   disputed: { label: 'Raised for review', sub: 'Our team is looking into this order' },
   en_route: { label: 'Left the stall', sub: '' },

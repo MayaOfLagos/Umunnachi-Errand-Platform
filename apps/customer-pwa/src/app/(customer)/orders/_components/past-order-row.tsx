@@ -66,7 +66,9 @@ export function PastOrderRow({ order }: { order: OrderRow }) {
           </span>
           {order.refunded_kobo > 0 && (
             <span className="text-caption font-semibold tabular-nums text-emerald-700">
-              {ended?.refundIsFull
+              {ended?.refundIsFull ||
+              // No rider: the refund is everything paid, read from the rows.
+              (order.stage === 'no_rider' && order.refunded_kobo >= order.total_kobo)
                 ? 'Refunded in full'
                 : `${formatNaira(order.refunded_kobo)} refunded`}
             </span>
