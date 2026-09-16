@@ -14,8 +14,7 @@ import {
   hasFeature,
   lockTitle,
   lockReason,
-  parseEntitlements,
-  permissiveEntitlements,
+  resolveEntitlements,
   type Entitlements,
   type FeatureKey,
   type LockReason,
@@ -95,23 +94,18 @@ function summarise(row: VendorStoreRow, prefs: VendorPreferences, sb: VendorClie
   };
 }
 
-/** Entitlements for a vendor, cached per request. Permissive while the RPC is not deployed. */
+/**
+ * Entitlements for a vendor, cached per request. When the RPC cannot be read it is
+ * retried once; still unresolved, production locks every feature except `orders` and
+ * development opens them all (F8, `resolveEntitlements` in `lib/entitlements.ts`).
+ */
 export const getEntitlementsFor = cache(async (vendorId: string): Promise<Entitlements> => {
   const sb = await createServerClient();
-  try {
-    const raw = await vendorRpc(sb, 'vendor_entitlements', { _vendor_id: vendorId });
-    return parseEntitlements(raw, vendorId);
-  } catch (e) {
-    if (isMissingRelation(e as { message: string; code?: string })) {
-      if (process.env.NODE_ENV !== 'production') {
-        console.warn(
-          '[entitlements] vendor_entitlements RPC not deployed — treating every feature as on.',
-        );
-      }
-      return permissiveEntitlements(vendorId);
-    }
-    throw e;
-  }
+  return resolveEntitlements(
+    vendorId,
+    () => vendorRpc(sb, 'vendor_entitlements', { _vendor_id: vendorId }),
+    { production: process.env.NODE_ENV === 'production', isUnresolved: isMissingRelation },
+  );
 });
 
 /** The whole shell context, or null when signed out. One query set per request. */
