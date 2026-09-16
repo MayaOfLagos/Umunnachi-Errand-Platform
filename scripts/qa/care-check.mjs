@@ -29,7 +29,11 @@
  *            deleted at the end, along with any referrer left behind by a run
  *            that died halfway.
  *   vendor   from .qa/vendor-credentials.json
- *   rider    from .qa/runner-credentials.json
+ *   rider    from .qa/runner-credentials.json, index `QA_RIDER_INDEX` over
+ *            `[top-level, ...others]` (default 4, Kingsley Agu). Two agents
+ *            running at once must pick different riders, or one stops at
+ *            `already_on_delivery`: `QA_RIDER_INDEX=5 node scripts/qa/care-check.mjs`.
+ *            See `loop-end-to-end.mjs` for which indexes can ride.
  *   admin    from .qa/credentials.json — tops up wallets through the audited
  *            RPC and reads the dispute queue.
  *
@@ -314,7 +318,10 @@ async function deliver(orderId) {
   const adminCreds = creds('.qa/credentials.json');
   const vend = creds('.qa/vendor-credentials.json');
   const runners = creds('.qa/runner-credentials.json');
-  RIDER = [runners, ...(runners.others ?? [])][4] ?? runners;
+  const riderIndex = Number(process.env.QA_RIDER_INDEX || 4);
+  RIDER = [runners, ...(runners.others ?? [])][riderIndex];
+  if (!Number.isInteger(riderIndex) || !RIDER)
+    throw new Error(`QA_RIDER_INDEX=${process.env.QA_RIDER_INDEX}: no rider login at that index`);
 
   const adminTok = await signIn(adminCreds.email, adminCreds.password);
   VEND_TOK = await signIn(vend.email, vend.password);

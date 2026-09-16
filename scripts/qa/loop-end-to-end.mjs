@@ -15,6 +15,20 @@
  * here. Nothing in this file uses the service role to move an order along; the
  * service role is used only to read state and to set up preconditions a real
  * system would already satisfy (a rider being online near the stall).
+ *
+ * WHICH RIDER. `QA_RIDER_INDEX` picks the rider from
+ * `.qa/runner-credentials.json`, counted over `[top-level, ...others]` (the
+ * numbering `runner-login.mjs --who` uses). Default 4, Kingsley Agu. Two agents
+ * running QA at the same time must use different riders, or the second stops
+ * at `already_on_delivery`:
+ *
+ *   QA_RIDER_INDEX=5 node scripts/qa/loop-end-to-end.mjs
+ *
+ * On 2026-09-16, 4, 5 (Chisom Mbah) and 6 (Tobe Onwuka) were verified, owed
+ * nothing and held no seeded delivery. 0 and 3 owe cash over the ceiling and
+ * cannot go online; 1 and 2 are on seeded deliveries; 7 and 8 are not verified;
+ * 9 is suspended. An index with no login stops the script rather than quietly
+ * using somebody else.
  */
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -112,7 +126,11 @@ const check = (ok, label, detail = '') => {
   const cust = custMap['239b2d17-2ccc-4c55-8f06-860e069f02c7'] ?? Object.values(custMap)[0];
   const vend = JSON.parse(readFileSync('.qa/vendor-credentials.json', 'utf8'));
   const runners = JSON.parse(readFileSync('.qa/runner-credentials.json', 'utf8'));
-  const rider = [runners, ...(runners.others ?? [])][4] ?? runners;
+  // QA_RIDER_INDEX (see the header). Default 4, today's rider.
+  const riderIndex = Number(process.env.QA_RIDER_INDEX || 4);
+  const rider = [runners, ...(runners.others ?? [])][riderIndex];
+  if (!Number.isInteger(riderIndex) || !rider)
+    throw new Error(`QA_RIDER_INDEX=${process.env.QA_RIDER_INDEX}: no rider login at that index`);
 
   step(1, 'Sign in as the three real actors');
   const custTok = await signIn(cust.email, cust.password);
