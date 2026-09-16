@@ -287,8 +287,16 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     type: {
       kind: 'map',
       entryType: 'kobo',
-      entries: ['food', 'groceries', 'pharmacy'],
-      entryLabels: { food: 'Food', groceries: 'Groceries', pharmacy: 'Pharmacy' },
+      // `other` covers gas, household and anything that is not food, groceries
+      // or pharmacy. It had no key at all until F11; a key ops cannot see is a
+      // key ops cannot lower.
+      entries: ['food', 'groceries', 'pharmacy', 'other'],
+      entryLabels: {
+        food: 'Food',
+        groceries: 'Groceries',
+        pharmacy: 'Pharmacy',
+        other: 'Everything else',
+      },
     },
   },
   {

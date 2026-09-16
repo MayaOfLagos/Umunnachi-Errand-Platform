@@ -395,7 +395,54 @@ async function main() {
   );
 
   // -------------------------------------------------------------------------
-  step(5, 'F9 — admin_verify_vendor is gone; is_verified has one writer');
+  step(5, 'F11 — a zero floor prices a tiny grocery basket');
+  const floors = await get('admin_settings?key=eq.pricing.min_order_kobo&select=value');
+  const floorMap = floors[0]?.value ?? {};
+  check(
+    ['food', 'groceries', 'pharmacy', 'other'].every((k) => Number(floorMap[k]) === 0),
+    'pricing.min_order_kobo is zero for all four categories',
+    JSON.stringify(floorMap),
+  );
+  const withFloor = await get('vendors?min_order_kobo=gt.0&select=name');
+  check(withFloor.length === 0, 'no stall carries a floor of its own', JSON.stringify(withFloor));
+
+  // A dropoff inside the service area: the coordinates the seeded customer
+  // addresses use.
+  const drop = { line1: 'QA proof, Umunnachi', lat: 6.1823, lng: 6.9089 };
+  const cheap = await get(
+    'customer_catalogue_items?vendor_category=eq.groceries&can_order=eq.true&select=kind,id,name,price_kobo,vendor_id,vendor_name&order=price_kobo.asc&limit=1',
+  );
+  if (cheap.length === 0) {
+    check(false, 'an orderable grocery item exists to price');
+  } else {
+    const item = cheap[0];
+    const priced = await call(custTok, 'customer_price_cart', {
+      _payload: {
+        type: 'vendor_order',
+        vendor_id: item.vendor_id,
+        // A grocery shelf line names inventory_item_id, not menu_item_id
+        // (20260912000007 §5b).
+        items: [
+          item.kind === 'inventory'
+            ? { inventory_item_id: item.id, qty: 1 }
+            : { menu_item_id: item.id, qty: 1 },
+        ],
+        dropoff: drop,
+        tip_kobo: 0,
+      },
+    });
+    const msg = !priced.ok && typeof priced.body === 'object' ? (priced.body.message ?? '') : '';
+    check(
+      priced.ok && msg !== 'below_minimum_basket',
+      `a ${item.vendor_name} basket of one ${item.name} prices without below_minimum_basket`,
+      priced.ok
+        ? `subtotal ${priced.body.subtotal_kobo}k, floor ${priced.body.min_order_kobo}`
+        : msg,
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  step(6, 'F9 — admin_verify_vendor is gone; is_verified has one writer');
   const gone = await call(adminTok, 'admin_verify_vendor', {
     _vendor_id: nkwo.vendor_id,
     _verified: true,
@@ -407,7 +454,7 @@ async function main() {
   );
 
   // -------------------------------------------------------------------------
-  step(6, 'F1 — the backfill moved exactly the two stalls the brief named');
+  step(7, 'F1 — the backfill moved exactly the two stalls the brief named');
   const closedByBackfill = await get(
     `vendor_attendance_events?note=like.Fix-first%20build%20F1*&select=vendor_id,action,source,vendors(name,status)`,
   );
@@ -434,7 +481,7 @@ async function main() {
   );
 
   // -------------------------------------------------------------------------
-  step(7, 'clean up');
+  step(8, 'clean up');
   const removed = await removeTestStall();
   check(removed === 1, 'the throwaway stall is gone', `${removed} removed`);
   await removeCustomer(testCustomerId);

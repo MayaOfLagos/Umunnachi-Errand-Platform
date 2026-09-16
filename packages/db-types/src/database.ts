@@ -16882,6 +16882,7 @@ export type Database = {
         Args: { _items: Json; _vendor_id: string }
         Returns: Json
       }
+      order__was_settled: { Args: { _order_id: string }; Returns: boolean }
       order_party: {
         Args: { _order_id: string; _user_id: string }
         Returns: {

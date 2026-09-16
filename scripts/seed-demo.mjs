@@ -1321,7 +1321,8 @@ async function main() {
         is_verified: v.verified,
         verified_at: v.verified ? iso(v.createdAt + between(1, 4) * DAY) : null,
         is_featured: v.featured,
-        min_order_kobo: v.category === 'groceries' ? 200000 : 100000,
+        // F11: a stall has no minimum basket unless somebody chooses one.
+        min_order_kobo: 0,
         preferences: prefs,
         display_name: prefs.shop_display_name ?? null,
         opens_at: `${String(v.opensHour).padStart(2, '0')}:00`,
