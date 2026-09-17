@@ -17859,6 +17859,7 @@ export type Database = {
         | "refund"
         | "adjustment"
         | "referral"
+        | "cancellation_retained"
       locale: "en" | "ig"
       menu_section:
         | "starter"
@@ -18145,6 +18146,7 @@ export const Constants = {
         "refund",
         "adjustment",
         "referral",
+        "cancellation_retained",
       ],
       locale: ["en", "ig"],
       menu_section: [

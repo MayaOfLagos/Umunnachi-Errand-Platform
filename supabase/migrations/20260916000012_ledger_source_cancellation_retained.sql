@@ -1,0 +1,26 @@
+-- The ledger gets a word for the part of a cancelled order's payment that is kept.
+-- ============================================================================
+-- Fix-second build, R2, part one. Brief decision 1; four-sides plan A-B1
+-- "Record the retained portion first" and live defect 1 ("A cancel withholds
+-- money and pays it to nobody").
+--
+-- A migration of its own for a Postgres reason, exactly as `referral` was
+-- (20260915000004): a value added by `alter type ... add value` cannot be used
+-- in the transaction that added it, and `supabase db push` runs each file as one
+-- transaction. The writer, the settlement check and the backfill are in
+-- 20260916000013.
+--
+-- WHAT THIS VALUE DOES NOT MEAN
+--
+-- A `cancellation_retained` row records that Errand is holding money a customer
+-- paid for an order that was cancelled and not refunded in full. It is written
+-- to the platform ledger because that money is, today, in nobody else's wallet:
+-- recording it is bookkeeping, not a decision about it.
+--
+-- WHO SHOULD RECEIVE THIS MONEY -- the stall that cooked, the rider who rode,
+-- or Errand -- IS AN OPEN OWNER DECISION (four-sides plan A-B1). Nothing in this
+-- migration or the next one decides it, and no reader should take the row for
+-- that decision.
+-- ============================================================================
+
+alter type public.ledger_source add value if not exists 'cancellation_retained';
