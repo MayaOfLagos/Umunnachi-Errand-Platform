@@ -122,6 +122,32 @@ begin
      and not exists (select 1 from public.payouts x where x.user_id = r.user_id and x.status in ('pending', 'processing'))
    order by w.balance_kobo desc limit 1;
   if rec.user_id is not null then
+    -- The view's new blocked reason. No live rider is in this state (both
+    -- indebted riders are free well above the minimum), so a debt is set on a
+    -- debt-free rider INSIDE a sub-block that raises to undo itself, leaving the
+    -- free balance one kobo under the minimum. The harness rolls back anyway.
+    begin
+      update public.runners set debt_kobo = rec.balance_kobo - (v_min - 1) where user_id = rec.user_id;
+      perform set_config('request.jwt.claims',
+        json_build_object('sub', rec.user_id, 'role', 'authenticated')::text, true);
+      set local role authenticated;
+      select available_kobo, balance_kobo, debt_kobo, can_request_payout, payout_blocked_reason
+        into v_view
+        from public.runner_wallet_summary where runner_id = rec.user_id;
+      reset role;
+      -- Carried out of the sub-block in the exception's own text: the raise
+      -- that undoes the fixture also undoes anything inserted inside it.
+      raise exception 'p1_undo_fixture|%|%',
+        (v_view.available_kobo = v_min - 1 and v_view.can_request_payout = false
+          and v_view.payout_blocked_reason = 'debt_holds_balance'),
+        format('available %s balance %s debt %s can_request %s reason %s', v_view.available_kobo,
+               v_view.balance_kobo, v_view.debt_kobo, v_view.can_request_payout, v_view.payout_blocked_reason);
+    exception when others then
+      reset role;
+      insert into p1_results values (rec.display_name, 'debt leaves under the minimum: debt_holds_balance',
+        sqlerrm like 'p1_undo_fixture|t|%', sqlerrm);
+    end;
+
     select b.id into v_bank from public.runner_bank_accounts b
      where b.runner_id = rec.user_id and b.verified order by b.is_default desc limit 1;
     perform set_config('request.jwt.claims',
