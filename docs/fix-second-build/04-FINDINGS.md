@@ -29,6 +29,16 @@ is the comment the next reader of the money path trusts. `order__price` is on th
 placement path Refunds owns in this build, so I did not touch it; fix it the next
 time that function is edited.
 
+### [Riders] The runner KYC file row squeezes the file name to one letter at 360 — 2026-09-16
+
+On `/onboarding` at 360px (Uchenna Nnaji, step 1, screenshot
+`docs/fix-second-build/reports/riders/p4-onboarding-refused-360.png`), an uploaded file
+reads "n." over "175 KB": the View and Replace buttons take the row and the name
+truncates to its first character. `apps/runner-pwa/src/components/onboarding/kyc-field.tsx`,
+the `type === 'file'` branch. F14 fixed the vendor side's file row; the runner's was
+never in scope. I would stack the two buttons under the name below `sm`, the way A5
+stacks the vendor lapse banner. Not touched: layout, not P4.
+
 ### [Riders] Both riders who owe cash are over the debt ceiling, and three riders sit at `on_delivery` — 2026-09-16
 
 `runner.max_debt_kobo` is 500,000 kobo. Obiora Nwankwo owes 799,500 and Ifeanyi
