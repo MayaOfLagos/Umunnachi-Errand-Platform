@@ -18,7 +18,13 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     <AdminUserProvider user={admin}>
       <SidebarProvider>
         <AppSidebar user={admin} />
-        <SidebarInset>{children}</SidebarInset>
+        {/* `min-w-0`: the inset is a flex item beside the sidebar, and a flex
+            item never shrinks below its content's width by default. A table
+            wider than the content column therefore widened the whole page
+            (/vendors was 1357px wide at 1280) instead of scrolling inside the
+            Table block's own `overflow-x-auto` container, which is what that
+            container is for. The block itself is unchanged. */}
+        <SidebarInset className="min-w-0">{children}</SidebarInset>
       </SidebarProvider>
     </AdminUserProvider>
   );

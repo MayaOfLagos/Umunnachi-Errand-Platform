@@ -45,11 +45,23 @@ import {
 
 const col = createAdminColumnHelper<VendorRow>();
 
+/**
+ * Eight columns and a row menu fit a 1280px viewport beside the sidebar only
+ * with the Table block's own `px-2` between them; the DataTable default of
+ * `px-3` made the table 982px in a 966px column. The first column keeps its
+ * outer `pl-3`, so the table's edge lines up with every other admin table. Past
+ * that, the two free-text columns truncate rather than widen the table, and
+ * anything still too wide scrolls inside the card (fix-second build A4).
+ */
+const TIGHT = { className: 'px-2', headerClassName: 'px-2' } as const;
+
 function shopColumnCell(row: VendorRow) {
   return (
     <div className="flex min-w-0 flex-col">
       <div className="flex items-center gap-1.5">
-        <span className="truncate font-medium">{row.name}</span>
+        <span className="max-w-44 truncate font-medium" title={row.name ?? undefined}>
+          {row.name}
+        </span>
         {row.is_verified && (
           <BadgeCheckIcon className="text-primary size-3.5 shrink-0" aria-label="Verified" />
         )}
@@ -72,14 +84,21 @@ const columns = col.columns([
     id: 'name',
     header: ({ column }) => <DataTableColumnHeader column={column} title="Shop" />,
     cell: ({ row }) => shopColumnCell(row.original),
+    meta: { className: 'pr-2', headerClassName: 'pr-2' },
   }),
   col.accessor('owner_name', {
     id: 'owner_name',
     header: 'Owner',
     enableSorting: false,
     cell: ({ row }) => (
-      <UserChip name={row.original.owner_name} phone={row.original.owner_phone} size="sm" />
+      <UserChip
+        name={row.original.owner_name}
+        phone={row.original.owner_phone}
+        size="sm"
+        className="max-w-40"
+      />
     ),
+    meta: TIGHT,
   }),
   col.accessor('market_name', {
     id: 'market_name',
@@ -90,6 +109,7 @@ const columns = col.columns([
         <span className="text-muted-foreground">{row.original.village_name ?? '—'}</span>
       </div>
     ),
+    meta: TIGHT,
   }),
   col.accessor('rating_avg', {
     id: 'rating_avg',
@@ -101,7 +121,7 @@ const columns = col.columns([
         <span className="text-muted-foreground">({row.original.ratings_count ?? 0})</span>
       </span>
     ),
-    meta: { align: 'right' },
+    meta: { align: 'right', ...TIGHT },
   }),
   col.accessor('orders_7d', {
     id: 'orders_7d',
@@ -109,19 +129,20 @@ const columns = col.columns([
     cell: ({ getValue }) => (
       <span className="font-mono text-xs tabular-nums">{getValue() ?? 0}</span>
     ),
-    meta: { align: 'right' },
+    meta: { align: 'right', ...TIGHT },
   }),
   col.accessor('revenue_7d_kobo', {
     id: 'revenue_7d_kobo',
     header: ({ column }) => <DataTableColumnHeader column={column} title="Revenue (7d)" />,
     cell: ({ getValue }) => <Money kobo={getValue()} mono />,
-    meta: { align: 'right', sortDescFirst: true },
+    meta: { align: 'right', sortDescFirst: true, ...TIGHT },
   }),
   col.accessor('status', {
     id: 'status',
     header: 'Status',
     enableSorting: false,
     cell: ({ getValue }) => <StatusBadge kind="vendor" value={getValue()} />,
+    meta: TIGHT,
   }),
 ]);
 
