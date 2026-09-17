@@ -535,7 +535,7 @@ const run = (k) => want.size === 0 || want.has(k);
     );
     console.log(
       '   rows:\n' +
-        m2.wallet
+        (await moneyOf(placed.order_id)).wallet
           .map(
             (x) => `     wallet_tx ${x.type}${x.direction} ${x.amount_kobo} ${x.idempotency_key}`,
           )
