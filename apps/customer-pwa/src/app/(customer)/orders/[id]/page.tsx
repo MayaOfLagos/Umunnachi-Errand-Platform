@@ -446,8 +446,11 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
 
       {/* `cancel_reason` is the token the RPC was given (`changed_mind`), not
           a sentence. Quoting the customer's own reason back at them in
-          snake_case is the sort of thing that makes an app feel like a form. */}
-      {order.cancel_reason && (
+          snake_case is the sort of thing that makes an app feel like a form.
+          Not on a no-rider order: dispatch writes its own internal line there
+          ("No runner accepted within radius expansion"), and the heading
+          already says, in the customer's words, that no rider could be found. */}
+      {order.cancel_reason && !noRider && (
         <p className="text-body-sm text-ink-muted mt-2 italic">
           “{reasonLabel(order.cancel_reason)}”
         </p>
