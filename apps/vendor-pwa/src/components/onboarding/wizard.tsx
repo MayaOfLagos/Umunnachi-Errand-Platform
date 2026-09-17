@@ -155,6 +155,13 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
         value: patch.value !== undefined ? patch.value : next.value,
         filePath: (patch.filePath !== undefined ? patch.filePath : next.filePath) ?? null,
       };
+      // Recorded before the call, not after: Next.js runs server actions one at a
+      // time, so behind the file previews' signed-URL actions this save can wait
+      // several seconds, and a step change in that window would otherwise send
+      // the same value again. A failed save puts the previous snapshot back, so
+      // the next step change retries.
+      const previous = savedRef.current[key];
+      savedRef.current[key] = sent;
       const res = await saveKycAnswer({
         key,
         value: sent.value as never,
@@ -162,11 +169,14 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
       });
       setSaving((s) => ({ ...s, [key]: false }));
       if (!res.ok) {
+        if (savedRef.current[key] === sent) {
+          if (previous) savedRef.current[key] = previous;
+          else delete savedRef.current[key];
+        }
         setErrors((e) => ({ ...e, [key]: res.error }));
         toast.error('Could not save that answer', { description: res.error });
         return false;
       }
-      savedRef.current[key] = sent;
       return true;
     },
     [answers],
@@ -187,8 +197,9 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
   const onBlurSave = (key: string) => {
     const v = answers[key];
     if (!v) return;
-    // Unchanged since the last successful save: nothing to write. A failed save
-    // never updates `savedRef`, so the next step change tries again.
+    // Unchanged since the last save (sent or in flight): nothing to write. A
+    // failed save restores the snapshot it replaced, so the next step change
+    // tries again.
     const saved = savedRef.current[key];
     if (saved && sameAnswer(saved, { value: v.value, filePath: v.filePath ?? null })) return;
     // A required checkbox cannot be saved as `false` — the RPC rejects it; clearing
@@ -211,12 +222,19 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
         ...a,
         [key]: { value: meta as never, filePath: path, fileMeta: meta },
       }));
+      // As in `persist`: the snapshot is the value being sent, restored if it fails.
+      const previous = savedRef.current[key];
+      const sent: SavedAnswer = { value: meta, filePath: path };
+      savedRef.current[key] = sent;
       const res = await saveKycAnswer({ key, value: meta as never, filePath: path });
       if (!res.ok) {
+        if (savedRef.current[key] === sent) {
+          if (previous) savedRef.current[key] = previous;
+          else delete savedRef.current[key];
+        }
         toast.error('The file uploaded but could not be saved', { description: res.error });
         setErrors((e) => ({ ...e, [key]: res.error }));
       } else {
-        savedRef.current[key] = { value: meta, filePath: path };
         toast.success('File uploaded');
       }
     } catch (e) {
