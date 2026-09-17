@@ -27,7 +27,13 @@
  *     which proves the write went through `admin_set_vendor_status` as the
  *     signed-in admin and not around it.
  *
- * Cleanup: the three stalls (cascading KYC, attendance and vendor audit rows),
+ * kyc (not in the default set: --only kyc)
+ *     A throwaway stall with KYC submitted: the Approve dialog's keep-hidden
+ *     help text points at Make visible (360, 1280), cancelled. And Uche Suya
+ *     Spot's seeded owner ID answer, which pointed at a missing object before
+ *     the A3 repair, opens as the placeholder JPEG from the signed URL.
+ *
+ * Cleanup: the throwaway stalls (cascading KYC, attendance and vendor audit rows),
  * their `audit_log` rows and their KYC notifications are deleted in `finally`.
  * Screenshots go to docs/fix-second-build/reports/apps/. Exit 0 when every
  * check passes.
@@ -444,6 +450,97 @@ try {
       );
       await page.waitForTimeout(1200);
       await page.screenshot({ path: join(OUT, `${shot}-after-${width}.png`) });
+      await context.close();
+    }
+  }
+
+  // --- KYC tab: the keep-hidden help text (A1) and a seeded file opening (A3) ---
+  if (steps.has('kyc')) {
+    console.log('\nKYC tab - Make visible help text; a seeded KYC file opens');
+    const adminCreds = JSON.parse(readFileSync(join(root, '.qa/credentials.json'), 'utf8'));
+    const vendorCreds = JSON.parse(readFileSync(join(root, '.qa/vendor-credentials.json'), 'utf8'));
+    const all = [vendorCreds, ...(vendorCreds.others ?? [])];
+    const nkwo = all.find((v) => v.vendor_name === 'Nkwo Farm Produce');
+    const admin = await signIn(adminCreds.email, adminCreds.password);
+    const ownerId = (await get(`vendors?id=eq.${nkwo.vendor_id}&select=owner_id`))[0].owner_id;
+    const row = await rpcAs(admin.token, 'admin_create_vendor', {
+      _payload: {
+        name: 'QA Fix2 Apps KYC Submitted (delete me)',
+        owner_id: ownerId,
+        category: 'food',
+        lat: 6.0,
+        lng: 7.0,
+        phone: '+2348010000094',
+      },
+    });
+    created.push(row.id);
+    const up = await fetch(`${U}/rest/v1/vendor_kyc?on_conflict=vendor_id`, {
+      method: 'POST',
+      headers: { ...svc, prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({
+        vendor_id: row.id,
+        status: 'submitted',
+        submitted_at: new Date().toISOString(),
+      }),
+    });
+    if (!up.ok) throw new Error(`vendor_kyc: ${(await up.text()).slice(0, 200)}`);
+
+    for (const w of [360, 1280]) {
+      const { context, page, errors } = await open(browser, w, `/vendors/${row.id}?tab=kyc`);
+      await page.getByRole('button', { name: 'Approve', exact: true }).click();
+      const dialog = page.getByRole('alertdialog');
+      await dialog.waitFor();
+      const text = (await dialog.innerText()).replace(/\s+/g, ' ');
+      check(
+        text.includes("To make it visible later, use Make visible in the vendor's More menu."),
+        `${w}px: the keep-hidden help text points at Make visible`,
+        text.slice(text.indexOf('The stall stays'), text.indexOf('The stall stays') + 120),
+      );
+      await page.screenshot({ path: join(OUT, `admin-kyc-approve-keep-hidden-${w}.png`) });
+      await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+      check(
+        errors.length === 0,
+        `${w}px: no page or console errors`,
+        errors.join(' | ').slice(0, 200),
+      );
+      await context.close();
+      check(
+        (await statusOf(row.id)) === 'pending_review',
+        `${w}px: cancelled, the stall did not move`,
+      );
+    }
+
+    // A3: Uche Suya Spot's seeded owner ID answer opens as the placeholder image.
+    const uche = all.find((v) => v.vendor_name === 'Uche Suya Spot');
+    for (const w of [1280, 360]) {
+      const { context, page, errors } = await open(
+        browser,
+        w,
+        `/vendors/${uche.vendor_id}?tab=kyc`,
+      );
+      await page.screenshot({ path: join(OUT, `admin-kyc-uche-files-${w}.png`), fullPage: true });
+      const [popup] = await Promise.all([
+        context.waitForEvent('page', { timeout: 30_000 }),
+        page.getByRole('button', { name: 'nin.jpg' }).first().click(),
+      ]);
+      const resp = await popup.waitForResponse(
+        (r) => r.url().includes('/storage/v1/object/sign/vendor-kyc/'),
+        {
+          timeout: 30_000,
+        },
+      );
+      await popup.waitForLoadState('load').catch(() => {});
+      check(
+        resp.status() === 200 && (resp.headers()['content-type'] ?? '').startsWith('image/jpeg'),
+        `${w}px: Uche Suya Spot's owner ID file opens (the seeded placeholder)`,
+        `HTTP ${resp.status()} ${resp.headers()['content-type']} ${resp.url().split('?')[0].split('/vendor-kyc/')[1]}`,
+      );
+      await popup.screenshot({ path: join(OUT, `admin-kyc-uche-file-opened-${w}.png`) });
+      check(
+        errors.length === 0,
+        `${w}px: no page or console errors`,
+        errors.join(' | ').slice(0, 200),
+      );
       await context.close();
     }
   }
