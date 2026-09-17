@@ -389,6 +389,165 @@ const run = (k) => want.size === 0 || want.has(k);
     console.log(`   R1 order: ${placed.ref} ${placed.order_id}`);
   }
 
+  // =========================================================================
+  if (run('r2')) {
+    section('R2 — a cancelled order’s kept money is recorded, and the order balances');
+
+    const open = await get('vendors?select=id,name,owner_id,status&status=eq.open&limit=30');
+    const vendor = open.find((v) => v.owner_id === vend.owner_id);
+    if (!vendor) throw new Error(`${vend.vendor_name} is not open`);
+    const items = await get(
+      `menu_items?select=id,name,price_kobo&vendor_id=eq.${vendor.id}&is_available=eq.true&limit=2`,
+    );
+    const [w0] = await get(`wallets?select=balance_kobo&user_id=eq.${cust.id}`);
+    if (Number(w0?.balance_kobo ?? 0) < 3000000) {
+      await rpcAs(adminTok, 'admin_adjust_wallet', {
+        _user_id: cust.id,
+        _amount_kobo: 3000000 - Number(w0?.balance_kobo ?? 0),
+        _reason: 'QA: fix-second R2 float',
+      });
+    }
+
+    const placed = await rpcAs(custTok, 'place_order', {
+      _payload: {
+        type: 'vendor_order',
+        vendor_id: vendor.id,
+        items: items.map((i) => ({ menu_item_id: i.id, qty: 1 })),
+        dropoff: { line1: 'Behind the school', label: 'Home', lng: 6.9089, lat: 6.1823 },
+        payment_method: 'wallet',
+        idempotency_key: randomUUID(),
+      },
+    });
+    console.log(`   placed ${placed.ref}, ${naira(placed.total_kobo)}, as the customer`);
+    await rpcAs(vendTok, 'vendor_respond_to_order', {
+      _order_id: placed.order_id,
+      _action: 'accept',
+    });
+    await rpcAs(vendTok, 'vendor_advance_order', { _order_id: placed.order_id, _to: 'preparing' });
+
+    const cancel = await rpcAs(custTok, 'customer_cancel_order', {
+      _order_id: placed.order_id,
+      _reason: 'changed_mind',
+    });
+    const m1 = await moneyOf(placed.order_id);
+    const kept = m1.ledger.filter((l) => l.source === 'cancellation_retained');
+    const [keptRow] = kept.length
+      ? await get(
+          `platform_ledger?select=signed_kobo,idempotency_key,related_vendor_id,related_user_id,note,metadata&id=eq.${kept[0].id}`,
+        )
+      : [];
+    check(
+      cancel.previous_status === 'preparing' && cancel.refund_pct === 50,
+      'the customer cancels at preparing and the policy refunds half',
+      `${cancel.previous_status} -> ${cancel.refund_pct}% = ${naira(cancel.refund_kobo)} of ${naira(placed.total_kobo)}`,
+    );
+    check(
+      kept.length === 1 &&
+        Number(keptRow.signed_kobo) === Number(placed.total_kobo) - Number(cancel.refund_kobo) &&
+        keptRow.idempotency_key === `platform:retained:${placed.order_id}` &&
+        keptRow.related_vendor_id === null &&
+        keptRow.related_user_id === cust.id,
+      'the other half is one cancellation_retained row, attached to no stall',
+      keptRow
+        ? `${naira(keptRow.signed_kobo)} ${keptRow.idempotency_key} · "${keptRow.note}" · recipient: ${keptRow.metadata?.recipient}`
+        : 'none',
+    );
+    const settle1 = await fetch(`${U}/rest/v1/rpc/order_settlement_check`, {
+      method: 'POST',
+      headers: svc,
+      body: JSON.stringify({ _order_id: placed.order_id }),
+    }).then((r) => r.json());
+    check(
+      settle1?.balanced === true && settle1?.basis === 'paid' && !settle1?.skipped,
+      'order_settlement_check checks the cancelled order, and it balances',
+      `expected ${settle1?.expected_kobo} = refunded ${settle1?.refunded_kobo} + platform ${settle1?.platform_take_kobo}, drift ${settle1?.drift_kobo}`,
+    );
+
+    // Twice: the second cancel is refused and nothing moves.
+    await refuses(
+      custTok,
+      'customer_cancel_order',
+      { _order_id: placed.order_id, _reason: 'changed_mind' },
+      'order_not_cancellable',
+      'cancelling it again is refused',
+    );
+    const m2 = await moneyOf(placed.order_id);
+    check(
+      m2.sig === m1.sig,
+      'and changes nothing',
+      `${m1.wallet.length} wallet / ${m1.ledger.length} ledger rows, still`,
+    );
+
+    // Goodwill from the admin comes off the kept amount, once.
+    for (const pass of [1, 2]) {
+      await rpcAs(adminTok, 'admin_issue_refund', {
+        _order_id: placed.order_id,
+        _amount_kobo: 1000,
+        _reason: 'QA: R2 goodwill after cancel',
+      });
+      const m = await moneyOf(placed.order_id);
+      const refunds = m.wallet.filter((x) => x.type === 'refund');
+      const negative = m.ledger.filter((l) => l.source === 'refund');
+      check(
+        refunds.length === 2 && negative.length === 1 && Number(negative[0].signed_kobo) === -1000,
+        `pass ${pass}: an admin's 1,000 goodwill is one more wallet row and one -1,000 refund ledger row`,
+        `${refunds.length} refund rows, ledger [${m.ledger.map((l) => `${l.source} ${l.signed_kobo}`).join(', ')}]`,
+      );
+    }
+    const settle2 = await fetch(`${U}/rest/v1/rpc/order_settlement_check`, {
+      method: 'POST',
+      headers: svc,
+      body: JSON.stringify({ _order_id: placed.order_id }),
+    }).then((r) => r.json());
+    check(
+      settle2?.balanced === true,
+      'and the order still balances',
+      `refunded ${settle2?.refunded_kobo} + platform ${settle2?.platform_take_kobo} = paid ${settle2?.paid_kobo}`,
+    );
+
+    const direct = await call(custTok, 'order__record_retained', { _order_id: placed.order_id });
+    check(
+      !direct.ok,
+      'order__record_retained is out of a customer’s reach',
+      `HTTP ${direct.status}`,
+    );
+
+    // The revenue view, read as the admin.
+    const days = await fetch(
+      `${U}/rest/v1/admin_platform_earnings_daily?select=day,earnings_kobo,cancellation_retained_kobo,refund_kobo&order=day.desc&limit=1`,
+      { headers: { apikey: ANON, authorization: `Bearer ${adminTok}` } },
+    ).then((r) => r.json());
+    check(
+      Array.isArray(days) &&
+        days.length === 1 &&
+        Number(days[0].cancellation_retained_kobo) >= Number(keptRow?.signed_kobo ?? 1),
+      'the admin’s revenue view carries cancellation_retained_kobo for today',
+      Array.isArray(days) ? JSON.stringify(days[0]) : JSON.stringify(days).slice(0, 160),
+    );
+    const asCust = await fetch(
+      `${U}/rest/v1/admin_platform_earnings_daily?select=day,cancellation_retained_kobo&limit=1`,
+      { headers: { apikey: ANON, authorization: `Bearer ${custTok}` } },
+    ).then((r) => r.json());
+    check(
+      Array.isArray(asCust) && asCust.length === 0,
+      'and a customer reading it sees no rows',
+      JSON.stringify(asCust).slice(0, 80),
+    );
+    console.log(
+      '   rows:\n' +
+        m2.wallet
+          .map(
+            (x) => `     wallet_tx ${x.type}${x.direction} ${x.amount_kobo} ${x.idempotency_key}`,
+          )
+          .join('\n') +
+        '\n' +
+        (await moneyOf(placed.order_id)).ledger
+          .map((l) => `     platform_ledger ${l.source} ${l.signed_kobo} ${l.idempotency_key}`)
+          .join('\n'),
+    );
+    console.log(`   R2 order: ${placed.ref} ${placed.order_id}`);
+  }
+
   console.log(`\n${failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'}`);
   process.exit(failures === 0 ? 0 : 1);
 })().catch((e) => {
