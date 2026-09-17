@@ -110,6 +110,14 @@ export const RAISE_MESSAGES: Record<string, string | ((e: PostgrestLike) => stri
     const m = money(e.details);
     return m ? `You have ${m} available right now.` : 'There is not enough in your wallet.';
   },
+  // `runner_request_payout`, fix-second build P1. `details` is the free balance
+  // in kobo: the wallet less what the rider owes Errand from cash orders.
+  payout_exceeds_free_balance: (e) => {
+    const m = money(e.details);
+    return m
+      ? `You owe Errand cash from cash orders, so you can withdraw up to ${m} right now.`
+      : 'You owe Errand cash from cash orders, so you cannot withdraw all of your wallet yet.';
+  },
   payout_already_open:
     'You already have a payout on the way. Wait for it to arrive, or cancel it first.',
   payout_not_cancellable: 'That payout has already been sent, so it cannot be cancelled.',

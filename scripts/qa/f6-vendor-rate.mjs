@@ -5,6 +5,12 @@
  *   node scripts/qa/f6-vendor-rate.mjs                               # Chef Obinna's Grill and Eke Market Fresh
  *   node scripts/qa/f6-vendor-rate.mjs --vendor "Eke Market Fresh"
  *   node scripts/qa/f6-vendor-rate.mjs --order <uuid>                # verify an order that is already delivered
+ *   QA_RIDER_INDEX=5 node scripts/qa/f6-vendor-rate.mjs               # another rider
+ *
+ * `QA_RIDER_INDEX` picks the rider from `.qa/runner-credentials.json`, counted
+ * over `[top-level, ...others]`; default 4, Kingsley Agu. Two agents running QA
+ * at once must use different riders or one stops at `already_on_delivery`. See
+ * `loop-end-to-end.mjs` for which indexes can ride.
  *
  * Why this exists, when `scripts/qa/f6-vendor-rate.test.sql` already passes:
  * that file runs as the superuser, where every grant is a no-op and `auth.uid()`
@@ -200,7 +206,10 @@ async function verify(orderId, expect) {
   const vendFile = JSON.parse(readFileSync('.qa/vendor-credentials.json', 'utf8'));
   const vendors = [vendFile, ...(vendFile.others ?? [])];
   const runners = JSON.parse(readFileSync('.qa/runner-credentials.json', 'utf8'));
-  const rider = [runners, ...(runners.others ?? [])][4] ?? runners;
+  const riderIndex = Number(process.env.QA_RIDER_INDEX || 4);
+  const rider = [runners, ...(runners.others ?? [])][riderIndex];
+  if (!Number.isInteger(riderIndex) || !rider)
+    throw new Error(`QA_RIDER_INDEX=${process.env.QA_RIDER_INDEX}: no rider login at that index`);
 
   if (onlyOrder) {
     console.log(`\nVerify an already-delivered order ${onlyOrder}`);

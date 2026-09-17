@@ -32,6 +32,9 @@
  * uses, reached by `node scripts/qa/runner-login.mjs --who 4` (that script counts
  * the top-level identity as 0, so its `--who 4` is `others[3]`). Sign the runner
  * app in the same way or the screenshots will be of somebody else's day.
+ * `QA_RIDER_INDEX=<n>` swaps in another rider (same numbering as `--who`), so a
+ * second agent running QA at the same time does not collide on
+ * `already_on_delivery`.
  *
  * Not the top-level demo rider: `runner_set_status` refuses that one with
  * `debt_ceiling` — they are holding ₦7,995 of Errand's cash from cash orders —
@@ -151,13 +154,20 @@ async function getAs(token, path) {
 
 /** Demo customer 7, by the same `user_id` ordering `customer-login.mjs` uses. */
 const WHO = 7;
-/** `runner-login.mjs --who 4` — see the header for why not the default rider. */
-const RIDER_WHO = 4;
+/**
+ * `runner-login.mjs --who 4` — see the header for why not the default rider.
+ * `QA_RIDER_INDEX` overrides it (same numbering, `[top-level, ...others]`) so two
+ * agents running QA at once do not share a rider; sign the runner app in with
+ * the same `--who`. See `loop-end-to-end.mjs` for which indexes can ride.
+ */
+const RIDER_WHO = Number(process.env.QA_RIDER_INDEX || 4);
 
 async function people() {
   const vend = creds('.qa/vendor-credentials.json');
   const runnerCreds = creds('.qa/runner-credentials.json');
-  const runners = runnerCreds.others?.[RIDER_WHO - 1] ?? runnerCreds;
+  const runners = [runnerCreds, ...(runnerCreds.others ?? [])][RIDER_WHO];
+  if (!Number.isInteger(RIDER_WHO) || !runners)
+    throw new Error(`QA_RIDER_INDEX=${process.env.QA_RIDER_INDEX}: no rider login at that index`);
   const adminCreds = creds('.qa/credentials.json');
   const customerCreds = creds('.qa/customer-credentials.json');
 

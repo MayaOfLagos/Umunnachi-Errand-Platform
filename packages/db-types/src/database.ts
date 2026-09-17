@@ -14405,6 +14405,7 @@ export type Database = {
           balance_kobo: number | null
           bank_accounts_count: number | null
           can_request_payout: boolean | null
+          debt_kobo: number | null
           default_bank_account: Json | null
           earnings_all_time_kobo: number | null
           earnings_prev_week_kobo: number | null

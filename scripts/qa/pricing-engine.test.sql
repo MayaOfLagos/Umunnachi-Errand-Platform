@@ -4,17 +4,29 @@
 -- database. It changes settings as it goes and then rolls everything back, so
 -- it is safe on the shared project and leaves nothing behind.
 --
---   npx supabase db query --linked -f scripts/qa/pricing-engine.test.sql
+--   node scripts/qa/migration-dry-run.mjs scripts/qa/pricing-engine.test.sql
 --
 -- Before 20260911000002 is applied, prepend the migration itself:
 --
---   cat supabase/migrations/20260911000002_pricing_engine.sql scripts/qa/pricing-engine.test.sql > run.sql
---   npx supabase db query --linked -f run.sql
+--   node scripts/qa/migration-dry-run.mjs supabase/migrations/20260911000002_pricing_engine.sql scripts/qa/pricing-engine.test.sql
 --
 -- Only the last statement's rows come back, so everything lands in one jsonb
 -- document at the end. Part 1 is the money; part 2 is idempotency, error codes,
 -- grants and the behaviour when a setting has been edited into the wrong type.
 -- ============================================================================
+
+-- Fix-second build P7: this file writes, so it refuses to run anywhere but
+-- `scripts/qa/migration-dry-run.mjs`, which sets `qa.dry_run` inside the
+-- transaction it rolls back. Run directly, this raises before anything else
+-- and the implicit transaction writes nothing.
+do $qa_guard$
+begin
+  if coalesce(current_setting('qa.dry_run', true), '') <> 'on' then
+    raise exception 'qa_dry_run_required'
+      using detail = 'This test writes. Run it through scripts/qa/migration-dry-run.mjs, which rolls it back.';
+  end if;
+end
+$qa_guard$;
 
 begin;
 

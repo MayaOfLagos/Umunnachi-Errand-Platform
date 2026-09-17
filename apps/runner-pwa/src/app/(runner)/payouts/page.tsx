@@ -20,6 +20,7 @@ function blockedReasonCopy(
   reason: string | null,
   bankAccountsCount: number,
   minPayoutKobo: number,
+  debtKobo: number,
 ): string | undefined {
   switch (reason) {
     case 'no_verified_account':
@@ -30,6 +31,8 @@ function blockedReasonCopy(
       return 'You already have a payout in progress.';
     case 'below_minimum':
       return `You need at least ${formatNaira(minPayoutKobo)} in your balance.`;
+    case 'debt_holds_balance':
+      return `After the ${formatNaira(debtKobo)} you owe Errand, less than ${formatNaira(minPayoutKobo)} is free to withdraw. Pay it in from What you owe.`;
     default:
       return undefined;
   }
@@ -83,12 +86,18 @@ export default async function PayoutsPage() {
   const bankAccounts = accounts ?? [];
   const verifiedAccounts = bankAccounts.filter((a) => a.verified);
   const balanceKobo = summary?.balance_kobo ?? 0;
+  // What can actually leave: the wallet less what the rider owes Errand from
+  // cash orders. The server's number (`runner_wallet_summary.available_kobo`,
+  // the same one `runner_request_payout` enforces), never worked out here.
+  const availableKobo = summary?.available_kobo ?? 0;
+  const debtKobo = summary?.debt_kobo ?? 0;
   const minPayoutKobo = summary?.min_payout_kobo ?? 100_000;
   const canRequest = summary?.can_request_payout === true;
   const disabledReason = blockedReasonCopy(
     summary?.payout_blocked_reason ?? null,
     bankAccounts.length,
     minPayoutKobo,
+    debtKobo,
   );
 
   return (
@@ -96,13 +105,13 @@ export default async function PayoutsPage() {
       <PageHeader
         title="Payouts"
         description="Move money from your wallet to your bank."
-        info="A payout goes to a bank account you have verified. It leaves your available balance the moment you request it — it does not sit there twice while it is on its way. Your normal payout is free, always, on every plan. Instant payout is the only one that costs anything, it is optional, and the fee is on screen before you confirm."
+        info="A payout goes to a bank account you have verified. It leaves your available balance the moment you request it — it does not sit there twice while it is on its way. Cash you collected for Errand on cash orders stays in your wallet until it is paid in, so it is not part of what you can withdraw. Your normal payout is free, always, on every plan. Instant payout is the only one that costs anything, it is optional, and the fee is on screen before you confirm."
       />
 
       <StatGrid>
         <StatCard
           title="Available balance"
-          value={<Money kobo={balanceKobo} size="value" />}
+          value={<Money kobo={availableKobo} size="value" />}
           icon={WalletIcon}
           tone="go"
           hint="What you can request today"
@@ -129,8 +138,19 @@ export default async function PayoutsPage() {
         />
       </StatGrid>
 
+      {/* Why the available figure is below the wallet. Its own line rather than the
+          card's hint: the hint clamps at two lines, and on the two-column grid
+          above `sm` the reason was the part that got cut off. */}
+      {debtKobo > 0 && (
+        <p className="text-ink-2 -mt-2 text-[15px] leading-relaxed">
+          That is your {formatNaira(balanceKobo)} wallet less the {formatNaira(debtKobo)} you owe
+          Errand from cash orders, which is not yours to withdraw.
+        </p>
+      )}
+
       <RequestPayoutDrawer
-        balanceKobo={balanceKobo}
+        availableKobo={availableKobo}
+        debtKobo={debtKobo}
         minPayoutKobo={minPayoutKobo}
         canRequest={canRequest}
         disabledReason={disabledReason}

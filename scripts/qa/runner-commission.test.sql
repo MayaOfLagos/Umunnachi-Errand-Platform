@@ -5,17 +5,29 @@
 -- and raises if any of them failed.
 --
 --   after 20260911000003 is applied:
---     npx supabase db query --linked -f scripts/qa/runner-commission.test.sql
+--     node scripts/qa/migration-dry-run.mjs scripts/qa/runner-commission.test.sql
 --
 --   before it is applied, prepend the migration:
---     cat supabase/migrations/20260911000003_runner_commission.sql \
---         scripts/qa/runner-commission.test.sql > run.sql
---     npx supabase db query --linked -f run.sql
+--     node scripts/qa/migration-dry-run.mjs supabase/migrations/20260911000003_runner_commission.sql \
+--         scripts/qa/runner-commission.test.sql
 --
 -- It changes settings, sets per-rider overrides, invents Amaka's plan tables
 -- (20260911000004) to prove the to_regclass path, and settles a real delivery
 -- TWICE. Every bit of that is rolled back at the end; nothing is left behind.
 -- ============================================================================
+
+-- Fix-second build P7: this file writes, so it refuses to run anywhere but
+-- `scripts/qa/migration-dry-run.mjs`, which sets `qa.dry_run` inside the
+-- transaction it rolls back. Run directly, this raises before anything else
+-- and the implicit transaction writes nothing.
+do $qa_guard$
+begin
+  if coalesce(current_setting('qa.dry_run', true), '') <> 'on' then
+    raise exception 'qa_dry_run_required'
+      using detail = 'This test writes. Run it through scripts/qa/migration-dry-run.mjs, which rolls it back.';
+  end if;
+end
+$qa_guard$;
 
 begin;
 
