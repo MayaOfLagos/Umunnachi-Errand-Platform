@@ -1,0 +1,146 @@
+customer split-db@customer.errand.demo · stall Chef Obinna's Grill · rider chisom-mbah@runner.errand.demo (index 5) · admin qa-admin@errand.test
+policy cancellation.refund_pct = {"created":100,"picked_up":0,"preparing":50,"vendor_pending":100,"vendor_accepted":50,"ready_for_pickup":20}
+
+== Row 2 — cancelled at preparing (the stall has started, no rider): D + F + S × g% + tip back, the stall paid S − S × g%
+   E14858 vendor_order at preparing: S 1100000 D 92535 F 27500 runner fee 92535 tip 5000, paid 1225035
+   PASS  row 2 (preparing): customer ₦6,750.35, stall ₦5,500.00, rider ₦0.00, Errand ₦0.00 — as the table says  —  rows: refund 675035, cancel-vendor 550000, cancel-runner 0, cancellation_retained 0
+   PASS  the customer saw exactly this before confirming  —  preview rule no_rider_accepted, refund ₦6,750.35 (50% of the food)
+   PASS  and customer_cancel_order answered the same amounts  —  refund_pct 50, rule no_rider_accepted
+   PASS  no commission or other ledger row: only Errand’s own share, if any  —  none
+   PASS  the customer’s wallet moved ₦6,750.35 for this order  —  balance +675035
+   PASS  the stall’s wallet moved ₦5,500.00 for this order  —  balance +550000
+   PASS  the rider’s wallet moved ₦0.00 for this order  —  balance +0
+   PASS  order_settlement_check balances it: paid = refunded + kept + stall + rider  —  paid 1225035 = refunded 675035 + kept 0 + stall 550000 + rider 0, drift 0
+   rows:
+     wallet_tx        spend-       1225035  customer  order-payment:d5cbfb4a-8fcb-4166-ae65-6844be719a27:55ce9abe-b69a-46eb-a330-5c69bb2e9886
+     wallet_tx        refund+       675035  customer  refund:d5cbfb4a-8fcb-4166-ae65-6844be719a27:cancel
+     wallet_tx        earning+      550000  stall     cancel-vendor:d5cbfb4a-8fcb-4166-ae65-6844be719a27
+   PASS  cancelling it a second time is refused and changes nothing  —  HTTP 400 order_not_cancellable; 3 wallet / 0 ledger rows, 5 events, 6 notifications, still
+   PASS  the stall is told what it received for the food  —  "The customer cancelled it. Stop preparing this one. You received ₦5,500.00 for the food you prepared."
+
+== Row 3 — cancelled at runner_accepted: S × g% + tip back, the stall S − S × g%, the rider R, Errand F + (D − R)
+   E14859 vendor_order at runner_accepted: S 1100000 D 92535 F 27500 runner fee 92535 tip 5000, paid 1225035
+   PASS  row 3 (runner_accepted): customer ₦2,250.00, stall ₦8,800.00, rider ₦925.35, Errand ₦275.00 — as the table says  —  rows: refund 225000, cancel-vendor 880000, cancel-runner 92535, cancellation_retained 27500
+   PASS  the customer saw exactly this before confirming  —  preview rule rider_accepted, refund ₦2,250.00 (20% of the food)
+   PASS  and customer_cancel_order answered the same amounts  —  refund_pct 20, rule rider_accepted
+   PASS  no commission or other ledger row: only Errand’s own share, if any  —  none
+   PASS  the customer’s wallet moved ₦2,250.00 for this order  —  balance +225000
+   PASS  the stall’s wallet moved ₦8,800.00 for this order  —  balance +880000
+   PASS  the rider’s wallet moved ₦925.35 for this order  —  balance +92535
+   PASS  order_settlement_check balances it: paid = refunded + kept + stall + rider  —  paid 1225035 = refunded 225000 + kept 27500 + stall 880000 + rider 92535, drift 0
+   rows:
+     wallet_tx        spend-       1225035  customer  order-payment:283d0834-f4f4-4219-acc5-90e97d4388a1:0f408939-d813-43c3-9bba-3e18752a1922
+     wallet_tx        earning+       92535  rider     cancel-runner:283d0834-f4f4-4219-acc5-90e97d4388a1
+     wallet_tx        refund+       225000  customer  refund:283d0834-f4f4-4219-acc5-90e97d4388a1:cancel
+     wallet_tx        earning+      880000  stall     cancel-vendor:283d0834-f4f4-4219-acc5-90e97d4388a1
+     platform_ledger  cancellation_retained     27500  Errand    platform:retained:283d0834-f4f4-4219-acc5-90e97d4388a1
+   PASS  cancelling it a second time is refused and changes nothing  —  HTTP 400 order_not_cancellable; 4 wallet / 1 ledger rows, 7 events, 14 notifications, still
+   PASS  the rider is told what they were paid for the trip  —  "Ngozi Splitcheck cancelled this order. You were paid ₦925.35 for the trip. You are free to take another."
+   PASS  and the rider is free again  —  status=online
+
+== admin_cancel_order at runner_accepted, no override — the same table, as the admin
+   E14860 vendor_order at runner_accepted: S 1100000 D 92535 F 27500 runner fee 92535 tip 0, paid 1220035
+   PASS  admin, no override (runner_accepted): customer ₦2,200.00, stall ₦8,800.00, rider ₦925.35, Errand ₦275.00 — as the table says  —  rows: refund 220000, cancel-vendor 880000, cancel-runner 92535, cancellation_retained 27500
+   PASS  the admin saw exactly this before confirming  —  preview rule rider_accepted, refund ₦2,200.00 (20% of the food)
+   PASS  no commission or other ledger row: only Errand’s own share, if any  —  none
+   PASS  the customer’s wallet moved ₦2,200.00 for this order  —  balance +220000
+   PASS  the stall’s wallet moved ₦8,800.00 for this order  —  balance +880000
+   PASS  the rider’s wallet moved ₦925.35 for this order  —  balance +92535
+   PASS  order_settlement_check balances it: paid = refunded + kept + stall + rider  —  paid 1220035 = refunded 220000 + kept 27500 + stall 880000 + rider 92535, drift 0
+   rows:
+     wallet_tx        spend-       1220035  customer  order-payment:52325dff-a3c6-4614-bf13-089ad4c207c3:62a7d792-7dec-40f6-b81c-1c4d80cb46f4
+     wallet_tx        earning+      880000  stall     cancel-vendor:52325dff-a3c6-4614-bf13-089ad4c207c3
+     wallet_tx        earning+       92535  rider     cancel-runner:52325dff-a3c6-4614-bf13-089ad4c207c3
+     wallet_tx        refund+       220000  customer  refund:52325dff-a3c6-4614-bf13-089ad4c207c3:a6807a345dc56ccb
+     platform_ledger  cancellation_retained     27500  Errand    platform:retained:52325dff-a3c6-4614-bf13-089ad4c207c3
+   PASS  cancelling it a second time is refused and changes nothing  —  HTTP 400 order_not_cancellable; 4 wallet / 1 ledger rows, 7 events, 16 notifications, still
+   PASS  the customer, the stall and the rider are each told (an admin cancel used to tell nobody)  —  "Errand cancelled this order. ₦2,200.00 is back in your Errand wallet."
+
+== admin_cancel_order at runner_accepted with _refund_pct 100 — a full refund, nobody paid
+   E14861 vendor_order at runner_accepted: S 1100000 D 92535 F 27500 runner fee 92535 tip 0, paid 1220035
+   PASS  admin, _refund_pct 100: customer ₦12,200.35, stall ₦0.00, rider ₦0.00, Errand ₦0.00 — as the table says  —  rows: refund 1220035, cancel-vendor 0, cancel-runner 0, cancellation_retained 0
+   PASS  the admin saw exactly this before confirming  —  preview rule admin_full_refund, refund ₦12,200.35 (100% of the food)
+   PASS  no commission or other ledger row: only Errand’s own share, if any  —  none
+   PASS  the customer’s wallet moved ₦12,200.35 for this order  —  balance +1220035
+   PASS  the stall’s wallet moved ₦0.00 for this order  —  balance +0
+   PASS  the rider’s wallet moved ₦0.00 for this order  —  balance +0
+   PASS  order_settlement_check balances it: paid = refunded + kept + stall + rider  —  paid 1220035 = refunded 1220035 + kept 0 + stall 0 + rider 0, drift 0
+   rows:
+     wallet_tx        spend-       1220035  customer  order-payment:9fe2b6b6-7053-4ff9-970b-0f8be8f7ed97:dabdd646-be9c-452f-ac2d-416e4ce7cbeb
+     wallet_tx        refund+      1220035  customer  refund:9fe2b6b6-7053-4ff9-970b-0f8be8f7ed97:9474737ff430d828
+   PASS  cancelling it a second time is refused and changes nothing  —  HTTP 400 order_not_cancellable; 2 wallet / 0 ledger rows, 7 events, 16 notifications, still
+
+== A rider who reported a problem gets nothing; the trip share goes back to the customer
+   PASS  the customer’s preview says it is under review and cannot be cancelled  —  order_not_cancellable: "This order is already under review."
+   PASS  and the customer cannot cancel it  —  HTTP 400 order_not_cancellable — "This order is already under review."
+   E14862 vendor_order at disputed: S 1100000 D 92535 F 27500 runner fee 92535 tip 0, paid 1220035
+   PASS  admin cancels the disputed order (rider reported a problem): customer ₦3,125.35, stall ₦8,800.00, rider ₦0.00, Errand ₦275.00 — as the table says  —  rows: refund 312535, cancel-vendor 880000, cancel-runner 0, cancellation_retained 27500
+   PASS  the admin saw exactly this before confirming  —  preview rule rider_accepted, refund ₦3,125.35 (20% of the food)
+   PASS  no commission or other ledger row: only Errand’s own share, if any  —  none
+   PASS  the customer’s wallet moved ₦3,125.35 for this order  —  balance +312535
+   PASS  the stall’s wallet moved ₦8,800.00 for this order  —  balance +880000
+   PASS  the rider’s wallet moved ₦0.00 for this order  —  balance +0
+   PASS  order_settlement_check balances it: paid = refunded + kept + stall + rider  —  paid 1220035 = refunded 312535 + kept 27500 + stall 880000 + rider 0, drift 0
+   rows:
+     wallet_tx        spend-       1220035  customer  order-payment:66cbd7fe-b436-485d-8107-4fd37947a939:ff224628-d85d-4696-856c-95fa546b8e16
+     wallet_tx        refund+       312535  customer  refund:66cbd7fe-b436-485d-8107-4fd37947a939:3ca3c15196720acd
+     wallet_tx        earning+      880000  stall     cancel-vendor:66cbd7fe-b436-485d-8107-4fd37947a939
+     platform_ledger  cancellation_retained     27500  Errand    platform:retained:66cbd7fe-b436-485d-8107-4fd37947a939
+   PASS  cancelling it a second time is refused and changes nothing  —  HTTP 400 order_not_cancellable; 3 wallet / 1 ledger rows, 8 events, 17 notifications, still
+
+== Nothing paid through Errand: the order cancels and no money moves
+   PASS  an unpaid card order (E14863) cancels with no money rows  —  cancelled_by_customer, 0 wallet / 0 ledger rows, balanced true at 0
+   PASS  twice: refused, nothing changed  —  HTTP 400
+   PASS  a cash order cannot be placed live (cash is off), so its cancel is proved in the dry run  —  HTTP 400 cash_disabled
+
+== A custom errand, no rider yet: everything comes back, goods budget included
+   E14864 custom_errand at ready_for_pickup: S 400000 D 61110 F 50000 runner fee 61110 tip 0, paid 511110
+   PASS  errand at ready_for_pickup: customer ₦5,111.10, stall ₦0.00, rider ₦0.00, Errand ₦0.00 — as the table says  —  rows: refund 511110, cancel-vendor 0, cancel-runner 0, cancellation_retained 0
+   PASS  the customer saw exactly this before confirming  —  preview rule no_rider_accepted, refund ₦5,111.10 (20% of the food)
+   PASS  and customer_cancel_order answered the same amounts  —  refund_pct 20, rule no_rider_accepted
+   PASS  no commission or other ledger row: only Errand’s own share, if any  —  none
+   PASS  the customer’s wallet moved ₦5,111.10 for this order  —  balance +511110
+   PASS  the stall’s wallet moved ₦0.00 for this order  —  balance +0
+   PASS  the rider’s wallet moved ₦0.00 for this order  —  balance +0
+   PASS  order_settlement_check balances it: paid = refunded + kept + stall + rider  —  paid 511110 = refunded 511110 + kept 0 + stall 0 + rider 0, drift 0
+   rows:
+     wallet_tx        spend-        511110  customer  order-payment:dbbe0ec0-0bb1-42b6-94b7-56c42e2bd3cb:7de2dbd8-8192-4ec7-b009-8267153d2321
+     wallet_tx        refund+       511110  customer  refund:dbbe0ec0-0bb1-42b6-94b7-56c42e2bd3cb:cancel
+   PASS  cancelling it a second time is refused and changes nothing  —  HTTP 400 order_not_cancellable; 2 wallet / 0 ledger rows, 4 events, 0 notifications, still
+
+== A custom errand a rider accepted, nothing bought: the budget and tip back, the rider R, Errand F + (D − R)
+   E14865 custom_errand at runner_accepted: S 400000 D 61110 F 50000 runner fee 61110 tip 3000, paid 514110
+   PASS  errand at runner_accepted: customer ₦4,030.00, stall ₦0.00, rider ₦611.10, Errand ₦500.00 — as the table says  —  rows: refund 403000, cancel-vendor 0, cancel-runner 61110, cancellation_retained 50000
+   PASS  the customer saw exactly this before confirming  —  preview rule rider_accepted, refund ₦4,030.00 (20% of the food)
+   PASS  and customer_cancel_order answered the same amounts  —  refund_pct 20, rule rider_accepted
+   PASS  no commission or other ledger row: only Errand’s own share, if any  —  none
+   PASS  the customer’s wallet moved ₦4,030.00 for this order  —  balance +403000
+   PASS  the stall’s wallet moved ₦0.00 for this order  —  balance +0
+   PASS  the rider’s wallet moved ₦611.10 for this order  —  balance +61110
+   PASS  order_settlement_check balances it: paid = refunded + kept + stall + rider  —  paid 514110 = refunded 403000 + kept 50000 + stall 0 + rider 61110, drift 0
+   rows:
+     wallet_tx        spend-        514110  customer  order-payment:18a567ca-8b67-40de-a29d-882367a48c20:960ed28c-4399-4f97-a623-8cffc381dcb4
+     wallet_tx        earning+       61110  rider     cancel-runner:18a567ca-8b67-40de-a29d-882367a48c20
+     wallet_tx        refund+       403000  customer  refund:18a567ca-8b67-40de-a29d-882367a48c20:cancel
+     platform_ledger  cancellation_retained     50000  Errand    platform:retained:18a567ca-8b67-40de-a29d-882367a48c20
+   PASS  cancelling it a second time is refused and changes nothing  —  HTTP 400 order_not_cancellable; 3 wallet / 1 ledger rows, 5 events, 4 notifications, still
+
+== A custom errand whose rider has already bought the goods cannot be cancelled
+   PASS  the customer’s preview says so, and points to support  —  "Your rider has already bought the goods with their own money, so this errand can no longer be cancelled. Contact support and we will sort it out with you."
+   PASS  customer_cancel_order refuses: errand_already_bought  —  HTTP 400 errand_already_bought — "Your rider has already bought the goods with their own money, so this errand can no longer be cancelled. Contact support and we will sort it out with you."
+   PASS  its hint points to support  —  "Your rider has already bought the goods with their own money, so this errand can no longer be cancelled. Contact support and we will sort it out with you."
+   PASS  and so does admin_cancel_order  —  HTTP 400 errand_already_bought — "The rider has already bought the goods with their own money (₦2,500.00 recorded). A cancel would refund the customer and repay the rider nothing, so it is refused: let the delivery finish, or settle it with the rider first."
+   PASS  nothing moved and the errand is still the rider’s  —  status runner_accepted, 1 wallet rows
+   PASS  delivered instead: the rider is repaid what they spent and the order balances  —  reimbursed ₦2,500.00, change ₦1,500.00, drift 0
+
+== Who may read a preview, and who may not
+   PASS  another customer cannot preview this order  —  HTTP 400 not_your_order — "This order belongs to somebody else."
+   PASS  nor cancel it  —  HTTP 400 not_your_order — "This order belongs to somebody else."
+   PASS  anon cannot preview  —  HTTP 401
+   PASS  order__cancel_split is out of reach of the customer and the stall  —  HTTP 403 / 403
+   PASS  order__cancel_refusal is out of reach of the customer and the stall  —  HTTP 403 / 403
+   PASS  order__cancel_pay_shares is out of reach of the customer and the stall  —  HTTP 403 / 403
+   PASS  admin_cancel_preview refuses a customer  —  HTTP 403 forbidden
+   PASS  its own customer reads it  —  refund ₦12,200.35 of paid ₦12,200.35
+
+ALL CHECKS PASSED
