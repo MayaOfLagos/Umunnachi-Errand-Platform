@@ -56,6 +56,12 @@ insert into ng_order select id, pickup_location from ins;
 update public.orders set runner_id = null
  where status in ('runner_accepted', 'picked_up', 'en_route');
 
+-- The real seam, kept so assertion 16 can put it back (admin-control P1):
+-- without this, 16 compared a live plan's boost with whatever the last scenario
+-- had stubbed, and tested nothing.
+create temp table ng_real_seam as
+  select pg_get_functiondef('public.dispatch__plan_boost(uuid)'::regprocedure) as def;
+
 -- The plan-boost seam, standing in for Amaka's implementation. A table rather
 -- than a temp table because the function is `security definer` with
 -- `search_path = public` and cannot see pg_temp.
@@ -219,9 +225,11 @@ select 1,
        (select string_agg(format('%s:%s rank %s', slot, grade, dispatch_rank), ' | ' order by pos)
           from public.ng_qa_rank());
 
--- 1b. The clamp. Even a plan boost of 99 — which the check constraint, the seam
+-- 1b. The clamp. Even a plan boost of 99 — which the plan editor, the seam
 --     and the call site all forbid, but which someone will one day try — cannot
---     lift a bronze rider past a platinum one, or past a silver one.
+--     lift a bronze rider past a platinum one, or past a silver one. The ceiling
+--     is derived from dispatch.grade_points (admin-control P1): one less than
+--     the smallest gap between two grades.
 
 delete from public.ng_qa_boost;
 insert into public.ng_qa_boost values
@@ -232,7 +240,9 @@ select 2,
        'A plan boost of 99 is clamped and still cannot cross a grade',
        (select slot from public.ng_qa_rank() where pos = 1) = 1
        and (select dispatch_rank from public.ng_qa_rank() where slot = 2)
-           - (select dispatch_rank from public.ng_qa_rank() where slot = 1) = 28,
+           - (select dispatch_rank from public.ng_qa_rank() where slot = 1)
+           = public.dispatch__grade_points('platinum') - public.dispatch__grade_points('bronze')
+             - public.dispatch__max_boost(),
        (select string_agg(format('%s:%s rank %s', slot, grade, dispatch_rank), ' | ' order by pos)
           from public.ng_qa_rank());
 
@@ -388,11 +398,11 @@ select 10,
          from generate_series(0, 4) band,
               unnest(enum_range(null::public.runner_grade)) near_grade,
               unnest(enum_range(null::public.runner_grade)) far_grade,
-              generate_series(0, 2) near_boost,
-              generate_series(0, 2) far_boost
+              generate_series(0, public.dispatch__max_boost()) near_boost,
+              generate_series(0, public.dispatch__max_boost()) far_boost
          where (band + 1) * 1000 - public.dispatch__grade_points(far_grade) - far_boost
                <= band * 1000 - public.dispatch__grade_points(near_grade) - near_boost),
-       'bands 0-5 (500 m / 1.5 / 3 / 5 / 8 km) x 4 grades x boosts 0-2, both sides';
+       'bands 0-5 (500 m / 1.5 / 3 / 5 / 8 km) x 4 grades x boosts 0-' || public.dispatch__max_boost() || ', both sides';
 
 -- 11. ...and inside a band, a plan can only ever break a tie between equals.
 
@@ -403,11 +413,11 @@ select 11,
          select 1
          from unnest(enum_range(null::public.runner_grade)) better,
               unnest(enum_range(null::public.runner_grade)) worse,
-              generate_series(0, 2) boost
+              generate_series(0, public.dispatch__max_boost()) boost
          where better > worse
            and public.dispatch__grade_points(worse) + boost
                >= public.dispatch__grade_points(better)),
-       'every grade pair x boosts 0-2';
+       'every grade pair x boosts 0-' || public.dispatch__max_boost();
 
 -- ---------------------------------------------------------------------------
 -- 12. A decline with a reason inside five seconds is not counted against
@@ -562,7 +572,14 @@ select 15,
 --     with a boost, the seam had better return it.
 --
 --     Vacuously true and reported as such until Amaka's migration lands.
+--
+--     The stub installed at the top is swapped for the real seam for this one
+--     assertion, or it would be asking the stub; 17 onwards get the stub back.
 -- ---------------------------------------------------------------------------
+
+create temp table ng_stub_seam as
+  select pg_get_functiondef('public.dispatch__plan_boost(uuid)'::regprocedure) as def;
+do $$ begin execute (select def from ng_real_seam); end $$;
 
 do $$
 declare
@@ -603,6 +620,8 @@ select 16,
        'dispatch__plan_boost is Amaka''s implementation, not the stub',
        (select ok from public.ng_qa_priv where label = 'seam6'),
        (select detail from public.ng_qa_priv where label = 'seam6');
+
+do $$ begin execute (select def from ng_stub_seam); end $$;
 
 -- ---------------------------------------------------------------------------
 -- 17. Queue age counts from when you were last busy, not from when you logged
