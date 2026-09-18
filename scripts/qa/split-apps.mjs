@@ -48,7 +48,16 @@ const { values: args, positionals } = parseArgs({
 });
 const mode = positionals[0];
 if (
-  !['customer', 'vendor', 'runner', 'admin', 'admin-cancel', 'wallet', 'support'].includes(mode) ||
+  ![
+    'customer',
+    'vendor',
+    'runner',
+    'admin',
+    'admin-cancel',
+    'wallet',
+    'confirm',
+    'support',
+  ].includes(mode) ||
   !args.base
 ) {
   console.error(
@@ -559,6 +568,70 @@ try {
         console.log(`   dialog text: ${text.replace(/\s+/g, ' ').slice(0, 420)}`);
         await context.close();
       }
+    }
+  }
+
+  if (mode === 'confirm') {
+    // U1 end to end: cancel IN THE BROWSER, at 360, as the order's own customer, and
+    // compare the rows the tap wrote with the figures the drawer showed. Use only on
+    // orders staged for it (scripts/qa/split-apps-live.mjs): this really cancels.
+    for (const ref of refs) {
+      const o = await orderByRef(ref);
+      const who = await customerSession(o.customer_id);
+      const pv = (await rpcAs(who.token, 'customer_cancel_preview', { _order_id: o.id })).body;
+      console.log(`\n${ref} (${o.status}) as ${who.name}; preview ${JSON.stringify(pv)}`);
+      const { context, page, errors } = await open(360, who.file, `/orders/${o.id}`);
+      await page.getByRole('button', { name: /^Cancel this (order|errand)$/ }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.waitFor({ state: 'visible' });
+      await page.waitForLoadState('networkidle').catch(() => {});
+      await page.waitForTimeout(1200);
+      const shown = await textOf(dialog);
+      check(
+        shown.includes(nairaSpaced(Number(pv.refund_kobo))),
+        `${ref}: the drawer says ${naira(Number(pv.refund_kobo))} back`,
+      );
+      await dialog.getByRole('button', { name: 'I changed my mind' }).click();
+      await page.screenshot({ path: join(OUT, `customer-confirm-${ref}-before-360.png`) });
+      await dialog.getByRole('button', { name: /^Cancel (order|errand)$/ }).click();
+      const toast = page.getByText('Order cancelled', { exact: true });
+      await toast.waitFor({ timeout: 60_000 });
+      await page.waitForTimeout(800);
+      const toastText =
+        (await textOf(page.locator('body'))).match(/Order cancelled\s*([^\n]*)/)?.[1] ?? '';
+      await page.screenshot({ path: join(OUT, `customer-confirm-${ref}-after-360.png`) });
+
+      const rows = await get(
+        `wallet_transactions?related_order_id=eq.${o.id}&status=eq.completed&select=type,direction,amount_kobo,idempotency_key,wallet_id`,
+      );
+      const refunded = rows
+        .filter((r) => r.type === 'refund' && r.wallet_id === o.customer_id)
+        .reduce((s, r) => s + Number(r.amount_kobo), 0);
+      const stall = rows.find((r) => (r.idempotency_key ?? '').startsWith('cancel-vendor:'));
+      const trip = rows.find((r) => (r.idempotency_key ?? '').startsWith('cancel-runner:'));
+      const [after] = await get(`orders?select=status&id=eq.${o.id}`);
+      check(after.status === 'cancelled_by_customer', `${ref}: the tap cancelled it`, after.status);
+      check(
+        refunded === Number(pv.refund_kobo),
+        `${ref}: refund written ${naira(refunded)} = drawer ${naira(Number(pv.refund_kobo))}`,
+      );
+      check(
+        Number(stall?.amount_kobo ?? 0) === Number(pv.vendor_kobo),
+        `${ref}: stall credit ${naira(Number(stall?.amount_kobo ?? 0))} = drawer ${naira(Number(pv.vendor_kobo))}`,
+      );
+      check(
+        Number(trip?.amount_kobo ?? 0) === Number(pv.runner_kobo),
+        `${ref}: rider credit ${naira(Number(trip?.amount_kobo ?? 0))} = drawer ${naira(Number(pv.runner_kobo))}`,
+      );
+      check(
+        Number(pv.refund_kobo) > 0
+          ? toastText.replace(/[  ]/g, ' ').includes(nairaSpaced(Number(pv.refund_kobo)))
+          : true,
+        `${ref}: the toast repeats what came back`,
+        toastText,
+      );
+      check(errors.length === 0, `${ref}: no page or console errors`, errors.join(' | '));
+      await context.close();
     }
   }
 
