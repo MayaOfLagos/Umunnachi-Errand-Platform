@@ -1,0 +1,106 @@
+customer ac-db1@customer.errand.demo · stall Chef Obinna's Grill · rider chisom-mbah@runner.errand.demo (index 5) · admin qa-admin@errand.test
+
+== K7 — the Paystack fallback email domain is payments.fallback_email_domain, not a literal
+   PASS  the setting holds today’s value, errand.ng  —  "errand.ng"
+   PASS  pass 1: a customer with no usable email (ac-db1@customer.errand.demo) gets a Paystack checkout on the default domain  —  HTTP 200 https://checkout.paystack.com/294lc0kke0d39xp
+   PASS  pass 2: a customer with no usable email (ac-db1@customer.errand.demo) gets a Paystack checkout on the default domain  —  HTTP 200 https://checkout.paystack.com/kvgxo4alz3l64hy
+   PASS  pass 1: the admin empties the setting — payments-checkout refuses and names the setting  —  HTTP 503 fallback_email_domain_not_set: "Card and transfer payments need an email address, this account has none, and Errand has no usable fallback email domain set (payments.fallback_email_domain in admin settings). Pay from the wallet, or ask Errand to set the domain."
+   PASS  pass 1: and so does billing-checkout for chef-obinna-grill@vendor.errand.demo buying starter  —  HTTP 503 fallback_email_domain_not_set: "Paying for a plan needs an email address, this account has none, and Errand has no usable fallback email domain set (payments.fallback_email_domain in admin settings). Ask Errand to set the domain."
+   PASS  pass 2: the admin empties the setting — payments-checkout refuses and names the setting  —  HTTP 503 fallback_email_domain_not_set: "Card and transfer payments need an email address, this account has none, and Errand has no usable fallback email domain set (payments.fallback_email_domain in admin settings). Pay from the wallet, or ask Errand to set the domain."
+   PASS  pass 2: and so does billing-checkout for chef-obinna-grill@vendor.errand.demo buying starter  —  HTTP 503 fallback_email_domain_not_set: "Paying for a plan needs an email address, this account has none, and Errand has no usable fallback email domain set (payments.fallback_email_domain in admin settings). Ask Errand to set the domain."
+   PASS  a value that is not a domain is treated as not set  —  HTTP 503 fallback_email_domain_not_set
+   PASS  put back: billing-checkout starts a Paystack checkout for the stall again  —  HTTP 200 https://checkout.paystack.com/2x249zsg551ly59
+   PASS  and the setting is back to what it was  —  "errand.ng"
+
+== K2 — referral.enabled: off refuses a new code (programme_off); a referral applied while on is honoured
+   PASS  the programme is on today (referral.enabled = true)  —  true
+   PASS  pass 1: the admin switched it off — ac-db1-invitee-mu7kijm6-1@customer.errand.demo applying ADAEZE26 is refused  —  HTTP 400 programme_off — "Errand is not running its invite-a-friend offer right now, so a friend's code cannot be used."
+   PASS  pass 2: the admin switched it off — ac-db1-invitee-mu7kijm6-1@customer.errand.demo applying ADAEZE26 is refused  —  HTTP 400 programme_off — "Errand is not running its invite-a-friend offer right now, so a friend's code cannot be used."
+   PASS  and no referral row was written  —  none
+   PASS  switched back on: the same code goes in, and the terms come back from the settings  —  pending; invitee ₦500.00, referrer ₦500.00, min ₦1,000.00 on total, types ["vendor_order","custom_errand"], lapses never
+   PASS  delivered (E15112) while the programme was off: the referral applied while it was on still pays both sides  —  referrer 50000 referral-referrer:64d97dee-54c7-4eb3-87e5-55cfa3dde31c; invitee 50000 referral-invitee:64d97dee-54c7-4eb3-87e5-55cfa3dde31c; order drift 0
+   PASS  the invitee reads what actually landed (customer_my_referral.reward_paid_kobo)  —  {"code":"ADAEZE26","status":"credited","applied_at":"2026-09-18T23:07:20.337186+00:00","expires_at":null,"rewarded_at":"2026-09-18T23:07:32.954178+00:00","outcome_reason":null,"reward_paid_kobo":50000,"referrer_first_name":"Adaeze"}
+   PASS  settling the same order again pays nothing more  —  no_pending_referral; 2 credit rows, still
+   PASS  the switch is back to what it was  —  true
+
+== K1 — over the referral cap the invited friend is still paid; only the referrer is withheld
+   E15113: referrer had earned ₦1,500.00, cap set to ₦1,500.01 for the delivery, then put back to ₦50,000.00
+   PASS  the friend got the ₦500.00 welcome bonus; the referrer got nothing  —  invitee 50000 referral-invitee:842bf6b8-2a77-4a15-bd65-e67b09fe2bce
+   PASS  recorded distinctly: credited, outcome_reason over_cap, referrer 0, invitee paid  —  {"id":"842bf6b8-2a77-4a15-bd65-e67b09fe2bce","status":"credited","outcome_reason":"over_cap","referrer_reward_kobo":0,"invitee_reward_kobo":50000,"rewarded_at":"2026-09-18T23:07:54.713614+00:00","invitee_first_order_id":"ef1d777e-4d07-4fd4-9368-2384dc9cf6ef"}
+   PASS  the admin reads it in admin_referrals as over_cap (not "voided"), reward_kobo = the referrer’s 0  —  reward_status over_cap, reward_kobo 0, invitee 50000, paid 50000
+   PASS  the audit row referral.over_cap carries both amounts  —  {"ref":"E15113","code":"ADAEZE26","cap_kobo":150001,"order_id":"ef1d777e-4d07-4fd4-9368-2384dc9cf6ef","invitee_id":"9205cfa2-c9b5-40f4-9f60-6786784c5367","earned_kobo":150000,"referrer_id":"1347eb7c-db8d-4bb2-8849-05f7ff8007c9","outcome_reason":"over_cap","invitee_paid_kobo":50000,"referrer_paid_kobo":0,"would_have_paid_kobo":50000,"partial_reward_at_cap":false}
+   PASS  the referrer is not told a reward landed  —  "Invitee K1 Controlcheck you invited has had their first order delivered and got their welcome bonus. You have already earned the most Errand pays for referrals, so this one does not add to your wallet."
+   PASS  the delivery settled and balances  —  drift 0
+   PASS  settling it again pays nothing more  —  no_pending_referral
+   PASS  the cap is back to what it was  —  5000000
+
+== K4 — every cancellation stage has its own row in cancellation.refund_pct; a missing stage refunds the food in full
+   PASS  runner_offered, runner_accepted and en_route have rows, set to what they read before  —  {"created":100,"en_route":0,"picked_up":0,"preparing":50,"runner_offered":20,"vendor_pending":100,"runner_accepted":20,"vendor_accepted":50,"ready_for_pickup":20}
+   PASS  pass 1: runner_accepted set to 35 (ready_for_pickup still 20) — E15114 cancelled by the customer at runner_accepted refunds 35% of the food  —  refund ₦3,900.00 (want ₦3,900.00), stall ₦7,150.00, rider ₦1,202.96, Errand ₦275.00; preview 35%; drift 0
+   rows:
+     wallet_tx        spend-       1252796  customer  order-payment:032d3d32-28c1-4f5e-ac8f-4f8fee146bd9:f45f2119-d827-4009-a7a0-8e60c8156435
+     wallet_tx        refund+       390000  customer  refund:032d3d32-28c1-4f5e-ac8f-4f8fee146bd9:cancel
+     wallet_tx        earning+      120296  rider     cancel-runner:032d3d32-28c1-4f5e-ac8f-4f8fee146bd9
+     wallet_tx        earning+      715000  stall     cancel-vendor:032d3d32-28c1-4f5e-ac8f-4f8fee146bd9
+     platform_ledger  cancellation_retained     27500  Errand    platform:retained:032d3d32-28c1-4f5e-ac8f-4f8fee146bd9
+   PASS  pass 2: runner_accepted set to 35 (ready_for_pickup still 20) — E15115 cancelled by the customer at runner_accepted refunds 35% of the food  —  refund ₦3,900.00 (want ₦3,900.00), stall ₦7,150.00, rider ₦1,202.96, Errand ₦275.00; preview 35%; drift 0
+   rows:
+     wallet_tx        spend-       1252796  customer  order-payment:3ad939d2-0ec5-41e0-b85c-27e5d4334ef0:25194c01-8ac8-4086-8451-907979fba679
+     wallet_tx        earning+      715000  stall     cancel-vendor:3ad939d2-0ec5-41e0-b85c-27e5d4334ef0
+     wallet_tx        earning+      120296  rider     cancel-runner:3ad939d2-0ec5-41e0-b85c-27e5d4334ef0
+     wallet_tx        refund+       390000  customer  refund:3ad939d2-0ec5-41e0-b85c-27e5d4334ef0:cancel
+     platform_ledger  cancellation_retained     27500  Errand    platform:retained:3ad939d2-0ec5-41e0-b85c-27e5d4334ef0
+   PASS  the admin removes the preparing row — E15116 cancelled at preparing gives the food back in full (was: none)  —  refund ₦12,477.96 of paid ₦12,477.96, stall ₦0.00; drift 0
+   PASS  the table is back to what it was  —  {"created":100,"en_route":0,"picked_up":0,"preparing":50,"runner_offered":20,"vendor_pending":100,"runner_accepted":20,"vendor_accepted":50,"ready_for_pickup":20}
+
+== K5 — the admin may cancel a custom errand the rider has already bought, repaying the rider in the same transaction
+   PASS  pass 1: the customer's preview still refuses it and points to support  —  "Your rider has already bought the goods with their own money, so this errand can no longer be cancelled. Contact support and we will sort it out with you."
+   PASS  pass 1: and the customer still cannot cancel it  —  HTTP 400 errand_already_bought — "Your rider has already bought the goods with their own money, so this errand can no longer be cancelled. Contact support and we will sort it out with you."
+   PASS  pass 1: the admin's preview allows it and shows the ₦2,500.00 repayment  —  rule rider_accepted, repay ₦2,500.00, refund ₦1,530.00 (want ₦1,530.00), rider ₦794.43, Errand ₦500.00
+   PASS  pass 1: E15117 cancelled by the admin — the rider gets ₦2,500.00 back for the goods and ₦794.43 for the trip, the customer ₦1,530.00, Errand ₦500.00  —  repaid 250000, trip 79443, refund 153000, kept 50000; drift 0
+   rows:
+     wallet_tx        spend-        532443  customer  order-payment:8907bc67-88ca-4e0c-a097-ed32a05595cc:76632e44-099a-4b02-bfb8-5a5fe96c9ee7
+     wallet_tx        earning+      250000  rider     cancel-errand-spend:8907bc67-88ca-4e0c-a097-ed32a05595cc
+     wallet_tx        earning+       79443  rider     cancel-runner:8907bc67-88ca-4e0c-a097-ed32a05595cc
+     wallet_tx        refund+       153000  customer  refund:8907bc67-88ca-4e0c-a097-ed32a05595cc:feca8dba59db7395
+     platform_ledger  cancellation_retained     50000  Errand    platform:retained:8907bc67-88ca-4e0c-a097-ed32a05595cc
+   PASS  pass 1: the rider is told the goods money is back  —  "Errand cancelled this order. You were paid ₦794.43 for the trip. The ₦2,500.00 you spent on the goods is back in your wallet. You are free to take another."
+   PASS  pass 1: cancelling it again is refused and changes nothing  —  HTTP 400 order_not_cancellable
+   PASS  pass 2: the customer's preview still refuses it and points to support  —  "Your rider has already bought the goods with their own money, so this errand can no longer be cancelled. Contact support and we will sort it out with you."
+   PASS  pass 2: and the customer still cannot cancel it  —  HTTP 400 errand_already_bought — "Your rider has already bought the goods with their own money, so this errand can no longer be cancelled. Contact support and we will sort it out with you."
+   PASS  pass 2: the admin's preview allows it and shows the ₦2,500.00 repayment  —  rule rider_accepted, repay ₦2,500.00, refund ₦1,530.00 (want ₦1,530.00), rider ₦794.43, Errand ₦500.00
+   PASS  pass 2: E15118 cancelled by the admin — the rider gets ₦2,500.00 back for the goods and ₦794.43 for the trip, the customer ₦1,530.00, Errand ₦500.00  —  repaid 250000, trip 79443, refund 153000, kept 50000; drift 0
+   rows:
+     wallet_tx        spend-        532443  customer  order-payment:eeadc6ae-b8f4-4c1c-9310-5ae37e9ac8ff:6b1a4fb3-94d4-4e0f-b582-fe9a7ad4f585
+     wallet_tx        earning+       79443  rider     cancel-runner:eeadc6ae-b8f4-4c1c-9310-5ae37e9ac8ff
+     wallet_tx        earning+      250000  rider     cancel-errand-spend:eeadc6ae-b8f4-4c1c-9310-5ae37e9ac8ff
+     wallet_tx        refund+       153000  customer  refund:eeadc6ae-b8f4-4c1c-9310-5ae37e9ac8ff:feca8dba59db7395
+     platform_ledger  cancellation_retained     50000  Errand    platform:retained:eeadc6ae-b8f4-4c1c-9310-5ae37e9ac8ff
+   PASS  pass 2: the rider is told the goods money is back  —  "Errand cancelled this order. You were paid ₦794.43 for the trip. The ₦2,500.00 you spent on the goods is back in your wallet. You are free to take another."
+   PASS  pass 2: cancelling it again is refused and changes nothing  —  HTTP 400 order_not_cancellable
+
+== K6 — a dispute resolved as cancelled pays through the split
+   PASS  pass 1: E15119, a rider's problem resolved as cancelled — the stall is paid ₦8,800.00 for the food it prepared (it used to get nothing)  —  preview stall ₦8,800.00; paid stall ₦8,800.00, rider ₦0.00, customer ₦3,402.96, Errand ₦275.00; drift 0
+   rows:
+     wallet_tx        spend-       1247796  customer  order-payment:2fa5d282-7438-42ed-959e-2241f69db2d3:7a7ebce5-f514-4126-b7c5-9dad1ee983e2
+     wallet_tx        earning+      880000  stall     cancel-vendor:2fa5d282-7438-42ed-959e-2241f69db2d3
+     wallet_tx        refund+       340296  customer  refund:2fa5d282-7438-42ed-959e-2241f69db2d3:72090950b15bfd84
+     platform_ledger  cancellation_retained     27500  Errand    platform:retained:2fa5d282-7438-42ed-959e-2241f69db2d3
+   PASS  pass 1: the stall is told what it received  —  "Errand closed the review and cancelled it. You received ₦8,800.00 for the food you prepared."
+   PASS  pass 1: resolving it again is refused and changes nothing  —  HTTP 400 not_disputed
+   PASS  pass 2: E15120, a rider's problem resolved as cancelled — the stall is paid ₦8,800.00 for the food it prepared (it used to get nothing)  —  preview stall ₦8,800.00; paid stall ₦8,800.00, rider ₦0.00, customer ₦3,402.96, Errand ₦275.00; drift 0
+   rows:
+     wallet_tx        spend-       1247796  customer  order-payment:b2868d90-853a-42c5-a12e-ed157f6a9259:6bcb6c9e-ce02-4e4d-9c7e-e39f2257227a
+     wallet_tx        refund+       340296  customer  refund:b2868d90-853a-42c5-a12e-ed157f6a9259:72090950b15bfd84
+     wallet_tx        earning+      880000  stall     cancel-vendor:b2868d90-853a-42c5-a12e-ed157f6a9259
+     platform_ledger  cancellation_retained     27500  Errand    platform:retained:b2868d90-853a-42c5-a12e-ed157f6a9259
+   PASS  pass 2: the stall is told what it received  —  "Errand closed the review and cancelled it. You received ₦8,800.00 for the food you prepared."
+   PASS  pass 2: resolving it again is refused and changes nothing  —  HTTP 400 not_disputed
+   PASS  E15121: the admin asks for ₦2,485.00, more than the table's ₦2,200.00 — Errand's share goes first, then ₦10.00 of the trip; the stall's food is untouched  —  preview source admin, refund ₦2,485.00; paid customer ₦2,485.00, Errand ₦0.00, rider ₦1,192.96 (was ₦1,202.96), stall ₦8,800.00; drift 0
+   rows:
+     wallet_tx        spend-       1247796  customer  order-payment:04f82662-7a48-48ab-8007-e2a2e48ff05e:7983748a-584e-4a4b-bf94-81fbedf5a7ea
+     wallet_tx        earning+      119296  rider     cancel-runner:04f82662-7a48-48ab-8007-e2a2e48ff05e
+     wallet_tx        refund+       248500  customer  refund:04f82662-7a48-48ab-8007-e2a2e48ff05e:5f1b28d9b6716380
+     wallet_tx        earning+      880000  stall     cancel-vendor:04f82662-7a48-48ab-8007-e2a2e48ff05e
+
+ALL CHECKS PASSED

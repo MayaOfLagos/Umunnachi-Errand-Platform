@@ -836,6 +836,213 @@ for (const k of want)
     );
   }
 
+  // ===========================================================================
+  if (run('k5')) {
+    section(
+      'K5 — the admin may cancel a custom errand the rider has already bought, repaying the rider in the same transaction',
+    );
+    for (const pass of [1, 2]) {
+      const p = await placeErrand(cust, 3000);
+      await riderAccepts(p.order_id);
+      const spend = 250000;
+      await rpcAs(rideTok, 'runner_record_errand_spend', {
+        _order_id: p.order_id,
+        _spent_kobo: spend,
+        _receipt_path: await upload('ac-db1-receipt'),
+      });
+      const o = await orderOf(p.order_id);
+
+      // The customer's side is unchanged.
+      const cpv = await rpcAs(cust.tok, 'customer_cancel_preview', { _order_id: p.order_id });
+      check(
+        cpv.allowed === false &&
+          cpv.refusal === 'errand_already_bought' &&
+          /support/i.test(cpv.hint ?? ''),
+        `pass ${pass}: the customer's preview still refuses it and points to support`,
+        `"${cpv.hint}"`,
+      );
+      await refuses(
+        cust.tok,
+        'customer_cancel_order',
+        { _order_id: p.order_id, _reason: 'changed_mind' },
+        'errand_already_bought',
+        `pass ${pass}: and the customer still cannot cancel it`,
+      );
+
+      const paid =
+        Number(o.subtotal_kobo) +
+        Number(o.delivery_fee_kobo) +
+        Number(o.service_fee_kobo) +
+        Number(o.tip_kobo);
+      const want = {
+        spend,
+        runner: R(o),
+        platform: Number(o.service_fee_kobo) + Number(o.delivery_fee_kobo) - R(o),
+        vendor: 0,
+      };
+      want.refund = paid - want.spend - want.runner - want.platform;
+      const apv = await rpcAs(adminTok, 'admin_cancel_preview', { _order_id: p.order_id });
+      check(
+        apv.allowed === true &&
+          Number(apv.errand_spend_kobo) === spend &&
+          Number(apv.errand_spend_recorded_kobo) === spend &&
+          Number(apv.refund_kobo) === want.refund &&
+          Number(apv.runner_kobo) === want.runner &&
+          Number(apv.platform_kobo) === want.platform,
+        `pass ${pass}: the admin's preview allows it and shows the ${naira(spend)} repayment`,
+        `rule ${apv.rule}, repay ${naira(apv.errand_spend_kobo)}, refund ${naira(apv.refund_kobo)} (want ${naira(want.refund)}), rider ${naira(apv.runner_kobo)}, Errand ${naira(apv.platform_kobo)}`,
+      );
+
+      const b0 = { cust: await balance(cust.id), rider: await balance(rider.runner_id) };
+      await rpcAs(adminTok, 'admin_cancel_order', {
+        _order_id: p.order_id,
+        _reason:
+          'QA admin-control K5: the customer changed their mind after the rider bought the goods',
+      });
+      const got = await sharesOf(p.order_id);
+      const settle = await svcRpc('order_settlement_check', { _order_id: p.order_id });
+      check(
+        got.spend === want.spend &&
+          got.runner === want.runner &&
+          got.refund === want.refund &&
+          got.platform === want.platform &&
+          got.vendor === 0 &&
+          (await balance(rider.runner_id)) - b0.rider === want.spend + want.runner &&
+          (await balance(cust.id)) - b0.cust === want.refund &&
+          settle?.balanced === true,
+        `pass ${pass}: ${o.ref} cancelled by the admin — the rider gets ${naira(want.spend)} back for the goods and ${naira(want.runner)} for the trip, the customer ${naira(want.refund)}, Errand ${naira(want.platform)}`,
+        `repaid ${got.spend}, trip ${got.runner}, refund ${got.refund}, kept ${got.platform}; drift ${settle?.drift_kobo}`,
+      );
+      printRows(got.m, who);
+      const [told] = await get(
+        `notification_log?select=payload&related_order_id=eq.${p.order_id}&user_id=eq.${rider.runner_id}&template_key=eq.order_cancelled&channel=eq.in_app`,
+      );
+      check(
+        /you spent on the goods is back in your wallet/.test(told?.payload?.body ?? ''),
+        `pass ${pass}: the rider is told the goods money is back`,
+        `"${told?.payload?.body ?? 'nothing'}"`,
+      );
+      const again = await call(adminTok, 'admin_cancel_order', {
+        _order_id: p.order_id,
+        _reason: 'QA admin-control K5: again',
+      });
+      const after = await moneyOf(p.order_id);
+      check(
+        !again.ok && again.body?.message === 'order_not_cancellable' && after.sig === got.m.sig,
+        `pass ${pass}: cancelling it again is refused and changes nothing`,
+        `HTTP ${again.status} ${again.body?.message}`,
+      );
+    }
+  }
+
+  // ===========================================================================
+  if (run('k6')) {
+    section('K6 — a dispute resolved as cancelled pays through the split');
+    // 1. A rider reports a problem, and the admin resolves it as cancelled.
+    for (const pass of [1, 2]) {
+      const p = await place(cust, 0);
+      await stallTo(p.order_id, 'ready_for_pickup');
+      await riderAccepts(p.order_id);
+      await rpcAs(rideTok, 'runner_report_problem', {
+        _order_id: p.order_id,
+        _note: 'QA admin-control K6: the gate is locked and nobody answers',
+      });
+      const o = await orderOf(p.order_id);
+      const g = Number((await settingOf('cancellation.refund_pct')).runner_accepted);
+      const want = {
+        vendor: Number(o.subtotal_kobo) - food(o, g),
+        runner: 0, // the rider reported the problem
+        platform: Number(o.service_fee_kobo) + Number(o.delivery_fee_kobo) - R(o),
+      };
+      want.refund = food(o, g) + R(o) + Number(o.tip_kobo);
+      const pv = await rpcAs(adminTok, 'admin_dispute_preview', {
+        _order_id: p.order_id,
+        _refund_kobo: 0,
+      });
+      const b0 = { stall: await balance(vendor.owner_id) };
+      await rpcAs(adminTok, 'admin_resolve_dispute', {
+        _order_id: p.order_id,
+        _outcome: 'cancelled',
+        _resolution: 'QA admin-control K6: nobody could deliver it',
+        _refund_kobo: 0,
+      });
+      const got = await sharesOf(p.order_id);
+      const settle = await svcRpc('order_settlement_check', { _order_id: p.order_id });
+      check(
+        pv.allowed === true &&
+          pv.settled === false &&
+          pv.rule === 'rider_accepted' &&
+          Number(pv.vendor_kobo) === want.vendor &&
+          got.vendor === want.vendor &&
+          got.runner === want.runner &&
+          got.refund === want.refund &&
+          got.platform === want.platform &&
+          (await balance(vendor.owner_id)) - b0.stall === want.vendor &&
+          settle?.balanced === true,
+        `pass ${pass}: ${o.ref}, a rider's problem resolved as cancelled — the stall is paid ${naira(want.vendor)} for the food it prepared (it used to get nothing)`,
+        `preview stall ${naira(pv.vendor_kobo)}; paid stall ${naira(got.vendor)}, rider ${naira(got.runner)}, customer ${naira(got.refund)}, Errand ${naira(got.platform)}; drift ${settle?.drift_kobo}`,
+      );
+      printRows(got.m, who);
+      const [told] = await get(
+        `notification_log?select=payload&related_order_id=eq.${p.order_id}&user_id=eq.${vendor.owner_id}&template_key=eq.order_cancelled&channel=eq.in_app`,
+      );
+      check(
+        /for the food you prepared/.test(told?.payload?.body ?? ''),
+        `pass ${pass}: the stall is told what it received`,
+        `"${told?.payload?.body ?? 'nothing'}"`,
+      );
+      const again = await call(adminTok, 'admin_resolve_dispute', {
+        _order_id: p.order_id,
+        _outcome: 'cancelled',
+        _resolution: 'QA admin-control K6: again',
+        _refund_kobo: 0,
+      });
+      const after = await moneyOf(p.order_id);
+      check(
+        !again.ok && again.body?.message === 'not_disputed' && after.sig === got.m.sig,
+        `pass ${pass}: resolving it again is refused and changes nothing`,
+        `HTTP ${again.status} ${again.body?.message}`,
+      );
+    }
+
+    // 2. The admin's own figure, larger than the split's refund.
+    const p = await place(cust, 0);
+    await stallTo(p.order_id, 'ready_for_pickup');
+    await riderAccepts(p.order_id);
+    await rpcAs(adminTok, 'admin_mark_disputed', {
+      _order_id: p.order_id,
+      _reason: 'QA admin-control K6: the customer says the food never came',
+    });
+    const o = await orderOf(p.order_id);
+    const g = Number((await settingOf('cancellation.refund_pct')).runner_accepted);
+    const errand = Number(o.service_fee_kobo) + Number(o.delivery_fee_kobo) - R(o);
+    const ask = food(o, g) + errand + 1000; // the split's refund + Errand's whole share + 1,000 of the trip
+    const pv = await rpcAs(adminTok, 'admin_dispute_preview', {
+      _order_id: p.order_id,
+      _refund_kobo: ask,
+    });
+    await rpcAs(adminTok, 'admin_resolve_dispute', {
+      _order_id: p.order_id,
+      _outcome: 'cancelled',
+      _resolution: 'QA admin-control K6: the customer is owed more than the table says',
+      _refund_kobo: ask,
+    });
+    const got = await sharesOf(p.order_id);
+    const settle = await svcRpc('order_settlement_check', { _order_id: p.order_id });
+    check(
+      pv.refund_source === 'admin' &&
+        Number(pv.refund_kobo) === ask &&
+        got.refund === ask &&
+        got.platform === 0 &&
+        got.runner === R(o) - 1000 &&
+        got.vendor === Number(o.subtotal_kobo) - food(o, g) &&
+        settle?.balanced === true,
+      `${o.ref}: the admin asks for ${naira(ask)}, more than the table's ${naira(food(o, g))} — Errand's share goes first, then ${naira(1000)} of the trip; the stall's food is untouched`,
+      `preview source ${pv.refund_source}, refund ${naira(pv.refund_kobo)}; paid customer ${naira(got.refund)}, Errand ${naira(got.platform)}, rider ${naira(got.runner)} (was ${naira(R(o))}), stall ${naira(got.vendor)}; drift ${settle?.drift_kobo}`,
+    );
+    printRows(got.m, who);
+  }
+
   console.log(`\n${failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'}`);
   process.exit(failures === 0 ? 0 : 1);
 })().catch((e) => {
