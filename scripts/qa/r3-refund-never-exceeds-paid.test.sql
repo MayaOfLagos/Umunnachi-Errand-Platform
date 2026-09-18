@@ -10,6 +10,19 @@
 -- grants are NOT exercised here (superuser) -- the REST proofs do that.
 -- ============================================================================
 
+-- Fix-second build P7: this file writes, so it refuses to run anywhere but
+-- `scripts/qa/migration-dry-run.mjs`, which sets `qa.dry_run` inside the
+-- transaction it rolls back. Run directly, this raises before anything else
+-- and the implicit transaction writes nothing.
+do $qa_guard$
+begin
+  if coalesce(current_setting('qa.dry_run', true), '') <> 'on' then
+    raise exception 'qa_dry_run_required'
+      using detail = 'This test writes. Run it through scripts/qa/migration-dry-run.mjs, which rolls it back.';
+  end if;
+end
+$qa_guard$;
+
 create temp table if not exists r3_results (n int generated always as identity, step text, detail text);
 
 create or replace function pg_temp.r3_as(_uid uuid) returns void language sql as $$
