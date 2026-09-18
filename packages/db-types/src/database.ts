@@ -16445,6 +16445,10 @@ export type Database = {
         Args: { _order_id: string; _reason: string; _refund_pct?: number }
         Returns: Json
       }
+      admin_cancel_preview: {
+        Args: { _order_id: string; _refund_pct?: number }
+        Returns: Json
+      }
       admin_clear_referral_flags: {
         Args: { _id: string; _note: string }
         Returns: Json
@@ -16736,6 +16740,7 @@ export type Database = {
         Args: { _order_id: string; _reason: string }
         Returns: Json
       }
+      customer_cancel_preview: { Args: { _order_id: string }; Returns: Json }
       customer_claim_role: { Args: never; Returns: Json }
       customer_delete_address: { Args: { _address_id: string }; Returns: Json }
       customer_dispute_order: {
@@ -16843,9 +16848,21 @@ export type Database = {
         Returns: string
       }
       order__caller_is_party: { Args: { _order_id: string }; Returns: boolean }
+      order__cancel_pay_shares: {
+        Args: { _order_id: string; _split: Json }
+        Returns: Json
+      }
+      order__cancel_refusal: {
+        Args: { _actor: string; _order_id: string }
+        Returns: Json
+      }
       order__cancel_release: {
         Args: { _order_id: string; _runner_id: string }
         Returns: undefined
+      }
+      order__cancel_split: {
+        Args: { _order_id: string; _override_pct?: number; _stage: string }
+        Returns: Json
       }
       order__errand_pickup: { Args: { _prep: Json }; Returns: unknown }
       order__expire_pending_intents: {

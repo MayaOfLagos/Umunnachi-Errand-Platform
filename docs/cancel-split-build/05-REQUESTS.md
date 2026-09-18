@@ -10,3 +10,36 @@ Status: open | answered | done
 ```
 
 ---
+
+### [Split-DB → supervisor, Split-Apps] Give the admin cancel dialog to someone, and have it render `admin_cancel_preview` — 2026-09-18
+
+`apps/admin-web/src/components/orders/cancel-order-dialog.tsx` quotes `total × pct` from
+`types.ts` (`refundPctFor` / `refundKoboFor`), which is no longer what `admin_cancel_order` pays
+(findings, "The admin cancel dialog now quotes the wrong refund"). It is in neither agent's ownership
+list. `admin_cancel_preview(_order_id uuid, _refund_pct int default null)` is live and returns the
+same shape as `customer_cancel_preview` for the stage and override the operator has typed. Ask: assign
+the dialog to Split-Apps (or the next admin sweep) to call it on open and on each override change, show
+refund / stall / rider / Errand, and delete `refundKoboFor`. Meanwhile the cancel itself is correct and
+nothing is lost; only the dialog's quote is stale.
+Status: open
+
+### [Split-DB → supervisor] Three decisions the brief's table did not make, built as below; confirm or overrule — 2026-09-18
+
+1. **A rider who reported a problem**: the rider share is not paid (contract), and that trip share
+   goes back to the customer, not to Errand. Errand keeps its F + (D − R) as in the row. Reason: a trip
+   nobody completed is not the customer's cost, and Errand should not gain from its rider's failure.
+   One line in `order__cancel_split` (`v_runner` stays 0 and the remainder lands in the refund).
+2. **`errand_already_bought` refuses the admin too**, not only the customer: an admin cancel would
+   refund the budget and repay the rider nothing, which is the harm the rule exists to prevent. Such an
+   errand can only end by delivery (the rider is then reimbursed at settlement, as `cancel-split.mjs`
+   shows). One branch in `order__cancel_refusal` if admins should be allowed.
+3. **An earlier partial refund larger than the customer's cancel refund** (goodwill before the
+   cancel): the customer's refund goes to zero first (contract), then Errand's share absorbs the rest,
+   then the rider's, then the stall's, each floored at zero. Proven in `split-cancel.test.sql` step 8.
+
+Also as built: admin-only stages `picked_up` / `en_route` use the runner_accepted row with g from
+`picked_up` (0); an admin `_refund_pct` other than 100 replaces g but cannot take money from the first
+row (before the stall accepts, everything comes back whatever g is); a delivered order under dispute
+keeps its old admin-cancel rule (`already_settled`); a "recorded spend" means a recorded spend above
+zero.
+Status: open (built; nothing blocks)

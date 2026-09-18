@@ -436,21 +436,36 @@ async function deliver(orderId) {
   // -------------------------------------------------------------------------
   step(
     4,
-    'A customer cancels a paid order — the policy refund, and no ledger row (§1, §2, fix-first F4)',
+    'A customer cancels a paid order before the stall accepts — everything back, no ledger row (§1, §2, fix-first F4, cancel split)',
   );
 
   const paid = await place(actorTok, 'wallet');
+  // Cancel-split build: the drawer reads `customer_cancel_preview`, and the
+  // cancel must pay exactly what it quoted.
+  const pPreview = await rpcAs(actorTok, 'customer_cancel_preview', { _order_id: paid.order_id });
   const pCancel = await rpcAs(actorTok, 'customer_cancel_order', {
     _order_id: paid.order_id,
     _reason: 'changed_mind',
   });
+  // Cancel-split build: before the stall has accepted (vendor_pending), the
+  // brief's first row — everything paid comes back and nobody is paid. Before
+  // this build the same number came from total × refund_pct (100 here); it is
+  // now "everything paid", and the stall and rider shares must be zero.
   const expectPct = 100; // vendor_pending, from cancellation.refund_pct
   check(
     pCancel.refund_pct === expectPct &&
-      Number(pCancel.refund_kobo) === Math.round((Number(paid.total_kobo) * expectPct) / 100) &&
+      Number(pCancel.refund_kobo) === Number(paid.total_kobo) &&
+      Number(pCancel.vendor_kobo) === 0 &&
+      Number(pCancel.runner_kobo) === 0 &&
+      Number(pCancel.platform_kobo) === 0 &&
       pCancel.previous_status === 'vendor_pending',
-    'a paid order cancels with the policy refund',
-    `${pCancel.previous_status} → ${pCancel.refund_pct}% = ${naira(pCancel.refund_kobo)}`,
+    'a paid order cancelled before the stall accepts refunds everything and pays nobody',
+    `${pCancel.previous_status} → ${naira(pCancel.refund_kobo)} of ${naira(paid.total_kobo)}, rule ${pCancel.rule}`,
+  );
+  check(
+    pPreview.allowed === true && Number(pPreview.refund_kobo) === Number(pCancel.refund_kobo),
+    'and the preview quoted exactly that before the tap',
+    `preview ${naira(pPreview.refund_kobo)}`,
   );
 
   const pWallet = await get(
@@ -550,8 +565,9 @@ async function deliver(orderId) {
     'a refund past what is left of the payment is refused',
   );
 
-  // Tidy it away as the customer. The policy says 100% at vendor_pending; R3 caps
-  // it at what is left of the payment, so the customer is made whole exactly once.
+  // Tidy it away as the customer. At vendor_pending everything paid comes back;
+  // R3 and the cancel split both take an earlier refund off the customer's
+  // refund first, so the customer is made whole exactly once.
   const probeCancel = await rpcAs(actorTok, 'customer_cancel_order', {
     _order_id: probe.order_id,
     _reason: 'changed_mind',
@@ -636,6 +652,19 @@ async function deliver(orderId) {
     `status=${rsBefore.status}`,
   );
 
+  const [hOrder] = await get(
+    `orders?select=subtotal_kobo,delivery_fee_kobo,service_fee_kobo,runner_fee_kobo,tip_kobo,total_kobo&id=eq.${held.order_id}`,
+  );
+  const hBefore = {
+    stall: Number(
+      (await get(`wallets?select=balance_kobo&user_id=eq.${VENDOR.owner_id}`))[0]?.balance_kobo ??
+        0,
+    ),
+    rider: Number(
+      (await get(`wallets?select=balance_kobo&user_id=eq.${RIDER.runner_id}`))[0]?.balance_kobo ??
+        0,
+    ),
+  };
   const hCancel = await rpcAs(actorTok, 'customer_cancel_order', {
     _order_id: held.order_id,
     _reason: 'too_slow',
@@ -643,7 +672,63 @@ async function deliver(orderId) {
   check(
     hCancel.previous_status === 'runner_accepted' && hCancel.refund_pct === 20,
     'a rider-accepted order prices as ready_for_pickup',
-    `${hCancel.previous_status} → ${hCancel.refund_pct}% = ${naira(hCancel.refund_kobo)}`,
+    `${hCancel.previous_status} → ${hCancel.refund_pct}% of the food`,
+  );
+
+  // Cancel-split build. This used to refund 20% of the TOTAL and keep the rest
+  // for Errand. Now (the brief's third row): the customer gets 20% of the food
+  // back, the stall is paid the other 80% of the food, the rider their trip fee
+  // (never more than the delivery fee), and Errand keeps the service fee and
+  // whatever of the delivery fee the rider was not paid. No commission on either.
+  const S = Number(hOrder.subtotal_kobo);
+  const D = Number(hOrder.delivery_fee_kobo);
+  const F = Number(hOrder.service_fee_kobo);
+  const R = Math.min(Number(hOrder.runner_fee_kobo), D);
+  const foodBack = Math.round((S * 20) / 100);
+  const hRows = await get(
+    `wallet_transactions?select=type,direction,amount_kobo,wallet_id,idempotency_key&related_order_id=eq.${held.order_id}`,
+  );
+  const hLedger = await get(
+    `platform_ledger?select=source,signed_kobo&related_order_id=eq.${held.order_id}`,
+  );
+  const keyed = (k) =>
+    hRows
+      .filter((x) => x.idempotency_key === `${k}:${held.order_id}`)
+      .reduce((s, x) => s + Number(x.amount_kobo), 0);
+  check(
+    Number(hCancel.refund_kobo) === foodBack + Number(hOrder.tip_kobo) &&
+      keyed('cancel-vendor') === S - foodBack &&
+      keyed('cancel-runner') === R &&
+      hLedger.length === 1 &&
+      hLedger[0].source === 'cancellation_retained' &&
+      Number(hLedger[0].signed_kobo) === F + D - R,
+    'the customer gets 20% of the food back, the stall the rest of the food, the rider the trip, Errand F + (D − R)',
+    `refund ${naira(hCancel.refund_kobo)}, stall ${naira(keyed('cancel-vendor'))}, rider ${naira(keyed('cancel-runner'))}, Errand ${hLedger.map((l) => `${l.source} ${naira(l.signed_kobo)}`).join(', ')}`,
+  );
+  const hAfter = {
+    stall: Number(
+      (await get(`wallets?select=balance_kobo&user_id=eq.${VENDOR.owner_id}`))[0]?.balance_kobo ??
+        0,
+    ),
+    rider: Number(
+      (await get(`wallets?select=balance_kobo&user_id=eq.${RIDER.runner_id}`))[0]?.balance_kobo ??
+        0,
+    ),
+  };
+  check(
+    hAfter.stall - hBefore.stall >= S - foodBack && hAfter.rider - hBefore.rider === R,
+    'and the stall’s and the rider’s wallets went up by their shares',
+    `stall +${hAfter.stall - hBefore.stall}, rider +${hAfter.rider - hBefore.rider}`,
+  );
+  const hSettle = await fetch(`${U}/rest/v1/rpc/order_settlement_check`, {
+    method: 'POST',
+    headers: svc,
+    body: JSON.stringify({ _order_id: held.order_id }),
+  }).then((r) => r.json());
+  check(
+    hSettle?.balanced === true && hSettle?.basis === 'paid',
+    'the cancelled order balances: paid = refunded + kept + stall + rider',
+    `drift ${hSettle?.drift_kobo}`,
   );
 
   const [rsAfter] = await get(`runner_status?select=status&user_id=eq.${RIDER.runner_id}`);
@@ -668,12 +753,17 @@ async function deliver(orderId) {
   );
 
   const told = await get(
-    `notification_log?select=template_key&related_order_id=eq.${held.order_id}&user_id=eq.${RIDER.runner_id}`,
+    `notification_log?select=template_key,payload&related_order_id=eq.${held.order_id}&user_id=eq.${RIDER.runner_id}&channel=eq.in_app`,
   );
+  const toldCancel = told.find((n) => n.template_key === 'order_cancelled');
+  // Cancel-split build: the rider is told what they were paid for the trip.
   check(
-    told.some((n) => n.template_key === 'order_cancelled'),
-    'and the rider was told, rather than finding out',
-    told.map((n) => n.template_key).join(',') || 'nothing',
+    Boolean(toldCancel) &&
+      String(toldCancel.payload?.body ?? '').includes(`${naira(R)} for the trip`),
+    'and the rider was told, with what they were paid for the trip',
+    toldCancel
+      ? `"${toldCancel.payload?.body}"`
+      : told.map((n) => n.template_key).join(',') || 'nothing',
   );
 
   // -------------------------------------------------------------------------
@@ -989,6 +1079,9 @@ async function deliver(orderId) {
     'referral__mint_code',
     'order__cancel_release',
     'order__expire_pending_intents',
+    // Cancel-split build: the split and the share writer are internal.
+    'order__cancel_split',
+    'order__cancel_pay_shares',
   ]) {
     const r = await call(actorTok, fn, {});
     check(
