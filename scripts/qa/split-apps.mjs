@@ -48,7 +48,7 @@ const { values: args, positionals } = parseArgs({
 });
 const mode = positionals[0];
 if (
-  !['customer', 'vendor', 'runner', 'admin', 'admin-cancel', 'support'].includes(mode) ||
+  !['customer', 'vendor', 'runner', 'admin', 'admin-cancel', 'wallet', 'support'].includes(mode) ||
   !args.base
 ) {
   console.error(
@@ -557,6 +557,60 @@ try {
         }
         check(errors.length === 0, `${ref} @${w}: no page or console errors`, errors.join(' | '));
         console.log(`   dialog text: ${text.replace(/\s+/g, ' ').slice(0, 420)}`);
+        await context.close();
+      }
+    }
+  }
+
+  if (mode === 'wallet') {
+    // U6: the wallet histories. vendor app (3073): each ref's stall owner, /wallet
+    // searched for the order; runner app (3074): each ref's rider, /wallet?type=earnings.
+    const vendorApp = !/3074/.test(args.base);
+    for (const ref of refs) {
+      const o = await orderByRef(ref);
+      const prefix = vendorApp ? 'cancel-vendor' : 'cancel-runner';
+      const credit = await creditRow(o.id, prefix);
+      const creds = vendorApp
+        ? vendorCreds.find((c) => c.vendor_id === o.vendor_id)
+        : riderCreds.find((c) => c.runner_id === o.runner_id);
+      if (!creds) throw new Error(`no QA login for ${ref}`);
+      const s = await passwordSession(creds.email, creds.password, `wallet-${prefix}-${ref}`);
+      const path = vendorApp ? `/wallet?q=${ref}` : '/wallet?type=earnings';
+      // The stall's row: the "Cancellation" badge, then (after "Description" in the
+      // stacked 360 layout) "Food prepared". The rider's row: "Trip, cancelled order".
+      const want = vendorApp
+        ? /Cancellation[\s\S]{0,40}(Food|Order) prepared/
+        : /Trip, cancelled order/;
+      console.log(`\n${ref}: ${prefix} row ${JSON.stringify(credit)}`);
+      for (const w of [360, 1280]) {
+        const { context, page, errors } = await open(w, s.file, path);
+        const text = await textOf(page.locator('main'));
+        const [sw, iw] = await widthOk(page);
+        check(sw <= iw, `${ref} wallet @${w}: no sideways scroll`, `${sw} <= ${iw}`);
+        if (credit) {
+          check(want.test(text), `${ref} wallet @${w}: the share is named "${want.source}"`);
+          check(
+            text.includes(naira(credit.amount_kobo)) ||
+              text.includes(naira(credit.amount_kobo).replace(/\.\d\d$/, '')),
+            `${ref} wallet @${w}: the share's amount ${naira(credit.amount_kobo)} is on the row`,
+          );
+          check(
+            vendorApp
+              ? !/Food prepared for cancelled order/.test(text)
+              : !/Delivery fee[^s]*Trip on cancelled/.test(text),
+            `${ref} wallet @${w}: the raw note is not repeated as the label`,
+          );
+        }
+        check(
+          errors.length === 0,
+          `${ref} wallet @${w}: no page or console errors`,
+          errors.join(' | '),
+        );
+        await page.screenshot({
+          path: join(OUT, `${vendorApp ? 'vendor' : 'runner'}-wallet-${ref}${tag}-${w}.png`),
+          fullPage: true,
+        });
+        console.log(`   text: ${text.replace(/\s+/g, ' ').slice(0, 300)}`);
         await context.close();
       }
     }

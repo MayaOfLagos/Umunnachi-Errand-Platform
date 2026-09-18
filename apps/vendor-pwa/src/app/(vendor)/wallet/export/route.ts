@@ -38,7 +38,7 @@ export async function GET() {
   }
   // A cancellation's share for the food is labelled as what it is, not "Order earnings".
   const shares = await cancelShareIds(sb);
-  const shareLabel = cancelShareLabel((ctx.vendor.category ?? 'food') === 'food');
+  const shareLabel = cancelShareLabel((ctx.vendor.category ?? 'food') === 'food', true);
 
   const header = [
     'Date',

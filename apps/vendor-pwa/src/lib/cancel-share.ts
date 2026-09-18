@@ -24,7 +24,12 @@ export async function cancelShareIds(sb: Client, ids?: readonly string[]): Promi
   return new Set((data ?? []).map((r) => r.id));
 }
 
-/** The line a cancel share reads as, in the stall's own trade. */
-export function cancelShareLabel(isKitchen: boolean): string {
-  return isKitchen ? 'Food prepared, cancelled order' : 'Order prepared, cancelled order';
+/**
+ * The line a cancel share reads as, in the stall's own trade. On screen the row's
+ * "Cancellation" badge says the rest (and at 360 the long form was cut off);
+ * `long` is for the CSV, which has no badge.
+ */
+export function cancelShareLabel(isKitchen: boolean, long = false): string {
+  const what = isKitchen ? 'Food prepared' : 'Order prepared';
+  return long ? `${what}, cancelled order` : what;
 }
