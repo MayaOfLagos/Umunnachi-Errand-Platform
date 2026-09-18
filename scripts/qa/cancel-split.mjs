@@ -575,6 +575,33 @@ const run = (k) => want.size === 0 || want.has(k);
       'the stall is told what it received for the food',
       `"${told?.payload?.body ?? 'nothing'}"`,
     );
+
+    // 20260917000012. Errand kept nothing on this cancel; an admin's goodwill
+    // afterwards is Errand's own money and must be booked as its expense.
+    if (run('goodwill') || want.size === 0 || want.has('row2')) {
+      for (const pass of [1, 2]) {
+        const g = await call(adminTok, 'admin_issue_refund', {
+          _order_id: p.order_id,
+          _amount_kobo: 1000,
+          _reason: 'QA cancel-split: goodwill after a split cancel',
+        });
+        const m = await moneyOf(p.order_id);
+        const goodwill = m.wallet.filter(
+          (x) => x.type === 'refund' && Number(x.amount_kobo) === 1000,
+        );
+        const expense = m.ledger.filter((l) => l.source === 'refund');
+        const settle = await svcRpc('order_settlement_check', { _order_id: p.order_id });
+        check(
+          g.ok &&
+            goodwill.length === 1 &&
+            expense.length === 1 &&
+            Number(expense[0].signed_kobo) === -1000 &&
+            settle?.balanced === true,
+          `pass ${pass}: the admin's ₦10.00 goodwill after it is one wallet row and one −1,000 expense row, and the order balances`,
+          `HTTP ${g.status}; ledger [${m.ledger.map((l) => `${l.source} ${l.signed_kobo}`).join(', ')}], drift ${settle?.drift_kobo}`,
+        );
+      }
+    }
   }
 
   if (run('row3')) {
