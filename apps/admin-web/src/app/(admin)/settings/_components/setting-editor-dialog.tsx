@@ -168,7 +168,7 @@ function EditorBody({
       <ResponsiveDialogHeader>
         <ResponsiveDialogTitle>{meta.label}</ResponsiveDialogTitle>
         <ResponsiveDialogDescription>
-          {row.description ?? 'No description recorded for this key.'}
+          {meta.help ?? row.description ?? 'No description recorded for this key.'}
         </ResponsiveDialogDescription>
       </ResponsiveDialogHeader>
 

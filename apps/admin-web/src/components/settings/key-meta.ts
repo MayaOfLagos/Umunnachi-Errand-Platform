@@ -87,7 +87,8 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
   cancellation: {
     id: 'cancellation',
     label: 'Cancellation',
-    description: 'How much a customer gets back, by the stage the order had reached.',
+    description:
+      'What a customer gets back when they cancel, by the stage the order had reached. What they do not get back pays the stall and the rider for work already done.',
   },
   referrals: {
     id: 'referrals',
@@ -163,6 +164,11 @@ export interface SettingMeta {
   group: SettingGroup;
   /** Plain-English name for the row. */
   label: string;
+  /**
+   * What the key means, shown in place of `admin_settings.description` when a
+   * key's meaning has changed and the stored description has not caught up.
+   */
+  help?: string;
   type: SettingValueType;
   /**
    * A sentence shown in the editor when the new value crosses a line worth
@@ -735,9 +741,13 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
 
   // --- Cancellation --------------------------------------------------------
   {
+    // Owner decision, 2026-09-17 (docs/cancel-split-build/00-BRIEF.md): this is
+    // the share of the FOOD refunded, not of the order. The fees follow a fixed
+    // rule that no setting holds, so the help says the rule in words.
     key: 'cancellation.refund_pct',
     group: 'cancellation',
-    label: 'Refund by cancellation stage',
+    label: 'Share of the food refunded, by cancellation stage',
+    help: 'The share of the food (the items subtotal) a customer gets back when an order is cancelled at each stage; the rest of the food money is paid to the stall for what it prepared. The fees follow a fixed rule: until a rider accepts, the delivery and service fees come back in full; once a rider has accepted, the rider is paid for the trip (never more than the delivery fee) and Errand keeps the service fee and the rest of the delivery fee. Before the stall accepts, the customer gets everything back. Ready for pickup also prices the two rider stages, while dispatch looks for a rider and once one has accepted. A custom errand has no stall, so its goods budget always comes back.',
     type: {
       kind: 'map',
       entryType: 'percent',
@@ -754,12 +764,15 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
         vendor_pending: 'Waiting on vendor',
         vendor_accepted: 'Vendor accepted',
         preparing: 'Preparing',
+        // `runner_offered` and `runner_accepted` read this key too (the food is
+        // made and nobody carries it yet); the help says so. Not in the label:
+        // the editor capitalises every word of an entry label.
         ready_for_pickup: 'Ready for pickup',
         picked_up: 'Picked up',
       },
     },
     consequence: () =>
-      'Admin cancels read this table at the moment of cancelling. Changing it does not touch refunds already issued.',
+      'Customer and admin cancels read this table at the moment of cancelling, and it moves money to the stall as well as to the customer: every point less refunded is paid to the stall instead. Changing it does not touch cancellations already made.',
   },
 
   // --- Referrals -----------------------------------------------------------

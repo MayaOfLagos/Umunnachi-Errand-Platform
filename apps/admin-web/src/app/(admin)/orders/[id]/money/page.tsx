@@ -81,9 +81,52 @@ export default async function OrderMoneyPage({ params }: PageProps) {
   const { trail, error } = await loadOrderMoneyTrail(order.id);
 
   const check = trail?.check ?? {};
-  const skipped = order.status !== 'delivered';
+  // A cancelled or failed order that never settled is checked too, since
+  // fix-second R2: against what was paid through Errand rather than what was
+  // charged. Only an order still in flight (or disputed) is skipped.
+  const cancelled = check.basis === 'paid';
+  const skipped = !cancelled && order.status !== 'delivered';
   const balanced = Boolean(check.balanced);
   const drift = check.drift_kobo ?? 0;
+  const paid = check.paid_kobo ?? 0;
+
+  // Where a cancelled order's payment went, in the words support uses on the
+  // phone. Every figure is a component `settle__components` returned; the
+  // settled-order components follow only when one is not zero, which on a
+  // cancelled order means something is wrong and should be on screen.
+  const cancelComponents: Array<{ label: string; kobo: number; hint?: string }> = [
+    {
+      label: 'Refunded to the customer',
+      kobo: check.refunded_kobo ?? 0,
+      hint: 'Every refund row on this order: the cancel’s own refund, and any goodwill refund after it.',
+    },
+    {
+      label: 'Paid to the stall',
+      kobo: check.cancel_vendor_kobo ?? 0,
+      hint: 'For the food it prepared: the wallet credit keyed cancel-vendor:<order>. No commission is taken from it — a cancelled order is not a sale.',
+    },
+    {
+      label: 'Paid to the rider',
+      kobo: check.cancel_runner_kobo ?? 0,
+      hint: 'For the trip they accepted: the wallet credit keyed cancel-runner:<order>, never more than the delivery fee. None when the rider reported a problem.',
+    },
+    {
+      label: 'Kept by Errand',
+      kobo: check.platform_take_kobo ?? 0,
+      hint: 'Errand’s ledger rows for this order: the Kept on cancellations row, less any goodwill refund Errand paid from its own margin.',
+    },
+    ...[
+      { label: 'Vendor (settled)', kobo: check.vendor_net_kobo ?? 0 },
+      { label: 'Runner (settled)', kobo: check.runner_net_kobo ?? 0 },
+      { label: 'Tip', kobo: check.tip_kobo ?? 0 },
+      { label: 'Applied to debt', kobo: check.debt_recorded_kobo ?? 0 },
+      { label: 'Shopping budget', kobo: check.goods_budget_kobo ?? 0 },
+      { label: 'Errand reimbursement', kobo: check.errand_reimbursed_kobo ?? 0 },
+      { label: 'Errand change', kobo: check.errand_change_kobo ?? 0 },
+    ]
+      .filter((c) => c.kobo !== 0)
+      .map((c) => ({ ...c, hint: 'Should be zero on an order that was never delivered.' })),
+  ];
 
   const components: Array<{ label: string; kobo: number; hint?: string }> = [
     { label: 'Vendor', kobo: check.vendor_net_kobo ?? 0, hint: 'Credited to the vendor wallet' },
@@ -126,10 +169,11 @@ export default async function OrderMoneyPage({ params }: PageProps) {
         description="Every kobo this order moved, and where it went."
         info={
           <>
-            Each row below was written by settlement, not recomputed here. The check adds up what
-            the vendor, the rider, Errand and the debt ledger actually received and compares it to
-            what the customer was charged — if those two ever differ, settlement is wrong and the
-            difference is shown rather than hidden.
+            Each row below was written by settlement or by the cancel, not recomputed here. The
+            check adds up what the vendor, the rider, Errand and the debt ledger actually received
+            and compares it to what the customer was charged — or, for a cancelled order, to what
+            was paid through Errand. If those two ever differ, something is wrong and the difference
+            is shown rather than hidden.
           </>
         }
         badge={<StatusBadge kind="order" value={order.status} dot />}
@@ -163,8 +207,29 @@ export default async function OrderMoneyPage({ params }: PageProps) {
             <Alert>
               <AlertTitle>Not settled yet</AlertTitle>
               <AlertDescription>
-                The settlement check only applies to a delivered order. Any rows below were written
-                before delivery — a customer&rsquo;s payment, or a refund.
+                The settlement check applies to a delivered order and to a cancelled one. This order
+                is neither yet, so any rows below were written along the way — a customer&rsquo;s
+                payment, or a refund.
+              </AlertDescription>
+            </Alert>
+          ) : cancelled && balanced ? (
+            <Alert>
+              <CheckCircle2Icon className="size-4" />
+              <AlertTitle>Cancellation balances</AlertTitle>
+              <AlertDescription>
+                {paid === 0
+                  ? 'Nothing was paid through Errand for this order (it was unpaid, or cash), and nothing moved when it was cancelled.'
+                  : `${formatNaira(paid)} was paid through Errand and all of it is accounted for: refunded to the customer, paid to the stall and the rider for work already done, or kept by Errand.`}
+              </AlertDescription>
+            </Alert>
+          ) : cancelled ? (
+            <Alert variant="destructive">
+              <TriangleAlertIcon className="size-4" />
+              <AlertTitle>Cancellation does not balance — out by {formatNaira(drift)}</AlertTitle>
+              <AlertDescription>
+                {formatNaira(paid)} was paid through Errand and{' '}
+                {formatNaira(check.accounted_kobo ?? 0)} is accounted for. This order needs
+                investigating before anything else is done with it.
               </AlertDescription>
             </Alert>
           ) : balanced ? (
@@ -195,19 +260,35 @@ export default async function OrderMoneyPage({ params }: PageProps) {
                 <CardTitle className="flex flex-wrap items-center gap-2">
                   The check
                   <InfoHint label="About the settlement check">
-                    The invariant every delivered order must satisfy: what the customer was charged
-                    equals the vendor&rsquo;s net, plus the rider&rsquo;s net, plus the tip, plus
-                    Errand&rsquo;s take, plus anything redirected to debt, plus a custom
-                    errand&rsquo;s shopping budget. It reads what was written, not what
-                    today&rsquo;s rates would produce.
+                    {cancelled ? (
+                      <>
+                        A cancelled order is never settled, so it balances against what was paid
+                        through Errand: the customer&rsquo;s refund, plus what the stall was paid
+                        for food it prepared, plus what the rider was paid for the trip, plus what
+                        Errand kept. It reads what was written, not what today&rsquo;s cancellation
+                        table would produce.
+                      </>
+                    ) : (
+                      <>
+                        The invariant every delivered order must satisfy: what the customer was
+                        charged equals the vendor&rsquo;s net, plus the rider&rsquo;s net, plus the
+                        tip, plus Errand&rsquo;s take, plus anything redirected to debt, plus a
+                        custom errand&rsquo;s shopping budget. It reads what was written, not what
+                        today&rsquo;s rates would produce.
+                      </>
+                    )}
                   </InfoHint>
                 </CardTitle>
                 <CardDescription>
-                  {skipped ? 'Skipped — this order is not delivered.' : 'Run live, just now.'}
+                  {skipped
+                    ? 'Skipped — this order is not delivered or cancelled yet.'
+                    : cancelled
+                      ? 'Run live, just now, against what was paid through Errand.'
+                      : 'Run live, just now.'}
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-2">
-                {components.map((c) => (
+                {(cancelled ? cancelComponents : components).map((c) => (
                   <div key={c.label} className="flex items-center justify-between gap-4 text-sm">
                     <span className="text-muted-foreground flex items-center gap-1.5">
                       {c.label}
@@ -222,8 +303,14 @@ export default async function OrderMoneyPage({ params }: PageProps) {
                   <Money kobo={check.accounted_kobo ?? 0} mono className="font-semibold" />
                 </div>
                 <div className="flex items-center justify-between gap-4">
-                  <span className="font-medium">Customer was charged</span>
-                  <Money kobo={check.total_kobo ?? 0} mono className="font-semibold" />
+                  <span className="font-medium">
+                    {cancelled ? 'Paid through Errand' : 'Customer was charged'}
+                  </span>
+                  <Money
+                    kobo={cancelled ? paid : (check.total_kobo ?? 0)}
+                    mono
+                    className="font-semibold"
+                  />
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-muted-foreground">Difference</span>
@@ -301,6 +388,11 @@ export default async function OrderMoneyPage({ params }: PageProps) {
                     </TableCell>
                     <TableCell>
                       <StatusBadge kind="transactionType" value={r.type} />
+                      {cancelShareLabel(r.idempotency_key) && (
+                        <div className="text-muted-foreground mt-1 whitespace-nowrap text-xs">
+                          {cancelShareLabel(r.idempotency_key)}
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       <Money
@@ -427,6 +519,18 @@ export default async function OrderMoneyPage({ params }: PageProps) {
       )}
     </PageShell>
   );
+}
+
+/**
+ * What a cancellation's wallet credit was for, by the key the cancel wrote it
+ * with. Both are typed `earning` (a stall's or rider's income), and "Earning"
+ * alone reads as a sale on an order that never arrived.
+ */
+function cancelShareLabel(key: string | null): string | null {
+  if (!key) return null;
+  if (key.startsWith('cancel-vendor:')) return 'Cancelled: paid for food prepared';
+  if (key.startsWith('cancel-runner:')) return 'Cancelled: paid for the trip';
+  return null;
 }
 
 function LedgerSection({

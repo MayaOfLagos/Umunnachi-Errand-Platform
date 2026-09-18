@@ -115,3 +115,54 @@ stall has accepted is no longer what the cancel refunds (E14916: the drawer's ar
 ₦6,125.17 (`refundKobo`, floor of total × 50%), the cancel refunded ₦6,750.35 and paid the stall
 ₦5,500.00). The cancel itself is right;
 only the quote is stale. It closes when U1 renders `customer_cancel_preview`.
+
+### [Split-Apps] Closed: the customer drawer and the admin dialog no longer quote total x pct — 2026-09-18
+
+Both Split-DB findings above ("The customer drawer quotes total x pct until Split-Apps' U1 lands",
+"The admin cancel dialog now quotes the wrong refund") are closed on `split/apps`: the drawer renders
+`customer_cancel_preview` (U1), the dialog `admin_cancel_preview` (U5). Proven by cancelling E14935
+and E14936 through the drawer's own button: the rows written equal the figures shown, to the kobo.
+
+### [Split-Apps] The rider's "Paid to you" totals leave out a trip paid on a cancel — 2026-09-18
+
+`runner_earnings_summary` (`20260911000008_runner_money_surfaces.sql:398`) sums fees from orders
+`where o.status = 'delivered'`, so a `cancel-runner:` credit is in the rider's balance and in the
+wallet list (now named "Trip, cancelled order", U6) but not in the Wallet page's "Paid to you" this
+week / this month or its "Delivery fees" line. Chisom Mbah, 2026-09-18: several trip shares in the
+list, none in "This week". Nothing is wrong with the money; the card under-reports it. What I would
+do: add a `cancel_trip_kobo` term to the summary from the keyed rows. A migration, so not mine
+(request filed).
+
+### [Split-Apps] The stall's week and month figures now include cancel shares; the hints said "Delivered orders only" — 2026-09-18
+
+`vendor_wallet_summary` sums every `earning`, so since `011` the Wallet page's "This week" / "This
+month" include what cancellations paid for food prepared. The hint under them said "Delivered orders
+only"; it now says "Includes pay for cancelled orders" (U6, `wallet/page.tsx`). "Sales today" on the
+stall's Today page reads delivered orders and is unaffected.
+
+### [Split-Apps] The customer FAQ "Can I cancel an order?" does not know about errands a rider has bought for — 2026-09-18
+
+`apps/customer-pwa/src/app/(customer)/support/page.tsx:209` says "Yes, up until a rider has collected
+it". A custom errand whose rider has recorded a spend is refused earlier (`errand_already_bought`).
+The drawer says so when it happens (U1, E14937); the FAQ does not. One sentence to add; the file is
+not in my list.
+
+### [Split-Apps] Harness width checks could not fail under mobile emulation — 2026-09-18
+
+Checking `documentElement.scrollWidth <= window.innerWidth` with Playwright's `isMobile: true` passes
+on an overflowing page, because the layout viewport widens to fit the content (the admin settings page
+reported 657 <= 657 at 360). `scripts/qa/split-apps.mjs` now compares with the viewport it asked for.
+`scripts/qa/fix2-apps-*.mjs` use the same `innerWidth` comparison; their "no sideways scroll" passes at
+360 are not evidence. Worth a sweep with the corrected check.
+
+### [Split-Apps] Fixed in passing: the admin settings page was 657px wide at 360 — 2026-09-18
+
+The credential warning's key names (`billing.runner_feature_keys`, 208px, no spaces) did not wrap.
+`[overflow-wrap:anywhere]` on those `code` elements (`settings/page.tsx`, the page U4 changes). Now 360.
+
+### [Split-Apps] After a cancel the customer is told the refund, not where the rest went — 2026-09-18
+
+The drawer says where the money goes before the tap; once cancelled, the order page's header says only
+"₦6,700 is back in your Errand wallet." (E14936). The stall's and rider's rows are theirs by RLS and
+`customer_order_detail` carries no shares, so the page cannot say it without a view change. Not in the
+contract; a later build could add the shares to `customer_order_detail`.

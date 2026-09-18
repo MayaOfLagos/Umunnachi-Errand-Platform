@@ -17,6 +17,13 @@ export const cancelOrderSchema = z.object({
 });
 export type CancelOrderInput = z.infer<typeof cancelOrderSchema>;
 
+/** What the cancel dialog asks `admin_cancel_preview` before the operator confirms. */
+export const cancelPreviewSchema = z.object({
+  order_id: orderId,
+  refund_pct: z.number().int().min(0).max(100).nullable().optional(),
+});
+export type CancelPreviewInput = z.infer<typeof cancelPreviewSchema>;
+
 export const markDisputedSchema = z.object({
   order_id: orderId,
   reason: z.string().trim().min(3, 'Describe the dispute in a few words.').max(500),

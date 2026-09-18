@@ -8,7 +8,14 @@ import { Money } from '@/components/ahia/display';
 import { RelativeTime } from '@/components/ahia/display-client';
 import { StatusBadge } from '@/components/ahia/status-badge';
 
-export type LedgerRow = Database['public']['Views']['vendor_wallet_ledger']['Row'];
+export type LedgerRow = Database['public']['Views']['vendor_wallet_ledger']['Row'] & {
+  /**
+   * Set by the page for a `cancel-vendor:<order_id>` credit: what a cancellation paid
+   * the stall for food it prepared. The view types it `earning` ("Sale"), and a
+   * cancelled order is not a sale.
+   */
+  cancel_share?: boolean;
+};
 
 const col = createAhiaColumnHelper<LedgerRow>();
 
@@ -25,7 +32,12 @@ export const LEDGER_COLUMNS = col.columns([
   col.accessor('type', {
     header: 'Type',
     enableSorting: false,
-    cell: ({ getValue }) => <StatusBadge kind="transactionType" value={getValue()} />,
+    cell: ({ getValue, row }) =>
+      row.original.cancel_share ? (
+        <StatusBadge tone="good">Cancellation</StatusBadge>
+      ) : (
+        <StatusBadge kind="transactionType" value={getValue()} />
+      ),
     meta: { label: 'Type' },
   }),
   col.display({
@@ -36,11 +48,15 @@ export const LEDGER_COLUMNS = col.columns([
       const label = r.label ?? (r.order_ref ? `Order #${r.order_ref}` : '—');
       // `note` often just restates `label` with a detail appended, e.g. "Order earnings
       // (10% commission)" over the label "Order earnings" — keep only the added part.
-      const extra = r.note
-        ? r.note.startsWith(label)
-          ? r.note.slice(label.length).trim() || null
-          : r.note
-        : null;
+      // A cancel share's note ("Food prepared for cancelled order E…") says what the
+      // label and the order link beside it already say.
+      const extra = r.cancel_share
+        ? null
+        : r.note
+          ? r.note.startsWith(label)
+            ? r.note.slice(label.length).trim() || null
+            : r.note
+          : null;
       return (
         <div className="min-w-0">
           <p className="truncate text-[13.5px] font-medium">{label}</p>

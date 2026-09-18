@@ -55,7 +55,8 @@ export const SUPPORT_TOPICS: readonly SupportTopic[] = [
     question: 'The order I was carrying was cancelled',
     answer: [
       'A customer can cancel until you collect the order, and a stall can turn one down if they cannot make it. Either way the job leaves your screen, you are told who cancelled it, and you go straight back online for the next one.',
-      'Nothing is taken off you and nothing is added — there is no charge to you for an order somebody else cancelled.',
+      'If the customer or Errand cancels after you have accepted the job, you are paid for the trip, straight into your wallet, with no commission taken. The cancelled screen shows what you were paid.',
+      'There is no trip payment when the stall turns the order down, when you had reported a problem with it, when Errand refunds the customer in full, or on a cash order, where nothing had been paid through Errand yet. Nothing is ever taken off you for an order somebody else cancelled.',
       'Once you have collected the order nobody can cancel it any more. From that point it is yours to deliver, and anything wrong with it is a problem to report, not a cancellation.',
     ],
   },

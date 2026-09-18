@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation';
 import { CircleSlashIcon } from 'lucide-react';
 import { createServerClient } from '@errand/api-client/server';
-import { Card, CardMeta, CardTitle, Row, Rows } from '@/components/oso/surface';
+import { Card, CardMeta, CardTitle, Row, Rows, Well } from '@/components/oso/surface';
 import { PrimaryAction } from '@/components/oso/primary-action';
-import { RelativeTime } from '@/components/oso/display';
+import { Money, RelativeTime } from '@/components/oso/display';
 
 /**
  * The job ended while the rider was riding to it.
@@ -19,10 +19,15 @@ import { RelativeTime } from '@/components/oso/display';
  * their own cancelled job, and the guard below is about state rather than
  * ownership — RLS has already settled who.
  *
- * **No money copy.** There is no cancellation fee for a rider in this build and
- * no wallet row is written either way, so the screen says nothing about money
- * rather than something that would have to be unsaid later. The question is
- * answered in full on `/support`.
+ * **The money comes off the rider's own wallet.** Owner decision, 2026-09-17:
+ * when a customer (or Errand) cancels a paid order after the rider accepted
+ * it, the rider is paid for the trip, as one `earning` credit keyed
+ * `cancel-runner:<order_id>`. The page reads that row — `wallet_tx_self_read`
+ * scopes it to this rider — and says the amount; nothing is worked out here.
+ * No row (the stall turned it down, the rider reported a problem, nothing was
+ * paid through Errand, or the order was cancelled before the rule existed)
+ * means no money line at all, because nothing reached the wallet. Either way
+ * nothing is ever taken off a rider for somebody else's cancel.
  */
 export default async function CancelledDeliveryPage({
   params,
@@ -57,6 +62,17 @@ export default async function CancelledDeliveryPage({
   const body = readBody(note?.payload);
   const line = body ?? whoCancelled(trip.status, trip.vendor_name);
 
+  // What the cancellation paid this rider for the trip, if anything.
+  const { data: credit } = await sb
+    .from('wallet_transactions')
+    .select('amount_kobo, direction')
+    .eq('related_order_id', id)
+    .eq('idempotency_key', `cancel-runner:${id}`)
+    .eq('status', 'completed')
+    .maybeSingle();
+  const paidKobo =
+    credit && credit.direction === '+' && credit.amount_kobo > 0 ? credit.amount_kobo : null;
+
   return (
     <div className="flex min-h-[calc(100svh-104px)] flex-col justify-between gap-5 py-2">
       <div className="flex flex-1 flex-col justify-center gap-4">
@@ -76,6 +92,19 @@ export default async function CancelledDeliveryPage({
 
           <p className="text-ink-2 mt-3 text-[15px] leading-relaxed">{line}</p>
 
+          {paidKobo != null && (
+            <Well className="mt-3 flex items-center justify-between gap-4">
+              <span className="text-ink text-[15px] font-semibold">Paid for the trip</span>
+              <Money
+                kobo={paidKobo}
+                size="value"
+                tone="credit"
+                sign={false}
+                exact={paidKobo % 100 !== 0}
+              />
+            </Well>
+          )}
+
           <Rows className="mt-3">
             {trip.pickup_name && <Row label="Pickup" value={trip.pickup_name} />}
             {trip.dropoff_label && <Row label="Drop-off" value={trip.dropoff_label} />}
@@ -86,7 +115,9 @@ export default async function CancelledDeliveryPage({
         </Card>
 
         <p className="text-ink-2 px-1 text-[15px] leading-relaxed">
-          You are free. Go back online and the next job will reach you as normal.
+          {paidKobo != null
+            ? 'It is in your wallet now, with nothing taken off it. You are free: go back online and the next job will reach you as normal.'
+            : 'You are free. Go back online and the next job will reach you as normal.'}
         </p>
       </div>
 

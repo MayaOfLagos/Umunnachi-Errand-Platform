@@ -142,6 +142,19 @@ Admin-Apps and PWA-Apps write none.
 
 ---
 
+- **W9.** The customer support FAQ "Can I cancel an order?" says an errand whose
+  rider has already bought the goods cannot be cancelled, and to contact
+  support (cancel-split finding).
+- **W10.** After a cancel, the customer's order page says where the money went —
+  the refund, what the stall received for food prepared, what the rider received
+  for the trip, what Errand kept — read from the order's own rows
+  (`customer_cancel_preview`'s fields or the money rows), never recomputed.
+- **Harness note for both wave-B agents.** A width check that compares
+  `scrollWidth` with the browser's own width can never fail under mobile
+  emulation (the window grows to fit). Compare with the viewport width you set;
+  the `fix2-apps-*.mjs` harnesses carry the old check and should be corrected
+  when you touch them.
+
 ## Next build (not this one)
 
 The audit's G.3 "could" items C1–C9, and the open owner questions that become

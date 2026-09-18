@@ -58,6 +58,11 @@ export interface ConfirmDialogProps<T = unknown> {
   /** Extra content between the description and the fields — a summary, a list of effects. */
   children?: React.ReactNode;
   /**
+   * Hold Confirm off whatever is typed: the caller already knows the action would be
+   * refused (a preview said so), or is still finding out.
+   */
+  confirmDisabled?: boolean;
+  /**
    * Runs on Confirm. Return an `ActionResult` (from `adminAction`) and the dialog toasts
    * the outcome, closes on success and stays open with the message on failure.
    * Returning nothing counts as success.
@@ -110,6 +115,7 @@ export function ConfirmDialog<T = unknown>({
   requireReason,
   typedConfirmation,
   children,
+  confirmDisabled = false,
   onConfirm,
   onSuccess,
   successToast,
@@ -144,7 +150,7 @@ export function ConfirmDialog<T = unknown>({
   const reasonField = reasonOptions(requireReason);
   const reasonOk = !reasonField || reason.trim().length >= reasonField.minLength;
   const typedOk = !typedConfirmation || typed.trim() === typedConfirmation;
-  const canConfirm = reasonOk && typedOk && !isPending;
+  const canConfirm = reasonOk && typedOk && !isPending && !confirmDisabled;
 
   const handleConfirm = (event: React.MouseEvent<HTMLButtonElement>) => {
     // AlertDialogAction closes on click by default; we close ourselves after the result.

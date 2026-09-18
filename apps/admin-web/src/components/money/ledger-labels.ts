@@ -53,7 +53,7 @@ export const LEDGER_SOURCE_NOTES: Record<string, string> = {
   runner_subscription: 'Monthly plan fees paid by riders.',
   runner_payout_fee: 'Charged only for same-minute withdrawal. Next-day payouts are always free.',
   cancellation_retained:
-    'The part of a cancelled order’s payment that was not refunded. Recorded here because nobody else has received it; who should receive it has not been decided.',
+    'What Errand kept of a cancelled order’s payment after the customer’s refund and the stall’s and rider’s shares: its service fee, and the part of the delivery fee the rider was not paid. Cancellations recorded before that split was built kept everything that was not refunded.',
   runner_incentive: 'Money paid out to riders — rain pay, market-day uplift. Always negative.',
   refund: 'Money returned to a customer out of Errand’s own margin.',
   referral:

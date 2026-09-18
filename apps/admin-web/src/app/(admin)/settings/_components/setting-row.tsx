@@ -60,7 +60,7 @@ export function SettingRowItem({ row, onEdit }: SettingRowItemProps) {
           )}
         </ItemTitle>
         <ItemDescription className="text-pretty">
-          {row.description ?? 'No description recorded for this key.'}
+          {meta.help ?? row.description ?? 'No description recorded for this key.'}
         </ItemDescription>
         <code className="text-muted-foreground mt-0.5 block truncate font-mono text-[11px]">
           {row.key}

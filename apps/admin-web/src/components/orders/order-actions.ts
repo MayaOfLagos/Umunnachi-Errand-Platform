@@ -13,10 +13,17 @@ import { ActionError, adminAction, unwrap, type PostgrestLike } from '@/lib/acti
 import { EdgeFunctionError, invokeEdgeFunction } from '@/lib/edge';
 import { parseTableSearchParams } from '@/lib/table-search-params';
 import { loadOrders, ORDER_FACET_KEYS, ORDER_SORTABLE } from './queries';
-import type { OrderItemRow, OrderRow, OrderTimelineRow } from './types';
+import {
+  parseAdminCancelPreview,
+  type AdminCancelPreview,
+  type OrderItemRow,
+  type OrderRow,
+  type OrderTimelineRow,
+} from './types';
 import {
   addOrderNoteSchema,
   cancelOrderSchema,
+  cancelPreviewSchema,
   exportAllOrdersSchema,
   markDisputedSchema,
   orderIdSchema,
@@ -26,6 +33,7 @@ import {
   EXPORT_ROW_CAP,
   type AddOrderNoteInput,
   type CancelOrderInput,
+  type CancelPreviewInput,
   type ExportAllOrdersInput,
   type MarkDisputedInput,
   type ReassignRunnerInput,
@@ -54,6 +62,9 @@ const RPC_MESSAGES: Record<string, string> = {
   // the order cannot be sent out again.
   order_refunded:
     'The customer was refunded in full when no rider could be found, so this order cannot be sent out again. Ask them to place it again.',
+  // Cancel-split build: a custom errand whose rider has already bought the goods.
+  errand_already_bought:
+    'The rider has already bought the goods with their own money, so this errand cannot be cancelled: a cancel would refund the customer and repay the rider nothing. Let the delivery finish, or settle it with the rider first.',
   note_required: 'Write the note before saving.',
   insufficient_funds: 'The wallet does not hold enough to cover that. Check the balance first.',
 };
@@ -87,6 +98,25 @@ export const cancelOrder = adminAction(
       }),
     ) as unknown as OrderRow,
   { schema: cancelOrderSchema, revalidate: (i) => orderPaths(i.order_id) },
+);
+
+/**
+ * What `admin_cancel_order` would do to this order now, with this override — the same
+ * shape as the customer's preview, from the same `order__cancel_split` the cancel pays
+ * with (cancel-split build, `20260917000010`). The dialog renders this; nothing is
+ * worked out in TypeScript. A read: no audit row, nothing revalidated.
+ */
+export const previewCancelOrder = adminAction(
+  'order.cancel_preview',
+  async (sb, input: CancelPreviewInput): Promise<AdminCancelPreview> => {
+    const { data, error } = await sb.rpc('admin_cancel_preview', {
+      _order_id: input.order_id,
+      ...(input.refund_pct == null ? {} : { _refund_pct: input.refund_pct }),
+    });
+    if (error) throw error;
+    return parseAdminCancelPreview(data);
+  },
+  { schema: cancelPreviewSchema },
 );
 
 /** Park an order in `disputed` until someone resolves it. */

@@ -72,6 +72,26 @@ export default async function WalletPage({
   ]);
   const earnings = readEarningsSummary(earningsJson);
 
+  // Owner decision, 2026-09-17: a customer or Errand cancelling after the rider accepted
+  // pays the rider for the trip, as an `earning` keyed `cancel-runner:<order_id>`.
+  // `runner_wallet_ledger` calls every `earning` a "Delivery fee" and does not carry the
+  // key, so ask `wallet_transactions` (the rider's own rows, by RLS) which of these rows
+  // carry it. The key is the contract; nothing is inferred from the amount or the note.
+  const earningIds = (ledger ?? [])
+    .filter((r) => r.type === 'earning' && r.id)
+    .map((r) => r.id as string);
+  const { data: shareRows } = earningIds.length
+    ? await sb
+        .from('wallet_transactions')
+        .select('id')
+        .in('id', earningIds)
+        .like('idempotency_key', 'cancel-runner:%')
+    : { data: [] as { id: string }[] };
+  const shares = new Set((shareRows ?? []).map((r) => r.id));
+  const rows = (ledger ?? []).map((r) =>
+    r.id && shares.has(r.id) ? { ...r, cancel_share: true } : r,
+  );
+
   function buildFilterHref(key: string): Route {
     return (key === 'all' ? '/wallet' : `/wallet?type=${key}`) as Route;
   }
@@ -161,7 +181,7 @@ export default async function WalletPage({
         <ErrorState message="Could not load your wallet ledger. Refresh to try again." />
       ) : (
         <LedgerList
-          rows={ledger ?? []}
+          rows={rows}
           total={count ?? 0}
           page={page}
           size={PAGE_SIZE}
