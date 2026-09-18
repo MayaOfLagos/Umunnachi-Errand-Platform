@@ -548,6 +548,298 @@ const run = (k) => want.size === 0 || want.has(k);
     console.log(`   R2 order: ${placed.ref} ${placed.order_id}`);
   }
 
+  // =========================================================================
+  if (run('r4')) {
+    section('R4 — a paid custom errand goes to dispatch; the six stuck ones are resolved');
+
+    // ---- the six, resolved as the admin ------------------------------------
+    const six = await get(
+      'orders?select=id,ref,status,type,payment_method,total_kobo&ref=in.(E14555,E14556,E14659,E14660,E14661,E14672)&order=ref',
+    );
+    for (const o of six) {
+      const before = await moneyOf(o.id);
+      const paidRow = await fetch(`${U}/rest/v1/rpc/order__paid_kobo`, {
+        method: 'POST',
+        headers: svc,
+        body: JSON.stringify({ _order_id: o.id }),
+      }).then((r) => r.json());
+      const paid = Number(paidRow);
+      const refundedBefore = before.wallet
+        .filter((x) => x.type === 'refund')
+        .reduce((s, x) => s + Number(x.amount_kobo), 0);
+      if (o.status.startsWith('cancelled')) {
+        console.log(
+          `   ${o.ref} already ${o.status}; paid ${naira(paid)}, refunded ${naira(refundedBefore)}`,
+        );
+        continue;
+      }
+      const reason =
+        paid > 0
+          ? 'Custom errand never reached dispatch: it was put in a stall queue it has no stall for (fix-second R4). Refunded in full.'
+          : 'Unpaid custom errand: the errand form never sent the customer to pay, and nothing was charged (fix-second R4).';
+      const res = await call(adminTok, 'admin_cancel_order', {
+        _order_id: o.id,
+        _reason: reason,
+        _refund_pct: paid > 0 ? 100 : null,
+      });
+      const after = await moneyOf(o.id);
+      const refunded = after.wallet
+        .filter((x) => x.type === 'refund')
+        .reduce((s, x) => s + Number(x.amount_kobo), 0);
+      const [st] = await get(`orders?select=status&id=eq.${o.id}`);
+      const intents = await get(`payment_intents?select=provider,status&order_id=eq.${o.id}`);
+      const settle = await fetch(`${U}/rest/v1/rpc/order_settlement_check`, {
+        method: 'POST',
+        headers: svc,
+        body: JSON.stringify({ _order_id: o.id }),
+      }).then((r) => r.json());
+      check(
+        res.ok &&
+          st.status === 'cancelled_by_admin' &&
+          refunded === paid &&
+          settle?.balanced === true &&
+          intents.every((i) => i.status !== 'pending'),
+        `${o.ref} (${o.payment_method}, was ${o.status}) cancelled by the admin`,
+        `paid ${naira(paid)}, refunded ${naira(refunded)}, intents ${intents.map((i) => `${i.provider}:${i.status}`).join(',')}, balanced ${settle?.balanced}`,
+      );
+      const again = await call(adminTok, 'admin_cancel_order', {
+        _order_id: o.id,
+        _reason: reason,
+        _refund_pct: 100,
+      });
+      const after2 = await moneyOf(o.id);
+      check(
+        !again.ok && again.body?.message === 'order_not_cancellable' && after2.sig === after.sig,
+        `${o.ref}: cancelling it again is refused and changes nothing`,
+        `HTTP ${again.status} ${again.body?.message ?? ''}`,
+      );
+    }
+
+    // ---- a new wallet errand, placed as the customer ------------------------
+    const runners = JSON.parse(readFileSync('.qa/runner-credentials.json', 'utf8'));
+    const riderIndex = Number(process.env.QA_RIDER_INDEX || 6);
+    const rider = [runners, ...(runners.others ?? [])][riderIndex];
+    if (!rider) throw new Error(`QA_RIDER_INDEX=${riderIndex}: no rider login at that index`);
+    const rideTok = await signIn(rider.email, rider.password);
+
+    const [w0] = await get(`wallets?select=balance_kobo&user_id=eq.${cust.id}`);
+    if (Number(w0?.balance_kobo ?? 0) < 3000000) {
+      await rpcAs(adminTok, 'admin_adjust_wallet', {
+        _user_id: cust.id,
+        _amount_kobo: 3000000 - Number(w0?.balance_kobo ?? 0),
+        _reason: 'QA: fix-second R4 float',
+      });
+    }
+    const [wBefore] = await get(`wallets?select=balance_kobo&user_id=eq.${cust.id}`);
+    const errand = {
+      type: 'custom_errand',
+      errand: {
+        description: 'QA R4: buy a crate of bottled water at the market and bring it to the gate.',
+        budget_kobo: 400000,
+      },
+      dropoff: { line1: 'Behind the school', label: 'Home', lng: 6.9089, lat: 6.1823 },
+      tip_kobo: 0,
+    };
+
+    // A card errand placed straight through place_order waits unpaid, with its
+    // pickup point already set; the customer cancels it and nothing moves.
+    const card = await rpcAs(custTok, 'place_order', {
+      _payload: { ...errand, payment_method: 'card', idempotency_key: randomUUID() },
+    });
+    const [cardRow] = await get(
+      `orders?select=status,pickup_location,pickup_code&id=eq.${card.order_id}`,
+    );
+    check(
+      cardRow.status === 'created' && cardRow.pickup_location && !cardRow.pickup_code,
+      `a card errand (${card.ref}) waits at created, unpaid, with a pickup point and no code yet`,
+      `status ${cardRow.status}`,
+    );
+    const cardCancel = await rpcAs(custTok, 'customer_cancel_order', {
+      _order_id: card.order_id,
+      _reason: 'ordered_by_mistake',
+    });
+    check(
+      Number(cardCancel.refund_kobo) === 0 && (await moneyOf(card.order_id)).wallet.length === 0,
+      'and the customer cancels it with no money moving',
+      `${cardCancel.status}, refund ${naira(cardCancel.refund_kobo)}`,
+    );
+
+    const placed = await rpcAs(custTok, 'place_order', {
+      _payload: { ...errand, payment_method: 'wallet', idempotency_key: randomUUID() },
+    });
+    const [o1] = await get(
+      `orders?select=status,pickup_code,ready_at,pickup_location,vendor_id&id=eq.${placed.order_id}`,
+    );
+    console.log(
+      `   placed ${placed.ref}, ${naira(placed.total_kobo)} (budget ₦4,000.00 inside), as the customer`,
+    );
+    check(
+      placed.status === 'ready_for_pickup' &&
+        o1.status === 'ready_for_pickup' &&
+        /^\d{4}$/.test(o1.pickup_code ?? '') &&
+        o1.ready_at &&
+        o1.pickup_location &&
+        !o1.vendor_id,
+      'a wallet errand lands at ready_for_pickup with a pickup point and a pickup code',
+      `status ${o1.status}`,
+    );
+
+    // Who may start the search.
+    const others = Object.values(custMap).filter(
+      (c) => c.id !== cust.id && c.id !== '239b2d17-2ccc-4c55-8f06-860e069f02c7',
+    );
+    let strangerTok = null;
+    for (const c of others) {
+      try {
+        strangerTok = await signIn(c.email, c.password);
+        break;
+      } catch {
+        /* try the next one */
+      }
+    }
+    const asStranger = await edge(strangerTok, 'dispatch-order', { order_id: placed.order_id });
+    const asStall = await edge(vendTok, 'dispatch-order', { order_id: placed.order_id });
+    check(
+      asStranger.status === 403 && asStall.status === 403,
+      'another customer and a stall owner cannot start the search',
+      `HTTP ${asStranger.status} / ${asStall.status}`,
+    );
+
+    // The rider is where a real one would be: online, at the market the errand
+    // was priced from. Other agents' QA riders are waited out first so the
+    // offer comes to this one.
+    for (let i = 0; i < 30; i++) {
+      const since = new Date(Date.now() - 120000).toISOString();
+      const online = await get(
+        `runner_status?select=user_id&status=eq.online&last_seen_at=gte.${since}&user_id=neq.${rider.runner_id}`,
+      );
+      if (online.length === 0) break;
+      console.log(`   ${online.length} other rider(s) online; waiting 10s`);
+      await sleep(10000);
+    }
+    const [loc] = await get(`orders?select=pickup_location&id=eq.${placed.order_id}`);
+    const now = new Date().toISOString();
+    await fetch(`${U}/rest/v1/runner_locations`, {
+      method: 'POST',
+      headers: { ...svc, prefer: 'return=minimal' },
+      body: JSON.stringify({
+        user_id: rider.runner_id,
+        location: loc.pickup_location,
+        heading: 0,
+        speed: 0,
+        accuracy: 8,
+        recorded_at: now,
+      }),
+    });
+    await fetch(`${U}/rest/v1/runner_status?user_id=eq.${rider.runner_id}`, {
+      method: 'PATCH',
+      headers: { ...svc, prefer: 'return=minimal' },
+      body: JSON.stringify({ status: 'online', last_seen_at: now, online_since: now }),
+    });
+
+    // The customer's app fires dispatch-order; while it polls, the rider takes
+    // the offer through their own app's RPC.
+    const dispatching = edge(custTok, 'dispatch-order', { order_id: placed.order_id });
+    let offerId = null;
+    for (let i = 0; i < 120 && !offerId; i++) {
+      await sleep(1000);
+      const offers = await get(
+        `runner_offers?select=id&order_id=eq.${placed.order_id}&runner_id=eq.${rider.runner_id}&status=eq.pending`,
+      );
+      offerId = offers[0]?.id ?? null;
+    }
+    const second = await edge(custTok, 'dispatch-order', { order_id: placed.order_id });
+    check(
+      second.status === 409 && second.body?.error === 'already_dispatching',
+      'a second fire while the search runs is refused',
+      `HTTP ${second.status} ${second.body?.error ?? ''}`,
+    );
+    if (offerId) {
+      await rpcAs(rideTok, 'runner_respond_to_offer', { _offer_id: offerId, _action: 'accept' });
+    }
+    const d1 = await dispatching;
+    console.log(
+      `   dispatch-order as the customer -> HTTP ${d1.status} ${JSON.stringify(d1.body)}`,
+    );
+    check(
+      d1.status === 200 && d1.body?.ok === true && d1.body?.runner_id === rider.runner_id,
+      `the customer's dispatch finds the rider (${rider.name ?? rider.runner_name ?? rider.email}) and the rider accepts`,
+      `offer ${offerId ?? 'never came'}`,
+    );
+
+    // The rider collects with the code, buys, and delivers.
+    await rpcAs(rideTok, 'runner_confirm_pickup', {
+      _order_id: placed.order_id,
+      _code: o1.pickup_code,
+    });
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    const up = async (name) => {
+      const path = `${rider.runner_id}/${name}-${Date.now()}.png`;
+      await fetch(`${U}/storage/v1/object/runner-media/${path}`, {
+        method: 'POST',
+        headers: {
+          apikey: SRV,
+          authorization: `Bearer ${SRV}`,
+          'content-type': 'image/png',
+          'x-upsert': 'true',
+        },
+        body: png,
+      });
+      return path;
+    };
+    await rpcAs(rideTok, 'runner_record_errand_spend', {
+      _order_id: placed.order_id,
+      _spent_kobo: 300000,
+      _receipt_path: await up('r4-receipt'),
+    });
+    await rpcAs(rideTok, 'runner_confirm_delivery', {
+      _order_id: placed.order_id,
+      _photo_path: await up('r4-delivered'),
+    });
+    const [fin] = await get(`orders?select=status&id=eq.${placed.order_id}`);
+    const settle = await fetch(`${U}/rest/v1/rpc/order_settlement_check`, {
+      method: 'POST',
+      headers: svc,
+      body: JSON.stringify({ _order_id: placed.order_id }),
+    }).then((r) => r.json());
+    const mFin = await moneyOf(placed.order_id);
+    const [wAfter] = await get(`wallets?select=balance_kobo&user_id=eq.${cust.id}`);
+    check(
+      fin.status === 'delivered' && settle?.balanced === true,
+      'the rider collects with the code, records ₦3,000 spent, delivers; settlement balances',
+      `drift ${settle?.drift_kobo}, change ${naira(settle?.errand_change_kobo ?? 0)}, reimbursed ${naira(settle?.errand_reimbursed_kobo ?? 0)}`,
+    );
+    check(
+      Number(wBefore.balance_kobo) - Number(wAfter.balance_kobo) ===
+        Number(placed.total_kobo) - 100000,
+      'the customer paid the fees and ₦3,000 of goods; the ₦1,000 not spent came back',
+      `${naira(wBefore.balance_kobo)} -> ${naira(wAfter.balance_kobo)}`,
+    );
+    const d3 = await edge(custTok, 'dispatch-order', { order_id: placed.order_id });
+    const mAgain = await moneyOf(placed.order_id);
+    check(
+      d3.status === 409 && mAgain.sig === mFin.sig,
+      'firing dispatch again on the delivered errand changes nothing',
+      `HTTP ${d3.status} ${d3.body?.error ?? ''}`,
+    );
+    console.log(
+      '   rows:\n' +
+        mFin.wallet
+          .map(
+            (x) => `     wallet_tx ${x.type}${x.direction} ${x.amount_kobo} ${x.idempotency_key}`,
+          )
+          .join('\n') +
+        '\n' +
+        mFin.ledger
+          .map((l) => `     platform_ledger ${l.source} ${l.signed_kobo} ${l.idempotency_key}`)
+          .join('\n'),
+    );
+    console.log(`   R4 errand: ${placed.ref} ${placed.order_id}`);
+  }
+
   console.log(`\n${failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'}`);
   process.exit(failures === 0 ? 0 : 1);
 })().catch((e) => {
