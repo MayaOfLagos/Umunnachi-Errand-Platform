@@ -8,6 +8,19 @@
 -- which supplies the `begin` and the `rollback`.
 -- ============================================================================
 
+-- Fix-second build P7: this file writes, so it refuses to run anywhere but
+-- `scripts/qa/migration-dry-run.mjs`, which sets `qa.dry_run` inside the
+-- transaction it rolls back. Run directly, this raises before anything else
+-- and the implicit transaction writes nothing.
+do $qa_guard$
+begin
+  if coalesce(current_setting('qa.dry_run', true), '') <> 'on' then
+    raise exception 'qa_dry_run_required'
+      using detail = 'This test writes. Run it through scripts/qa/migration-dry-run.mjs, which rolls it back.';
+  end if;
+end
+$qa_guard$;
+
 create temp table if not exists f5_results (n int generated always as identity, step text, detail text);
 
 -- The forced failure for assertion 3. A regular function, not pg_temp, because

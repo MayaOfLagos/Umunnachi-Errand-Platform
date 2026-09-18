@@ -90,6 +90,7 @@ export default async function WalletPage({
       <WalletHero
         balanceKobo={summary?.balance_kobo ?? 0}
         availableKobo={summary?.available_kobo ?? 0}
+        debtKobo={summary?.debt_kobo ?? 0}
         pendingPayoutsKobo={summary?.pending_payouts_kobo ?? 0}
         pendingPayoutsCount={summary?.pending_payouts_count ?? 0}
       />
