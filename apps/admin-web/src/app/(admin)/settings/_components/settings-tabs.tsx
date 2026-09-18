@@ -44,7 +44,8 @@ export interface SettingsTabsProps {
 
 function matches(row: SettingRow, needle: string): boolean {
   const meta = metaFor(row.key);
-  const haystack = `${row.key} ${meta.label} ${row.description ?? ''}`.toLowerCase();
+  const haystack =
+    `${row.key} ${meta.label} ${meta.help ?? ''} ${row.description ?? ''}`.toLowerCase();
   return haystack.includes(needle);
 }
 

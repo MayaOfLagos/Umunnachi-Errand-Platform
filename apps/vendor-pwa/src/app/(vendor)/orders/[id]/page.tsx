@@ -31,5 +31,42 @@ export default async function OrderDetailPage({ params }: PageProps) {
     .maybeSingle();
   if (!order?.id) notFound();
 
-  return <OrderDetailView order={order} feePct={ctx?.entitlements?.fee_pct ?? null} />;
+  const cancelCreditKobo = (order.status ?? '').startsWith('cancelled')
+    ? await stallCancelCredit(sb, order.id)
+    : null;
+
+  return (
+    <OrderDetailView
+      order={order}
+      feePct={ctx?.entitlements?.fee_pct ?? null}
+      cancelCreditKobo={cancelCreditKobo}
+      isKitchen={(ctx?.vendor?.category ?? 'food') === 'food'}
+    />
+  );
+}
+
+/**
+ * What a cancellation paid this stall, read from the stall's own wallet.
+ *
+ * Owner decision, 2026-09-17: when a customer (or Errand) cancels a paid order
+ * the stall had already started, the stall is paid for the food it prepared,
+ * as one `earning` credit keyed `cancel-vendor:<order_id>`. The key is the
+ * contract, so this reads that one row and nothing else — no arithmetic, and no
+ * guessing from the refund. `wallet_tx_self_read` scopes it to the signed-in
+ * owner's wallet, so a staff member who is not the owner reads nothing and the
+ * card says nothing about money it cannot see. Null: no credit was written.
+ */
+async function stallCancelCredit(
+  sb: Awaited<ReturnType<typeof createServerClient>>,
+  orderId: string,
+): Promise<number | null> {
+  const { data } = await sb
+    .from('wallet_transactions')
+    .select('amount_kobo, direction')
+    .eq('related_order_id', orderId)
+    .eq('idempotency_key', `cancel-vendor:${orderId}`)
+    .eq('status', 'completed')
+    .maybeSingle();
+  if (!data) return null;
+  return data.direction === '-' ? -data.amount_kobo : data.amount_kobo;
 }

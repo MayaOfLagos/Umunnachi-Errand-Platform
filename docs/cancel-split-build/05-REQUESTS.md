@@ -54,3 +54,21 @@ Status: answered
 > spend in the same transaction. (3) The shortfall order stands. The dispute-resolution
 > inconsistency (finding: resolving a rider-reported problem as cancelled pays the stall nothing)
 > goes to the admin-control build as well.
+
+Status: open (built; nothing blocks)
+
+### [Split-Apps → supervisor] Count cancel trip pay in `runner_earnings_summary` — 2026-09-18
+
+The rider's Wallet "Paid to you" card (week, month, all time, "Delivery fees") comes from
+`runner_earnings_summary`, which reads delivered orders only, so a `cancel-runner:<order_id>` credit
+is in the balance and the list but not in those totals (findings). Ask: a migration adding the keyed
+credits as their own term (e.g. `cancel_trip_kobo`, shown as its own line), for whoever owns runner
+money surfaces next. Meanwhile the list names each one "Trip, cancelled order" (U6).
+Status: open
+
+### [Split-Apps → supervisor] U5 changed a shared admin component — 2026-09-18
+
+`apps/admin-web/src/components/admin/confirm-dialog.tsx` gained an optional `confirmDisabled` prop
+(default false) so the cancel dialog can hold Confirm while its preview loads and whenever the preview
+refuses. Additive; every other caller is unchanged. Flagged because the file is shared.
+Status: done (for information)

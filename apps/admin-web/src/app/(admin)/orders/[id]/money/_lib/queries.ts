@@ -34,8 +34,28 @@ export interface MoneyTrail {
     platform_take_kobo?: number;
     debt_recorded_kobo?: number;
     goods_budget_kobo?: number;
+    errand_reimbursed_kobo?: number;
+    errand_change_kobo?: number;
     accounted_kobo?: number;
     drift_kobo?: number;
+    /**
+     * `total` for a delivered order (balances against what was charged);
+     * `paid` for a cancelled or failed order that never settled, which
+     * balances against what was paid through Errand (fix-second R2).
+     */
+    basis?: 'total' | 'paid' | string;
+    /** Paid through Errand: wallet spend plus captured card. */
+    paid_kobo?: number;
+    /** What the order must account for on its basis. */
+    expected_kobo?: number;
+    /** Every completed refund row on the order. */
+    refunded_kobo?: number;
+    /** The `cancellation_retained` ledger row. */
+    retained_kobo?: number;
+    /** The stall's `cancel-vendor:<order_id>` wallet credit (cancel-split build). */
+    cancel_vendor_kobo?: number;
+    /** The rider's `cancel-runner:<order_id>` wallet credit (cancel-split build). */
+    cancel_runner_kobo?: number;
   };
   wallet_rows: Array<{
     id: string;

@@ -43,9 +43,10 @@ export const SUPPORT_TOPICS: readonly SupportTopic[] = [
   {
     question: 'A customer cancelled an order I had already started',
     answer: [
-      'A customer can cancel until the runner collects the order, and what they get back depends on how far the order had come — the later they cancel, the less Errand returns to them. That is the platform policy and it is the same for every stall.',
-      'The order leaves your live tabs the moment it is cancelled and moves to History, where the reason stays on the order.',
-      'An order that is never delivered earns nobody anything: no commission is taken and nothing is paid out on it. If you had already bought ingredients for a cancelled order, call us — that is exactly the kind of thing support is for.',
+      'A customer can cancel until the runner collects the order. If they cancel before you accept it, they get back everything they paid and nothing reaches you — you had not started.',
+      'Once you have accepted it, you are paid for the food you prepared. The customer gets back only part of what the food cost and the rest comes to you. How much depends on how far the order had got; the share at each stage is set by Errand and is the same for every stall.',
+      'That money lands in your wallet the moment the order is cancelled, with no commission taken, because a cancelled order is not a sale. The order leaves your live tabs and moves to History, and the order page shows exactly what you received and what the customer got back.',
+      'If you turn an order down, or no runner can be found for it, the customer gets everything back and nothing is paid to you. If a cancellation still leaves you out of pocket, call us — that is exactly the kind of thing support is for.',
     ],
     link: { href: '/orders', label: 'Open your orders' },
   },

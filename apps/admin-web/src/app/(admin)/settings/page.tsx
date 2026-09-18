@@ -89,7 +89,9 @@ export default async function SettingsPage({
               <code className="font-mono">.env</code> or the Supabase vault, never in{' '}
               <code className="font-mono">admin_settings</code>. Ask the supervisor to delete{' '}
               {settings.secretShapedKeys.map((k) => (
-                <code key={k} className="mr-1 font-mono">
+                // `overflow-wrap: anywhere`: a key has no spaces, and at 360 a
+                // 208px `billing.runner_feature_keys` made the whole page 657px.
+                <code key={k} className="mr-1 font-mono [overflow-wrap:anywhere]">
                   {k}
                 </code>
               ))}

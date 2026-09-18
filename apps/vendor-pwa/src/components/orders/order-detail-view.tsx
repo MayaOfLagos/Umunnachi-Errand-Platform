@@ -21,17 +21,27 @@ export interface OrderDetailViewProps {
   order: OrderDetail;
   /** `vendor_billing_state.fee_pct` — 0-100. Null when billing has not resolved yet. */
   feePct: number | null;
+  /** The stall's `cancel-vendor:<order_id>` wallet credit, when a cancellation paid it. */
+  cancelCreditKobo?: number | null;
+  /** A food stall prepared food; a pharmacy or a shop got the order ready. */
+  isKitchen?: boolean;
 }
 
-export function OrderDetailView({ order: o, feePct }: OrderDetailViewProps) {
+export function OrderDetailView({
+  order: o,
+  feePct,
+  cancelCreditKobo = null,
+  isKitchen = true,
+}: OrderDetailViewProps) {
   const items = parseOrderItems(o.items);
   const events = parseOrderEvents(o.events);
   const backHref = '/orders' as Route;
 
   const subtotal = o.subtotal_kobo ?? 0;
-  // An order that never arrived is never settled, so the stall earns nothing on
-  // it. Leaving "You earn ₦10,450" on a cancelled order is money the database
-  // does not back, sitting three inches above the card that explains the refund.
+  // An order that never arrived is never settled, so it earns no sale. Leaving
+  // "You earn ₦10,450" on a cancelled order is money the database does not
+  // back; what a cancellation did pay the stall is on the cancellation card,
+  // read from the stall's own wallet.
   const settles = !(o.status ?? '').startsWith('cancelled') && o.status !== 'failed_no_runner';
   const earned = settles && feePct != null ? Math.round(subtotal * (1 - feePct / 100)) : null;
 
@@ -319,7 +329,12 @@ export function OrderDetailView({ order: o, feePct }: OrderDetailViewProps) {
             </Card>
           )}
 
-          <CancellationCard order={o} events={events} />
+          <CancellationCard
+            order={o}
+            events={events}
+            creditKobo={cancelCreditKobo}
+            isKitchen={isKitchen}
+          />
 
           {o.rating_stars != null && (
             <Card as="section">

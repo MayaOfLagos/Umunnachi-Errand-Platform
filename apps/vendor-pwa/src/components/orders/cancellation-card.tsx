@@ -5,22 +5,27 @@
  *
  * The old card printed `orders.cancel_reason` raw, which after the care build
  * means a stall owner reads "ordered_by_mistake" — a value written for an enum
- * check, not for a person. Both cancel RPCs write the same five-ish reason
- * vocabularies plus a `cancelled_by_*` event carrying `{reason, refund_kobo,
- * refund_pct, previous_status}`, so everything this card says comes off the
- * order itself.
+ * check, not for a person. The cancel RPCs write the same reason vocabularies
+ * plus a `cancelled_by_*` event carrying the reason and the previous status, so
+ * the words on this card come off the order itself.
  *
- * The money line is the customer's refund, said as the customer's refund. A
- * vendor is never debited by a cancel: settlement only runs at delivery, so an
- * order that did not arrive never credited the stall in the first place and
- * there is nothing to take back. Saying so is the difference between a stall
- * that trusts the number and a stall that rings us about it.
+ * THE MONEY COMES OFF THE STALL'S OWN WALLET. Owner decision, 2026-09-17: when
+ * a customer (or Errand) cancels a paid order after the stall accepted it, the
+ * part of the food money the customer does not get back is paid to the stall
+ * for the food it prepared, as one `earning` credit keyed
+ * `cancel-vendor:<order_id>`. The page reads that row and hands its amount in
+ * as `creditKobo`; this card only says it. When there is no row — the stall
+ * had not accepted yet, the stall turned it down, no runner could be found, or
+ * the order was cancelled before the rule existed — the card says nothing was
+ * added, which is then the truth. A stall is never debited by a cancel: the
+ * customer's refund comes out of what the customer paid.
  */
 import type { ReactNode } from 'react';
 import { CircleSlashIcon } from 'lucide-react';
 import { Card, CardMeta, CardTitle, Well } from '@/components/ahia/surface';
 import { Money } from '@/components/ahia/display';
 import { RelativeTime } from '@/components/ahia/display-client';
+import { formatNaira, formatNairaExact } from '@/lib/format';
 import { humanize } from '@/lib/status';
 import type { OrderDetail, OrderDetailEvent } from '@/components/orders/types';
 
@@ -42,7 +47,6 @@ const REASON_COPY: Record<string, string> = {
 interface CancelPayload {
   reason?: string;
   refund_kobo?: number;
-  refund_pct?: number;
   previous_status?: string;
 }
 
@@ -53,7 +57,6 @@ function payloadOf(event: OrderDetailEvent | undefined): CancelPayload {
   return {
     reason: typeof p.reason === 'string' ? p.reason : undefined,
     refund_kobo: typeof p.refund_kobo === 'number' ? p.refund_kobo : undefined,
-    refund_pct: typeof p.refund_pct === 'number' ? p.refund_pct : undefined,
     previous_status: typeof p.previous_status === 'string' ? p.previous_status : undefined,
   };
 }
@@ -64,13 +67,27 @@ const CANCEL_EVENTS = new Set([
   'cancelled_by_admin',
 ]);
 
+/** Kobo shown when there are any, so the figure matches the wallet line to the kobo. */
+function naira(kobo: number): string {
+  return kobo % 100 === 0 ? formatNaira(kobo) : formatNairaExact(kobo);
+}
+
 export interface CancellationCardProps {
   order: OrderDetail;
   events: readonly OrderDetailEvent[];
+  /** The `cancel-vendor:<order_id>` credit in the stall's wallet, or null when none was written. */
+  creditKobo?: number | null;
+  /** A kitchen prepared food; a pharmacy or a shop got the order ready. */
+  isKitchen?: boolean;
 }
 
 /** Renders nothing unless the order was actually cancelled. */
-export function CancellationCard({ order: o, events }: CancellationCardProps) {
+export function CancellationCard({
+  order: o,
+  events,
+  creditKobo = null,
+  isKitchen = true,
+}: CancellationCardProps) {
   const status = o.status ?? '';
   if (!status.startsWith('cancelled') && status !== 'failed_no_runner') return null;
 
@@ -80,6 +97,8 @@ export function CancellationCard({ order: o, events }: CancellationCardProps) {
   const reason = REASON_COPY[reasonKey] ?? (reasonKey ? humanize(reasonKey) : null);
 
   const refundKobo = payload.refund_kobo ?? o.refunded_kobo ?? 0;
+  const credit = creditKobo != null && creditKobo > 0 ? creditKobo : null;
+  const work = isKitchen ? 'the food you prepared' : 'getting the order ready';
   const who: ReactNode =
     status === 'cancelled_by_customer'
       ? 'The customer cancelled this order'
@@ -107,19 +126,48 @@ export function CancellationCard({ order: o, events }: CancellationCardProps) {
       {reason && <p className="text-body mt-3">{reason}.</p>}
 
       <Well className="mt-3 flex flex-col gap-2 text-[13.5px]">
+        {credit != null && (
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-text-muted">Paid to you for {work}</span>
+            <Money kobo={credit} tone="credit" exact={credit % 100 !== 0} />
+          </div>
+        )}
         <div className="flex items-center justify-between gap-3">
-          <span className="text-text-muted">
-            Refunded to the customer
-            {payload.refund_pct != null ? ` (${payload.refund_pct}% of the order)` : ''}
-          </span>
-          <Money kobo={refundKobo} />
+          <span className="text-text-muted">Refunded to the customer</span>
+          <Money kobo={refundKobo} exact={refundKobo % 100 !== 0} />
         </div>
         <p className="text-text-muted leading-relaxed">
-          {refundKobo > 0
-            ? 'Errand paid that back, not you. An order that is never delivered is never settled, so nothing was added to or taken from your wallet.'
-            : 'Nothing was added to or taken from your wallet — an order that is never delivered is never settled.'}
+          {credit != null ? (
+            <>
+              <span className="text-text font-semibold">
+                You received {naira(credit)} for {work}.
+              </span>{' '}
+              It is in your wallet now, and no commission was taken from it: a cancelled order is
+              not a sale. The customer&rsquo;s refund came out of what they paid, not out of your
+              wallet.
+            </>
+          ) : (
+            noCreditLine(status, payload.previous_status, refundKobo)
+          )}
         </p>
       </Well>
     </Card>
   );
+}
+
+/**
+ * Why nothing reached the stall, when that is knowable from the order; plain
+ * "nothing was added" when it is not (an order cancelled before the owner's
+ * rule of 2026-09-17, or one paid in cash).
+ */
+function noCreditLine(status: string, previous: string | undefined, refundKobo: number): string {
+  const none = 'Nothing was added to or taken from your wallet.';
+  const everything = refundKobo > 0 ? ' got back everything they paid' : ' was not charged';
+  if (status === 'cancelled_by_vendor')
+    return `You could not take it, so the customer${everything}. ${none}`;
+  if (status === 'failed_no_runner')
+    return `No runner could collect it, so the customer${everything}. ${none}`;
+  if (previous === 'vendor_pending' || previous === 'created')
+    return `It was cancelled before you accepted it. ${none}`;
+  return none;
 }
