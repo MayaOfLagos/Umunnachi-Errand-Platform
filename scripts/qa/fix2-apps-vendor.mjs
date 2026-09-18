@@ -383,6 +383,44 @@ try {
       }
     }
   }
+
+  // --- A3 names: the stall's own stock list and the Add item form ----------
+  if (steps.has('names')) {
+    console.log("\nA3 - renamed stock and the form's placeholder (as Oyeagu Provisions' owner)");
+    const file = await stateFor(credsFor('Oyeagu Provisions'));
+    for (const w of [360, 1280]) {
+      const { context, page, errors } = await open(browser, w, file, '/inventory');
+      const text = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+      check(
+        text.includes('Indomie (carton of 40)') &&
+          text.includes('Detergent (1kg)') &&
+          !text.includes('·  1kg'),
+        `${w}px: the stock list carries the repaired names`,
+      );
+      await page.screenshot({ path: join(OUT, `vendor-inventory-names-${w}.png`) });
+      await page.getByRole('button', { name: 'Add item' }).first().click();
+      const name = page.locator('input[name="name"]');
+      await name.waitFor({ timeout: 20_000 });
+      const placeholder = await name.getAttribute('placeholder');
+      check(
+        placeholder === 'Rice (5kg)',
+        `${w}px: the Add item form suggests "Rice (5kg)"`,
+        placeholder ?? '',
+      );
+      await page.screenshot({ path: join(OUT, `vendor-inventory-add-placeholder-${w}.png`) });
+      const [sw, iw] = await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        window.innerWidth,
+      ]);
+      check(sw <= iw, `${w}px: no sideways scroll`, `${sw}/${iw}`);
+      check(
+        errors.length === 0,
+        `${w}px: no page or console errors`,
+        errors.join(' | ').slice(0, 200),
+      );
+      await context.close();
+    }
+  }
 } finally {
   await browser.close();
 }

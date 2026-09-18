@@ -27,6 +27,9 @@
  *     the sum of the order's `refund` wallet rows (one, keyed
  *     refund:<order>:no_runner). The orders list says Refunded in full. And on
  *     E14030 (Nneka Okeke), one of the three backfilled orders, the same.
+ *   - A3, Oyeagu Provisions' stall page: the renamed rows as a customer reads
+ *     them ("Indomie (carton of 40)", each; no "carton · per crate"), and the
+ *     "known for" line no longer splits names on their own middle dot.
  *
  * Screenshots go to docs/fix-second-build/reports/apps/. Exit 0 when every
  * check passes.
@@ -457,6 +460,37 @@ if (args.base) {
         await row.scrollIntoViewIfNeeded();
         await page.screenshot({ path: join(OUT, 'customer-orders-no-rider-row-360.png') });
       }
+      await context.close();
+    }
+
+    // --- A3: the renamed catalogue as a customer reads it ------------------
+    console.log('\nPART B - A3 item names on the stall page, as Okezie Okonkwo');
+    const [oyeagu] = await get(
+      `vendors?name=eq.${encodeURIComponent('Oyeagu Provisions')}&select=id`,
+    );
+    for (const w of [360, 1280]) {
+      const { context, page, errors } = await open(w, okezie.file, `/vendor/${oyeagu.id}`);
+      const text = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+      check(
+        text.includes('Indomie (carton of 40)') && !/carton\s*·\s*per crate/i.test(text),
+        `${w}px: "Indomie (carton of 40)" and no "carton · per crate"`,
+      );
+      check(
+        !/·\s*1kg\s*·|·\s*crate\s*·\s*Indomie/.test(text),
+        `${w}px: the "known for" line no longer splits names on their own middle dot`,
+        (text.match(/Detergent[^.]{0,60}/) ?? [''])[0],
+      );
+      const [sw, iw] = await widthOk(page);
+      check(sw <= iw, `${w}px: no sideways scroll`, `${sw}/${iw}`);
+      check(
+        errors.length === 0,
+        `${w}px: no page or console errors`,
+        errors.join(' | ').slice(0, 200),
+      );
+      await page.screenshot({
+        path: join(OUT, `customer-stall-item-names-${w}.png`),
+        fullPage: true,
+      });
       await context.close();
     }
   } finally {
