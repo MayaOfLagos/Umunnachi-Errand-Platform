@@ -14428,6 +14428,7 @@ export type Database = {
           earnings_this_month_kobo: number | null
           earnings_this_week_kobo: number | null
           earnings_today_kobo: number | null
+          errand_reimbursed_all_time_kobo: number | null
           fees_all_time_kobo: number | null
           last_earning_at: string | null
           last_payout: Json | null
@@ -14445,13 +14446,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["runner_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -14461,8 +14455,8 @@ export type Database = {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
@@ -14474,13 +14468,20 @@ export type Database = {
           {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["wallet_id"]
+            columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -16865,6 +16866,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      hours__timezone: { Args: never; Returns: string }
       market_day: { Args: { _date?: string }; Returns: string }
       order__active_limit: { Args: never; Returns: number }
       order__audit: {
@@ -17605,6 +17607,7 @@ export type Database = {
         }
         Returns: Json
       }
+      score__grade_thresholds: { Args: never; Returns: Json }
       score__setting_int: {
         Args: { _default: number; _key: string }
         Returns: number

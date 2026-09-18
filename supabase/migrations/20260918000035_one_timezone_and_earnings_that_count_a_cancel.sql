@@ -51,6 +51,34 @@ begin
 end;
 $$;
 
+create or replace function pg_temp.ac_edit_view(_view regclass, _old text[], _new text[])
+returns void
+language plpgsql
+as $$
+declare
+  v_src  text;
+  v_out  text;
+  v_opts text;
+  i      int;
+  n      int;
+begin
+  perform set_config('search_path', 'public, extensions', true);
+  v_src := replace(pg_get_viewdef(_view, true), E'\r', '');
+  v_out := v_src;
+  for i in 1 .. coalesce(array_length(_old, 1), 0) loop
+    n := (length(v_out) - length(replace(v_out, _old[i], ''))) / greatest(length(_old[i]), 1);
+    if n <> 1 then
+      raise exception 'ac_edit_view %: anchor % occurs % times, expected once: %', _view, i, n, left(_old[i], 160);
+    end if;
+    v_out := replace(v_out, _old[i], _new[i]);
+  end loop;
+  if v_out = v_src then raise exception 'ac_edit_view %: no change', _view; end if;
+  select array_to_string(c.reloptions, ', ') into v_opts from pg_class c where c.oid = _view;
+  execute format('create or replace view %s%s as %s', _view,
+                 case when v_opts is not null then ' with (' || v_opts || ')' else '' end, v_out);
+end;
+$$;
+
 -- Replace every occurrence, not one: the timezone sweep.
 create or replace function pg_temp.ac_sweep(_obj text, _kind text, _old text, _new text)
 returns int
@@ -158,6 +186,31 @@ select pg_temp.ac_edit_fn('public.runner_earnings_summary(uuid)'::regprocedure,
     || E'\n'
     || E'  return v_out || jsonb_build_object(\n'
   ]);
+
+-- The same money, in the rider's wallet card. runner_wallet_summary sums every
+-- `earning` row, so the errand repayment was already counted as earnings there
+-- — today, this week, this month and "fees all time". On the delivery path the
+-- identical money is an `adjustment` and is reported as errand_reimbursed_kobo,
+-- precisely because a repaid outlay is not pay (DB-1's finding). The repayment
+-- now leaves every earnings figure and is reported on its own.
+select pg_temp.ac_edit_view('public.runner_wallet_summary'::regclass,
+  array[
+    E'          WHERE t.wallet_id = r.user_id AND t.direction = ''+''::bpchar AND t.status = ''completed''::tx_status) e ON true\n',
+    E'    GREATEST(COALESCE(r.debt_kobo, 0::bigint), 0::bigint) AS debt_kobo\n'
+  ],
+  array[
+    E'          WHERE t.wallet_id = r.user_id AND t.direction = ''+''::bpchar AND t.status = ''completed''::tx_status\n'
+    || E'            AND COALESCE(t.idempotency_key, ''''::text) !~~ ''cancel-errand-spend:%''::text) e ON true\n'
+    || E'     LEFT JOIN LATERAL ( SELECT sum(t.amount_kobo) AS reimbursed_kobo\n'
+    || E'           FROM wallet_transactions t\n'
+    || E'          WHERE t.wallet_id = r.user_id AND t.direction = ''+''::bpchar AND t.status = ''completed''::tx_status\n'
+    || E'            AND COALESCE(t.idempotency_key, ''''::text) ~~ ''cancel-errand-spend:%''::text) re ON true\n',
+    E'    GREATEST(COALESCE(r.debt_kobo, 0::bigint), 0::bigint) AS debt_kobo,\n'
+    || E'    COALESCE(re.reimbursed_kobo, 0::numeric)::bigint AS errand_reimbursed_all_time_kobo\n'
+  ]);
+
+comment on view public.runner_wallet_summary is
+  'A rider''s wallet: balance, what is payable, and what they have earned. Earnings count trip fees and tips, including the trip pay a cancellation credits; they never count a repayment of money the rider fronted on an errand, which is reported as errand_reimbursed_all_time_kobo.';
 
 -- ---------------------------------------------------------------------------
 -- 2. The market-day epoch fallback matches the row.

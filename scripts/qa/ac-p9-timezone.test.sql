@@ -167,4 +167,40 @@ from (
   where not exists (select 1 from p9_cancel c where c.runner_id = b.runner_id)
 ) z;
 
+-- The same money in the wallet card: trip pay counts, a repaid outlay does not.
+-- runner_wallet_summary shows a rider their own row, so it is read here as the
+-- QA admin, who may see every rider's.
+select set_config('request.jwt.claims',
+       json_build_object('sub', (select u.id from auth.users u where u.email = 'qa-admin@errand.test'),
+                         'role', 'authenticated')::text, true);
+
+insert into p9_out
+select 11, 'the wallet card counts cancel trip pay and not the errand repayment',
+       count(*) > 0 and count(*) filter (where not ok) = 0,
+       string_agg(detail, ' | ' order by detail)
+from (
+  select s.earnings_all_time_kobo
+           = (select coalesce(sum(t.amount_kobo), 0) from public.wallet_transactions t
+               where t.wallet_id = s.runner_id and t.direction = '+' and t.status = 'completed'
+                 and t.type in ('earning', 'tip')
+                 and coalesce(t.idempotency_key, '') not like 'cancel-errand-spend:%')
+         and s.errand_reimbursed_all_time_kobo = coalesce(c.spend_kobo, 0)
+         and s.errand_reimbursed_all_time_kobo > 0 as ok,
+         format('%s: earnings %s, repaid outlay %s (kept out)', p.display_name,
+                s.earnings_all_time_kobo, s.errand_reimbursed_all_time_kobo) as detail
+  from public.runner_wallet_summary s
+  join p9_cancel c on c.runner_id = s.runner_id
+  join public.profiles p on p.id = s.runner_id
+  where coalesce(c.spend_kobo, 0) > 0
+) z;
+
+insert into p9_out
+select 12, 'a rider with no repayment sees the wallet card unchanged',
+       count(*) > 0 and count(*) filter (where s.errand_reimbursed_all_time_kobo <> 0) = 0,
+       count(*) || ' riders'
+from public.runner_wallet_summary s
+where not exists (select 1 from p9_cancel c where c.runner_id = s.runner_id and coalesce(c.spend_kobo, 0) > 0);
+
+select set_config('request.jwt.claims', '', true);
+
 select n, check_name, ok, detail from p9_out order by n;
