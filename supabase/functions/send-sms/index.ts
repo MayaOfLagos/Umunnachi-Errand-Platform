@@ -73,7 +73,7 @@ async function otpMessage(otp: string): Promise<string> {
   return template.replaceAll('{code}', otp);
 }
 
-async function sendViaTermii(phone: string, otp: string): Promise<Response> {
+async function sendViaTermii(phone: string, message: string): Promise<Response> {
   const apiKey = Deno.env.get('TERMII_API_KEY');
   const senderId = Deno.env.get('TERMII_SENDER_ID') ?? 'Errand';
   if (!apiKey) throw new Error('TERMII_API_KEY missing');
@@ -81,7 +81,7 @@ async function sendViaTermii(phone: string, otp: string): Promise<Response> {
   const body = {
     to: phone,
     from: senderId,
-    sms: await otpMessage(otp),
+    sms: message,
     type: 'plain',
     channel: 'generic',
     api_key: apiKey,
@@ -174,13 +174,17 @@ Deno.serve(async (req) => {
     };
     console.log(`[send-sms] payload shape ${JSON.stringify(shape)}`);
 
+    // One message, rendered from `auth.otp_sms_template`, whichever way it goes
+    // out: the dev log is then a true read-back of the wording ops set.
+    const message = await otpMessage(otp);
+
     if (Deno.env.get('TERMII_API_KEY')) {
-      await sendViaTermii(phone, otp);
+      await sendViaTermii(phone, message);
       console.log(`[send-sms] Sent OTP to ${phone.slice(0, 6)}*** via Termii`);
     } else {
       // Dev fallback — OTP visible in Supabase Edge Function logs
       console.log(
-        `[send-sms] TERMII_API_KEY not set. DEV OTP for ${phone}: ${otp}\n` +
+        `[send-sms] TERMII_API_KEY not set. DEV message for ${phone}: ${message}\n` +
           `           To send real SMS, set TERMII_API_KEY via ` +
           `\`supabase secrets set TERMII_API_KEY=<value>\`.`,
       );
