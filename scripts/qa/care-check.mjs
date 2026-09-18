@@ -492,30 +492,79 @@ async function deliver(orderId) {
   );
   check(pWallet2.length === 1, 'and wrote no second refund', `${pWallet2.length} refund rows`);
 
-  // The seam's own idempotency, through the admin RPC that reaches it, on the
-  // unpaid order where nothing else has refunded anything.
+  // Fix-second R3 (20260916000010). This probe used to issue its 1,000 kobo on the
+  // UNPAID order, and every run left a refund of money Errand never received (19
+  // such rows by 2026-09-16). A refund can no longer exceed what was paid through
+  // Errand, so the unpaid order is refused outright, as the admin, through REST.
+  await refuses(
+    adminTok,
+    'admin_issue_refund',
+    {
+      _order_id: unpaid.order_id,
+      _amount_kobo: 1000,
+      _reason: 'QA: care-check seam idempotency',
+    },
+    'order_not_paid',
+    'an admin refund on the unpaid order is refused: nothing was paid through Errand',
+  );
+  const unpaidW = await get(
+    `wallet_transactions?select=id&related_order_id=eq.${unpaid.order_id}&type=eq.refund`,
+  );
+  check(unpaidW.length === 0, 'and no refund row was written for it', `${unpaidW.length} rows`);
+
+  // The seam's own idempotency moves onto a paid order that is still live, so it
+  // has something left to refund.
+  const probe = await place(actorTok, 'wallet');
   await rpcAs(adminTok, 'admin_issue_refund', {
-    _order_id: unpaid.order_id,
+    _order_id: probe.order_id,
     _amount_kobo: 1000,
     _reason: 'QA: care-check seam idempotency',
   });
   await rpcAs(adminTok, 'admin_issue_refund', {
-    _order_id: unpaid.order_id,
+    _order_id: probe.order_id,
     _amount_kobo: 1000,
     _reason: 'QA: care-check seam idempotency',
   });
   const twiceW = await get(
-    `wallet_transactions?select=id&related_order_id=eq.${unpaid.order_id}&type=eq.refund`,
+    `wallet_transactions?select=id&related_order_id=eq.${probe.order_id}&type=eq.refund`,
   );
   const twiceL = await get(
-    `platform_ledger?select=id&related_order_id=eq.${unpaid.order_id}&source=eq.refund`,
+    `platform_ledger?select=id&related_order_id=eq.${probe.order_id}&source=eq.refund`,
   );
-  // F4: the unpaid order is cancelled and earned nothing, so the one refund has
-  // no ledger row. Before F4 this expected one.
+  // F4: the order has not delivered and earned nothing, so the one refund has no
+  // ledger row.
   check(
     twiceW.length === 1 && twiceL.length === 0,
-    'the same refund issued twice writes once, and no ledger row on a cancelled order',
+    'the same refund issued twice on a paid order writes once, and no ledger row before delivery',
     `${twiceW.length} wallet row(s), ${twiceL.length} ledger row(s)`,
+  );
+  await refuses(
+    adminTok,
+    'admin_issue_refund',
+    {
+      _order_id: probe.order_id,
+      _amount_kobo: Number(probe.total_kobo),
+      _reason: 'QA: care-check past what was paid',
+    },
+    'Refund exceeds the remaining refundable amount',
+    'a refund past what is left of the payment is refused',
+  );
+
+  // Tidy it away as the customer. The policy says 100% at vendor_pending; R3 caps
+  // it at what is left of the payment, so the customer is made whole exactly once.
+  const probeCancel = await rpcAs(actorTok, 'customer_cancel_order', {
+    _order_id: probe.order_id,
+    _reason: 'changed_mind',
+  });
+  const probeW = await get(
+    `wallet_transactions?select=amount_kobo&related_order_id=eq.${probe.order_id}&type=eq.refund`,
+  );
+  const probeBack = probeW.reduce((s, w) => s + Number(w.amount_kobo), 0);
+  check(
+    Number(probeCancel.refund_kobo) === Number(probe.total_kobo) - 1000 &&
+      probeBack === Number(probe.total_kobo),
+    'cancelling it refunds only what is left, and the customer gets back exactly what they paid',
+    `cancel ${naira(probeCancel.refund_kobo)} + earlier ₦10.00 = ${naira(probeBack)} of ${naira(probe.total_kobo)}`,
   );
 
   // -------------------------------------------------------------------------

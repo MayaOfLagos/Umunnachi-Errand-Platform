@@ -21,6 +21,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { createBrowserClient } from '@errand/api-client/browser';
+import { payForOrder } from '@/app/(customer)/_lib/payment-actions';
 import { Button } from '@/components/ui/button';
 import { formatDistance, formatNaira } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -35,6 +36,7 @@ import {
   type PaymentMethod,
   type PlacedErrand,
 } from '@/lib/errand';
+import { startErrandDispatch } from './_lib/actions';
 
 const suggestions = [
   { icon: ShoppingBasket, label: 'Buy from Oye Market' },
@@ -231,15 +233,50 @@ export function ErrandForm({
     setPlacing(true);
     setPlaceError(null);
     try {
+      // Fix-second R4. A card or bank-transfer errand is placed through
+      // `payments-checkout`, as a stall order is at checkout: `place_order` on
+      // its own cannot reach Paystack, so called straight from here it always
+      // came back with no `authorization_url` and the customer was never sent to
+      // pay (E14659 and E14661 sat at `created` for that reason).
+      if (method === 'card' || method === 'transfer') {
+        const paid = await payForOrder({
+          ...payload,
+          payment_method: method,
+          idempotency_key: idempotencyKey,
+        });
+        if (!paid.ok) {
+          setPlaceError(paid.message);
+          return;
+        }
+        const order = paid.data;
+        // A card payment is not finished here: the order exists at `created`,
+        // invisible to any runner, and the customer has to go and pay. Sending
+        // them to Paystack IS the rest of the flow, so it happens before the
+        // success panel rather than being offered as a link they might not press.
+        if (order.payment?.state === 'redirect' && order.payment.authorization_url) {
+          window.location.assign(order.payment.authorization_url);
+          return;
+        }
+        setPlaced({
+          orderId: order.order_id,
+          ref: order.ref,
+          status: order.status,
+          totalKobo: order.total_kobo,
+          paymentState: order.payment?.state ?? null,
+          authorizationUrl: order.payment?.authorization_url ?? null,
+        });
+        setIdempotencyKey(crypto.randomUUID());
+        return;
+      }
+
       const result = await placeErrand(supabase, payload, idempotencyKey, method);
 
-      // A card payment is not finished here: the order exists at `created`,
-      // invisible to any runner, and the customer has to go and pay. Sending
-      // them to Paystack IS the rest of the flow, so it happens before the
-      // success panel rather than being offered as a link they might not press.
-      if (result.paymentState === 'redirect' && result.authorizationUrl) {
-        window.location.assign(result.authorizationUrl);
-        return;
+      // Paid from the wallet inside `place_order`, so the errand is already at
+      // `ready_for_pickup` (fix-second R4). It has no stall to send it to
+      // dispatch, so the customer's app starts the rider search; it runs after
+      // the response and nobody waits on it.
+      if (result.status === 'ready_for_pickup') {
+        void startErrandDispatch(result.orderId).catch(() => undefined);
       }
 
       setPlaced(result);

@@ -50,9 +50,19 @@ begin
   insert into f4_results(step, detail)
   values ('0 · platform_ledger after F4', v_rows_b::text || ' rows, ' || v_kobo::text || ' kobo');
 
+  -- Fix-second R2 (20260916000013) refines F4 on purpose, in two places, and
+  -- both are excluded here: a refund on a cancelled order that already holds
+  -- kept money (`cancellation_retained`) takes that money back off the ledger,
+  -- and the 19 refunds of 1,000 kobo on orders nobody paid for were Errand's own
+  -- money and are recorded as such (metadata backfill = 20260916000013). What F4
+  -- forbids is unchanged: a refund row for a customer's own money returned on an
+  -- order that earned and held nothing.
   select count(*) into v_n
   from public.platform_ledger pl join public.orders o on o.id = pl.related_order_id
-  where pl.source = 'refund' and o.status <> 'delivered';
+  where pl.source = 'refund' and o.status <> 'delivered'
+    and coalesce(pl.metadata ->> 'backfill', '') <> '20260916000013'
+    and not exists (select 1 from public.platform_ledger k
+                     where k.related_order_id = o.id and k.source = 'cancellation_retained');
   insert into f4_results(step, detail)
   values ('0 · refund rows on orders that never delivered',
           v_n::text || (case when v_n = 0 then ' — PASS' else ' — FAIL' end));

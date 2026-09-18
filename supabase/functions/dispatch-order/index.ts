@@ -10,9 +10,11 @@
  * INVOCATION
  *   POST /functions/v1/dispatch-order
  *   Body: { order_id: string }
- *   Auth: service-role JWT (admin server actions, cron), an admin's JWT, or the
+ *   Auth: service-role JWT (admin server actions, cron), an admin's JWT, the
  *         JWT of the owner of the order's vendor — so the vendor app can fire
- *         dispatch right after `ready_for_pickup` without holding any secret.
+ *         dispatch right after `ready_for_pickup` without holding any secret —
+ *         or, for a custom errand (no stall), the JWT of the errand's own
+ *         customer, whose app fires it once the errand is paid (fix-second R4).
  *
  * FLOW
  *   for each radius in dispatch.radius_expansion_km:
@@ -22,7 +24,7 @@
  *       poll runner_offers.status every 500ms up to offer_ttl_seconds
  *       if accepted → return success
  *       if declined/expired → try next candidate
- *   → mark order as failed_no_runner, initiate refund
+ *   → order__fail_no_runner: fail the order and refund everything paid (R1)
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
@@ -86,19 +88,39 @@ Deno.serve(async (req) => {
     // Load order + validate state
     const { data: order, error: orderErr } = await sb
       .from('orders')
-      .select('id, status, pickup_location, ref, vendor_id')
+      .select('id, status, pickup_location, ref, vendor_id, customer_id, type')
       .eq('id', body.order_id)
       .single();
     if (orderErr || !order) return json({ error: 'order_not_found' }, 404);
 
     if (caller.kind === 'user' && !caller.isAdmin) {
-      if (!order.vendor_id || !caller.vendorId || order.vendor_id !== caller.vendorId) {
+      const ownsStall =
+        !!order.vendor_id && !!caller.vendorId && order.vendor_id === caller.vendorId;
+      // Fix-second R4. A custom errand has no stall to send it out, so the
+      // customer who paid for it may start the search, and nobody else.
+      const ownsErrand =
+        order.type === 'custom_errand' && !order.vendor_id && order.customer_id === caller.userId;
+      if (!ownsStall && !ownsErrand) {
         return json({ error: 'forbidden' }, 403);
       }
     }
 
     if (order.status !== 'ready_for_pickup') {
       return json({ error: 'wrong_state', state: order.status }, 409);
+    }
+
+    // A search already running for this order holds a live offer. Starting a
+    // second loop beside it would offer the same order to two riders at once;
+    // now that a customer's app can fire this too, that is one tap away.
+    const { data: live } = await sb
+      .from('runner_offers')
+      .select('id')
+      .eq('order_id', body.order_id)
+      .eq('status', 'pending')
+      .gt('expires_at', new Date().toISOString())
+      .limit(1);
+    if (live && live.length > 0) {
+      return json({ error: 'already_dispatching' }, 409);
     }
 
     // Load runtime settings
@@ -152,20 +174,23 @@ Deno.serve(async (req) => {
 
         if (result === 'accepted') {
           // Winner. Advance order state, broadcast, exit.
-          await sb.rpc('advance_order_to_runner_accepted', {
-            _order_id: body.order_id,
-            _runner_id: candidate.user_id,
-          }).then(() => {}).catch(() => {
-            // Fallback if the RPC doesn't exist yet: direct UPDATE
-            return sb
-              .from('orders')
-              .update({
-                status: 'runner_accepted',
-                runner_id: candidate.user_id,
-                accepted_at: new Date().toISOString(),
-              })
-              .eq('id', body.order_id);
-          });
+          await sb
+            .rpc('advance_order_to_runner_accepted', {
+              _order_id: body.order_id,
+              _runner_id: candidate.user_id,
+            })
+            .then(() => {})
+            .catch(() => {
+              // Fallback if the RPC doesn't exist yet: direct UPDATE
+              return sb
+                .from('orders')
+                .update({
+                  status: 'runner_accepted',
+                  runner_id: candidate.user_id,
+                  accepted_at: new Date().toISOString(),
+                })
+                .eq('id', body.order_id);
+            });
 
           if (attemptId) {
             await sb
@@ -212,26 +237,42 @@ Deno.serve(async (req) => {
       duration_ms: Date.now() - started,
     });
 
-    await sb.from('orders').update({
-      status: 'failed_no_runner',
-      cancelled_at: new Date().toISOString(),
-      cancel_reason: 'No runner accepted within radius expansion',
-    }).eq('id', body.order_id);
-
-    await sb.from('order_events').insert({
-      order_id: body.order_id,
-      type: 'failed_no_runner',
-      payload: { attempts: settings.max_attempts, elapsed_ms: Date.now() - started },
+    // Fix-second R1. One transaction in the database: the order fails, its
+    // offers expire, everything the customer paid through Errand goes back to
+    // their wallet (refund key `no_runner`), the customer and the stall are
+    // told, and the settlement check runs. It used to be two unguarded writes
+    // here and no refund at all. It leaves an order that moved on while we were
+    // searching (a rider accepted, the customer cancelled) untouched.
+    const { data: failed, error: failErr } = await sb.rpc('order__fail_no_runner', {
+      _order_id: body.order_id,
+      _detail: { attempts: settings.max_attempts, elapsed_ms: Date.now() - started },
     });
-
-    // TODO: enqueue refund via `refund-order` fn (Month 3 followup)
+    if (failErr) {
+      console.error('[dispatch-order] order__fail_no_runner failed:', failErr);
+      return json(
+        {
+          error: 'fail_no_runner_failed',
+          message: failErr.message,
+          attempts: settings.max_attempts,
+        },
+        500,
+      );
+    }
+    const result = (failed ?? {}) as {
+      applied?: boolean;
+      reason?: string;
+      status?: string;
+      refund_kobo?: number;
+    };
 
     return json(
       {
         ok: false,
-        reason: 'no_runner_matched',
+        reason: result.reason === 'order_moved_on' ? 'order_moved_on' : 'no_runner_matched',
         attempts: settings.max_attempts,
         elapsed_ms: Date.now() - started,
+        order_status: result.status ?? null,
+        refund_kobo: result.refund_kobo ?? 0,
       },
       200,
     );
@@ -259,16 +300,13 @@ async function loadSettings(sb: ReturnType<typeof createClient>): Promise<Settin
   const map = new Map<string, unknown>((data ?? []).map((r: any) => [r.key, r.value]));
   return {
     radius_expansion_km:
-      (map.get('dispatch.radius_expansion_km') as number[]) ??
-      DEFAULT_SETTINGS.radius_expansion_km,
-    max_attempts:
-      (map.get('dispatch.max_attempts') as number) ?? DEFAULT_SETTINGS.max_attempts,
+      (map.get('dispatch.radius_expansion_km') as number[]) ?? DEFAULT_SETTINGS.radius_expansion_km,
+    max_attempts: (map.get('dispatch.max_attempts') as number) ?? DEFAULT_SETTINGS.max_attempts,
     candidates_per_attempt:
       (map.get('dispatch.candidates_per_attempt') as number) ??
       DEFAULT_SETTINGS.candidates_per_attempt,
     offer_ttl_seconds:
-      (map.get('dispatch.offer_ttl_seconds') as number) ??
-      DEFAULT_SETTINGS.offer_ttl_seconds,
+      (map.get('dispatch.offer_ttl_seconds') as number) ?? DEFAULT_SETTINGS.offer_ttl_seconds,
     location_freshness_seconds:
       (map.get('dispatch.location_freshness_seconds') as number) ??
       DEFAULT_SETTINGS.location_freshness_seconds,

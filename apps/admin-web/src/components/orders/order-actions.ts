@@ -50,6 +50,10 @@ const RPC_MESSAGES: Record<string, string> = {
   runner_not_found: 'That runner is no longer on the fleet. Pick someone else.',
   runner_suspended: 'That runner is suspended. Pick someone else.',
   wrong_state: 'The order moved on since this page loaded. Refresh and try again.',
+  // Fix-second R1 (20260916000011): a failed dispatch refunds the customer in full, so
+  // the order cannot be sent out again.
+  order_refunded:
+    'The customer was refunded in full when no rider could be found, so this order cannot be sent out again. Ask them to place it again.',
   note_required: 'Write the note before saving.',
   insufficient_funds: 'The wallet does not hold enough to cover that. Check the balance first.',
 };

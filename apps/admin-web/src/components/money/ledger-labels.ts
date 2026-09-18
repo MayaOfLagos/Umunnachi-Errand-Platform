@@ -22,6 +22,7 @@ export const LEDGER_SOURCES: readonly LedgerSource[] = [
   'vendor_subscription',
   'runner_subscription',
   'runner_payout_fee',
+  'cancellation_retained',
   'adjustment',
   'runner_incentive',
   'refund',
@@ -35,6 +36,7 @@ export const LEDGER_SOURCE_LABELS: Record<string, string> = {
   vendor_subscription: 'Vendor subscriptions',
   runner_subscription: 'Runner subscriptions',
   runner_payout_fee: 'Instant-payout fees',
+  cancellation_retained: 'Kept on cancellations',
   runner_incentive: 'Runner incentives',
   refund: 'Refunds',
   referral: 'Referral rewards',
@@ -50,6 +52,8 @@ export const LEDGER_SOURCE_NOTES: Record<string, string> = {
   vendor_subscription: 'Monthly plan fees paid by vendors.',
   runner_subscription: 'Monthly plan fees paid by riders.',
   runner_payout_fee: 'Charged only for same-minute withdrawal. Next-day payouts are always free.',
+  cancellation_retained:
+    'The part of a cancelled order’s payment that was not refunded. Recorded here because nobody else has received it; who should receive it has not been decided.',
   runner_incentive: 'Money paid out to riders — rain pay, market-day uplift. Always negative.',
   refund: 'Money returned to a customer out of Errand’s own margin.',
   referral:
