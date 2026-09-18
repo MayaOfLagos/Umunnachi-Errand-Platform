@@ -29,6 +29,11 @@
  *     inline from its signed URL (the placeholder the A3 repair uploaded),
  *     where before the repair they said "We could not show this file".
  *
+ * names (not in the default set: --only names)
+ *     As Oyeagu Provisions' owner: the stock list carries the repaired names
+ *     ("Indomie (carton of 40)", "Detergent (1kg)") and the Add item form
+ *     suggests "Rice (5kg)" (360, 1280).
+ *
  * Screenshots go to docs/fix-second-build/reports/apps/. Exit 0 when every
  * check passes.
  */

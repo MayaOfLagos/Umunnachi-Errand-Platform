@@ -448,19 +448,21 @@ if (args.base) {
           'E14738 was refunded once, by R1 (key refund:<order>:no_runner)',
           refunds[0]?.idempotency_key,
         );
-      const { context, page } = await open(360, who.file, '/orders');
-      const row = page.locator(`a[href="/orders/${order.id}"]`);
-      const rowText = (await row.innerText()).replace(/\s+/g, ' ');
-      check(
-        rowText.includes('No rider found') && rowText.includes('Refunded in full'),
-        `orders list: ${ref} reads No rider found, Refunded in full`,
-        rowText.slice(0, 160),
-      );
-      if (ref === 'E14738') {
-        await row.scrollIntoViewIfNeeded();
-        await page.screenshot({ path: join(OUT, 'customer-orders-no-rider-row-360.png') });
+      for (const w of [360, 1280]) {
+        const { context, page } = await open(w, who.file, '/orders');
+        const row = page.locator(`a[href="/orders/${order.id}"]`);
+        const rowText = (await row.innerText()).replace(/\s+/g, ' ');
+        check(
+          rowText.includes('No rider found') && rowText.includes('Refunded in full'),
+          `${w}px orders list: ${ref} reads No rider found, Refunded in full`,
+          rowText.slice(0, 160),
+        );
+        if (ref === 'E14738') {
+          await row.scrollIntoViewIfNeeded();
+          await page.screenshot({ path: join(OUT, `customer-orders-no-rider-row-${w}.png`) });
+        }
+        await context.close();
       }
-      await context.close();
     }
 
     // --- A3: the renamed catalogue as a customer reads it ------------------
