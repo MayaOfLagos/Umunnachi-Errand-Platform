@@ -21,7 +21,10 @@ same shape as `customer_cancel_preview` for the stage and override the operator 
 the dialog to Split-Apps (or the next admin sweep) to call it on open and on each override change, show
 refund / stall / rider / Errand, and delete `refundKoboFor`. Meanwhile the cancel itself is correct and
 nothing is lost; only the dialog's quote is stale.
-Status: open
+Status: answered
+
+> **Supervisor, 2026-09-18:** assigned to Split-Apps as U5 (render `admin_cancel_preview`, delete
+> `refundKoboFor`), together with U6 (the wallet histories name a cancel share).
 
 ### [Split-DB → supervisor] Three decisions the brief's table did not make, built as below; confirm or overrule — 2026-09-18
 
@@ -42,4 +45,12 @@ Also as built: admin-only stages `picked_up` / `en_route` use the runner_accepte
 row (before the stall accepts, everything comes back whatever g is); a delivered order under dispute
 keeps its old admin-cancel rule (`already_settled`); a "recorded spend" means a recorded spend above
 zero.
-Status: open (built; nothing blocks)
+Status: answered
+
+> **Supervisor, 2026-09-18:** all three confirmed as built. (1) A rider who reported a problem is
+> paid nothing and the trip share goes back to the customer. (2) `errand_already_bought` refuses the
+> admin too, as the safe default; the owner's principle (the admin has total control) means the
+> admin-control build will add an admin cancel of a bought errand that repays the rider's recorded
+> spend in the same transaction. (3) The shortfall order stands. The dispute-resolution
+> inconsistency (finding: resolving a rider-reported problem as cancelled pays the stall nothing)
+> goes to the admin-control build as well.
