@@ -12433,13 +12433,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "wallets_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "wallets_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -12449,8 +12442,8 @@ export type Database = {
             foreignKeyName: "wallets_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "wallets_user_id_fkey"
@@ -12462,13 +12455,20 @@ export type Database = {
           {
             foreignKeyName: "wallets_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "wallets_user_id_fkey"
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "wallets_user_id_fkey"
-            columns: ["wallet_id"]
+            columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -13100,6 +13100,7 @@ export type Database = {
           customer_name: string | null
           customer_phone: string | null
           delivery_fee_kobo: number | null
+          delivery_photo_required: boolean | null
           distance_meters: number | null
           dropoff_address: string | null
           dropoff_label: string | null
@@ -14444,13 +14445,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["wallet_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -14460,8 +14454,8 @@ export type Database = {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
@@ -14473,13 +14467,20 @@ export type Database = {
           {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["runner_id"]
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -16453,6 +16454,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_billing_features: { Args: { _audience?: string }; Returns: Json }
       admin_bulk_set_menu_availability: {
         Args: { _available: boolean; _items: Json }
         Returns: number
@@ -16483,6 +16485,11 @@ export type Database = {
       admin_delete_menu_item: {
         Args: { _id: string; _kind: string }
         Returns: undefined
+      }
+      admin_dispatch_boost_ceiling: { Args: never; Returns: number }
+      admin_dispute_preview: {
+        Args: { _order_id: string; _refund_kobo?: number }
+        Returns: Json
       }
       admin_extend_runner_subscription: {
         Args: { _days: number; _note?: string; _runner_id: string }
@@ -16717,6 +16724,10 @@ export type Database = {
         Returns: undefined
       }
       billing__feature_keys: { Args: { _audience?: string }; Returns: string[] }
+      billing__features_not_in_use: {
+        Args: { _audience?: string }
+        Returns: string[]
+      }
       billing__setting_array: {
         Args: { _default: string[]; _key: string }
         Returns: string[]
@@ -16828,6 +16839,7 @@ export type Database = {
         Args: { _grade: Database["public"]["Enums"]["runner_grade"] }
         Returns: number
       }
+      dispatch__max_boost: { Args: never; Returns: number }
       dispatch__plan_boost: { Args: { _runner_id: string }; Returns: number }
       find_dispatch_candidates: {
         Args: {
@@ -16854,6 +16866,7 @@ export type Database = {
         Returns: boolean
       }
       market_day: { Args: { _date?: string }; Returns: string }
+      order__active_limit: { Args: never; Returns: number }
       order__audit: {
         Args: {
           _action: string
@@ -16877,8 +16890,17 @@ export type Database = {
         Returns: undefined
       }
       order__cancel_split: {
-        Args: { _order_id: string; _override_pct?: number; _stage: string }
+        Args: {
+          _min_refund_kobo?: number
+          _order_id: string
+          _override_pct?: number
+          _stage: string
+        }
         Returns: Json
+      }
+      order__enforce_active_limit: {
+        Args: { _customer_id: string; _lock?: boolean }
+        Returns: undefined
       }
       order__errand_pickup: { Args: { _prep: Json }; Returns: unknown }
       order__expire_pending_intents: {
@@ -17257,6 +17279,10 @@ export type Database = {
       runner__debt_row: { Args: { _runner_id: string }; Returns: Json }
       runner__empty_earnings_window: { Args: never; Returns: Json }
       runner__entitlements: { Args: { _runner_id: string }; Returns: Json }
+      runner__feature_on: {
+        Args: { _feature: string; _runner_id: string }
+        Returns: boolean
+      }
       runner__feature_reason: {
         Args: { _feature: string; _runner_id: string }
         Returns: string
@@ -17633,7 +17659,48 @@ export type Database = {
         Returns: string
       }
       vendor__billing_row: { Args: { _vendor_id: string }; Returns: Json }
+      vendor__billing_state: {
+        Args: { _vendor_id: string }
+        Returns: {
+          cancel_at_period_end: boolean
+          current_period_end: string
+          current_period_start: string
+          days_left: number
+          default_mode: string
+          exempt: boolean
+          fee_pct: number
+          fee_source: string
+          grace_days: number
+          grace_ends_at: string
+          in_grace: boolean
+          lapsed: boolean
+          mode: string
+          override_fee_pct: number
+          override_mode: string
+          override_note: string
+          override_plan_id: string
+          override_set_at: string
+          override_set_by: string
+          plan_code: string
+          plan_commission_pct: number
+          plan_features: string[]
+          plan_id: string
+          plan_interval: string
+          plan_name: string
+          plan_price_kobo: number
+          raw_status: string
+          status: string
+          subscription_id: string
+          subscription_required: boolean
+          subscription_source: string
+          vendor_id: string
+        }[]
+      }
       vendor__entitlements: { Args: { _vendor_id: string }; Returns: Json }
+      vendor__feature_on: {
+        Args: { _feature: string; _vendor_id: string }
+        Returns: boolean
+      }
       vendor__feature_reason: {
         Args: { _feature: string; _vendor_id: string }
         Returns: string
@@ -17758,6 +17825,10 @@ export type Database = {
         Returns: undefined
       }
       vendor_entitlements: { Args: { _vendor_id?: string }; Returns: Json }
+      vendor_featured_listing_on: {
+        Args: { _vendor_id: string }
+        Returns: boolean
+      }
       vendor_has_feature: {
         Args: { _feature: string; _vendor_id: string }
         Returns: boolean
