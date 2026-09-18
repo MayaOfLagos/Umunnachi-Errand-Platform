@@ -1,0 +1,12 @@
+· 2 files, 21174 bytes → C:\Users\DELL\errand_app-wt\ac-db1\.qa\migration-dry-run.sql
+
+✓ ran clean and rolled back · 8 rows
+
+detail={"created": 100, "en_route": 0, "picked_up": 0, "preparing": 50, "runner_offered": 20, "vendor_pending": 100, "runner_accepted": 20, "vendor_accepted": 50, "ready_for_pickup": 20}; description mentions runner_accepted t, "in full" t — PASS · n=1 · step=1 · the three stages have rows with today's mapping; described
+detail=pct 35, refund 292000 (want S*35%+tip 292000), stall 533000 (want 533000), rider 78390 (want 78390), preview pct 35 — PASS · n=2 · step=2 · runner_accepted = 35 (ready_for_pickup still 20): customer cancel
+detail=pct 45, refund 467890 (want D+F+S*45% 467890), stall 451000 (want 451000) — PASS · n=3 · step=3 · runner_offered = 45: customer cancel
+detail=preview pct 10 rule rider_accepted, stall 738000 (want 738000), rider 78390 (want 78390) — PASS · n=4 · step=4 · en_route = 10 (picked_up still 0): admin cancel
+detail=pct 100, refund 918890 of paid 918890, stall 0, preview refund 918890 — PASS · n=5 · step=5 · preparing removed from the table: the food comes back in full
+detail=preparing pct 50, vendor_accepted pct 100 — PASS · n=6 · step=6 · preparing 50.4 reads 50; vendor_accepted 140 clamps to 100
+detail=rule already_settled, pct 0, refund 0 — PASS · n=7 · step=7 · a settled disputed order, no override: already_settled refunds 0 (unchanged)
+detail=allowed,already_refunded_kobo,hint,is_errand,order_id,paid_kobo,platform_kobo,ref,refund_kobo,refund_pct,refusal,rider_reported_problem,rule,runner_kobo,split_stage,stage,vendor_kobo — PASS · n=8 · step=8 · customer_cancel_preview keys unchanged
