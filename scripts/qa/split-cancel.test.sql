@@ -565,6 +565,34 @@ begin
   end if;
 
   -- ------------------------------------------------------------------------
+  -- 17b. Goodwill after a split cancel where Errand kept nothing (20260917000012)
+  -- ------------------------------------------------------------------------
+  v_p := pg_temp.sc_place(v_cust, v_vendor, 'wallet', 0);
+  v_id := (v_p ->> 'order_id')::uuid;
+  update public.orders set status = 'preparing', accepted_at = now() where id = v_id;
+  perform pg_temp.sc_as(v_cust);
+  v_c := public.customer_cancel_order(v_id, 'changed_mind');
+  perform pg_temp.sc_as(v_admin);
+  begin
+    perform public.admin_issue_refund(v_id, 1000, 'QA split: goodwill after a split cancel');
+    perform public.admin_issue_refund(v_id, 1000, 'QA split: goodwill after a split cancel');
+    v_err := 'ok';
+  exception when others then
+    v_err := sqlerrm;
+  end;
+  perform pg_temp.sc_as(null);
+  insert into sc_results(step, detail) values ('17b · 1,000 goodwill twice after a cancel at preparing (Errand kept 0)',
+    v_err || '; kept by the cancel ' || (v_c ->> 'platform_kobo') || '; rows ' || pg_temp.sc_rows(v_id) ||
+    case when v_err = 'ok' and (v_c ->> 'platform_kobo')::bigint = 0
+              and (select count(*) from public.wallet_transactions
+                    where related_order_id = v_id and type = 'refund' and amount_kobo = 1000) = 1
+              and (select count(*) from public.platform_ledger
+                    where related_order_id = v_id and source = 'refund' and signed_kobo = -1000) = 1
+              and pg_temp.sc_amt(v_id, 'cancel-vendor') = (v_c ->> 'vendor_kobo')::bigint
+              and pg_temp.sc_balanced(v_id)
+         then ' — PASS' else ' — FAIL' end);
+
+  -- ------------------------------------------------------------------------
   -- 18. Every delivered, cancelled and failed order balances after all of it
   -- ------------------------------------------------------------------------
   v_n := 0; v_n2 := 0; v_err := null;
