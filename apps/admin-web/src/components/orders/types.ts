@@ -101,18 +101,50 @@ export function refundPctFor(
   return typeof pct === 'number' && Number.isFinite(pct) ? Math.min(100, Math.max(0, pct)) : 0;
 }
 
-/** Kobo the customer gets back — only ever charged orders are refunded by the RPC. */
-export function refundKoboFor(totalKobo: number | null | undefined, pct: number): number {
-  return Math.round(((totalKobo ?? 0) * pct) / 100);
+/**
+ * `admin_cancel_preview(_order_id, _refund_pct)` (cancel-split build): what an admin cancel
+ * would pay, and to whom. Since `20260917000011` a cancel after the stall accepted pays the
+ * stall for the food and, once a rider accepted, the rider for the trip, so "total × pct"
+ * is no longer what the customer gets back; the dialog shows this instead. The four
+ * shares always add up to `paid − already refunded`.
+ */
+export interface AdminCancelPreview {
+  allowed: boolean;
+  refusal: string | null;
+  hint: string | null;
+  /** `nothing_paid`, `no_rider_accepted`, `rider_accepted`, `admin_full_refund`, … */
+  rule: string | null;
+  /** The share of the food refunded that the split used. */
+  refundPct: number | null;
+  paidKobo: number;
+  alreadyRefundedKobo: number;
+  refundKobo: number;
+  vendorKobo: number;
+  runnerKobo: number;
+  platformKobo: number;
+  riderReportedProblem: boolean;
 }
 
-/** Was this order actually paid? A cancel only refunds when it was. */
-export function wasPaid(order: Pick<OrderRow, 'paid_with' | 'payment_status'>): boolean {
-  if (order.paid_with === 'wallet') return true;
-  return (
-    order.payment_status === 'captured' ||
-    order.payment_status === 'settled' ||
-    order.payment_status === 'authorized' ||
-    order.payment_status === 'partially_refunded'
-  );
+export function parseAdminCancelPreview(raw: unknown): AdminCancelPreview {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const n = (v: unknown) => {
+    const x = typeof v === 'number' ? v : Number(v);
+    return Number.isFinite(x) ? Math.trunc(x) : 0;
+  };
+  const s = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null);
+  const refusal = s(r.refusal);
+  return {
+    allowed: r.allowed === true && !refusal,
+    refusal,
+    hint: s(r.hint),
+    rule: s(r.rule),
+    refundPct: r.refund_pct == null ? null : n(r.refund_pct),
+    paidKobo: n(r.paid_kobo),
+    alreadyRefundedKobo: n(r.already_refunded_kobo),
+    refundKobo: n(r.refund_kobo),
+    vendorKobo: n(r.vendor_kobo),
+    runnerKobo: n(r.runner_kobo),
+    platformKobo: n(r.platform_kobo),
+    riderReportedProblem: r.rider_reported_problem === true,
+  };
 }

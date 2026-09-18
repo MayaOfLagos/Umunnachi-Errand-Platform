@@ -47,7 +47,10 @@ const { values: args, positionals } = parseArgs({
   strict: true,
 });
 const mode = positionals[0];
-if (!['customer', 'vendor', 'runner', 'admin', 'support'].includes(mode) || !args.base) {
+if (
+  !['customer', 'vendor', 'runner', 'admin', 'admin-cancel', 'support'].includes(mode) ||
+  !args.base
+) {
   console.error(
     'usage: split-apps.mjs <customer|vendor|runner|admin|support> --base URL [--refs A,B]',
   );
@@ -485,6 +488,77 @@ try {
         path: join(OUT, `admin-settings-cancellation-editor${tag}-${w}.png`),
       });
       await context.close();
+    }
+  }
+
+  if (mode === 'admin-cancel') {
+    // Outside U1-U4: the admin cancel dialog quoting admin_cancel_preview. Opens the
+    // dialog from the order page's More menu; never types CANCEL, never confirms.
+    const creds = JSON.parse(readFileSync(join(root, '.qa/credentials.json'), 'utf8'));
+    const s = await passwordSession(creds.email, creds.password, 'admin');
+    for (const ref of refs) {
+      const o = await orderByRef(ref);
+      const pv = await rpcAs(s.token, 'admin_cancel_preview', { _order_id: o.id });
+      const full = await rpcAs(s.token, 'admin_cancel_preview', {
+        _order_id: o.id,
+        _refund_pct: 100,
+      });
+      console.log(`\n${ref} (${o.status}) preview ${pv.status} ${JSON.stringify(pv.body)}`);
+      for (const w of [360, 1280]) {
+        const { context, page, errors } = await open(w, s.file, `/orders/${o.id}`);
+        await page.getByRole('button', { name: `More actions for order ${ref}` }).click();
+        await page.getByRole('menuitem', { name: 'Cancel order' }).click();
+        const dlg = page.getByRole('alertdialog');
+        await dlg.waitFor({ state: 'visible' });
+        await dlg
+          .getByText(
+            /Refund to the customer|Nothing was paid|cannot be cancelled|Could not work out/,
+          )
+          .first()
+          .waitFor({ timeout: 60_000 });
+        await page.waitForTimeout(400);
+        let text = await textOf(dlg);
+        const [sw, iw] = await widthOk(page);
+        check(sw <= iw, `${ref} @${w}: no sideways scroll`, `${sw} <= ${iw}`);
+        const b = pv.body ?? {};
+        if (b.allowed === false) {
+          check(text.includes(b.hint ?? '~'), `${ref} @${w}: the refusal hint is shown`);
+        } else {
+          for (const [k, label] of [
+            ['refund_kobo', 'Refund to the customer'],
+            ['vendor_kobo', 'Paid to the stall'],
+            ['runner_kobo', 'Paid to the rider'],
+            ['platform_kobo', 'Kept by Errand'],
+          ]) {
+            const v = Number(b[k] ?? 0);
+            if (v > 0 || k === 'refund_kobo')
+              check(
+                text.includes(label) && text.includes(naira(v).replace(/\.\d\d$/, '')),
+                `${ref} @${w}: "${label}" ${naira(v)} from admin_cancel_preview`,
+              );
+          }
+        }
+        await page.screenshot({ path: join(OUT, `admin-cancel-dialog-${ref}${tag}-${w}.png`) });
+        if (b.allowed !== false && Number(b.paid_kobo) > 0) {
+          await dlg.getByRole('checkbox').click();
+          await dlg.getByRole('textbox', { name: 'Share of the food refunded' }).fill('100');
+          await page.waitForTimeout(4000);
+          text = await textOf(dlg);
+          const fb = full.body ?? {};
+          check(
+            text.includes(naira(Number(fb.refund_kobo)).replace(/\.\d\d$/, '')) &&
+              !text.includes('Paid to the stall') &&
+              !text.includes('Paid to the rider'),
+            `${ref} @${w}: at 100% everything back (${naira(Number(fb.refund_kobo))}) and nobody else paid`,
+          );
+          await page.screenshot({
+            path: join(OUT, `admin-cancel-dialog-${ref}-override100${tag}-${w}.png`),
+          });
+        }
+        check(errors.length === 0, `${ref} @${w}: no page or console errors`, errors.join(' | '));
+        console.log(`   dialog text: ${text.replace(/\s+/g, ' ').slice(0, 420)}`);
+        await context.close();
+      }
     }
   }
 
