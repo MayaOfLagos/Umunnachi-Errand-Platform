@@ -97,6 +97,10 @@ export function CancelOrderDialog({
       confirmLabel="Cancel order"
       cancelLabel="Keep order"
       typedConfirmation="CANCEL"
+      // Held while the preview is on its way, and for good when it says no
+      // (errand_already_bought, order_not_cancellable): the cancel would be refused.
+      // A preview that failed to load leaves the decision to the server.
+      confirmDisabled={previewError ? false : !preview || !preview.allowed}
       requireReason={{
         label: 'Reason for cancelling',
         placeholder: 'e.g. Vendor closed unexpectedly and cannot prepare the order',
