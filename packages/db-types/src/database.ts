@@ -12433,13 +12433,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "wallets_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "wallets_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -12449,8 +12442,8 @@ export type Database = {
             foreignKeyName: "wallets_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "wallets_user_id_fkey"
@@ -12462,13 +12455,20 @@ export type Database = {
           {
             foreignKeyName: "wallets_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "wallets_user_id_fkey"
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "wallets_user_id_fkey"
-            columns: ["wallet_id"]
+            columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -13100,6 +13100,7 @@ export type Database = {
           customer_name: string | null
           customer_phone: string | null
           delivery_fee_kobo: number | null
+          delivery_photo_required: boolean | null
           distance_meters: number | null
           dropoff_address: string | null
           dropoff_label: string | null
@@ -14444,13 +14445,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["wallet_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -14460,8 +14454,8 @@ export type Database = {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
@@ -14473,13 +14467,20 @@ export type Database = {
           {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["runner_id"]
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -16861,6 +16862,7 @@ export type Database = {
         Returns: boolean
       }
       market_day: { Args: { _date?: string }; Returns: string }
+      order__active_limit: { Args: never; Returns: number }
       order__audit: {
         Args: {
           _action: string
@@ -16886,6 +16888,10 @@ export type Database = {
       order__cancel_split: {
         Args: { _order_id: string; _override_pct?: number; _stage: string }
         Returns: Json
+      }
+      order__enforce_active_limit: {
+        Args: { _customer_id: string; _lock?: boolean }
+        Returns: undefined
       }
       order__errand_pickup: { Args: { _prep: Json }; Returns: unknown }
       order__expire_pending_intents: {
