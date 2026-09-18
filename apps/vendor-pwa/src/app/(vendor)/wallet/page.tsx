@@ -12,6 +12,7 @@ import { ErrorState } from '@/components/ahia/states';
 import { formatNaira } from '@/lib/format';
 import { parseTableSearchParams, toRange } from '@/lib/table-search-params';
 import { featureLock, getVendorContext } from '@/lib/vendor';
+import { cancelShareIds, cancelShareLabel } from '@/lib/cancel-share';
 import { LedgerTable } from './_components/ledger-table';
 
 export const metadata: Metadata = { title: 'Wallet' };
@@ -70,6 +71,16 @@ export default async function WalletPage({
     ledgerQuery,
   ]);
 
+  // A cancellation's share for the food reads as what it is, not as a sale.
+  const shares = await cancelShareIds(
+    sb,
+    (ledger ?? []).filter((r) => r.type === 'earning' && r.id).map((r) => r.id as string),
+  );
+  const shareLabel = cancelShareLabel((ctx?.vendor?.category ?? 'food') === 'food');
+  const rows = (ledger ?? []).map((r) =>
+    r.id && shares.has(r.id) ? { ...r, label: shareLabel, cancel_share: true } : r,
+  );
+
   const weekTrend =
     summary?.earnings_this_week_kobo != null && summary?.earnings_prev_week_kobo != null
       ? summary.earnings_this_week_kobo >= summary.earnings_prev_week_kobo
@@ -82,7 +93,7 @@ export default async function WalletPage({
       <PageHeader
         title="Wallet"
         description="Your balance and every transaction."
-        info="Money from a delivered order lands here as soon as it is delivered, minus commission. Moving it to your bank happens on the Payouts page."
+        info="Money from a delivered order lands here as soon as it is delivered, minus commission. When a customer cancels an order you had accepted, what you are paid for the food lands here too, with no commission taken. Moving it to your bank happens on the Payouts page."
         actions={
           <Button asChild variant="outline" size="sm">
             <Link href={'/wallet/export' as Route}>
@@ -112,7 +123,7 @@ export default async function WalletPage({
           hint={
             summary?.earnings_prev_week_kobo != null
               ? `${formatNaira(summary.earnings_prev_week_kobo)} last week`
-              : 'Delivered orders only'
+              : 'Includes pay for cancelled orders'
           }
           trend={weekTrend}
           icon={CalendarDaysIcon}
@@ -120,7 +131,14 @@ export default async function WalletPage({
         <StatCard
           title="This month"
           value={formatNaira(summary?.earnings_this_month_kobo)}
-          hint={summary?.last_earning_at ? 'Delivered orders only' : 'No sales yet this month'}
+          // `vendor_wallet_summary` sums every `earning`, and since the cancel split
+          // that includes what a cancellation paid for food prepared, so "Delivered
+          // orders only" is no longer true.
+          hint={
+            summary?.last_earning_at
+              ? 'Includes pay for cancelled orders'
+              : 'No sales yet this month'
+          }
           icon={CalendarDaysIcon}
         />
         <StatCard
@@ -139,7 +157,7 @@ export default async function WalletPage({
         <ErrorState message="Could not load your wallet ledger. Refresh to try again." />
       ) : (
         <LedgerTable
-          rows={ledger ?? []}
+          rows={rows}
           total={count ?? 0}
           page={params.page}
           size={params.size}

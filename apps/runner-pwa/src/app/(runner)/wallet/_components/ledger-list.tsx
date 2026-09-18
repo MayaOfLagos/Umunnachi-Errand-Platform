@@ -9,7 +9,13 @@ import { StatusPill } from '@/components/oso/status-pill';
 import { humanize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-export type LedgerRow = Database['public']['Views']['runner_wallet_ledger']['Row'];
+export type LedgerRow = Database['public']['Views']['runner_wallet_ledger']['Row'] & {
+  /**
+   * Set by the page for a `cancel-runner:<order_id>` credit: what a cancellation paid
+   * the rider for the trip. The view calls it a "Delivery fee"; nothing was delivered.
+   */
+  cancel_share?: boolean;
+};
 
 export const TYPE_FILTERS = [
   { key: 'all', label: 'All', types: null as readonly string[] | null },
@@ -25,11 +31,14 @@ export function typesForFilter(key: string | undefined): readonly string[] | nul
 }
 
 function LedgerRowView({ row }: { row: LedgerRow }) {
-  const label = row.label ?? humanize(row.type);
+  const label = row.cancel_share ? 'Trip, cancelled order' : (row.label ?? humanize(row.type));
   // `note` often just restates `label` with a detail appended - keep only the
-  // part `label` does not already say.
+  // part `label` does not already say. A cancel share's note ("Trip on cancelled
+  // order E…") says nothing the title and the order ref do not.
   const extraNote =
-    row.note && !row.note.toLowerCase().startsWith(label.toLowerCase()) ? row.note : null;
+    !row.cancel_share && row.note && !row.note.toLowerCase().startsWith(label.toLowerCase())
+      ? row.note
+      : null;
   const failed = row.status === 'failed' || row.status === 'reversed';
   const payoutPending = row.type === 'payout' && row.payout_status && row.payout_status !== 'paid';
   const { icon, tone } = txMedallion(row.type);

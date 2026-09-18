@@ -7,6 +7,7 @@ import { NextResponse } from 'next/server';
 import { createServerClient } from '@errand/api-client/server';
 import { formatDateTime } from '@/lib/format';
 import { featureLock, getVendorContext } from '@/lib/vendor';
+import { cancelShareIds, cancelShareLabel } from '@/lib/cancel-share';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,6 +36,9 @@ export async function GET() {
   if (error) {
     return NextResponse.json({ error: 'query_failed', message: error.message }, { status: 500 });
   }
+  // A cancellation's share for the food is labelled as what it is, not "Order earnings".
+  const shares = await cancelShareIds(sb);
+  const shareLabel = cancelShareLabel((ctx.vendor.category ?? 'food') === 'food');
 
   const header = [
     'Date',
@@ -51,7 +55,7 @@ export async function GET() {
     [
       formatDateTime(r.created_at),
       r.type ?? '',
-      r.label ?? '',
+      r.id && shares.has(r.id) ? shareLabel : (r.label ?? ''),
       r.note ?? '',
       r.order_ref ?? '',
       r.signed_kobo != null ? (r.signed_kobo / 100).toFixed(2) : '',
