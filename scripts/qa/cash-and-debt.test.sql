@@ -5,13 +5,12 @@
 -- runner_confirm_delivery while impersonating the rider, repays, writes off,
 -- and rolls the lot back. Nothing is left behind, including the cash switch.
 --
---   npx supabase db query --linked -f scripts/qa/cash-and-debt.test.sql
+--   node scripts/qa/migration-dry-run.mjs scripts/qa/cash-and-debt.test.sql
 --
 -- Before 20260911000005 is applied, prepend the migration itself:
 --
---   cat supabase/migrations/20260911000005_cash_and_debt.sql \
---       scripts/qa/cash-and-debt.test.sql > run.sql
---   npx supabase db query --linked -f run.sql
+--   node scripts/qa/migration-dry-run.mjs supabase/migrations/20260911000005_cash_and_debt.sql \
+--       scripts/qa/cash-and-debt.test.sql
 --
 -- Only the last statement's rows come back, so everything lands in one jsonb
 -- document at the end. Part 1 is the money (a cash settlement with all four
@@ -23,6 +22,19 @@
 -- same code path the app takes, with the same RLS and the same auth.uid()
 -- inside settlement. Setting it back to '' restores the migration context.
 -- ============================================================================
+
+-- Fix-second build P7: this file writes, so it refuses to run anywhere but
+-- `scripts/qa/migration-dry-run.mjs`, which sets `qa.dry_run` inside the
+-- transaction it rolls back. Run directly, this raises before anything else
+-- and the implicit transaction writes nothing.
+do $qa_guard$
+begin
+  if coalesce(current_setting('qa.dry_run', true), '') <> 'on' then
+    raise exception 'qa_dry_run_required'
+      using detail = 'This test writes. Run it through scripts/qa/migration-dry-run.mjs, which rolls it back.';
+  end if;
+end
+$qa_guard$;
 
 begin;
 

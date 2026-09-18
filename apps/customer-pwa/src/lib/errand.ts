@@ -50,6 +50,12 @@ export const ERRAND_FALLBACK: ErrandOptions = {
 };
 
 export interface ErrandQuote {
+  /**
+   * The shopping budget, as the server charges it: `subtotal_kobo`. It has been
+   * charged up front since `20260914000001` and is inside `totalKobo`; the rider
+   * is repaid what they spend and the rest comes back to the customer's wallet.
+   */
+  goodsKobo: number;
   deliveryFeeKobo: number;
   serviceFeeKobo: number;
   tipKobo: number;
@@ -298,6 +304,7 @@ export async function quoteErrand(
   const q = record(data);
   const breakdown = record(q.breakdown);
   return {
+    goodsKobo: n(q.subtotal_kobo),
     deliveryFeeKobo: n(q.delivery_fee_kobo),
     serviceFeeKobo: n(q.service_fee_kobo),
     tipKobo: n(q.tip_kobo),

@@ -24,6 +24,19 @@
 -- project for real.
 -- =============================================================================
 
+-- Fix-second build P7: this file writes, so it refuses to run anywhere but
+-- `scripts/qa/migration-dry-run.mjs`, which sets `qa.dry_run` inside the
+-- transaction it rolls back. Run directly, this raises before anything else
+-- and the implicit transaction writes nothing.
+do $qa_guard$
+begin
+  if coalesce(current_setting('qa.dry_run', true), '') <> 'on' then
+    raise exception 'qa_dry_run_required'
+      using detail = 'This test writes. Run it through scripts/qa/migration-dry-run.mjs, which rolls it back.';
+  end if;
+end
+$qa_guard$;
+
 create temp table qa_fx  (k text primary key, v jsonb) on commit drop;
 create temp table qa_out (n int, label text, pass boolean, data jsonb) on commit drop;
 grant select, insert, update on qa_fx  to authenticated;
@@ -254,7 +267,7 @@ select 9, 'customer_errand_options tells the form what it will be judged against
    and (o ->> 'max_budget_kobo')::bigint > (o ->> 'min_budget_kobo')::bigint
    and (o ->> 'service_fee_kobo')::bigint = (select (value #>> '{}')::bigint from public.admin_settings
                                               where key = 'pricing.custom_errand_service_fee_kobo')
-   and not (o ->> 'budget_charged')::boolean
+   and (o ->> 'budget_charged')::boolean      -- true since 20260916000022 (the budget is charged)
    and o -> 'villages' = public.customer_villages()   -- Nneka's list, not a second copy
    and jsonb_array_length(o -> 'villages') = (select count(*) from public.villages where active)
    and (o #>> '{villages,0,lng}')::numeric between -180 and 180
@@ -289,7 +302,7 @@ select 10, 'an errand is priced: subtotal 0, distance measured from a market, ti
    and (q #>> '{breakdown,priced_by}') = 'quote_errand_pricing'
    and (q #>> '{breakdown,pickup_source}') = 'nearest_market'
    and (q #>> '{breakdown,pickup_market_id}') = (select v ->> 'id' from qa_fx where k = 'pickup')
-   and not (q #>> '{breakdown,budget_charged}')::boolean,
+   and (q #>> '{breakdown,budget_charged}')::boolean,   -- true since 20260916000022
        q
   from (select v as q from qa_fx where k = 'quote') x;
 

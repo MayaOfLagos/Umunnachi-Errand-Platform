@@ -23,6 +23,9 @@ import { statusLabel, StatusPill } from '@/components/oso/status-pill';
 import { formatNaira, formatNumber, formatPercent, formatPhone, formatRating } from '@/lib/format';
 import { n, pick, s as str } from '@/lib/money';
 import { getRunnerContext } from '@/lib/runner';
+import { getSupportLinks } from '@/lib/settings';
+import { hasSupportLinks } from '@/lib/support';
+import { SupportChannels } from '@/components/oso/support-channels';
 import { NavRow } from '@/app/(runner)/account/_components/nav-row';
 
 export const metadata: Metadata = { title: 'Account' };
@@ -72,6 +75,15 @@ export default async function AccountPage() {
       : (planName ?? 'You keep the whole fee');
 
   const name = profile?.display_name?.trim() || 'Rider';
+  // Only a suspended rider is offered support's channels here; the settings read is
+  // `cache()`d, and the WhatsApp message arrives already saying who is asking and why.
+  const support = runner.isSuspended
+    ? await getSupportLinks(
+        name === 'Rider'
+          ? 'Hello Errand, I am a rider and my account is on hold. '
+          : `Hello Errand, this is ${name}, a rider. My account is on hold. `,
+      )
+    : null;
   const vehicleLabel = VEHICLE_LABEL[runner.vehicleType ?? ''] ?? 'Vehicle not set';
   const kycStatus = kyc?.status ?? 'not_started';
   const kycMeta = statusLabel('kyc', kycStatus);
@@ -131,9 +143,18 @@ export default async function AccountPage() {
             <p className="mt-0.5 opacity-90">
               {runner.suspendedReason
                 ? `${runner.suspendedReason}.`
-                : 'Errand support has paused your account.'}{' '}
-              Call support if you think this is a mistake.
+                : 'Errand support has paused your account.'}
+              {hasSupportLinks(support) && ' Talk to support if you think this is a mistake.'}
             </p>
+            {/* The channels ops set in admin (`support.*`), never a number of our
+                own. With neither set there is nothing to offer, so nothing is
+                drawn — a "call support" with no number is the dead end this
+                replaced (fix-second build P5). */}
+            {hasSupportLinks(support) && (
+              <p className="mt-1.5 text-[14px]">
+                <SupportChannels support={support} linkClassName="font-semibold underline" />
+              </p>
+            )}
           </div>
         )}
 

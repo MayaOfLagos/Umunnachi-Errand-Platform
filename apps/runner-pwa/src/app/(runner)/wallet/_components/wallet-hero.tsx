@@ -16,15 +16,20 @@ import { formatNaira } from '@/lib/format';
 export function WalletHero({
   balanceKobo,
   availableKobo,
+  debtKobo = 0,
   pendingPayoutsKobo,
   pendingPayoutsCount,
 }: {
   balanceKobo: number;
+  /** `runner_wallet_summary.available_kobo`: the wallet less what is owed (P1). */
   availableKobo: number;
+  /** `runner_wallet_summary.debt_kobo`: owed to Errand from cash orders. */
+  debtKobo?: number;
   pendingPayoutsKobo: number;
   pendingPayoutsCount: number;
 }) {
   const reserved = pendingPayoutsCount > 0;
+  const owes = debtKobo > 0;
   return (
     <HeroCard
       label={
@@ -36,7 +41,15 @@ export function WalletHero({
           >
             Your available figure already excludes anything reserved for a payout that is on its way
             — the moment you request one, that amount leaves right away rather than sitting here
-            twice. So what you see is always yours to withdraw right now.
+            twice.
+            {owes && (
+              <>
+                {' '}
+                It also leaves out the {formatNaira(debtKobo)} you owe Errand from cash orders,
+                which is not yours to withdraw.
+              </>
+            )}{' '}
+            So what you see is always yours to withdraw right now.
             {reserved && (
               <>
                 {' '}
@@ -52,6 +65,12 @@ export function WalletHero({
       sub={
         <span className="inline-flex flex-wrap items-center gap-x-1.5">
           Balance {formatNaira(balanceKobo)}
+          {owes && (
+            <>
+              <span aria-hidden>·</span>
+              {formatNaira(debtKobo)} owed to Errand
+            </>
+          )}
           {reserved && (
             <>
               <span aria-hidden>·</span>

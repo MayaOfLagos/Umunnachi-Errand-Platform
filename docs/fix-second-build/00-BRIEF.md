@@ -52,8 +52,10 @@ plus captured card payments) and report the corrected numbers.
 
 ## Left for the owner (not in this build)
 
-- Who receives a cancelled order's kept money, and whether a customer who
-  cancels while no rider has accepted should still lose 80%.
+- ~~Who receives a cancelled order's kept money, and whether a customer who
+  cancels while no rider has accepted should still lose 80%.~~ **Decided
+  2026-09-17, option A** — built separately in `docs/cancel-split-build/`
+  after this build merges.
 - When a referrer is over the referral cap, should the invitee still get their
   welcome bonus.
 - Do `ops@errand.ng` and `feedback@errand.ng` exist (admin sidebar links).

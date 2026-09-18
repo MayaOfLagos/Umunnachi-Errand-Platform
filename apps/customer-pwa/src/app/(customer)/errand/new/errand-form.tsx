@@ -333,10 +333,13 @@ export function ErrandForm({
             className="font-display text-display-xl text-ink placeholder:text-ink-faint min-w-0 flex-1 rounded-xl bg-transparent font-bold tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/25"
           />
         </div>
+        {/* The budget is charged up front with the fees (20260914000001), and
+            the change comes back to the wallet at delivery. This line used to
+            say Errand does not charge it, which stopped being true that day. */}
         <p className="bg-cream-100 text-body-sm text-ink-muted mt-3 rounded-xl px-3 py-2">
-          The most your runner may spend on the goods. Errand does not charge this — you pay your
-          runner for what they actually bought when they hand it over. Add a little room so they do
-          not come up short.
+          The most your runner may spend on the goods. You pay it now, with the fees, and whatever
+          they do not spend comes back to your Errand wallet. Add a little room so they do not come
+          up short.
         </p>
         {budget !== '' && !budgetOk ? (
           <p className="text-body-sm mt-2 font-semibold text-orange-600">
@@ -519,6 +522,12 @@ export function ErrandForm({
             </p>
             <dl className="border-ink/10 text-body-sm mt-3 space-y-1.5 border-t pt-3">
               <div className="flex items-center justify-between gap-3">
+                <dt className="text-ink-muted">Goods, up to</dt>
+                <dd className="text-ink font-semibold tabular-nums">
+                  {formatNaira(quote.goodsKobo)}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
                 <dt className="text-ink-muted">
                   Delivery
                   {quote.distanceMeters != null ? (
@@ -555,11 +564,11 @@ export function ErrandForm({
         )}
 
         <div className="mt-3 rounded-2xl bg-white px-3 py-3">
-          <p className="text-body-sm text-ink font-semibold">Then pay your runner on delivery</p>
+          <p className="text-body-sm text-ink font-semibold">What is not spent comes back</p>
           <p className="text-caption text-ink-muted mt-1">
             {budgetKobo > 0
-              ? `Up to ${formatNaira(budgetKobo)} for the goods — whatever they actually spend, paid to them directly. Errand does not hold this money.`
-              : 'Whatever the goods actually cost, up to the limit you set, paid to them directly. Errand does not hold this money.'}
+              ? `Errand holds up to ${formatNaira(budgetKobo)} for the goods. Your runner is paid back what they actually spend, and the rest goes back to your Errand wallet when the errand is delivered.`
+              : 'Errand holds the limit you set for the goods. Your runner is paid back what they actually spend, and the rest goes back to your Errand wallet when the errand is delivered.'}
           </p>
         </div>
 
@@ -647,19 +656,24 @@ function ErrandPlaced({
         <dl className="border-ink/5 text-body-sm mt-5 space-y-2 border-t pt-4">
           <div className="flex items-center justify-between gap-3">
             <dt className="text-ink-muted">
-              {cash ? 'Fees, paid at the door' : paid ? 'Fees paid through Errand' : 'Fees due'}
+              {cash ? 'To pay at the door' : paid ? 'Paid through Errand' : 'Still to pay'}
             </dt>
             <dd className="text-ink font-semibold tabular-nums">{formatNaira(placed.totalKobo)}</dd>
           </div>
           {budgetKobo > 0 ? (
             <div className="flex items-start justify-between gap-3">
-              <dt className="text-ink-muted">To pay your runner for the goods</dt>
+              <dt className="text-ink-muted">Of that, for the goods</dt>
               <dd className="text-ink shrink-0 whitespace-nowrap font-semibold tabular-nums">
                 up to {formatNaira(budgetKobo)}
               </dd>
             </div>
           ) : null}
         </dl>
+        {budgetKobo > 0 ? (
+          <p className="text-caption text-ink-muted mt-3">
+            Whatever your runner does not spend on the goods comes back to your Errand wallet.
+          </p>
+        ) : null}
       </div>
 
       {/* The errand itself, not the list it is at the top of. An unpaid one has
