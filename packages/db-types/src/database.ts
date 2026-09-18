@@ -16394,6 +16394,7 @@ export type Database = {
         }
         Returns: string
       }
+      admin__read_only_setting: { Args: { _key: string }; Returns: boolean }
       admin__refund_to_wallet: {
         Args: {
           _amount_kobo: number
@@ -16407,6 +16408,7 @@ export type Database = {
         Args: { _runner_id: string }
         Returns: Json
       }
+      admin__secret_shaped_key: { Args: { _key: string }; Returns: boolean }
       admin__setting_num: {
         Args: { _default: number; _key: string }
         Returns: number
