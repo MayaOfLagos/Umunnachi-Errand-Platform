@@ -1,0 +1,41 @@
+
+1. Sign in as the three real actors
+   customer Nneka Okeke
+   vendor   Chef Obinna's Grill
+   rider    chisom-mbah@runner.errand.demo
+
+2. Build a cart from a real open vendor
+   Chef Obinna's Grill: Grilled catfish ₦6,500.00, Chicken suya platter ₦4,500.00
+   topped up ₦17,599.65 -> ₦30,000.00 so the order can be paid for
+
+3. Customer places the order — place_order, their own JWT, server-priced
+   E14876  subtotal ₦11,000.00 + delivery ₦925.35 + service ₦275.00 + tip ₦200.00 = ₦12,400.35
+   PASS  wallet payment settled, so the vendor can see it  status=vendor_pending
+
+4. The same call again with the same key must change nothing
+   PASS  double-tap returned the same order and wrote nothing  43 orders before, 43 after
+
+5. It reaches the vendor queue
+   PASS  order is in vendor_orders_queue  stage=new, "1× Grilled catfish, 1× Chicken suya platter", 298s to accept
+
+6. Vendor accepts, then marks it ready — as the vendor
+   PASS  order is ready for pickup  status=ready_for_pickup
+
+7. Put the rider where a real one would be, then dispatch
+   PASS  the rider is a dispatch candidate  1 candidate(s)
+   top: rank 1990, grade silver, 2169m
+
+8. Offer it and let the rider accept — as the rider
+   PASS  rider accepted and is on the order  status=runner_accepted
+
+9. Collect and deliver — as the rider, with the real code and a photo
+   rider earned ₦1,079.08 (fee ₦925.35 + tip ₦200.00)
+
+10. The money, checked rather than assumed
+   PASS  order is delivered  status=delivered
+   PASS  order_settlement_check balances  drift 0 kobo
+   wallet rows: spend-₦12,400.35 earning+₦10,450.00 earning+₦879.08 tip+₦200.00
+   platform   : vendor_commission ₦550.00 service_fee ₦275.00 runner_commission ₦46.27
+   PASS  the platform recorded what it earned
+
+ALL CHECKS PASSED — order E14876

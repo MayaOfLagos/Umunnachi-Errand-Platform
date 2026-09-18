@@ -96,9 +96,16 @@ begin
      order by o.placed_at limit 3) x;
 
   -- --------------------------------------------------------------------------
-  -- 1. The customer cancels at `preparing` (policy 50%): the other half is kept
+  -- 1. The customer cancels after a rider accepted: Errand's share is kept
+  --
+  -- Cancel-split build (20260917000011) changed this step. It cancelled at
+  -- `preparing` and expected the other half of the TOTAL kept; under the owner's
+  -- split the other half of the food is now the stall's (cancel-vendor:) and
+  -- nothing is kept at that stage. Errand keeps something only once a rider has
+  -- accepted (F + D - R), so the step cancels there and expects the kept row to
+  -- be exactly what the split left: paid - refunded - stall - rider.
   -- --------------------------------------------------------------------------
-  update public.orders set status = 'preparing', runner_id = null, delivered_at = null where id = v_ids[1];
+  update public.orders set status = 'runner_accepted', delivered_at = null where id = v_ids[1];
   select * into v_o from public.orders where id = v_ids[1];
   v_paid := public.order__paid_kobo(v_o.id);
   perform pg_temp.r2_as(v_o.customer_id);
@@ -107,10 +114,12 @@ begin
   select signed_kobo into v_kept from public.platform_ledger
    where idempotency_key = 'platform:retained:' || v_o.id::text and source = 'cancellation_retained';
   insert into r2_results(step, detail) values
-    ('1 · customer_cancel_order at preparing on ' || v_o.ref,
-     'refund ' || (v_row ->> 'refund_kobo') || ' (' || (v_row ->> 'refund_pct') || '%), kept row ' || coalesce(v_kept::text, 'none') ||
+    ('1 · customer_cancel_order at runner_accepted on ' || v_o.ref,
+     'refund ' || (v_row ->> 'refund_kobo') || ' (' || (v_row ->> 'refund_pct') || '% of the food), stall ' || (v_row ->> 'vendor_kobo') ||
+     ', rider ' || (v_row ->> 'runner_kobo') || ', kept row ' || coalesce(v_kept::text, 'none') ||
      '; ' || pg_temp.r2_line(v_o.id) ||
-     case when v_kept = v_paid - (v_row ->> 'refund_kobo')::bigint and v_kept > 0
+     case when v_kept = v_paid - (v_row ->> 'refund_kobo')::bigint - (v_row ->> 'vendor_kobo')::bigint - (v_row ->> 'runner_kobo')::bigint
+               and v_kept = (v_row ->> 'platform_kobo')::bigint and v_kept > 0
                and (public.settle__components(v_o.id) ->> 'balanced')::boolean
           then ' — PASS' else ' — FAIL' end);
 
@@ -151,7 +160,13 @@ begin
      case when v_err = 'settlement_imbalance' then ' — PASS' else ' — FAIL' end);
 
   -- --------------------------------------------------------------------------
-  -- 5. admin_cancel_order at 20%: 80% kept
+  -- 5. admin_cancel_order at 20%, no rider: the stall is paid 80% of the food
+  --
+  -- Cancel-split build (20260917000011) changed this step. It expected 80% of
+  -- the TOTAL kept by Errand. `_refund_pct` now replaces the stage's share of
+  -- the FOOD refunded: at ready_for_pickup with no rider the customer gets
+  -- D + F + 20% of the food, the stall the other 80% of the food, and Errand
+  -- keeps nothing.
   -- --------------------------------------------------------------------------
   update public.orders set status = 'ready_for_pickup', runner_id = null, delivered_at = null where id = v_ids[2];
   select * into v_o from public.orders where id = v_ids[2];
@@ -162,8 +177,16 @@ begin
   select signed_kobo into v_kept from public.platform_ledger where idempotency_key = 'platform:retained:' || v_o.id::text;
   insert into r2_results(step, detail) values
     ('5 · admin_cancel_order 20% on ' || v_o.ref,
-     pg_temp.r2_line(v_o.id) ||
-     case when v_kept = v_paid - round(v_o.total_kobo * 20 / 100.0)::bigint
+     pg_temp.r2_line(v_o.id) || ', stall ' ||
+     coalesce((select sum(amount_kobo) from public.wallet_transactions
+                where idempotency_key = 'cancel-vendor:' || v_o.id::text), 0) ||
+     case when v_kept is null
+               and (select sum(amount_kobo) from public.wallet_transactions
+                     where idempotency_key = 'cancel-vendor:' || v_o.id::text)
+                   = v_o.subtotal_kobo - round(v_o.subtotal_kobo * 20 / 100.0)::bigint
+               and (select sum(amount_kobo) from public.wallet_transactions
+                     where related_order_id = v_o.id and type = 'refund')
+                   = v_o.delivery_fee_kobo + v_o.service_fee_kobo + round(v_o.subtotal_kobo * 20 / 100.0)::bigint
                and (public.settle__components(v_o.id) ->> 'balanced')::boolean
           then ' — PASS' else ' — FAIL' end);
 

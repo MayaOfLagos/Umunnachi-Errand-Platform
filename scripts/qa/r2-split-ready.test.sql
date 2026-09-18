@@ -60,9 +60,13 @@ begin
      'checked ' || v_n || ', failed ' || v_failed || coalesce(' first ' || v_err, '') ||
      case when v_failed = 0 then ' — PASS' else ' — FAIL' end);
 
-  -- A kept row written by 013 reads the same after 014.
+  -- A kept row written by 013 reads the same after 014. (Since the cancel-split
+  -- build, a kept row may sit beside real stall and rider shares; this step is
+  -- about one from before it, so it picks an order with neither.)
   select o.* into v_o from public.orders o
     join public.platform_ledger pl on pl.idempotency_key = 'platform:retained:' || o.id::text
+   where not exists (select 1 from public.wallet_transactions w
+                      where w.idempotency_key in ('cancel-vendor:' || o.id::text, 'cancel-runner:' || o.id::text))
    order by o.cancelled_at desc limit 1;
   v_c := public.settle__components(v_o.id);
   insert into r2s_results(step, detail) values
@@ -97,20 +101,33 @@ begin
   values (v_owner, 'earning', '+', 'completed', 30000, 0, v_o.id, 'split stand-in: stall', 'cancel-vendor:' || v_o.id::text),
          (v_rider, 'earning', '+', 'completed', 5000, 0, v_o.id, 'split stand-in: rider', 'cancel-runner:' || v_o.id::text);
 
+  -- Cancel-split build (20260917000011) changed what this step expects. The
+  -- split is built now: the cancel writes these two rows itself, from
+  -- `order__cancel_split`, and then asserts Errand's kept row equals the split's
+  -- platform share. Stand-in rows that already hold the keys with other amounts
+  -- are rows the split did not write, so the cancel refuses the order with
+  -- `cancel_split_mismatch` and rolls back rather than keep the wrong amount.
+  -- (The writer and the components still read both keys exactly as 014 shaped
+  -- them; split-cancel.test.sql and cancel-split.mjs prove the real rows.)
   perform set_config('request.jwt.claims', json_build_object('sub', v_o.customer_id::text, 'role', 'authenticated')::text, true);
-  v_row := public.customer_cancel_order(v_o.id, 'changed_mind');
+  begin
+    v_row := public.customer_cancel_order(v_o.id, 'changed_mind');
+    v_err := 'RETURNED';
+  exception when others then
+    get stacked diagnostics v_err = message_text, v_det = pg_exception_detail;
+  end;
   perform set_config('request.jwt.claims', '', true);
 
   select signed_kobo into v_kept from public.platform_ledger where idempotency_key = 'platform:retained:' || v_o.id::text;
   v_c := public.settle__components(v_o.id);
   insert into r2s_results(step, detail) values
-    ('1 · cancel at runner_accepted on ' || v_o.ref || ' with stall 30,000 and rider 5,000 already credited',
-     'refund ' || (v_row ->> 'refund_kobo') || ', kept ' || coalesce(v_kept::text, 'none') ||
-     '; paid ' || (v_c ->> 'paid_kobo') || ' = refunded ' || (v_c ->> 'refunded_kobo') || ' + platform ' || (v_c ->> 'platform_take_kobo') ||
-     ' + stall ' || (v_c ->> 'cancel_vendor_kobo') || ' + rider ' || (v_c ->> 'cancel_runner_kobo') ||
-     ' (vendor_net ' || (v_c ->> 'vendor_net_kobo') || ', runner_net ' || (v_c ->> 'runner_net_kobo') || '), balanced ' || (v_c ->> 'balanced') ||
-     case when v_kept = v_paid - (v_row ->> 'refund_kobo')::bigint - 35000
-               and (v_c ->> 'balanced')::boolean
+    ('1 · cancel at runner_accepted on ' || v_o.ref || ' with stand-in stall 30,000 and rider 5,000 already under the split''s keys',
+     'raised ' || v_err || ': ' || coalesce(v_det, '') || '; kept ' || coalesce(v_kept::text, 'none') ||
+     ', status ' || (select status::text from public.orders where id = v_o.id) ||
+     ' (vendor_net ' || (v_c ->> 'vendor_net_kobo') || ', runner_net ' || (v_c ->> 'runner_net_kobo') ||
+     ', cancel_vendor ' || (v_c ->> 'cancel_vendor_kobo') || ', cancel_runner ' || (v_c ->> 'cancel_runner_kobo') || ')' ||
+     case when v_err = 'cancel_split_mismatch' and v_kept is null
+               and (select status from public.orders where id = v_o.id) = 'runner_accepted'
                and (v_c ->> 'vendor_net_kobo')::bigint = 0 and (v_c ->> 'runner_net_kobo')::bigint = 0
                and (v_c ->> 'cancel_vendor_kobo')::bigint = 30000 and (v_c ->> 'cancel_runner_kobo')::bigint = 5000
           then ' — PASS' else ' — FAIL' end);
@@ -122,6 +139,9 @@ begin
   select o.* into v_o from public.orders o
     join public.platform_ledger pl on pl.idempotency_key = 'platform:retained:' || o.id::text
    where o.vendor_id is not null and o.id <> v_first
+     -- one from before the cancel-split build: no real stall share yet
+     and not exists (select 1 from public.wallet_transactions w
+                      where w.idempotency_key = 'cancel-vendor:' || o.id::text)
    order by o.cancelled_at desc limit 1;
   select owner_id into v_owner from public.vendors where id = v_o.vendor_id;
   insert into public.wallet_transactions (wallet_id, type, direction, status, amount_kobo, balance_after,

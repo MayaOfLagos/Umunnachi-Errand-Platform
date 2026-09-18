@@ -1,0 +1,102 @@
+
+1. Sign everybody in
+   actor Nkechi Carecheck · referrer Uchenna Careref · invitee Adaeze Careinv
+   vendor Chef Obinna's Grill · rider Chisom Mbah
+
+2. Referral codes — every customer has one, and nobody else does (§5a)
+   ✓  every customer has a referral code  —  68 customers, 68 codes
+   ✓  no vendor or rider holds a referral code  —  0 strays
+   ✓  a customer created a second ago already has a code  —  UCHENNA52
+   ✓  the code is the first name plus digits  —  UCHENNA52
+
+3. A customer cancels an unpaid order — no money moves (§2)
+   ✓  a card order waits at `created`, unpaid  —  status=created
+   ✓  a reason that is not on the sheet is refused  —  bad_reason (nonsense)
+   ✓  an unpaid order cancels and refunds nothing  —  refund ₦0.00, pct 0
+   ✓  no wallet row was written for it  —  0 rows
+   ✓  its pending payment attempt was expired  —  failed
+
+4. A customer cancels a paid order — the policy refund, and no ledger row (§1, §2, fix-first F4)
+   ✓  a paid order cancelled before the stall accepts refunds everything and pays nobody  —  vendor_pending → ₦12,200.35 of ₦12,200.35, rule not_started
+   ✓  and the preview quoted exactly that before the tap  —  preview ₦12,200.35
+   ✓  one refund row, on the customer’s own wallet  —  refund+₦12,200.35
+   ✓  no platform_ledger row: a cancelled order earned no margin to give back  —  none
+   ✓  one `refunded` event on the timeline  —  1
+   ✓  cancelling it twice is refused  —  order_not_cancellable (cancelled_by_customer)
+   ✓  and wrote no second refund  —  1 refund rows
+   ✓  an admin refund on the unpaid order is refused: nothing was paid through Errand  —  order_not_paid (E14868)
+   ✓  and no refund row was written for it  —  0 rows
+   ✓  the same refund issued twice on a paid order writes once, and no ledger row before delivery  —  1 wallet row(s), 0 ledger row(s)
+   ✓  a refund past what is left of the payment is refused  —  Refund exceeds the remaining refundable amount (1219035)
+   ✓  cancelling it refunds only what is left, and the customer gets back exactly what they paid  —  cancel ₦12,190.35 + earlier ₦10.00 = ₦12,200.35 of ₦12,200.35
+
+5. A vendor turns down an order it had already accepted (§3)
+   ✓  a stranger cannot reject somebody else’s order  —  forbidden
+   ✓  the vendor rejects it and the customer is made whole  —  vendor_accepted → ₦12,200.35 of ₦12,200.35
+   ✓  no platform_ledger row: a rejected order earned no margin to give back  —  none
+   ✓  and the vendor’s queue moves it out of the live tabs  —  stage=cancelled
+
+6. Cancelling after a rider has taken it lets the rider go (§2)
+   ✓  the rider is on the delivery  —  status=on_delivery
+   ✓  a rider-accepted order prices as ready_for_pickup  —  runner_accepted → 20% of the food
+   ✓  the customer gets 20% of the food back, the stall the rest of the food, the rider the trip, Errand F + (D − R)  —  refund ₦2,200.00, stall ₦8,800.00, rider ₦925.35, Errand cancellation_retained ₦275.00
+   ✓  and the stall’s and the rider’s wallets went up by their shares  —  stall +880000, rider +92535
+   ✓  the cancelled order balances: paid = refunded + kept + stall + rider  —  drift 0
+   ✓  the rider is back online  —  status=online
+   ✓  no offer is left pending on it  —  accepted
+   ✓  the cancelled order is gone from the rider’s active delivery  —  0 active
+   ✓  and the rider was told, with what they were paid for the trip  —  "Nkechi Carecheck cancelled this order. You were paid ₦925.35 for the trip. You are free to take another."
+
+7. Once the rider has collected it, nobody can cancel it (§2, §3)
+   ✓  another customer cannot cancel it  —  not_your_order
+   ✓  the rider has collected it  —  status=en_route
+   ✓  the customer is refused, and told what to do instead  —  order_not_cancellable (en_route)
+   ✓  the refusal points at a dispute rather than just saying no  —  Your rider already has it. If something is wrong when it arr
+   ✓  the vendor is refused too  —  order_not_rejectable (en_route)
+   ✓  and it cannot be disputed before it arrives  —  not_delivered (en_route)
+   ✓  the rider delivers it  —  ref E14873
+
+8. A customer disputes a delivered order (§4)
+   ✓  ten characters at least  —  details_too_short (10)
+   ✓  a photo filed under another order is refused  —  bad_photo_path (disputes/baf58143-a3eb-4751-b4c7-607694b)
+   ✓  a 49-hour-old delivery is outside the 48-hour window  —  dispute_window_closed (48)
+   ✓  the order’s customer may upload a dispute photo  —  HTTP 200
+   ✓  another customer may not upload into that folder  —  HTTP 400
+   ✓  the order is disputed  —  ref E14873
+   ✓  one `disputed` event, opened by the customer, carrying the photo  —  photo attached
+   ✓  it is in the admin dispute queue  —  1 row(s)
+   ✓  a second dispute on the same order is refused  —  already_disputed
+   ✓  a dispute moves no money  —  0 refund rows
+
+9. Entering a friend’s code (§5b)
+   ✓  a code nobody owns is refused  —  code_not_found (NOSUCHCODE99)
+   ✓  your own code is refused  —  own_code
+   ✓  somebody who has already ordered is refused  —  not_a_new_customer
+   ✓  a new customer applies the code, trimmed and case-insensitive  —  Uchenna Careref, min ₦1,000.00, ₦500.00 / ₦500.00
+   ✓  a pending referral row, waiting for the first order  —  UCHENNA52 · pending
+   ✓  a second code is refused  —  already_referred
+
+10. The first order lands, and both wallets move (§5c)
+   ✓  both sides are credited, as referral_credit  —  referrer ₦500.00 · invitee ₦500.00
+   ✓  neither credit is attached to the order  —  null,null
+   ✓  two negative `referral` rows on the platform ledger, off the order  —  ₦-500.00 ₦-500.00
+   ✓  the referral is credited and knows which order did it  —  credited · E14874
+   ✓  and the order still balances, with the bonus invisible to it  —  drift 0 kobo, refunded 0
+   ✓  a second delivered order pays the referral nothing more  —  2 credit rows, still
+
+11. The settings, and the doors that must stay shut (§6)
+   ✓  disputes.window_hours is a public number  —  48 hours
+   ✓  cancellation.refund_pct covers every cancellable stage  —  created=100 vendor_pending=100 vendor_accepted=50 preparing=50 ready_for_pickup=20
+   ✓  admin__refund_to_wallet is out of a signed-in customer’s reach  —  HTTP 404
+   ✓  settle__referral is out of a signed-in customer’s reach  —  HTTP 404
+   ✓  referral__mint_code is out of a signed-in customer’s reach  —  HTTP 404
+   ✓  order__cancel_release is out of a signed-in customer’s reach  —  HTTP 404
+   ✓  order__expire_pending_intents is out of a signed-in customer’s reach  —  HTTP 404
+   ✓  order__cancel_split is out of a signed-in customer’s reach  —  HTTP 404
+   ✓  order__cancel_pay_shares is out of a signed-in customer’s reach  —  HTTP 404
+
+12. Tidy up
+   ✓  the throwaway referrer is deleted  —  1 removed
+   ✓  no live order is left behind  —  0
+
+ALL CHECKS PASSED — care build

@@ -1,0 +1,9 @@
+[31m✗ the push queue is broken — do not push[0m
+
+  · 20260917000010 is applied to the database but its file is not on `main`. Every agent whose branch lacks it is blocked. It must be merged into `main` — not repaired, not copied between branches.
+  · 20260917000011 is applied to the database but its file is not on `main`. Every agent whose branch lacks it is blocked. It must be merged into `main` — not repaired, not copied between branches.
+  · 20260917000012 is applied to the database but its file is not on `main`. Every agent whose branch lacks it is blocked. It must be merged into `main` — not repaired, not copied between branches.
+
+  The fix is a merge into `main`. It is never
+  `supabase migration repair --status reverted`, whatever the CLI suggests —
+  that records an applied migration as reverted while its tables still exist.
