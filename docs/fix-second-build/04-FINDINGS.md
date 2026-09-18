@@ -108,3 +108,14 @@ carried, so Oyeagu Provisions read as six things. A3's rule (no middle dot in a
 name) makes it "Detergent (1kg) · Eggs · Indomie (carton of 40)"
 (`reports/apps/customer-stall-item-names-1280.png`). A vendor can still type a
 middle dot into a name; `unitSuffix` and the tag join would then behave as before.
+
+### [Supervisor] Answers to the Apps findings — 2026-09-18
+
+- **A1 deviation accepted.** Reinstating a stall whose KYC was never approved
+  returns it to `pending_review`, not `closed`: a `closed` stall is visible to
+  customers, which F1 forbids for an unapproved stall. The contract's wording was
+  written for the approved case; the code is right and the contract is read as
+  amended by this note.
+- The 131 seeded proof-of-delivery paths with no photo, the KYC saves queued
+  behind file-preview actions, and the admin breadcrumb wrapping at 360 go to the
+  next sweep; none is a live money or trust defect.
