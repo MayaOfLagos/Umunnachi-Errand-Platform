@@ -8,7 +8,8 @@
  * customer id. Nothing here does any arithmetic — the tip amount is the only
  * number that crosses the wire, and the refund on a cancel is decided and
  * returned by the server, never computed here. The drawer quotes
- * `cancellation.refund_pct`; `customer_cancel_order` is what pays.
+ * `customer_cancel_preview`; `customer_cancel_order` is what pays, with the
+ * same split.
  *
  * Errors come back as the raise codes from `20260912000005_order_tracking.sql`
  * and `docs/care-build/01-CONTRACT.md` §8, and are turned into a sentence a
@@ -22,7 +23,9 @@
  */
 import { revalidatePath } from 'next/cache';
 import { createServerClient } from '@errand/api-client/server';
-import type { CancelReason, DisputeReason } from '@/lib/order-care';
+import { getCancelPreview } from '@/lib/cancel-preview';
+import { getOrder } from '@/lib/orders';
+import type { CancelPreview, CancelReason, DisputeReason } from '@/lib/order-care';
 
 export interface ActionResult {
   ok: boolean;
@@ -32,8 +35,8 @@ export interface ActionResult {
 }
 
 export interface CancelResult extends ActionResult {
+  /** What `customer_cancel_order` actually put back in the wallet. */
   refundKobo?: number;
-  refundPct?: number;
 }
 
 const MESSAGES: Record<string, string> = {
@@ -51,6 +54,8 @@ const MESSAGES: Record<string, string> = {
   insufficient_funds: 'Your Errand wallet does not have enough for that tip.',
   // Cancel and dispute.
   order_not_cancellable: 'This order has gone too far to cancel.',
+  errand_already_bought:
+    'Your rider has already bought the goods with their own money, so this errand can no longer be cancelled here. Message support about it.',
   bad_reason: 'Pick one of the reasons above.',
   already_disputed: 'This order is already with our team.',
   dispute_window_closed: 'The time to raise this one has passed — message support instead.',
@@ -148,11 +153,25 @@ export async function tipOrder(input: {
 }
 
 /**
+ * The cancel preview again, asked when the drawer opens.
+ *
+ * The page rendered one already; this is the same question a moment later, so
+ * that what the customer reads when they confirm is what the order is now — a
+ * stall that accepted in between changes the answer, and the realtime refresh
+ * is not something to bet a promise about money on.
+ */
+export async function previewCancel(orderId: string): Promise<CancelPreview | null> {
+  const order = await getOrder(orderId);
+  if (!order) return null;
+  return getCancelPreview(order);
+}
+
+/**
  * Cancel, and say what came back.
  *
  * The refund in the result is the server's figure, not the drawer's: the
- * customer is told what actually landed in their wallet even if ops changed
- * `cancellation.refund_pct` between the page rendering and the tap.
+ * customer is told what actually landed in their wallet even if the order
+ * moved between the preview and the tap.
  */
 export async function cancelOrder(input: {
   orderId: string;
@@ -166,16 +185,12 @@ export async function cancelOrder(input: {
   });
   if (error) return { ok: false, ...translate(error) };
 
-  const row = (data ?? {}) as { refund_kobo?: number; refund_pct?: number };
+  const row = (data ?? {}) as { refund_kobo?: number };
   revalidatePath('/orders');
   revalidatePath(`/orders/${input.orderId}`);
   revalidatePath('/wallet');
   revalidatePath('/');
-  return {
-    ok: true,
-    refundKobo: Number(row.refund_kobo ?? 0),
-    refundPct: Number(row.refund_pct ?? 0),
-  };
+  return { ok: true, refundKobo: Number(row.refund_kobo ?? 0) };
 }
 
 /**

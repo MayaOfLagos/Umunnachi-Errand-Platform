@@ -15,12 +15,10 @@ import {
   disputeMsLeft,
   disputeWindowHours,
   isCancellable,
-  isUnpaid,
   reasonLabel,
-  refundKobo,
-  refundPct,
   windowLeftLabel,
 } from '@/lib/order-care';
+import { getCancelPreview } from '@/lib/cancel-preview';
 import { formatDateTime, formatDistance, formatEta, formatNaira } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { railClass, stageProgress, stageTextClass } from '../_lib/stage-visuals';
@@ -84,7 +82,10 @@ export default async function TrackOrderPage({
   // `picked_up` (not) and the whole rule lives between them. The server
   // decides either way; this is only what the page offers.
   const cancellable = isCancellable(order.status);
-  const pct = refundPct(order.status, settings);
+  // What cancelling would pay, and to whom: the server's split, asked only when
+  // the way out is offered at all. No preview (an error) means no drawer rather
+  // than a drawer quoting a number nobody decided.
+  const cancelPreview = cancellable ? await getCancelPreview(order) : null;
   const windowHours = disputeWindowHours(settings);
   const msLeft = disputeMsLeft(order.delivered_at, windowHours);
   const disputable = canDispute(order, windowHours);
@@ -208,13 +209,19 @@ export default async function TrackOrderPage({
 
         <OrderTimeline order={order} />
 
-        {cancellable && (
+        {cancellable && cancelPreview && (
           <CancelOrder
             orderId={order.id}
-            unpaid={isUnpaid(order.status)}
-            refundKobo={refundKobo(order.total_kobo, pct)}
-            refundPct={pct}
-            totalKobo={order.total_kobo}
+            orderRef={order.ref}
+            preview={cancelPreview}
+            context={{
+              type: order.type,
+              status: order.status,
+              vendorName: order.vendor_name,
+              vendorCategory: order.vendor_category,
+              runnerName: order.runner_name,
+              paidWith: order.paid_with,
+            }}
           />
         )}
 

@@ -19,6 +19,20 @@ export function formatNaira(kobo: number | null | undefined): string {
   return `₦\u202F${naira.toLocaleString('en-NG', { maximumFractionDigits: 0 })}`;
 }
 
+/**
+ * Naira with the kobo kept when there are any: "₦6,100.18", but "₦5,500".
+ *
+ * For figures a customer is meant to add up — a cancel's refund and the shares
+ * beside it sum to exactly what was paid, and rounding each one to the naira
+ * can leave the four a naira short of the total they are explaining.
+ */
+export function formatNairaExact(kobo: number | null | undefined): string {
+  const k = Math.trunc(kobo ?? 0);
+  if (k % 100 === 0) return formatNaira(k);
+  const naira = k / 100;
+  return `₦ ${naira.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 export function formatDistance(meters: number | null | undefined): string {
   if (meters == null) return '—';
   if (meters < 1000) return `${Math.round(meters)} m`;

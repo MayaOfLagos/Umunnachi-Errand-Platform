@@ -15,14 +15,15 @@
  * which the view carries beside `stage` for this reason, and the server stays
  * the authority — `order_not_cancellable` comes back with a hint and is shown.
  *
- * NOTHING HERE DECIDES ANYTHING. The refund a customer is shown is the same
- * `cancellation.refund_pct` policy `admin_cancel_order` and
- * `customer_cancel_order` read, quoted rather than computed independently; the
- * number the drawer promises is the number the server will pay. If ops change
- * the policy between the render and the tap, the server's figure wins and the
- * toast says what actually came back.
+ * NOTHING HERE DECIDES ANYTHING. What a cancel pays whom is decided by
+ * `customer_cancel_preview` (cancel-split build D3), which runs the same
+ * `order__cancel_split` that `customer_cancel_order` then pays with. This file
+ * only reads its answer and puts it into sentences; not one kobo of it is
+ * computed here. If the order moves between the render and the tap, the
+ * server's figure wins and the toast says what actually came back.
  */
-import type { OrderRow, OrderStatus } from '@/lib/orders';
+import type { OrderRow, OrderStatus, OrderType } from '@/lib/orders';
+import { formatNairaExact } from '@/lib/format';
 
 // ---------------------------------------------------------------------------
 // Cancelling
@@ -60,55 +61,193 @@ export function isCancellable(status: OrderStatus): boolean {
   return CANCELLABLE_STATUSES.includes(status);
 }
 
-/** An order at `created` has not been paid for, so there is nothing to refund. */
-export function isUnpaid(status: OrderStatus): boolean {
-  return status === 'created';
+// ---------------------------------------------------------------------------
+// What a cancel would pay, and to whom
+// ---------------------------------------------------------------------------
+
+/**
+ * `customer_cancel_preview(_order_id)`, read into camelCase.
+ *
+ * Owner decision, 2026-09-17 (`docs/cancel-split-build/00-BRIEF.md`): the
+ * money a customer does not get back goes to whoever did the work — the stall
+ * for food it prepared, the rider for a trip they accepted, Errand for its
+ * service. The server splits what was paid through Errand into those four
+ * shares and they always add up to it: `refund + vendor + runner + platform =
+ * paid − already refunded`.
+ */
+export interface CancelPreview {
+  /** The status the split was priced at. */
+  stage: OrderStatus | null;
+  /** False when the server would refuse; `refusal` then says why. */
+  allowed: boolean;
+  refusal: string | null;
+  /** The server's own sentence for a refusal, when it wrote one. */
+  hint: string | null;
+  /** Paid through Errand: wallet spend and captured card. Zero for unpaid and cash. */
+  paidKobo: number;
+  /** Refunded before this cancel (an earlier goodwill refund). */
+  alreadyRefundedKobo: number;
+  /** What this cancel puts back in the customer's wallet. */
+  refundKobo: number;
+  /** The stall's share, for food it prepared. */
+  vendorKobo: number;
+  /** The rider's share, for a trip they accepted. */
+  runnerKobo: number;
+  /** What Errand keeps: its service fee and whatever of the delivery fee the rider was not paid. */
+  platformKobo: number;
+}
+
+function int(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) ? Math.trunc(n) : 0;
+}
+
+function str(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+/** Tolerant of a missing key, never of a wrong type: anything unreadable is zero or null. */
+export function parseCancelPreview(raw: unknown): CancelPreview | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  const refusal = str(r.refusal);
+  return {
+    stage: (str(r.stage) as OrderStatus | null) ?? null,
+    allowed: r.allowed === true && !refusal,
+    refusal,
+    hint: str(r.hint),
+    paidKobo: int(r.paid_kobo),
+    alreadyRefundedKobo: int(r.already_refunded_kobo),
+    refundKobo: int(r.refund_kobo),
+    vendorKobo: int(r.vendor_kobo),
+    runnerKobo: int(r.runner_kobo),
+    platformKobo: int(r.platform_kobo),
+  };
+}
+
+/** What the drawer knows about the order besides the preview: names, not money. */
+export interface CancelContext {
+  type: OrderType;
+  status: OrderStatus;
+  vendorName: string | null;
+  vendorCategory: OrderRow['vendor_category'];
+  runnerName: string | null;
+  paidWith: string | null;
+}
+
+function stallName(ctx: CancelContext): string {
+  return ctx.vendorName?.trim() || 'The stall';
 }
 
 /**
- * `cancellation.refund_pct` is keyed by the stage a customer recognises, not by
- * the status enum, and three statuses price as another one.
- *
- * Lifted from `customer_cancel_order`
- * (`20260915000002_customer_and_vendor_can_say_no.sql`, which lifted it from
- * `admin_cancel_order`): the food is made and nobody has carried it yet at both
- * `runner_offered` and `runner_accepted`, so both price as `ready_for_pickup`
- * (20% today), and `en_route` prices as `picked_up`. Without this the drawer
- * reads a key the policy does not have, says "No refund at this stage", and the
- * server then pays 20% – a promise broken in the customer's favour is still a
- * promise broken, and this is the stage people cancel from most.
+ * What the stall's share is for, in the stall's own trade. The owner's rule
+ * says "food it prepared", which is right for a kitchen and wrong for a
+ * pharmacy: there the stall has picked and packed the order.
  */
-function refundPctKey(status: OrderStatus): string {
-  switch (status) {
+function stallWork(ctx: CancelContext): string {
+  return ctx.vendorCategory === 'food'
+    ? 'for the food it prepared'
+    : 'for getting your order ready';
+}
+
+/**
+ * One sentence for what has already happened, at the stage the server priced.
+ *
+ * The drawer's description, above the money: it is the reason the amount is
+ * what it is, so it is read first.
+ */
+export function cancelStageLine(preview: CancelPreview, ctx: CancelContext): string {
+  const stage = preview.stage ?? ctx.status;
+  const errand = ctx.type === 'custom_errand';
+  const stall = stallName(ctx);
+  const rider = ctx.runnerName?.trim() || 'A rider';
+  const food = ctx.vendorCategory === 'food' ? 'your food' : 'your order';
+
+  if (preview.paidKobo === 0 && stage === 'created') {
+    return 'Nothing has been charged for this one, so nothing has to come back.';
+  }
+  switch (stage) {
+    case 'created':
+    case 'vendor_pending':
+      return errand
+        ? 'No rider has taken your errand on yet.'
+        : `${stall} has not accepted it yet, so nobody has started on it.`;
+    case 'vendor_accepted':
+      return `${stall} has accepted your order and started on it.`;
+    case 'preparing':
+      return `${stall} is already preparing ${food}.`;
+    case 'ready_for_pickup':
+      return errand
+        ? 'Your errand is waiting for a rider.'
+        : `${ctx.vendorCategory === 'food' ? 'Your food' : 'Your order'} is ready at ${stall}.`;
     case 'runner_offered':
+      return errand
+        ? 'We are asking a rider to take your errand.'
+        : `${ctx.vendorCategory === 'food' ? 'Your food' : 'Your order'} is ready and we are asking a rider to collect it.`;
     case 'runner_accepted':
-      return 'ready_for_pickup';
-    case 'en_route':
-      return 'picked_up';
+      return errand
+        ? `${rider} has accepted your errand.`
+        : `${ctx.vendorCategory === 'food' ? 'Your food' : 'Your order'} is ready and ${rider === 'A rider' ? 'a rider' : rider} has accepted the delivery.`;
     default:
-      return status;
+      return 'Here is where it stands now.';
   }
 }
 
 /**
- * What `cancellation.refund_pct` promises at this status, 0–100.
+ * Where the money the customer does not get back goes, with amounts — or null
+ * when all of it comes back.
  *
- * A key the policy has no entry for is read as 0 rather than as "unknown", and
- * so is the RPC's `coalesce(..., 0)`, so the drawer and the server agree even
- * on a stage ops have not priced.
+ * One sentence, because the customer reads it as one fact: "the rest pays for
+ * work already done". Errand's share is named too, so the four figures on the
+ * screen add up to what was paid rather than leaving a gap to wonder about.
  */
-export function refundPct(status: OrderStatus, settings: Record<string, unknown>): number {
-  const raw = settings['cancellation.refund_pct'];
-  if (!raw || typeof raw !== 'object') return 0;
-  const value = (raw as Record<string, unknown>)[refundPctKey(status)];
-  const pct = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(pct)) return 0;
-  return Math.min(100, Math.max(0, pct));
+export function cancelShareLine(preview: CancelPreview, ctx: CancelContext): string | null {
+  const rider = ctx.runnerName?.trim() || 'your rider';
+  // Each share with the verb it needs when it opens the sentence, and without
+  // it after a comma: "₦5,500 goes to the stall…, ₦925 to Emeka for the trip".
+  const shares: { kobo: number; first: string; after: string }[] = [];
+  if (preview.vendorKobo > 0) {
+    const whom = `${stallName(ctx)} ${stallWork(ctx)}`;
+    shares.push({ kobo: preview.vendorKobo, first: `goes to ${whom}`, after: `to ${whom}` });
+  }
+  if (preview.runnerKobo > 0) {
+    const whom = `${rider} for the trip`;
+    shares.push({ kobo: preview.runnerKobo, first: `goes to ${whom}`, after: `to ${whom}` });
+  }
+  if (preview.platformKobo > 0) {
+    const kept = 'stays with Errand as its fees';
+    shares.push({ kobo: preview.platformKobo, first: kept, after: kept });
+  }
+  if (shares.length === 0) return null;
+
+  const parts = shares.map((s, i) => `${formatNairaExact(s.kobo)} ${i === 0 ? s.first : s.after}`);
+  const last = parts.pop()!;
+  return `${parts.length ? `${parts.join(', ')} and ${last}` : last}.`;
 }
 
-/** The same arithmetic `customer_cancel_order` does: total × pct / 100, floored. */
-export function refundKobo(totalKobo: number, pct: number): number {
-  return Math.floor((totalKobo * pct) / 100);
+/**
+ * A refusal the drawer says in its own words, in place of the reason picker.
+ *
+ * `errand_already_bought`: the rider has recorded a spend on a custom errand,
+ * with their own money, and nothing would repay them if the customer walked
+ * away now — so the customer cannot cancel it here, only through support.
+ */
+export function cancelRefusal(
+  preview: CancelPreview,
+  ctx: CancelContext,
+): { title: string; body: string } | null {
+  if (preview.allowed) return null;
+  if (preview.refusal === 'errand_already_bought') {
+    const rider = ctx.runnerName?.trim() || 'Your rider';
+    return {
+      title: 'This errand cannot be cancelled now',
+      body: `${rider} has already bought your goods with their own money, so the errand can no longer be cancelled from here. Message support and we will sort it out with you.`,
+    };
+  }
+  return {
+    title: 'This order cannot be cancelled now',
+    body: preview.hint ?? 'It has gone too far to cancel. Message support if something is wrong.',
+  };
 }
 
 // ---------------------------------------------------------------------------
