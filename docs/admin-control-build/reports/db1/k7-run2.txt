@@ -1,0 +1,15 @@
+customer ac-db1@customer.errand.demo · stall Chef Obinna's Grill · rider chisom-mbah@runner.errand.demo (index 5) · admin qa-admin@errand.test
+
+== K7 — the Paystack fallback email domain is payments.fallback_email_domain, not a literal
+   PASS  the setting holds today’s value, errand.ng  —  "errand.ng"
+   PASS  pass 1: a customer with no usable email (ac-db1@customer.errand.demo) gets a Paystack checkout on the default domain  —  HTTP 200 https://checkout.paystack.com/vy4nh02x2bf8ja0
+   PASS  pass 2: a customer with no usable email (ac-db1@customer.errand.demo) gets a Paystack checkout on the default domain  —  HTTP 200 https://checkout.paystack.com/5kuggr0bw05vj5e
+   PASS  pass 1: the admin empties the setting — payments-checkout refuses and names the setting  —  HTTP 503 fallback_email_domain_not_set: "Card and transfer payments need an email address, this account has none, and Errand has no usable fallback email domain set (payments.fallback_email_domain in admin settings). Pay from the wallet, or ask Errand to set the domain."
+   PASS  pass 1: and so does billing-checkout for chef-obinna-grill@vendor.errand.demo buying starter  —  HTTP 503 fallback_email_domain_not_set: "Paying for a plan needs an email address, this account has none, and Errand has no usable fallback email domain set (payments.fallback_email_domain in admin settings). Ask Errand to set the domain."
+   PASS  pass 2: the admin empties the setting — payments-checkout refuses and names the setting  —  HTTP 503 fallback_email_domain_not_set: "Card and transfer payments need an email address, this account has none, and Errand has no usable fallback email domain set (payments.fallback_email_domain in admin settings). Pay from the wallet, or ask Errand to set the domain."
+   PASS  pass 2: and so does billing-checkout for chef-obinna-grill@vendor.errand.demo buying starter  —  HTTP 503 fallback_email_domain_not_set: "Paying for a plan needs an email address, this account has none, and Errand has no usable fallback email domain set (payments.fallback_email_domain in admin settings). Ask Errand to set the domain."
+   PASS  a value that is not a domain is treated as not set  —  HTTP 503 fallback_email_domain_not_set
+   PASS  put back: billing-checkout starts a Paystack checkout for the stall again  —  HTTP 200 https://checkout.paystack.com/5dx3on3oym3k7nt
+   PASS  and the setting is back to what it was  —  "errand.ng"
+
+ALL CHECKS PASSED
