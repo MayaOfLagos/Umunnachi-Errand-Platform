@@ -35,7 +35,7 @@ export default async function VendorsPage({
     facetKeys: FACET_KEYS,
   });
 
-  const [{ rows, total, error }, lookups] = await Promise.all([
+  const [{ rows, total, kycStatusById, error }, lookups] = await Promise.all([
     loadVendors(params),
     loadVendorFormLookups(),
   ]);
@@ -63,6 +63,7 @@ export default async function VendorsPage({
           markets={lookups.markets}
           villages={lookups.villages}
           lookups={lookups}
+          kycStatusById={kycStatusById}
         />
       )}
     </PageShell>

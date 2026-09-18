@@ -12,6 +12,7 @@ import { MarketStrip } from '@/components/market-strip';
 import { VendorCard } from '@/components/vendor-card';
 import { SectionHeader } from '@/components/ui/section-header';
 import { getCategories, getMarketDay, getOpenVendors, getVendors } from '@/lib/catalogue/queries';
+import { rankStalls } from '@/lib/catalogue/ranking';
 import { getViewer, greetingFor } from '@/lib/viewer';
 import { getPaymentConfig } from '@/lib/payments';
 import { formatNaira } from '@/lib/format';
@@ -22,8 +23,8 @@ import { formatNaira } from '@/lib/format';
  *
  * One list of stalls, not two. "Featured" used to be its own row above "Open
  * near you", and every featured stall was also in the second list; now the
- * open stalls are one grid with the featured ones first, and the closed ones
- * fold away under a single line.
+ * open stalls are one grid, nearest band first with featured stalls first only
+ * inside their band, and the closed ones fold away under a single line.
  */
 export const metadata: Metadata = {
   title: 'Errand · Umunnachi',
@@ -44,8 +45,9 @@ export default async function HomePage() {
 
   const greeting = greetingFor();
   const shopCategories = categories.filter((c) => c.slug !== 'errand');
-  // Stable: featured first, otherwise the query's nearest-first order.
-  const open = [...openVendors].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured));
+  // Nearest distance band first; featured only breaks a tie inside a band, so a
+  // featured stall never sits above a nearer one (ADR-004, `lib/catalogue/ranking.ts`).
+  const open = rankStalls(openVendors);
   // Six on home — three rows at two columns. Nine open stalls is five rows,
   // and the rest are one tap away with their count on the button.
   const shown = open.slice(0, HOME_STALLS);

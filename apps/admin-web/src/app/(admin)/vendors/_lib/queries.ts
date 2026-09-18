@@ -7,6 +7,13 @@ import type { VendorCategory, VendorRow, VendorStatus } from '@/components/comme
 export interface LoadVendorsResult {
   rows: VendorRow[];
   total: number;
+  /**
+   * `vendor_kyc.status` for the rows on this page. `admin_vendors` does not carry
+   * it, and the row menu needs it: "Make visible" is offered only for an approved
+   * stall at `pending_review`, and Reinstate brings an unapproved stall back to
+   * review rather than in front of customers (fix-second build A1).
+   */
+  kycStatusById: Record<string, string>;
   error: string | null;
 }
 
@@ -63,9 +70,25 @@ export async function loadVendors(params: TableSearchParams): Promise<LoadVendor
 
     const { data, count, error } = await query;
     if (error) throw error;
-    return { rows: (data ?? []) as VendorRow[], total: count ?? 0, error: null };
+    const rows = (data ?? []) as VendorRow[];
+
+    const ids = rows.map((r) => r.id).filter((id): id is string => Boolean(id));
+    const kycStatusById: Record<string, string> = {};
+    if (ids.length) {
+      const kyc = await sb.from('admin_kyc_queue').select('vendor_id, status').in('vendor_id', ids);
+      if (kyc.error) throw kyc.error;
+      for (const k of kyc.data ?? [])
+        if (k.vendor_id && k.status) kycStatusById[k.vendor_id] = k.status;
+    }
+
+    return { rows, total: count ?? 0, kycStatusById, error: null };
   } catch (e) {
-    return { rows: [], total: 0, error: e instanceof Error ? e.message : "Couldn't load vendors." };
+    return {
+      rows: [],
+      total: 0,
+      kycStatusById: {},
+      error: e instanceof Error ? e.message : "Couldn't load vendors.",
+    };
   }
 }
 

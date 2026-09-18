@@ -229,8 +229,8 @@ export function VendorKycTab({
                 Approve without making the stall visible
               </FieldLabel>
               <FieldDescription>
-                The stall stays in review and no customer sees it. To make it visible later, approve
-                again here with this box clear.
+                The stall stays in review and no customer sees it. To make it visible later, use
+                Make visible in the vendor&apos;s More menu.
               </FieldDescription>
             </FieldContent>
           </Field>

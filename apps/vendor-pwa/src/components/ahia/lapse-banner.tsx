@@ -28,20 +28,29 @@ export function LapseBanner({
     <div
       role="alert"
       data-slot="lapse-banner"
+      // Below `sm` the button goes under the text, lined up with it. Side by side
+      // at 360px the text column was about 110px wide and eleven lines tall.
       className={cn(
-        'rounded-control bg-danger-soft text-danger-ink flex flex-wrap items-center gap-3 p-4',
+        'rounded-control bg-danger-soft text-danger-ink flex flex-col gap-3 p-4 sm:flex-row sm:items-center',
         className,
       )}
     >
-      <TriangleAlertIcon className="size-5 shrink-0" aria-hidden />
-      <div className="min-w-0 flex-1">
-        <p className="text-[14px] font-semibold">Your subscription has lapsed</p>
-        <p className="text-[13px] opacity-90">
-          Branding, charts, priority dispatch and the featured listing are paused until you renew.
-          Nothing has been deleted, and orders, wallet and payouts keep working.
-        </p>
+      <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+        <TriangleAlertIcon className="mt-0.5 size-5 shrink-0 sm:mt-0" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] font-semibold">Your subscription has lapsed</p>
+          <p className="text-[13px] opacity-90">
+            Branding, charts, priority dispatch and the featured listing are paused until you renew.
+            Nothing has been deleted, and orders, wallet and payouts keep working.
+          </p>
+        </div>
       </div>
-      <Button asChild variant="destructive" size="sm" className="shrink-0">
+      <Button
+        asChild
+        variant="destructive"
+        size="sm"
+        className="ml-8 shrink-0 self-start sm:ml-0 sm:self-auto"
+      >
         <Link href={'/billing' as Route}>Renew subscription</Link>
       </Button>
     </div>

@@ -197,6 +197,50 @@ async function count(table, filter = '') {
   return Number((res.headers.get('content-range') ?? '*/0').split('/')[1]);
 }
 
+// --- storage helpers ----------------------------------------------------
+/**
+ * The image every seeded KYC file answer points at. The seed used to record
+ * `<id>/<key>/nin.jpg` and upload nothing, so every signed URL for a seeded
+ * answer said "Object not found" (fix-second build A3). The image says it is a
+ * placeholder, and the answer's recorded size is its real size.
+ */
+const KYC_PLACEHOLDER = readFileSync(resolve(root, 'scripts/assets/kyc-placeholder.jpg'));
+const KYC_PLACEHOLDER_MIME = 'image/jpeg';
+const storagePath = (path) => path.split('/').map(encodeURIComponent).join('/');
+
+/** Put the placeholder at each recorded path (overwriting a leftover from an earlier seed). */
+async function uploadKycPlaceholders(bucket, paths) {
+  for (const path of paths) {
+    const res = await fetch(`${SB}/storage/v1/object/${bucket}/${storagePath(path)}`, {
+      method: 'POST',
+      headers: {
+        apikey: KEY,
+        Authorization: `Bearer ${KEY}`,
+        'Content-Type': KYC_PLACEHOLDER_MIME,
+        'x-upsert': 'true',
+      },
+      body: KYC_PLACEHOLDER,
+    });
+    if (!res.ok)
+      throw new Error(
+        `upload ${bucket}/${path} → ${res.status}: ${(await res.text()).slice(0, 300)}`,
+      );
+  }
+}
+
+/** Remove objects by path; a path that is already gone is not an error. */
+async function removeObjects(bucket, paths) {
+  for (let i = 0; i < paths.length; i += 100) {
+    const res = await fetch(`${SB}/storage/v1/object/${bucket}`, {
+      method: 'DELETE',
+      headers: H,
+      body: JSON.stringify({ prefixes: paths.slice(i, i + 100) }),
+    });
+    if (!res.ok)
+      throw new Error(`remove from ${bucket} → ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  }
+}
+
 // --- auth helpers -------------------------------------------------------
 async function listDemoUsers() {
   const users = [];
@@ -565,7 +609,7 @@ const VENDORS = [
       M('Fried rice + chicken', 3800, 'main'),
       M('Moi moi', 800, 'side'),
       M('Peppered goat meat', 2500, 'side', { is_spicy: true }),
-      M('Zobo · 1L', 1200, 'drink'),
+      M('Zobo (1L)', 1200, 'drink'),
       M('Chapman', 1500, 'drink'),
     ],
   },
@@ -585,8 +629,8 @@ const VENDORS = [
       M('Ewa agoyin + bread', 1800, 'main'),
       M('Peppered snail', 5000, 'side', { is_spicy: true }),
       M('Assorted meat', 2000, 'side'),
-      M('Fanta · 50cl', 500, 'drink'),
-      M('Pure water · bag', 300, 'drink'),
+      M('Fanta (50cl)', 500, 'drink'),
+      M('Pure water (bag)', 300, 'drink'),
     ],
   },
   {
@@ -625,7 +669,7 @@ const VENDORS = [
       M('Abacha (African salad)', 2500, 'starter'),
       M('Nkwobi', 4500, 'side', { is_spicy: true }),
       M('Ugba', 1500, 'side'),
-      M('Palm wine · 1L', 1200, 'drink'),
+      M('Palm wine (1L)', 1200, 'drink'),
       M('Jollof spaghetti', 2800, 'main', { is_new: true }),
     ],
   },
@@ -643,10 +687,10 @@ const VENDORS = [
     menu: [
       M('Beef suya', 2000, 'main', { is_popular: true, is_spicy: true }),
       M('Ram suya', 3500, 'main', { is_spicy: true }),
-      M('Kilishi · 100g', 3000, 'side'),
-      M('Masa · 6 pcs', 1200, 'side'),
+      M('Kilishi (100g)', 3000, 'side'),
+      M('Masa (6 pieces)', 1200, 'side'),
       M('Suya combo', 5500, 'combo'),
-      M('Coke · 50cl', 500, 'drink'),
+      M('Coke (50cl)', 500, 'drink'),
     ],
   },
   {
@@ -661,14 +705,14 @@ const VENDORS = [
     featured: true,
     commission: 8.5,
     inventory: [
-      I('Garri · 1 paint', 1800, 'paint', 24, 'staples'),
-      I('Palm oil · 1 bottle', 2500, 'bottle', 18, 'oils'),
-      I('Fresh tomatoes · basket', 3500, 'basket', 6, 'produce'),
-      I('Rice · 5kg bag', 9500, 'bag', 12, 'staples'),
-      I('Yam · tuber', 2200, 'tuber', 30, 'produce'),
-      I('Beans · custard', 4000, 'custard', 9, 'staples'),
-      I('Onions · bag', 6000, 'bag', 4, 'produce'),
-      I('Crayfish · cup', 1500, 'custard', 15, 'condiments'),
+      I('Garri', 1800, 'paint', 24, 'staples'),
+      I('Palm oil', 2500, 'bottle', 18, 'oils'),
+      I('Fresh tomatoes', 3500, 'basket', 6, 'produce'),
+      I('Rice (5kg)', 9500, 'bag', 12, 'staples'),
+      I('Yam', 2200, 'tuber', 30, 'produce'),
+      I('Beans', 4000, 'custard', 9, 'staples'),
+      I('Onions', 6000, 'bag', 4, 'produce'),
+      I('Crayfish', 1500, 'custard', 15, 'condiments'),
     ],
   },
   {
@@ -682,14 +726,14 @@ const VENDORS = [
     verified: true,
     featured: false,
     inventory: [
-      I('Ugu leaves · bunch', 500, 'bunch', 40, 'produce'),
-      I('Okro · bunch', 800, 'bunch', 22, 'produce'),
-      I('Pepper · basket', 3000, 'basket', 5, 'produce'),
-      I('Plantain · bunch', 3500, 'bunch', 10, 'produce'),
-      I('Egusi · cup', 1800, 'custard', 14, 'condiments'),
-      I('Stockfish · piece', 2500, 'piece', 3, 'protein'),
-      I('Dry fish · piece', 1200, 'piece', 20, 'protein'),
-      I('Vegetable oil · 1L', 2800, 'litre', 16, 'oils'),
+      I('Ugu leaves', 500, 'bunch', 40, 'produce'),
+      I('Okro', 800, 'bunch', 22, 'produce'),
+      I('Pepper', 3000, 'basket', 5, 'produce'),
+      I('Plantain', 3500, 'bunch', 10, 'produce'),
+      I('Egusi', 1800, 'custard', 14, 'condiments'),
+      I('Stockfish', 2500, 'piece', 3, 'protein'),
+      I('Dry fish', 1200, 'piece', 20, 'protein'),
+      I('Vegetable oil', 2800, 'litre', 16, 'oils'),
     ],
   },
   {
@@ -703,14 +747,14 @@ const VENDORS = [
     verified: true,
     featured: false,
     inventory: [
-      I('Indomie · carton', 7500, 'crate', 8, 'packaged'),
-      I('Peak milk · tin', 1800, 'tin', 25, 'packaged'),
-      I('Milo · 400g tin', 3200, 'tin', 12, 'packaged'),
-      I('Sugar · 1kg', 1500, 'pack', 30, 'staples'),
-      I('Semovita · 1kg', 1400, 'pack', 18, 'staples'),
-      I('Bread · loaf', 1000, 'piece', 0, 'bakery'),
-      I('Eggs · crate', 4500, 'crate', 7, 'protein'),
-      I('Detergent · 1kg', 2200, 'pack', 11, 'household'),
+      I('Indomie (carton of 40)', 7500, 'piece', 8, 'packaged'),
+      I('Peak milk', 1800, 'tin', 25, 'packaged'),
+      I('Milo (400g)', 3200, 'tin', 12, 'packaged'),
+      I('Sugar (1kg)', 1500, 'pack', 30, 'staples'),
+      I('Semovita (1kg)', 1400, 'pack', 18, 'staples'),
+      I('Loaf of bread', 1000, 'piece', 0, 'bakery'),
+      I('Eggs', 4500, 'crate', 7, 'protein'),
+      I('Detergent (1kg)', 2200, 'pack', 11, 'household'),
     ],
   },
   {
@@ -724,13 +768,13 @@ const VENDORS = [
     verified: false,
     featured: false,
     inventory: [
-      I('Cassava · basket', 2500, 'basket', 9, 'produce'),
-      I('Cocoyam · tuber', 900, 'tuber', 26, 'produce'),
-      I('Sweet potato · bag', 4500, 'bag', 5, 'produce'),
-      I('Fresh corn · 6 pcs', 1500, 'pack', 12, 'produce'),
-      I('Groundnut · cup', 700, 'custard', 20, 'snacks'),
-      I('Palm fruit · basket', 3000, 'basket', 4, 'produce'),
-      I('Bitter leaf · bunch', 400, 'bunch', 15, 'produce'),
+      I('Cassava', 2500, 'basket', 9, 'produce'),
+      I('Cocoyam', 900, 'tuber', 26, 'produce'),
+      I('Sweet potato', 4500, 'bag', 5, 'produce'),
+      I('Fresh corn (6 cobs)', 1500, 'pack', 12, 'produce'),
+      I('Groundnut', 700, 'custard', 20, 'snacks'),
+      I('Palm fruit', 3000, 'basket', 4, 'produce'),
+      I('Bitter leaf', 400, 'bunch', 15, 'produce'),
     ],
   },
   {
@@ -745,14 +789,14 @@ const VENDORS = [
     featured: false,
     commission: 12,
     inventory: [
-      I('Paracetamol 500mg · pack', 400, 'pack', 60, 'analgesics'),
-      I('Amoxicillin 500mg · pack', 1500, 'pack', 22, 'antibiotics'),
+      I('Paracetamol 500mg', 400, 'pack', 60, 'analgesics'),
+      I('Amoxicillin 500mg', 1500, 'pack', 22, 'antibiotics'),
       I('Malaria kit (ACT)', 2800, 'pack', 14, 'antimalarials'),
-      I('Vitamin C · 100 tabs', 1200, 'pack', 30, 'vitamins'),
-      I('ORS sachets · 5 pack', 600, 'pack', 3, 'first-aid'),
-      I('Glucose strips · 50', 4500, 'pack', 6, 'diagnostics'),
-      I('Hand sanitizer · 250ml', 1500, 'bottle', 18, 'hygiene'),
-      I('Face masks · 50 pack', 2500, 'pack', 9, 'hygiene'),
+      I('Vitamin C (100 tablets)', 1200, 'pack', 30, 'vitamins'),
+      I('ORS (5 sachets)', 600, 'pack', 3, 'first-aid'),
+      I('Glucose test strips (50)', 4500, 'pack', 6, 'diagnostics'),
+      I('Hand sanitizer (250ml)', 1500, 'bottle', 18, 'hygiene'),
+      I('Face masks (50)', 2500, 'pack', 9, 'hygiene'),
     ],
   },
   {
@@ -766,12 +810,12 @@ const VENDORS = [
     verified: true,
     featured: false,
     inventory: [
-      I('Ibuprofen 400mg · pack', 600, 'pack', 35, 'analgesics'),
-      I('Cough syrup · bottle', 1800, 'bottle', 12, 'cold-flu'),
-      I('Multivitamin · 30 tabs', 2500, 'pack', 16, 'vitamins'),
+      I('Ibuprofen 400mg', 600, 'pack', 35, 'analgesics'),
+      I('Cough syrup', 1800, 'bottle', 12, 'cold-flu'),
+      I('Multivitamin (30 tablets)', 2500, 'pack', 16, 'vitamins'),
       I('Insulin pen', 12000, 'piece', 2, 'chronic'),
-      I('Plaster · roll', 500, 'roll', 25, 'first-aid'),
-      I('Antiseptic · 500ml', 2200, 'bottle', 10, 'first-aid'),
+      I('Plaster', 500, 'roll', 25, 'first-aid'),
+      I('Antiseptic (500ml)', 2200, 'bottle', 10, 'first-aid'),
       I('Pregnancy test kit', 800, 'piece', 20, 'diagnostics'),
       I('Zinc tablets', 900, 'pack', 14, 'vitamins'),
     ],
@@ -788,13 +832,13 @@ const VENDORS = [
     verified: true,
     featured: false,
     inventory: [
-      I('Cooking gas · 12.5kg refill', 14500, 'kg', 20, 'fuel'),
-      I('Kerosene · 4L', 6000, 'litre', 10, 'fuel'),
-      I('Candles · pack', 800, 'pack', 40, 'household'),
-      I('Matches · roll', 300, 'roll', 50, 'household'),
+      I('Cooking gas refill (12.5kg)', 14500, 'piece', 20, 'fuel'),
+      I('Kerosene (4L)', 6000, 'piece', 10, 'fuel'),
+      I('Candles', 800, 'pack', 40, 'household'),
+      I('Matches', 300, 'roll', 50, 'household'),
       I('Torchlight', 2500, 'piece', 8, 'household'),
-      I('Mosquito coil · pack', 700, 'pack', 30, 'household'),
-      I('Bucket · 20L', 3500, 'piece', 6, 'household'),
+      I('Mosquito coil', 700, 'pack', 30, 'household'),
+      I('Bucket (20L)', 3500, 'piece', 6, 'household'),
       I('Broom', 1200, 'piece', 15, 'household'),
     ],
   },
@@ -967,11 +1011,35 @@ async function reset() {
     );
   const vids = vendors.map((v) => v.id);
   if (vids.length) {
+    // The KYC placeholders the seed uploaded, before the answers that name them
+    // cascade away with the vendors.
+    const vendorKycFiles = [];
+    for (let i = 0; i < vids.length; i += 80)
+      vendorKycFiles.push(
+        ...(await get(
+          `vendor_kyc_answers?vendor_id=in.(${vids.slice(i, i + 80).join(',')})&file_path=not.is.null&select=file_path`,
+        )),
+      );
+    await removeObjects(
+      'vendor-kyc',
+      vendorKycFiles.map((a) => a.file_path),
+    );
     await delIn('menu_items', 'vendor_id', vids);
     await delIn('inventory_items', 'vendor_id', vids);
     await delIn('vendors', 'id', vids);
     entityIds.push(...vids);
   }
+  const runnerKycFiles = [];
+  for (let i = 0; i < ids.length; i += 80)
+    runnerKycFiles.push(
+      ...(await get(
+        `runner_kyc_answers?runner_id=in.(${ids.slice(i, i + 80).join(',')})&file_path=not.is.null&select=file_path`,
+      )),
+    );
+  await removeObjects(
+    'runner-kyc',
+    runnerKycFiles.map((a) => a.file_path),
+  );
   await delIn('runner_locations', 'user_id', ids);
   await delIn('runner_status', 'user_id', ids);
   await delIn('runners', 'user_id', ids);
@@ -3313,7 +3381,7 @@ async function main() {
           : null,
     });
 
-  // 9a. KYC rows + answers (placeholder file paths inside the vendor-kyc bucket)
+  // 9a. KYC rows + answers (file answers point at a placeholder image uploaded below)
   const kycRows = [],
     kycAnswers = [];
   for (const v of VENDORS) {
@@ -3338,10 +3406,13 @@ async function main() {
       const tA = t0 + between(0, 90) * MIN;
       if (r.type === 'file') {
         const file = r.key === 'shop_photo' ? 'front.jpg' : 'nin.jpg';
+        // The draw that used to be the size stays, so every choice after it is
+        // the same as before; the size recorded is the placeholder's own.
+        void between(120000, 900000);
         kycAnswers.push({
           vendor_id: v.id,
           requirement_key: r.key,
-          value: { name: file, size: between(120000, 900000), mime: 'image/jpeg' },
+          value: { name: file, size: KYC_PLACEHOLDER.length, mime: KYC_PLACEHOLDER_MIME },
           file_path: `${v.id}/${r.key}/${file}`,
           updated_at: iso(tA),
         });
@@ -3401,6 +3472,8 @@ async function main() {
   }
   await insert('vendor_kyc', kycRows);
   await insert('vendor_kyc_answers', kycAnswers);
+  const vendorKycPaths = kycAnswers.filter((a) => a.file_path).map((a) => a.file_path);
+  await uploadKycPlaceholders('vendor-kyc', vendorKycPaths);
   const reviewer = qa ?? ops;
   await rpc(reviewer, 'admin_review_kyc', { _vendor_id: VENDORS[9].id, _decision: 'approved' });
   await rpc(reviewer, 'admin_review_kyc', {
@@ -4064,10 +4137,12 @@ async function main() {
             : q.key === 'runner_licence'
               ? 'licence.jpg'
               : 'nin.jpg';
+        // As for stalls: keep the draw, record the placeholder's real size.
+        void between(140000, 950000);
         rKycAnswers.push({
           runner_id: r.id,
           requirement_key: q.key,
-          value: { name: file, size: between(140000, 950000), mime: 'image/jpeg' },
+          value: { name: file, size: KYC_PLACEHOLDER.length, mime: KYC_PLACEHOLDER_MIME },
           file_path: `${r.id}/${q.key}/${file}`,
           updated_at: iso(tA),
         });
@@ -4140,6 +4215,8 @@ async function main() {
   }
   await insert('runner_kyc', rKycRows);
   await insert('runner_kyc_answers', rKycAnswers);
+  const runnerKycPaths = rKycAnswers.filter((a) => a.file_path).map((a) => a.file_path);
+  await uploadKycPlaceholders('runner-kyc', runnerKycPaths);
   const rReviewer = qa ?? ops;
   await rpc(rReviewer, 'admin_review_runner_kyc', {
     _runner_id: RUNNERS[5].id,

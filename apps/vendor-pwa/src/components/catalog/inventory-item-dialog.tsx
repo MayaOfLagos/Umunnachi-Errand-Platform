@@ -151,7 +151,7 @@ export function InventoryItemDialog({
               control={form.control}
               name="name"
               label="Item name"
-              placeholder="Rice · 5kg bag"
+              placeholder="Rice (5kg)"
               help="As it appears in your stock list"
             />
             <div className="grid gap-4 sm:grid-cols-2">
