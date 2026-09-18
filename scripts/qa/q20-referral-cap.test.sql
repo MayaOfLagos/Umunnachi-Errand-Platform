@@ -9,8 +9,14 @@
 -- One fixture, two scenarios, each inside its own sub-block that is rolled back
 -- by a deliberate raise so the second starts from the same state as the first:
 --   A. the cap set one kobo above what the referrer has already earned, so this
---      referral's reward would cross it -> `over_cap`, `ineligible`, no money,
---      and the delivery still settles and balances;
+--      referral's reward would cross it -> `over_cap`, and the delivery still
+--      settles and balances. ADMIN-CONTROL BUILD (20260918000011, owner decision
+--      1 of 2026-09-18): over the cap the invited friend IS still paid and only
+--      the referrer's reward is withheld, so this now expects the referral
+--      `credited` with `outcome_reason = 'over_cap'` and exactly ONE
+--      referral_credit row (the invitee's). It used to expect `ineligible`, no
+--      money and a "Referral cap reached" note -- the rule the owner overturned.
+--      The full K1-K3 proof is `ac-k1k3-referrals.test.sql`;
 --   B. the live cap -> the referral is credited as before (the control).
 -- Both deliveries are driven through the real `runner_confirm_delivery` with the
 -- rider's uid in the JWT claims.
@@ -100,21 +106,29 @@ begin
     v_res := public.runner_confirm_delivery(v_o.id, null, v_o.runner_id::text || '/q20-proof.jpg');
     perform set_config('request.jwt.claims', '', true);
 
-    select r.status::text, r.admin_note into v_status, v_note from public.referrals r where r.id = v_ref.id;
+    select r.status::text, r.outcome_reason into v_status, v_note from public.referrals r where r.id = v_ref.id;
     select count(*) into v_credits from public.wallet_transactions wt
-     where wt.related_referral_id = v_ref.id and wt.type = 'referral_credit';
+     where wt.related_referral_id = v_ref.id and wt.type = 'referral_credit'
+       and wt.wallet_id = v_ref.invitee_id;
     select a.action into v_seam from public.audit_log a
-     where a.entity_id = v_ref.id and a.action like 'referral.%' order by a.created_at desc limit 1;
+     where a.entity_id = v_ref.id and a.action = 'referral.over_cap' order by a.created_at desc limit 1;
     v_chk := public.order_settlement_check(v_o.id);
 
     v_a := 'order status=' || coalesce(v_res ->> 'status', 'null') ||
            ', referral status=' || v_status ||
-           ', referral_credit rows=' || v_credits::text ||
+           ', invitee referral_credit rows=' || v_credits::text ||
+           ', referrer referral_credit rows=' ||
+             (select count(*) from public.wallet_transactions wt
+               where wt.related_referral_id = v_ref.id and wt.type = 'referral_credit'
+                 and wt.wallet_id = v_ref.referrer_id)::text ||
            ', audit=' || coalesce(v_seam, 'none') ||
            ', balanced=' || coalesce(v_chk ->> 'balanced', 'null') ||
-           ' | note: ' || coalesce(v_note, 'NONE') ||
-           (case when (v_res ->> 'status') = 'delivered' and v_status = 'ineligible'
-                  and v_credits = 0 and v_note like 'Referral cap reached%'
+           ' | outcome: ' || coalesce(v_note, 'NONE') ||
+           (case when (v_res ->> 'status') = 'delivered' and v_status = 'credited'
+                  and v_credits = 1 and v_note = 'over_cap' and v_seam = 'referral.over_cap'
+                  and not exists (select 1 from public.wallet_transactions wt
+                                   where wt.related_referral_id = v_ref.id and wt.type = 'referral_credit'
+                                     and wt.wallet_id = v_ref.referrer_id)
                   and (v_chk ->> 'balanced') = 'true'
                  then ' — PASS' else ' — FAIL' end);
     raise exception 'q20_rollback_a';

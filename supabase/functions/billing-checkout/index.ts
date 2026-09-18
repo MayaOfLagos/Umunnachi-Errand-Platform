@@ -114,8 +114,40 @@ Deno.serve(
       const tld = domain.slice(domain.lastIndexOf('.') + 1);
       return !UNUSABLE_TLDS.includes(tld);
     };
-    if (!usableEmail(email))
-      email = `${isRunnerPlan ? 'runner' : 'vendor'}-${partyId.slice(0, 8)}@errand.ng`;
+    // The fallback domain is the admin setting `payments.fallback_email_domain`
+    // (20260918000010, admin-control K7), no longer `errand.ng` written here: a
+    // domain nobody has bought, where Paystack sends the receipt. Its default is
+    // that same value, so nothing changes until an admin sets one Errand owns.
+    // Empty or not a domain is honoured: a clear 503 naming the setting, never
+    // an address on a domain the admin did not choose.
+    if (!usableEmail(email)) {
+      const { data: setting, error: settingError } = await sb
+        .from('admin_settings')
+        .select('value')
+        .eq('key', 'payments.fallback_email_domain')
+        .maybeSingle();
+      if (settingError)
+        throw new HttpError(
+          500,
+          'settings_unavailable',
+          'Could not read payments.fallback_email_domain to start the payment.',
+        );
+      const raw = typeof setting?.value === 'string' ? setting.value.trim().toLowerCase() : '';
+      const domain = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(raw)
+        ? raw
+        : null;
+      const synthetic = domain
+        ? `${isRunnerPlan ? 'runner' : 'vendor'}-${partyId.slice(0, 8)}@${domain}`
+        : null;
+      if (!synthetic || !usableEmail(synthetic))
+        throw new HttpError(
+          503,
+          'fallback_email_domain_not_set',
+          'Paying for a plan needs an email address, this account has none, and Errand has no usable fallback email domain set (payments.fallback_email_domain in admin settings). Ask Errand to set the domain.',
+          { setting: 'payments.fallback_email_domain' },
+        );
+      email = synthetic;
+    }
 
     const reference = `sub_${partyId.slice(0, 8)}_${p.code}_${Date.now()}`.replace(
       /[^A-Za-z0-9._=-]/g,

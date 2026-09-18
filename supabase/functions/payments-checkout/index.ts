@@ -358,7 +358,15 @@ async function checkoutUrlFor(
  * Paystack requires an email and rejects ones it considers undeliverable. An
  * Errand customer signs in by PHONE, so most of them have no email at all and
  * the demo data uses a reserved domain. Same fallback as billing-checkout, for
- * the same reason and on a domain we own.
+ * the same reason.
+ *
+ * The domain is the admin setting `payments.fallback_email_domain`
+ * (20260918000010, admin-control K7), not a literal: it was `errand.ng` written
+ * here, a domain nobody has bought, and Paystack sends its receipts to it. The
+ * setting's default is that same value, so nothing changes until an admin sets
+ * a domain Errand owns. Empty (or not a domain) is honoured: a customer with no
+ * email of their own gets a clear 503 naming the setting, never an address on a
+ * domain the admin did not choose.
  */
 const UNUSABLE_TLDS = ['test', 'example', 'invalid', 'localhost', 'local', 'demo', 'internal'];
 
@@ -371,13 +379,44 @@ function usableEmail(value: string | null): boolean {
   return !UNUSABLE_TLDS.includes(domain.slice(domain.lastIndexOf('.') + 1));
 }
 
+/**
+ * `payments.fallback_email_domain`, read with the service role on every call
+ * (no cache: an admin's change applies to the next payment). A bare domain
+ * such as `example.com.ng`; anything else is treated as not set.
+ */
+// deno-lint-ignore no-explicit-any
+async function fallbackEmailDomain(sb: any): Promise<string | null> {
+  const { data, error } = await sb
+    .from('admin_settings')
+    .select('value')
+    .eq('key', 'payments.fallback_email_domain')
+    .maybeSingle();
+  if (error)
+    throw new HttpError(
+      500,
+      'settings_unavailable',
+      'Could not read payments.fallback_email_domain to start the payment.',
+    );
+  const raw = typeof data?.value === 'string' ? data.value.trim().toLowerCase() : '';
+  return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(raw) ? raw : null;
+}
+
 // deno-lint-ignore no-explicit-any
 async function payableEmail(sb: any, email: string | null, userId: string): Promise<string> {
   if (usableEmail(email)) return email as string;
   const { data } = await sb.auth.admin.getUserById(userId);
   const fromAuth = data?.user?.email ?? null;
   if (usableEmail(fromAuth)) return fromAuth as string;
-  return `customer-${userId.slice(0, 8)}@errand.ng`;
+  const domain = await fallbackEmailDomain(sb);
+  const synthetic = domain ? `customer-${userId.slice(0, 8)}@${domain}` : null;
+  if (!synthetic || !usableEmail(synthetic))
+    throw new HttpError(
+      503,
+      'fallback_email_domain_not_set',
+      'Card and transfer payments need an email address, this account has none, and Errand has no usable fallback email domain set (payments.fallback_email_domain in admin settings). Pay from the wallet, or ask Errand to set the domain.',
+      { setting: 'payments.fallback_email_domain' },
+    );
+  return synthetic;
 }
 
 /**

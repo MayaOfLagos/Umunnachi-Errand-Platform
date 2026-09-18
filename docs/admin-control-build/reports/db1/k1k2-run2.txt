@@ -1,0 +1,25 @@
+customer ac-db1@customer.errand.demo · stall Chef Obinna's Grill · rider chisom-mbah@runner.errand.demo (index 5) · admin qa-admin@errand.test
+
+== K2 — referral.enabled: off refuses a new code (programme_off); a referral applied while on is honoured
+   PASS  the programme is on today (referral.enabled = true)  —  true
+   PASS  pass 1: the admin switched it off — ac-db1-invitee-mu7bpj49-1@customer.errand.demo applying ADAEZE26 is refused  —  HTTP 400 programme_off — "Errand is not running its invite-a-friend offer right now, so a friend's code cannot be used."
+   PASS  pass 2: the admin switched it off — ac-db1-invitee-mu7bpj49-1@customer.errand.demo applying ADAEZE26 is refused  —  HTTP 400 programme_off — "Errand is not running its invite-a-friend offer right now, so a friend's code cannot be used."
+   PASS  and no referral row was written  —  none
+   PASS  switched back on: the same code goes in, and the terms come back from the settings  —  pending; invitee ₦500.00, referrer ₦500.00, min ₦1,000.00 on total, types ["vendor_order","custom_errand"], lapses never
+   PASS  delivered (E14983) while the programme was off: the referral applied while it was on still pays both sides  —  referrer 50000 referral-referrer:e06b8961-e86f-49c5-abc9-bac5fdefbba3; invitee 50000 referral-invitee:e06b8961-e86f-49c5-abc9-bac5fdefbba3; order drift 0
+   PASS  the invitee reads what actually landed (customer_my_referral.reward_paid_kobo)  —  {"code":"ADAEZE26","status":"credited","applied_at":"2026-09-18T19:00:15.515667+00:00","expires_at":null,"rewarded_at":"2026-09-18T19:00:21.217964+00:00","outcome_reason":null,"reward_paid_kobo":50000,"referrer_first_name":"Adaeze"}
+   PASS  settling the same order again pays nothing more  —  no_pending_referral; 2 credit rows, still
+   PASS  the switch is back to what it was  —  true
+
+== K1 — over the referral cap the invited friend is still paid; only the referrer is withheld
+   E14984: referrer had earned ₦1,000.00, cap set to ₦1,000.01 for the delivery, then put back to ₦50,000.00
+   PASS  the friend got the ₦500.00 welcome bonus; the referrer got nothing  —  invitee 50000 referral-invitee:edd4ed35-3865-4e13-ad35-e3041ffd226c
+   PASS  recorded distinctly: credited, outcome_reason over_cap, referrer 0, invitee paid  —  {"id":"edd4ed35-3865-4e13-ad35-e3041ffd226c","status":"credited","outcome_reason":"over_cap","referrer_reward_kobo":0,"invitee_reward_kobo":50000,"rewarded_at":"2026-09-18T19:00:32.191391+00:00","invitee_first_order_id":"2fb65370-d1d0-4c36-ad26-3c44a01c7b0d"}
+   PASS  the admin reads it in admin_referrals as over_cap (not "voided"), reward_kobo = the referrer’s 0  —  reward_status over_cap, reward_kobo 0, invitee 50000, paid 50000
+   PASS  the audit row referral.over_cap carries both amounts  —  {"ref":"E14984","code":"ADAEZE26","cap_kobo":100001,"order_id":"2fb65370-d1d0-4c36-ad26-3c44a01c7b0d","invitee_id":"dae7d43b-01bd-4a26-8a13-2722668271ed","earned_kobo":100000,"referrer_id":"1347eb7c-db8d-4bb2-8849-05f7ff8007c9","outcome_reason":"over_cap","invitee_paid_kobo":50000,"referrer_paid_kobo":0,"would_have_paid_kobo":50000,"partial_reward_at_cap":false}
+   PASS  the referrer is not told a reward landed  —  "Invitee K1 Controlcheck you invited has had their first order delivered and got their welcome bonus. You have already earned the most Errand pays for referrals, so this one does not add to your wallet."
+   PASS  the delivery settled and balances  —  drift 0
+   PASS  settling it again pays nothing more  —  no_pending_referral
+   PASS  the cap is back to what it was  —  5000000
+
+ALL CHECKS PASSED

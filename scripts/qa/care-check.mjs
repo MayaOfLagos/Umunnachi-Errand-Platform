@@ -1066,7 +1066,18 @@ async function deliver(orderId) {
     `${win?.value} hours`,
   );
   const pct = settings.find((s) => s.key === 'cancellation.refund_pct')?.value ?? {};
-  const needed = ['created', 'vendor_pending', 'vendor_accepted', 'preparing', 'ready_for_pickup'];
+  // Admin-control K4 (20260918000012): runner_offered, runner_accepted and
+  // en_route have their own rows now, and the split reads them directly.
+  const needed = [
+    'created',
+    'vendor_pending',
+    'vendor_accepted',
+    'preparing',
+    'ready_for_pickup',
+    'runner_offered',
+    'runner_accepted',
+    'en_route',
+  ];
   check(
     needed.every((k) => pct[k] !== undefined),
     'cancellation.refund_pct covers every cancellable stage',
