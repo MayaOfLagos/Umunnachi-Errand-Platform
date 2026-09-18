@@ -50,11 +50,19 @@ interface Candidate {
   trips_count: number;
 }
 
+/**
+ * Used only when a settings row cannot be read at all — every value here is the
+ * value of its seeded row, and `loadSettings` below reads the live ones on every
+ * call. The offer window used to say 15 against a live 20 (admin-control P9,
+ * audit defect 17): a fallback that disagrees with the setting is a second,
+ * invisible configuration, and this one would have shortened every rider's
+ * accept window by five seconds the moment the row went missing.
+ */
 const DEFAULT_SETTINGS: Settings = {
   radius_expansion_km: [3, 5, 8],
   max_attempts: 3,
   candidates_per_attempt: 5,
-  offer_ttl_seconds: 15,
+  offer_ttl_seconds: 20,
   location_freshness_seconds: 90,
 };
 

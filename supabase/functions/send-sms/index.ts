@@ -35,6 +35,44 @@ interface SendSmsPayload {
 
 const TERMII_ENDPOINT = 'https://api.ng.termii.com/api/sms/send';
 
+/**
+ * The wording of the sign-in SMS is an admin setting, `auth.otp_sms_template`
+ * (admin-control P7): every person who signs in reads it, and the expiry it
+ * states is Supabase Auth configuration rather than anything in this file.
+ * `{code}` is the only substitution.
+ *
+ * The literal below is the same text as the seeded row, and is used only when
+ * the row cannot be read at all — no service key, no network, a bad response.
+ * An OTP must never fail to send because a settings read did.
+ */
+const OTP_TEMPLATE_FALLBACK =
+  'Ndeewo! Your Errand code is {code}. It expires in 5 minutes. Do not share this code with anyone.';
+
+async function otpMessage(otp: string): Promise<string> {
+  const url = Deno.env.get('SUPABASE_URL');
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  let template = OTP_TEMPLATE_FALLBACK;
+  if (url && key) {
+    try {
+      const res = await fetch(
+        `${url}/rest/v1/admin_settings?key=eq.auth.otp_sms_template&select=value`,
+        { headers: { apikey: key, authorization: `Bearer ${key}` } },
+      );
+      if (res.ok) {
+        const rows = (await res.json()) as Array<{ value?: unknown }>;
+        const value = rows?.[0]?.value;
+        if (typeof value === 'string' && value.trim() !== '') template = value;
+        else console.warn('[send-sms] auth.otp_sms_template is empty — using the built-in wording');
+      } else {
+        console.warn(`[send-sms] settings read ${res.status} — using the built-in wording`);
+      }
+    } catch (err) {
+      console.warn(`[send-sms] settings unreadable (${err}) — using the built-in wording`);
+    }
+  }
+  return template.replaceAll('{code}', otp);
+}
+
 async function sendViaTermii(phone: string, otp: string): Promise<Response> {
   const apiKey = Deno.env.get('TERMII_API_KEY');
   const senderId = Deno.env.get('TERMII_SENDER_ID') ?? 'Errand';
@@ -43,7 +81,7 @@ async function sendViaTermii(phone: string, otp: string): Promise<Response> {
   const body = {
     to: phone,
     from: senderId,
-    sms: `Ndeewo! Your Errand code is ${otp}. It expires in 5 minutes. Do not share this code with anyone.`,
+    sms: await otpMessage(otp),
     type: 'plain',
     channel: 'generic',
     api_key: apiKey,
