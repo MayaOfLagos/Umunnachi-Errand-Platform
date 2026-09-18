@@ -521,7 +521,7 @@ try {
         await dlg.waitFor({ state: 'visible' });
         await dlg
           .getByText(
-            /Refund to the customer|Nothing was paid|cannot be cancelled|Could not work out/,
+            /Refund to the customer|Nothing was paid|cannot be cancelled|is refused|Could not work out/,
           )
           .first()
           .waitFor({ timeout: 60_000 });
@@ -532,6 +532,14 @@ try {
         const b = pv.body ?? {};
         if (b.allowed === false) {
           check(text.includes(b.hint ?? '~'), `${ref} @${w}: the refusal hint is shown`);
+          // Everything the dialog asks for, typed: Confirm must still refuse.
+          await dlg.getByRole('textbox').first().fill('QA split-apps: the refusal holds');
+          await dlg.getByRole('textbox').last().fill('CANCEL');
+          await page.waitForTimeout(300);
+          check(
+            await dlg.getByRole('button', { name: 'Cancel order' }).isDisabled(),
+            `${ref} @${w}: Confirm stays disabled with a reason and CANCEL typed`,
+          );
         } else {
           for (const [k, label] of [
             ['refund_kobo', 'Refund to the customer'],

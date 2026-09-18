@@ -136,16 +136,19 @@ export function CancelOrderDialog({
 
         <CancelMoney preview={preview} error={previewError} />
 
-        <label className="flex items-start gap-2 text-sm font-normal">
-          <Checkbox
-            checked={override}
-            onCheckedChange={(c) => setOverride(c === true)}
-            aria-label="Override the share of the food refunded"
-          />
-          Refund a different share of the food
-        </label>
+        {/* No share to change on an order the preview refuses (errand_already_bought). */}
+        {preview?.allowed !== false && (
+          <label className="flex items-start gap-2 text-sm font-normal">
+            <Checkbox
+              checked={override}
+              onCheckedChange={(c) => setOverride(c === true)}
+              aria-label="Override the share of the food refunded"
+            />
+            Refund a different share of the food
+          </label>
+        )}
 
-        {override && (
+        {override && preview?.allowed !== false && (
           <Field>
             <FieldLabel htmlFor={`${fieldId}-pct`}>Share of the food refunded</FieldLabel>
             <InputGroup>
