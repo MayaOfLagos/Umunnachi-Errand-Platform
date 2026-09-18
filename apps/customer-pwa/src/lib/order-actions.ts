@@ -24,7 +24,6 @@
 import { revalidatePath } from 'next/cache';
 import { createServerClient } from '@errand/api-client/server';
 import { getCancelPreview } from '@/lib/cancel-preview';
-import { getOrder } from '@/lib/orders';
 import type { CancelPreview, CancelReason, DisputeReason } from '@/lib/order-care';
 
 export interface ActionResult {
@@ -161,9 +160,7 @@ export async function tipOrder(input: {
  * is not something to bet a promise about money on.
  */
 export async function previewCancel(orderId: string): Promise<CancelPreview | null> {
-  const order = await getOrder(orderId);
-  if (!order) return null;
-  return getCancelPreview(order);
+  return getCancelPreview(orderId);
 }
 
 /**

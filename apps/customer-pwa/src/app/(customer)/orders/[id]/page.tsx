@@ -85,7 +85,7 @@ export default async function TrackOrderPage({
   // What cancelling would pay, and to whom: the server's split, asked only when
   // the way out is offered at all. No preview (an error) means no drawer rather
   // than a drawer quoting a number nobody decided.
-  const cancelPreview = cancellable ? await getCancelPreview(order) : null;
+  const cancelPreview = cancellable ? await getCancelPreview(order.id) : null;
   const windowHours = disputeWindowHours(settings);
   const msLeft = disputeMsLeft(order.delivered_at, windowHours);
   const disputable = canDispute(order, windowHours);

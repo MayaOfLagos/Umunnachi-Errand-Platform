@@ -3,32 +3,21 @@ import 'server-only';
 /**
  * What cancelling this order would pay, and to whom — asked of the server.
  *
- * `customer_cancel_preview(_order_id)` (cancel-split build D3) is the only
- * source. It runs `order__cancel_split`, the same function
- * `customer_cancel_order` pays with, so the drawer quotes exactly what the tap
- * will do; the customer is resolved from the JWT and an order that is not
- * theirs is refused. Nothing is computed here.
+ * `customer_cancel_preview(_order_id)` (cancel-split build D3,
+ * `20260917000010`) is the only source. It runs `order__cancel_split`, the same
+ * function `customer_cancel_order` pays with, and `order__cancel_refusal`, the
+ * same rule it refuses with, so the drawer quotes exactly what the tap will do.
+ * The customer is resolved from the JWT and an order that is not theirs is
+ * refused. Nothing is computed here: an error means no preview, and no preview
+ * means the page offers no drawer rather than one quoting a number nobody
+ * decided.
  */
 import { createServerClient } from '@errand/api-client/server';
 import { parseCancelPreview, type CancelPreview } from '@/lib/order-care';
-import type { OrderDetailRow } from '@/lib/orders';
-import { stubCancelPreview } from '@/lib/cancel-preview.stub';
 
-/** PostgREST's "no such function" — the preview is not on the database yet. */
-function isMissingFunction(error: { code?: string; message?: string } | null): boolean {
-  if (!error) return false;
-  return error.code === 'PGRST202' || error.code === '42883';
-}
-
-export async function getCancelPreview(order: OrderDetailRow): Promise<CancelPreview | null> {
+export async function getCancelPreview(orderId: string): Promise<CancelPreview | null> {
   const sb = await createServerClient();
-  // Cast until `pnpm db:types` knows the function; the parser owns the shape.
-  const rpc = sb.rpc as unknown as (
-    fn: string,
-    args: Record<string, unknown>,
-  ) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }>;
-  const { data, error } = await rpc('customer_cancel_preview', { _order_id: order.id });
-  if (isMissingFunction(error)) return stubCancelPreview(order);
+  const { data, error } = await sb.rpc('customer_cancel_preview', { _order_id: orderId });
   if (error) return null;
   return parseCancelPreview(data);
 }
