@@ -16847,6 +16847,7 @@ export type Database = {
         Args: { _order_id: string; _runner_id: string }
         Returns: undefined
       }
+      order__errand_pickup: { Args: { _prep: Json }; Returns: unknown }
       order__expire_pending_intents: {
         Args: { _order_id: string; _why: string }
         Returns: number
