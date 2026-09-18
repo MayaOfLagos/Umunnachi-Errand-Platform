@@ -216,8 +216,15 @@ async function open(width, statePath, path) {
   await page.waitForTimeout(800);
   return { context, page, errors };
 }
+/**
+ * [page width, the width asked for]. Not `innerWidth`: under mobile emulation
+ * the layout viewport widens to fit content that overflows, so a page 657px
+ * wide reports an innerWidth of 657 and would pass a check against itself.
+ */
 const widthOk = (page) =>
-  page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  page
+    .evaluate(() => [Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), 0])
+    .then(([sw]) => [sw, page.viewportSize().width]);
 /** Page text with the narrow no-break space the customer app puts after ₦ made plain. */
 const textOf = async (loc) => ((await loc.innerText()) ?? '').replace(/[  ]/g, ' ');
 
@@ -374,7 +381,7 @@ try {
       );
       const credit = await creditRow(o.id, 'cancel-runner');
       console.log(
-        `\n${ref} (${o.status}) as ${creds.runner_name}; cancel-runner row: ${JSON.stringify(credit)}`,
+        `\n${ref} (${o.status}) as ${creds.runner_name ?? creds.name ?? creds.email}; cancel-runner row: ${JSON.stringify(credit)}`,
       );
       for (const w of [360, 1280]) {
         const { context, page, errors } = await open(w, s.file, `/delivery/cancelled/${o.id}`);
@@ -388,11 +395,11 @@ try {
         check(sw <= iw, `${ref} @${w}: no sideways scroll`, `${sw} <= ${iw}`);
         if (credit && credit.direction === '+') {
           check(
-            /You were paid for the trip/.test(text) && text.includes(naira(credit.amount_kobo)),
+            /Paid for the trip/.test(text) && text.includes(naira(credit.amount_kobo)),
             `${ref} @${w}: "You were paid for the trip ${naira(credit.amount_kobo)}" from the cancel-runner row`,
           );
         } else {
-          check(!/You were paid for the trip/.test(text), `${ref} @${w}: no row, no money line`);
+          check(!/Paid for the trip/.test(text), `${ref} @${w}: no row, no money line`);
         }
         check(errors.length === 0, `${ref} @${w}: no page or console errors`, errors.join(' | '));
         const file = join(OUT, `runner-cancelled-${ref}${tag}-${w}.png`);
@@ -520,8 +527,10 @@ try {
       }
       check(!/\d+%/.test(text), `support @${w}: no percentage typed into copy`);
       check(errors.length === 0, `support @${w}: no page or console errors`, errors.join(' | '));
-      await topic.scrollIntoViewIfNeeded();
-      await page.screenshot({
+      // The opened topic's own card: the answer is what is being proven.
+      const card = page.locator('article', { has: topic }).first();
+      await card.scrollIntoViewIfNeeded();
+      await card.screenshot({
         path: join(OUT, `${vendorApp ? 'vendor' : 'runner'}-support-topic${tag}-${w}.png`),
       });
       await context.close();

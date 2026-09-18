@@ -94,7 +94,7 @@ export default async function CancelledDeliveryPage({
 
           {paidKobo != null && (
             <Well className="mt-3 flex items-center justify-between gap-4">
-              <span className="text-ink text-[15px] font-semibold">You were paid for the trip</span>
+              <span className="text-ink text-[15px] font-semibold">Paid for the trip</span>
               <Money
                 kobo={paidKobo}
                 size="value"

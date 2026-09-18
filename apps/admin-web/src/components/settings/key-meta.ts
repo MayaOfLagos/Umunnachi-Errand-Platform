@@ -747,7 +747,7 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     key: 'cancellation.refund_pct',
     group: 'cancellation',
     label: 'Share of the food refunded, by cancellation stage',
-    help: 'The share of the food (the items subtotal) a customer gets back when an order is cancelled at each stage; the rest of the food money is paid to the stall for what it prepared. The fees follow a fixed rule: until a rider accepts, the delivery and service fees come back in full; once a rider has accepted, the rider is paid for the trip (never more than the delivery fee) and Errand keeps the service fee and the rest of the delivery fee. Before the stall accepts, the customer gets everything back. A custom errand has no stall, so its goods budget always comes back.',
+    help: 'The share of the food (the items subtotal) a customer gets back when an order is cancelled at each stage; the rest of the food money is paid to the stall for what it prepared. The fees follow a fixed rule: until a rider accepts, the delivery and service fees come back in full; once a rider has accepted, the rider is paid for the trip (never more than the delivery fee) and Errand keeps the service fee and the rest of the delivery fee. Before the stall accepts, the customer gets everything back. Ready for pickup also prices the two rider stages, while dispatch looks for a rider and once one has accepted. A custom errand has no stall, so its goods budget always comes back.',
     type: {
       kind: 'map',
       entryType: 'percent',
@@ -764,9 +764,10 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
         vendor_pending: 'Waiting on vendor',
         vendor_accepted: 'Vendor accepted',
         preparing: 'Preparing',
-        // Dispatch prices from this key too: `runner_offered` and
-        // `runner_accepted` read it (the food is made and nobody carries it yet).
-        ready_for_pickup: 'Ready, or waiting on a rider',
+        // `runner_offered` and `runner_accepted` read this key too (the food is
+        // made and nobody carries it yet); the help says so. Not in the label:
+        // the editor capitalises every word of an entry label.
+        ready_for_pickup: 'Ready for pickup',
         picked_up: 'Picked up',
       },
     },
