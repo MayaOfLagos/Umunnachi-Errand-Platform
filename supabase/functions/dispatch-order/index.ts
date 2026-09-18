@@ -10,9 +10,11 @@
  * INVOCATION
  *   POST /functions/v1/dispatch-order
  *   Body: { order_id: string }
- *   Auth: service-role JWT (admin server actions, cron), an admin's JWT, or the
+ *   Auth: service-role JWT (admin server actions, cron), an admin's JWT, the
  *         JWT of the owner of the order's vendor — so the vendor app can fire
- *         dispatch right after `ready_for_pickup` without holding any secret.
+ *         dispatch right after `ready_for_pickup` without holding any secret —
+ *         or, for a custom errand (no stall), the JWT of the errand's own
+ *         customer, whose app fires it once the errand is paid (fix-second R4).
  *
  * FLOW
  *   for each radius in dispatch.radius_expansion_km:
@@ -86,19 +88,39 @@ Deno.serve(async (req) => {
     // Load order + validate state
     const { data: order, error: orderErr } = await sb
       .from('orders')
-      .select('id, status, pickup_location, ref, vendor_id')
+      .select('id, status, pickup_location, ref, vendor_id, customer_id, type')
       .eq('id', body.order_id)
       .single();
     if (orderErr || !order) return json({ error: 'order_not_found' }, 404);
 
     if (caller.kind === 'user' && !caller.isAdmin) {
-      if (!order.vendor_id || !caller.vendorId || order.vendor_id !== caller.vendorId) {
+      const ownsStall =
+        !!order.vendor_id && !!caller.vendorId && order.vendor_id === caller.vendorId;
+      // Fix-second R4. A custom errand has no stall to send it out, so the
+      // customer who paid for it may start the search, and nobody else.
+      const ownsErrand =
+        order.type === 'custom_errand' && !order.vendor_id && order.customer_id === caller.userId;
+      if (!ownsStall && !ownsErrand) {
         return json({ error: 'forbidden' }, 403);
       }
     }
 
     if (order.status !== 'ready_for_pickup') {
       return json({ error: 'wrong_state', state: order.status }, 409);
+    }
+
+    // A search already running for this order holds a live offer. Starting a
+    // second loop beside it would offer the same order to two riders at once;
+    // now that a customer's app can fire this too, that is one tap away.
+    const { data: live } = await sb
+      .from('runner_offers')
+      .select('id')
+      .eq('order_id', body.order_id)
+      .eq('status', 'pending')
+      .gt('expires_at', new Date().toISOString())
+      .limit(1);
+    if (live && live.length > 0) {
+      return json({ error: 'already_dispatching' }, 409);
     }
 
     // Load runtime settings

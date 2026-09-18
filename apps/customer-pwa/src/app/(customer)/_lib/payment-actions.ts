@@ -22,6 +22,7 @@ import { randomUUID } from 'node:crypto';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { EdgeFunctionError, invokeEdgeFunction } from '@/lib/edge';
+import { dispatchIfReadyErrand } from '@/lib/errand-dispatch';
 import { formatNaira } from '@/lib/format';
 
 export type PayResult<T> =
@@ -217,6 +218,16 @@ export async function verifyPayment(
     // busting anyway: the wallet page is force-dynamic and the order pages read
     // live. Cost me a screenshot to find; leaving the reason here so it is not
     // re-added.
+
+    // Fix-second R4. A card-paid custom errand has no stall to send it to
+    // dispatch, so the return from Paystack does. It reads the order rather than
+    // `applied`: the webhook usually confirms first, and then this call only
+    // answers `already_captured` for an errand that still needs a rider.
+    const orderId = typeof res.state?.order_id === 'string' ? res.state.order_id : null;
+    if (res.status === 'success' && orderId) {
+      await dispatchIfReadyErrand(orderId).catch(() => false);
+    }
+
     return { ok: true, data: { applied: res.applied, status: res.status, state: res.state } };
   } catch (e) {
     return failure(e);
