@@ -3620,7 +3620,10 @@ export type Database = {
           id: string
           invitee_first_order_id: string | null
           invitee_id: string
+          invitee_reward_kobo: number | null
+          outcome_reason: string | null
           referrer_id: string
+          referrer_reward_kobo: number | null
           rewarded_at: string | null
           status: Database["public"]["Enums"]["referral_status"]
         }
@@ -3634,7 +3637,10 @@ export type Database = {
           id?: string
           invitee_first_order_id?: string | null
           invitee_id: string
+          invitee_reward_kobo?: number | null
+          outcome_reason?: string | null
           referrer_id: string
+          referrer_reward_kobo?: number | null
           rewarded_at?: string | null
           status?: Database["public"]["Enums"]["referral_status"]
         }
@@ -3648,7 +3654,10 @@ export type Database = {
           id?: string
           invitee_first_order_id?: string | null
           invitee_id?: string
+          invitee_reward_kobo?: number | null
+          outcome_reason?: string | null
           referrer_id?: string
+          referrer_reward_kobo?: number | null
           rewarded_at?: string | null
           status?: Database["public"]["Enums"]["referral_status"]
         }
@@ -10429,6 +10438,7 @@ export type Database = {
           code: string | null
           computed_flags: string[] | null
           created_at: string | null
+          expires_at: string | null
           flagged_at: string | null
           flagged_by: string | null
           flags: string[] | null
@@ -10443,13 +10453,17 @@ export type Database = {
           invitee_id: string | null
           invitee_name: string | null
           invitee_phone: string | null
+          invitee_reward_kobo: number | null
           is_flagged: boolean | null
           manual_flags: string[] | null
+          outcome_reason: string | null
+          paid_kobo: number | null
           referrer_id: string | null
           referrer_name: string | null
           referrer_phone: string | null
           referrer_referral_count: number | null
           referrer_referrals_24h: number | null
+          referrer_reward_kobo: number | null
           reward_kobo: number | null
           reward_status: string | null
           rewarded_at: string | null
@@ -14430,13 +14444,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["runner_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -14446,8 +14453,8 @@ export type Database = {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
@@ -14459,13 +14466,20 @@ export type Database = {
           {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["wallet_id"]
+            columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -16394,6 +16408,7 @@ export type Database = {
         }
         Returns: string
       }
+      admin__read_only_setting: { Args: { _key: string }; Returns: boolean }
       admin__refund_to_wallet: {
         Args: {
           _amount_kobo: number
@@ -16407,6 +16422,7 @@ export type Database = {
         Args: { _runner_id: string }
         Returns: Json
       }
+      admin__secret_shaped_key: { Args: { _key: string }; Returns: boolean }
       admin__setting_num: {
         Args: { _default: number; _key: string }
         Returns: number

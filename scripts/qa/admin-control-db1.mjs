@@ -419,17 +419,48 @@ for (const k of want)
     });
     return path;
   };
-  /** The stall hands it over and the rider delivers it, each through their own RPC. */
-  const deliver = async (orderId) => {
+  /** The stall hands it over and the rider collects it, each through their own RPC. */
+  const toPickedUp = async (orderId) => {
     await stallTo(orderId, 'ready_for_pickup');
     await riderAccepts(orderId);
     const [st] = await get(`orders?select=pickup_code&id=eq.${orderId}`);
     await rpcAs(rideTok, 'runner_confirm_pickup', { _order_id: orderId, _code: st.pickup_code });
-    return rpcAs(rideTok, 'runner_confirm_delivery', {
+  };
+  /** The rider delivers it (which settles it, and settles a referral). */
+  const confirmDelivery = async (orderId) =>
+    rpcAs(rideTok, 'runner_confirm_delivery', {
       _order_id: orderId,
       _photo_path: await upload('ac-db1-delivered'),
     });
-  };
+
+  /** A brand-new customer for one referral: a code only goes in before a first order. */
+  let inviteeN = 0;
+  const newInvitee = async (label) =>
+    qaCustomer(
+      `ac-db1-invitee-${runTag}-${++inviteeN}@customer.errand.demo`,
+      `Invitee ${label} Controlcheck`,
+    );
+  const [custCode] = await get(`referral_codes?select=code&user_id=eq.${cust.id}`);
+  const referralOf = async (inviteeId) =>
+    (
+      await get(
+        `referrals?select=id,status,outcome_reason,referrer_reward_kobo,invitee_reward_kobo,rewarded_at,invitee_first_order_id&invitee_id=eq.${inviteeId}`,
+      )
+    )[0];
+  const creditsOf = async (referralId) =>
+    get(
+      `wallet_transactions?select=id,wallet_id,amount_kobo,idempotency_key&related_referral_id=eq.${referralId}&type=eq.referral_credit`,
+    );
+  // What the QA customer has earned as a referrer: every referral credit in its
+  // wallet (it never applied a code itself, so all of them are as the referrer),
+  // which is exactly what settle__referral measures against the cap.
+  const earnedBy = async (uid) =>
+    (
+      await get(
+        `wallet_transactions?select=amount_kobo&wallet_id=eq.${uid}&type=eq.referral_credit&status=eq.completed`,
+      )
+    ).reduce((s, x) => s + Number(x.amount_kobo), 0);
+  const rewardSetting = async (key) => Number(await settingOf(key));
 
   // ===========================================================================
   if (run('k7')) {
@@ -496,6 +527,197 @@ for (const k of want)
       (await settingOf('payments.fallback_email_domain')) === (before ?? 'errand.ng'),
       'and the setting is back to what it was',
       JSON.stringify(await settingOf('payments.fallback_email_domain')),
+    );
+  }
+
+  // ===========================================================================
+  if (run('k2')) {
+    section(
+      'K2 — referral.enabled: off refuses a new code (programme_off); a referral applied while on is honoured',
+    );
+    const before = await settingOf('referral.enabled');
+    check(
+      before === true,
+      'the programme is on today (referral.enabled = true)',
+      JSON.stringify(before),
+    );
+    const rewardR = await rewardSetting('referral.reward_referrer_kobo');
+    const rewardI = await rewardSetting('referral.reward_invitee_kobo');
+    const inv = await newInvitee('K2');
+    try {
+      await setSetting('referral.enabled', false);
+      for (const pass of [1, 2])
+        await refuses(
+          inv.tok,
+          'customer_apply_referral_code',
+          { _code: custCode.code },
+          'programme_off',
+          `pass ${pass}: the admin switched it off — ${inv.email} applying ${custCode.code} is refused`,
+        );
+      check(
+        !(await referralOf(inv.id)),
+        'and no referral row was written',
+        (await referralOf(inv.id)) ? 'a row exists' : 'none',
+      );
+      await setSetting('referral.enabled', true);
+      const applied = await rpcAs(inv.tok, 'customer_apply_referral_code', {
+        _code: custCode.code,
+      });
+      const pending = await referralOf(inv.id);
+      check(
+        pending?.status === 'pending' &&
+          Number(applied.reward_invitee_kobo) === rewardI &&
+          applied.min_order_basis === 'total' &&
+          JSON.stringify(applied.qualifying_order_types) ===
+            JSON.stringify(['vendor_order', 'custom_errand']),
+        'switched back on: the same code goes in, and the terms come back from the settings',
+        `${pending?.status}; invitee ${naira(applied.reward_invitee_kobo)}, referrer ${naira(applied.reward_referrer_kobo)}, min ${naira(applied.min_order_kobo)} on ${applied.min_order_basis}, types ${JSON.stringify(applied.qualifying_order_types)}, lapses ${applied.expires_at ?? 'never'}`,
+      );
+
+      // The first order, delivered with the programme switched OFF again: the
+      // promise made while it was on is kept (F54).
+      const o = await place(inv);
+      await toPickedUp(o.order_id);
+      await setSetting('referral.enabled', false);
+      await confirmDelivery(o.order_id);
+      await setSetting('referral.enabled', true);
+      const done = await referralOf(inv.id);
+      const credits = await creditsOf(done.id);
+      const toRef = credits.filter((c) => c.wallet_id === cust.id);
+      const toInv = credits.filter((c) => c.wallet_id === inv.id);
+      const settle = await svcRpc('order_settlement_check', { _order_id: o.order_id });
+      check(
+        done.status === 'credited' &&
+          done.outcome_reason === null &&
+          toRef.reduce((s, c) => s + Number(c.amount_kobo), 0) === rewardR &&
+          toInv.reduce((s, c) => s + Number(c.amount_kobo), 0) === rewardI &&
+          Number(done.referrer_reward_kobo) === rewardR &&
+          Number(done.invitee_reward_kobo) === rewardI &&
+          done.invitee_first_order_id === o.order_id &&
+          settle?.balanced === true,
+        `delivered (${o.ref}) while the programme was off: the referral applied while it was on still pays both sides`,
+        `referrer ${toRef.map((c) => c.amount_kobo + ' ' + c.idempotency_key).join(',')}; invitee ${toInv.map((c) => c.amount_kobo + ' ' + c.idempotency_key).join(',')}; order drift ${settle?.drift_kobo}`,
+      );
+      const mine = await rpcAs(inv.tok, 'customer_my_referral', {});
+      check(
+        Number(mine.reward_paid_kobo) === rewardI && mine.status === 'credited',
+        'the invitee reads what actually landed (customer_my_referral.reward_paid_kobo)',
+        JSON.stringify(mine),
+      );
+      const again = await svcRpc('settle__referral', { _order_id: o.order_id });
+      check(
+        again?.applies === false &&
+          again?.why === 'no_pending_referral' &&
+          (await creditsOf(done.id)).length === credits.length,
+        'settling the same order again pays nothing more',
+        `${again?.why}; ${credits.length} credit rows, still`,
+      );
+    } finally {
+      await setSetting('referral.enabled', before ?? true);
+    }
+    check(
+      (await settingOf('referral.enabled')) === (before ?? true),
+      'the switch is back to what it was',
+      JSON.stringify(await settingOf('referral.enabled')),
+    );
+  }
+
+  // ===========================================================================
+  if (run('k1')) {
+    section(
+      'K1 — over the referral cap the invited friend is still paid; only the referrer is withheld',
+    );
+    const capBefore = await settingOf('referral.max_earnings_per_user_kobo');
+    const rewardI = await rewardSetting('referral.reward_invitee_kobo');
+    const inv = await newInvitee('K1');
+    await rpcAs(inv.tok, 'customer_apply_referral_code', { _code: custCode.code });
+    const o = await place(inv);
+    await toPickedUp(o.order_id);
+    const earned = await earnedBy(cust.id);
+    const refBal0 = await balance(cust.id);
+    const invBal0 = await balance(inv.id);
+    try {
+      // The QA referrer has earned `earned`; one kobo more is the cap, so this
+      // referral's reward would cross it.
+      await setSetting('referral.max_earnings_per_user_kobo', earned + 1);
+      await confirmDelivery(o.order_id);
+    } finally {
+      await setSetting('referral.max_earnings_per_user_kobo', capBefore);
+    }
+    const done = await referralOf(inv.id);
+    const credits = await creditsOf(done.id);
+    const settle = await svcRpc('order_settlement_check', { _order_id: o.order_id });
+    const [row] = await (
+      await fetch(`${U}/rest/v1/admin_referrals?select=*&id=eq.${done.id}`, {
+        headers: { apikey: ANON, authorization: `Bearer ${adminTok}` },
+      })
+    ).json();
+    const [told] = await get(
+      `notification_log?select=payload&user_id=eq.${cust.id}&template_key=eq.referral_credited&channel=eq.in_app&order=created_at.desc&limit=1`,
+    );
+    const [audit] = await get(
+      `audit_log?select=action,after&entity_id=eq.${done.id}&action=eq.referral.over_cap`,
+    );
+    console.log(
+      `   ${o.ref}: referrer had earned ${naira(earned)}, cap set to ${naira(earned + 1)} for the delivery, then put back to ${naira(capBefore)}`,
+    );
+    check(
+      credits.length === 1 &&
+        credits[0].wallet_id === inv.id &&
+        Number(credits[0].amount_kobo) === rewardI &&
+        (await balance(inv.id)) - invBal0 === rewardI &&
+        (await balance(cust.id)) - refBal0 === 0,
+      `the friend got the ${naira(rewardI)} welcome bonus; the referrer got nothing`,
+      credits
+        .map(
+          (c) =>
+            `${c.wallet_id === inv.id ? 'invitee' : 'referrer'} ${c.amount_kobo} ${c.idempotency_key}`,
+        )
+        .join(', '),
+    );
+    check(
+      done.status === 'credited' &&
+        done.outcome_reason === 'over_cap' &&
+        Number(done.referrer_reward_kobo) === 0 &&
+        Number(done.invitee_reward_kobo) === rewardI,
+      'recorded distinctly: credited, outcome_reason over_cap, referrer 0, invitee paid',
+      JSON.stringify(done),
+    );
+    check(
+      row?.reward_status === 'over_cap' &&
+        Number(row?.reward_kobo) === 0 &&
+        Number(row?.invitee_reward_kobo) === rewardI &&
+        Number(row?.paid_kobo) === rewardI,
+      'the admin reads it in admin_referrals as over_cap (not "voided"), reward_kobo = the referrer’s 0',
+      `reward_status ${row?.reward_status}, reward_kobo ${row?.reward_kobo}, invitee ${row?.invitee_reward_kobo}, paid ${row?.paid_kobo}`,
+    );
+    check(
+      Boolean(audit) && Number(audit.after?.invitee_paid_kobo) === rewardI,
+      'the audit row referral.over_cap carries both amounts',
+      JSON.stringify(audit?.after ?? null),
+    );
+    check(
+      !/Your reward is in your wallet/.test(told?.payload?.body ?? '') &&
+        /welcome bonus/.test(told?.payload?.body ?? ''),
+      'the referrer is not told a reward landed',
+      `"${told?.payload?.body ?? 'nothing'}"`,
+    );
+    check(
+      settle?.balanced === true,
+      'the delivery settled and balances',
+      `drift ${settle?.drift_kobo}`,
+    );
+    const again = await svcRpc('settle__referral', { _order_id: o.order_id });
+    check(
+      again?.why === 'no_pending_referral' && (await creditsOf(done.id)).length === 1,
+      'settling it again pays nothing more',
+      `${again?.why}`,
+    );
+    check(
+      JSON.stringify(await settingOf('referral.max_earnings_per_user_kobo')) ===
+        JSON.stringify(capBefore),
+      'the cap is back to what it was',
+      JSON.stringify(await settingOf('referral.max_earnings_per_user_kobo')),
     );
   }
 
