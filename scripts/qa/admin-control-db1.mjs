@@ -721,6 +721,121 @@ for (const k of want)
     );
   }
 
+  // ===========================================================================
+  /** One cancel's money, read from its own rows: refund, stall, rider, Errand, errand spend. */
+  const sharesOf = async (orderId, since) => {
+    const m = await moneyOf(orderId);
+    const refund = m.wallet
+      .filter((x) => x.type === 'refund' && x.wallet_id !== vendor.owner_id)
+      .filter((x) => !since || !since.wallet.some((y) => y.id === x.id))
+      .reduce((s, x) => s + Number(x.amount_kobo), 0);
+    return {
+      m,
+      refund,
+      vendor: byKey(m, 'cancel-vendor', orderId),
+      runner: byKey(m, 'cancel-runner', orderId),
+      spend: byKey(m, 'cancel-errand-spend', orderId),
+      platform: m.ledger
+        .filter((l) => l.source === 'cancellation_retained')
+        .reduce((s, l) => s + Number(l.signed_kobo), 0),
+      other: m.ledger.filter((l) => l.source !== 'cancellation_retained'),
+    };
+  };
+  const orderOf = async (orderId) =>
+    (
+      await get(
+        `orders?select=id,ref,type,status,subtotal_kobo,delivery_fee_kobo,service_fee_kobo,tip_kobo,runner_fee_kobo,total_kobo,runner_id&id=eq.${orderId}`,
+      )
+    )[0];
+  const food = (o, g) => Math.round((Number(o.subtotal_kobo) * g) / 100);
+  const R = (o) => Math.min(Number(o.runner_fee_kobo), Number(o.delivery_fee_kobo));
+
+  if (run('k4')) {
+    section(
+      'K4 — every cancellation stage has its own row in cancellation.refund_pct; a missing stage refunds the food in full',
+    );
+    const policy0 = await settingOf('cancellation.refund_pct');
+    check(
+      policy0.runner_offered === policy0.ready_for_pickup &&
+        policy0.runner_accepted === policy0.ready_for_pickup &&
+        policy0.en_route === policy0.picked_up,
+      'runner_offered, runner_accepted and en_route have rows, set to what they read before',
+      JSON.stringify(policy0),
+    );
+    /** The admin changes the table for exactly one cancel, then puts it back. */
+    const withPolicy = async (policy, fn) => {
+      await setSetting('cancellation.refund_pct', policy);
+      try {
+        return await fn();
+      } finally {
+        await setSetting('cancellation.refund_pct', policy0);
+      }
+    };
+
+    for (const pass of [1, 2]) {
+      const p = await place(cust, 5000);
+      await stallTo(p.order_id, 'ready_for_pickup');
+      await riderAccepts(p.order_id);
+      const o = await orderOf(p.order_id);
+      const [pv, c] = await withPolicy({ ...policy0, runner_accepted: 35 }, async () => [
+        await rpcAs(cust.tok, 'customer_cancel_preview', { _order_id: p.order_id }),
+        await rpcAs(cust.tok, 'customer_cancel_order', {
+          _order_id: p.order_id,
+          _reason: 'too_slow',
+        }),
+      ]);
+      const got = await sharesOf(p.order_id);
+      const want = {
+        refund: food(o, 35) + Number(o.tip_kobo),
+        vendor: Number(o.subtotal_kobo) - food(o, 35),
+        runner: R(o),
+        platform: Number(o.service_fee_kobo) + Number(o.delivery_fee_kobo) - R(o),
+      };
+      const settle = await svcRpc('order_settlement_check', { _order_id: p.order_id });
+      check(
+        pv.refund_pct === 35 &&
+          c.refund_pct === 35 &&
+          got.refund === want.refund &&
+          got.vendor === want.vendor &&
+          got.runner === want.runner &&
+          got.platform === want.platform &&
+          Number(pv.refund_kobo) === want.refund &&
+          settle?.balanced === true,
+        `pass ${pass}: runner_accepted set to 35 (ready_for_pickup still ${policy0.ready_for_pickup}) — ${o.ref} cancelled by the customer at runner_accepted refunds 35% of the food`,
+        `refund ${naira(got.refund)} (want ${naira(want.refund)}), stall ${naira(got.vendor)}, rider ${naira(got.runner)}, Errand ${naira(got.platform)}; preview ${pv.refund_pct}%; drift ${settle?.drift_kobo}`,
+      );
+      printRows(got.m, who);
+    }
+
+    const { preparing: _dropped, ...withoutPreparing } = policy0;
+    const p = await place(cust, 0);
+    await stallTo(p.order_id, 'preparing');
+    const [pv, c] = await withPolicy(withoutPreparing, async () => [
+      await rpcAs(cust.tok, 'customer_cancel_preview', { _order_id: p.order_id }),
+      await rpcAs(cust.tok, 'customer_cancel_order', {
+        _order_id: p.order_id,
+        _reason: 'changed_mind',
+      }),
+    ]);
+    const got = await sharesOf(p.order_id);
+    const settle = await svcRpc('order_settlement_check', { _order_id: p.order_id });
+    check(
+      c.refund_pct === 100 &&
+        pv.refund_pct === 100 &&
+        got.refund === Number(c.paid_kobo) &&
+        got.vendor === 0 &&
+        got.platform === 0 &&
+        settle?.balanced === true,
+      `the admin removes the preparing row — ${c.ref ?? p.ref} cancelled at preparing gives the food back in full (was: none)`,
+      `refund ${naira(got.refund)} of paid ${naira(c.paid_kobo)}, stall ${naira(got.vendor)}; drift ${settle?.drift_kobo}`,
+    );
+    check(
+      JSON.stringify(await settingOf('cancellation.refund_pct')) === JSON.stringify(policy0),
+      'the table is back to what it was',
+      JSON.stringify(await settingOf('cancellation.refund_pct')),
+    );
+  }
+
   console.log(`\n${failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'}`);
   process.exit(failures === 0 ? 0 : 1);
 })().catch((e) => {
