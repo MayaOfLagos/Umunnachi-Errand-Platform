@@ -1,0 +1,22 @@
+customer ac-db1@customer.errand.demo · stall Chef Obinna's Grill · rider chisom-mbah@runner.errand.demo (index 5) · admin qa-admin@errand.test
+
+== K4 — every cancellation stage has its own row in cancellation.refund_pct; a missing stage refunds the food in full
+   PASS  runner_offered, runner_accepted and en_route have rows, set to what they read before  —  {"created":100,"en_route":0,"picked_up":0,"preparing":50,"runner_offered":20,"vendor_pending":100,"runner_accepted":20,"vendor_accepted":50,"ready_for_pickup":20}
+   PASS  pass 1: runner_accepted set to 35 (ready_for_pickup still 20) — E15052 cancelled by the customer at runner_accepted refunds 35% of the food  —  refund ₦3,900.00 (want ₦3,900.00), stall ₦7,150.00, rider ₦925.35, Errand ₦275.00; preview 35%; drift 0
+   rows:
+     wallet_tx        spend-       1225035  customer  order-payment:1f139aff-c86e-474f-8dc9-995a6c9ee907:51d49e31-1ecd-48b3-a183-00a13c84d0f3
+     wallet_tx        refund+       390000  customer  refund:1f139aff-c86e-474f-8dc9-995a6c9ee907:cancel
+     wallet_tx        earning+       92535  rider     cancel-runner:1f139aff-c86e-474f-8dc9-995a6c9ee907
+     wallet_tx        earning+      715000  stall     cancel-vendor:1f139aff-c86e-474f-8dc9-995a6c9ee907
+     platform_ledger  cancellation_retained     27500  Errand    platform:retained:1f139aff-c86e-474f-8dc9-995a6c9ee907
+   PASS  pass 2: runner_accepted set to 35 (ready_for_pickup still 20) — E15053 cancelled by the customer at runner_accepted refunds 35% of the food  —  refund ₦3,900.00 (want ₦3,900.00), stall ₦7,150.00, rider ₦925.35, Errand ₦275.00; preview 35%; drift 0
+   rows:
+     wallet_tx        spend-       1225035  customer  order-payment:c4662426-6959-4e4e-9d65-134326d17681:30c97432-812f-4790-8d31-3e483d310d23
+     wallet_tx        earning+       92535  rider     cancel-runner:c4662426-6959-4e4e-9d65-134326d17681
+     wallet_tx        earning+      715000  stall     cancel-vendor:c4662426-6959-4e4e-9d65-134326d17681
+     wallet_tx        refund+       390000  customer  refund:c4662426-6959-4e4e-9d65-134326d17681:cancel
+     platform_ledger  cancellation_retained     27500  Errand    platform:retained:c4662426-6959-4e4e-9d65-134326d17681
+   PASS  the admin removes the preparing row — E15054 cancelled at preparing gives the food back in full (was: none)  —  refund ₦12,200.35 of paid ₦12,200.35, stall ₦0.00; drift 0
+   PASS  the table is back to what it was  —  {"created":100,"en_route":0,"picked_up":0,"preparing":50,"runner_offered":20,"vendor_pending":100,"runner_accepted":20,"vendor_accepted":50,"ready_for_pickup":20}
+
+ALL CHECKS PASSED

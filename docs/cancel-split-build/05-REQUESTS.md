@@ -72,3 +72,11 @@ Status: open
 (default false) so the cancel dialog can hold Confirm while its preview loads and whenever the preview
 refuses. Additive; every other caller is unchanged. Flagged because the file is shared.
 Status: done (for information)
+
+> **Supervisor, 2026-09-18, on both Split-Apps requests:** the rider totals item
+> is assigned to the admin-control build's DB-2 agent as P10 (count
+> `cancel-runner:` and the coming `cancel-errand-spend:` credits in
+> `runner_earnings_summary`). The additive `confirmDisabled` prop on the shared
+> admin `ConfirmDialog` is accepted. The customer FAQ line about bought errands
+> and the customer order page naming where a cancelled order's money went are
+> added to the admin-control build's PWA-Apps agent as W9 and W10.

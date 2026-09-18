@@ -16487,6 +16487,10 @@ export type Database = {
         Returns: undefined
       }
       admin_dispatch_boost_ceiling: { Args: never; Returns: number }
+      admin_dispute_preview: {
+        Args: { _order_id: string; _refund_kobo?: number }
+        Returns: Json
+      }
       admin_extend_runner_subscription: {
         Args: { _days: number; _note?: string; _runner_id: string }
         Returns: Json
@@ -16886,7 +16890,12 @@ export type Database = {
         Returns: undefined
       }
       order__cancel_split: {
-        Args: { _order_id: string; _override_pct?: number; _stage: string }
+        Args: {
+          _min_refund_kobo?: number
+          _order_id: string
+          _override_pct?: number
+          _stage: string
+        }
         Returns: Json
       }
       order__enforce_active_limit: {

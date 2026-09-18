@@ -483,21 +483,25 @@ begin
   exception when others then
     v_err := sqlerrm;
   end;
+  -- ADMIN-CONTROL BUILD K5 (20260918000013): the admin is no longer refused.
+  -- The customer's refusal is unchanged (asserted above); the admin's preview
+  -- now allows the cancel and shows the repayment it would make to the rider.
+  -- This step only READS that preview, so the errand can still finish by
+  -- delivery below; the cancel itself is proved in
+  -- `scripts/qa/ac-k5k6-admin-money-powers.test.sql` and through REST in
+  -- `scripts/qa/admin-control-db1.mjs k5`.
   perform pg_temp.sc_as(v_admin);
-  begin
-    perform public.admin_cancel_order(v_id, 'QA split: errand already bought', null);
-    v_body := 'it succeeded';
-  exception when others then
-    v_body := sqlerrm;
-  end;
+  v_c := public.admin_cancel_preview(v_id, null);
+  v_body := 'preview allowed ' || (v_c ->> 'allowed') || ', repays the rider ' || (v_c ->> 'errand_spend_kobo');
   perform pg_temp.sc_as(null);
-  insert into sc_results(step, detail) values ('14 · errand with ₦2,500 spent: customer and admin refused',
+  insert into sc_results(step, detail) values ('14 · errand with ₦2,500 spent: the customer refused, the admin may cancel and repay the rider (K5)',
     format('preview allowed %s refusal %s; customer %s; admin %s; status %s; wallet rows %s -> %s',
            v_pre ->> 'allowed', v_pre ->> 'refusal', v_err, v_body,
            (select status from public.orders where id = v_id), v_n,
            (select count(*) from public.wallet_transactions where related_order_id = v_id)) ||
     case when not (v_pre ->> 'allowed')::boolean and (v_pre ->> 'refusal') = 'errand_already_bought'
-              and v_err = 'errand_already_bought' and v_body = 'errand_already_bought'
+              and v_err = 'errand_already_bought'
+              and (v_c ->> 'allowed')::boolean and (v_c ->> 'errand_spend_kobo')::bigint = 250000
               and (select status from public.orders where id = v_id) = 'runner_accepted'
               and (select count(*) from public.wallet_transactions where related_order_id = v_id) = v_n
          then ' — PASS' else ' — FAIL' end);

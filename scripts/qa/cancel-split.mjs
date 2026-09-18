@@ -273,16 +273,11 @@ const run = (k) => want.size === 0 || want.has(k);
   );
   const [policyRow] = await get('admin_settings?select=value&key=eq.cancellation.refund_pct');
   const policy = policyRow.value;
+  // Admin-control K4 (20260918000012): every stage reads its own row; there is
+  // no mapping any more, and a stage missing from the table refunds the food in
+  // full (it used to read 0).
   const gFor = (stage) =>
-    Number(
-      policy[
-        {
-          runner_offered: 'ready_for_pickup',
-          runner_accepted: 'ready_for_pickup',
-          en_route: 'picked_up',
-        }[stage] ?? stage
-      ] ?? 0,
-    );
+    typeof policy[stage] === 'number' ? Math.max(0, Math.min(100, Math.round(policy[stage]))) : 100;
 
   const who = {
     [custId]: 'customer',
