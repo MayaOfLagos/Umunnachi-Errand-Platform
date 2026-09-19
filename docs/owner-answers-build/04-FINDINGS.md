@@ -5,6 +5,32 @@ heading per finding, with the `path:line` that proves it.
 
 ---
 
+## A stall's bank details were catalogue data (supervisor, 2026-09-19)
+
+Closing one leak showed the next one. `20260919000033` replaced the table-level
+`SELECT` on `public.vendors` with a column-by-column grant, which is the right
+shape — but the list it was built from still included `bank_account_name`,
+`bank_account_number` and `bank_name`. The row policy `vendors_public_read`
+exposes every stall whose status is `open` or `closed` to anyone signed in, so
+those three columns were readable, for every trading stall, by any customer.
+`anon` was already excluded from them; `authenticated` was not.
+
+Measured before writing the fix: no app selects those columns anywhere, all 12
+stalls hold NULL in `bank_account_number`, and the vendor payouts screens read
+`public.bank_accounts` and show `account_last4`. So the hole was closed while it
+was still empty. `20260919000091` revokes the three columns from
+`authenticated`, taking it from 30 readable columns to 27; `anon` stays at 24
+and `service_role` keeps all 31, which is how payouts and the admin views
+already read them.
+
+**The general rule this leaves:** a column-by-column grant means a new column on
+`public.vendors` reaches the apps only when granted by name — and a column
+holding money, bank or contract detail should not be granted at all. That is
+cheap to honour and invisible to forget, which is why the column now carries the
+warning in its own `comment on`.
+
+---
+
 ### [refunds] `cancellation_retained` is a residue, so anything else that keeps money must be subtracted from it — 2026-09-19
 
 `order__record_retained` computes Errand's share of a cancelled order as what is
