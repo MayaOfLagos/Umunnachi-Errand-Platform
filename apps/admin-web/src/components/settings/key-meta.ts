@@ -456,6 +456,52 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     },
   },
   {
+    key: 'pricing.vendor_activation_fee_kobo',
+    group: 'pricing',
+    label: 'Stall activation fee',
+    help: 'What a stall pays Errand once, to be listed. ₦0, which is what every stall on the platform has been charged. It is a row rather than a sentence so the stall terms can state the number, and so it can be changed without a migration if that ever stops being the answer.',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 100000 },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === 0 || v === '' || v === null)
+        return 'Stalls are told, in writing, that there is no charge to join. That is the owner’s answer.';
+      return 'Every applicant is now shown a joining fee. Nothing collects it — this row states it, it does not charge it.';
+    },
+  },
+  {
+    key: 'pricing.publish_commission',
+    group: 'pricing',
+    label: 'Who may see the standard commission',
+    help: 'The vendor commission above is not a secret from the stalls who pay it, and it is not something to put on a public page either. This decides who is shown it. A rate one stall has negotiated is never shown to anyone but that stall, whatever this is set to — that is enforced in the database, not here.',
+    type: {
+      kind: 'choice',
+      options: [
+        {
+          value: 'applicants',
+          label: 'Anyone signed in',
+          hint: 'Every applicant and every stall sees it; nobody signed out does. This is how the platform ships, and the owner’s answer.',
+        },
+        {
+          value: 'public',
+          label: 'Anybody',
+          hint: 'It appears on pages a competitor can read without an account.',
+        },
+        {
+          value: 'hidden',
+          label: 'Nobody',
+          hint: 'Applicants are told nothing. A stall still sees its own rate on its own billing page.',
+        },
+      ],
+    },
+    consequence: (v) => {
+      if (v === 'public')
+        return 'The standard rate becomes readable by anyone, including without an account.';
+      if (v === 'hidden')
+        return 'An applicant is asked to join without being told what they will pay. Stalls already signed up still see their own rate.';
+      return 'Applicants and stalls see the standard rate; nobody signed out does.';
+    },
+  },
+  {
     key: 'pricing.min_order_rule',
     group: 'pricing',
     label: 'Which minimum basket applies',
