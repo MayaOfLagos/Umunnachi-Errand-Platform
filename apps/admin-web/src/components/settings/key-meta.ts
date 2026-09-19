@@ -456,6 +456,56 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     },
   },
   {
+    key: 'pricing.min_order_rule',
+    group: 'pricing',
+    label: 'Which minimum basket applies',
+    help: 'When a stall sets its own minimum and its category has one too, this decides which is used. Read in both places a basket is checked — the price preview and the cart — so they can never disagree. Every floor above is ₦0 today, so the two rules give the same answer until one is set.',
+    type: {
+      kind: 'choice',
+      options: [
+        {
+          value: 'stricter',
+          label: 'The higher of the two',
+          hint: 'A stall cannot undercut the platform minimum for its category. This is how the platform ships, and the owner’s answer.',
+        },
+        {
+          value: 'vendor',
+          label: 'The stall’s own',
+          hint: 'Each stall decides alone and the category minimums above do nothing.',
+        },
+      ],
+    },
+    consequence: (v) =>
+      v === 'vendor'
+        ? 'Every category minimum above stops applying. A stall with no minimum of its own accepts any basket, however small.'
+        : 'A stall’s own minimum still applies when it is the higher of the two.',
+  },
+  {
+    key: 'pricing.road_distance_factor',
+    group: 'pricing',
+    label: 'Road distance factor',
+    help: 'The delivery fee is measured as the crow flies from the stall to the drop-off, and a road is always longer. This is what that straight line is multiplied by before the per-km charge is applied. The distance shown on a quote is always the one actually measured; only what is charged for it moves. It never goes below 1.0 — that would charge less than the shortest possible route.',
+    type: { kind: 'multiplier', min: 1, max: 3 },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 1)
+        return 'The straight line is charged exactly, which is how the platform ships and the answer the owner gave.';
+      return `A two-kilometre straight line is charged as ${(2 * n).toFixed(2)} km. Every delivery fee on the platform moves the moment this is saved.`;
+    },
+  },
+  {
+    key: 'pricing.commission_on_boost',
+    group: 'pricing',
+    label: 'Commission on money Errand adds',
+    help: 'A rider’s fee can be raised above the delivery fee the customer paid — rain pay, a market-day uplift, free delivery the platform covers. That difference is Errand’s own money. Off, which is how it ships, charges commission on the customer’s delivery fee only, so anything Errand adds reaches the rider whole. No order on the platform has a raised fee today, so this changes nothing either way until one does.',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? 'Errand takes its commission on the part of a rider’s fee that Errand itself is paying — charging itself a fee for its own generosity and booking it as revenue. Riders notice this one.'
+        : 'Anything Errand adds on top of the delivery fee reaches the rider whole.',
+  },
+  {
     key: 'pricing.vendor_commission_pct',
     group: 'pricing',
     label: 'Vendor commission',
