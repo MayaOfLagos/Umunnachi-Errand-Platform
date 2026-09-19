@@ -351,7 +351,7 @@ try {
     const waitingState = await sessionFor(waitingOwner, 'vendor-waiting');
 
     console.log('\nW3 — the Orders accept rule at the live timeout');
-    const readInfo = async (t, page, w) => {
+    const readInfo = async (page, w, name) => {
       await page
         .getByRole('button', { name: /about this page/i })
         .first()
@@ -359,11 +359,11 @@ try {
         .catch(() => {});
       await page.waitForTimeout(700);
       const after = await page.evaluate(() => document.body.innerText);
-      await page.screenshot({ path: join(OUT, `vendor-orders-accept-${w}.png`) });
+      await page.screenshot({ path: join(OUT, `${name}-${w}.png`) });
       return after;
     };
     await shoot(state, '/orders', 'vendor-orders-accept-5', async (t, page, w) => {
-      const after = await readInfo(t, page, w);
+      const after = await readInfo(page, w, 'vendor-orders-accept-5-hint');
       check(
         has(after, 'Accept within five minutes'),
         `${w}px: the window is orders.vendor_accept_timeout_minutes`,
@@ -375,9 +375,8 @@ try {
     console.log('\nW3 — the same page with the timeout moved to 8');
     await withSetting('orders.vendor_accept_timeout_minutes', 8, async () => {
       await shoot(state, '/orders', 'vendor-orders-accept-8', async (t, page, w) => {
-        const after = await readInfo(t, page, w);
+        const after = await readInfo(page, w, 'vendor-orders-accept-8-hint');
         check(has(after, 'Accept within eight minutes'), `${w}px: the copy followed the setting`);
-        await page.screenshot({ path: join(OUT, `vendor-orders-accept-8-${w}.png`) });
       });
     });
 
