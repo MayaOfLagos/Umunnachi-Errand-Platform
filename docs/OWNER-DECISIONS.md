@@ -66,6 +66,45 @@ they are the contract for the next build.
 | F55 | Not the recommendation — **no note left**                                                                                                | Needs the owner: build priority dispatch and surge access, or untick them from the plans?                                                  |
 | F57 | Any delivered order counts as the friend's first, errand or stall order                                                                  | Already built (K2)                                                                                                                         |
 
+## The rest of the list, same day: eighteen more
+
+The owner finished the list — **45 of the 53 rows answered on 2026-09-19**.
+These eighteen are routed in `docs/owner-answers-build/03-CONTRACT-ADDENDUM.md`.
+
+| ID  | Answer                                                                                                                                                                                                                             | Where it goes                                    |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| F30 | Agreed: one number for now, with a rider line and support hours as settings, off by default                                                                                                                                        | Addendum E2                                      |
+| F31 | Agreed: promise no reply or review time until somebody is staffed                                                                                                                                                                  | **Done** — both texts emptied (`20260919000090`) |
+| F33 | Agreed: no physical stall kit until one exists                                                                                                                                                                                     | Nothing to build                                 |
+| F34 | Agreed: cash on delivery stays off until there is a cash desk                                                                                                                                                                      | Nothing to build                                 |
+| F35 | Agreed: the rider's debt stays on Wallet and Account, not Today                                                                                                                                                                    | Nothing to build                                 |
+| F36 | Agreed: decide the errand handover proof in the errand build, fix the wrong copy now                                                                                                                                               | Addendum E7                                      |
+| F38 | Agreed: hours stay information; enforcement is a setting, off                                                                                                                                                                      | Addendum E3                                      |
+| F39 | Agreed: real stock count eventually, behind a switch that is off                                                                                                                                                                   | Addendum E4                                      |
+| F40 | Agreed: a phone/WhatsApp apply link first, a form only once a reviewer is named                                                                                                                                                    | Addendum E5                                      |
+| F41 | Agreed: no limit on orders in progress; the setting is wired and empty                                                                                                                                                             | Already true                                     |
+| F45 | Agreed: nothing preselected in the tip picker                                                                                                                                                                                      | Addendum E6                                      |
+| F46 | **"English only, cleans igbo"** — clean the mixed English/Igbo interface copy (Zipu m, Ọsọ, Ahịa). **Not** the market days (Eke, Orie, Afọ, Nkwọ) or place names. Igbo greetings in SMS/WhatsApp — "Ndeewo!" — are allowed to stay | Addendum E1                                      |
+| F47 | Agreed: announcements stay signed-in only when built                                                                                                                                                                               | Nothing to build                                 |
+| F53 | Agreed: A-B2 (keep looking for a rider), then C-B1 (spend wallet credit), then A-B3                                                                                                                                                | The build order after this one                   |
+| F56 | Agreed: warn ops at 10 minutes                                                                                                                                                                                                     | Already true                                     |
+| F10 | Agreed: a stall never pays part of a lost dispute                                                                                                                                                                                  | Recorded for the day disputes change             |
+| F11 | Agreed: commission before a stall's discount                                                                                                                                                                                       | Recorded for the day promotions exist            |
+| F12 | Agreed: scheduling stays off; if built, charge at release                                                                                                                                                                          | Recorded                                         |
+
+### Hosting (the one call from "decisions I made for you")
+
+**Vercel**, all five apps, Supabase unchanged in Ireland — free tier now, **Pro
+at launch**, and a managed VPS as the planned later move when traffic makes the
+cost visible or a hosting partner offers dedicated capacity. Written up as
+**ADR-14** in `docs/DECISIONS.md`, including the constraint that keeps the move
+open: nothing in the apps may assume Vercel.
+
+The other seven rows of that group (a refund never exceeding what was paid, no
+rider withdrawing what they owe, a reinstated stall staying closed, no
+commission back-pay, ₦0 basket floors, the ₦50,000 errand cap, the cancellation
+split applying forward only) are unanswered and stand as they are.
+
 ### Still owed by the owner
 
 1. The real support phone and WhatsApp numbers.
