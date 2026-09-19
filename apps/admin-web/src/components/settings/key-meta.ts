@@ -62,6 +62,7 @@ export function isReadOnlyKey(key: string): boolean {
 export const SETTING_GROUPS = [
   'pricing',
   'payments',
+  'refunds',
   'dispatch',
   'runner',
   'billing',
@@ -96,6 +97,12 @@ export const GROUP_META: Record<SettingGroup, GroupMeta> = {
     label: 'Payments',
     description:
       'How a customer may pay for an order, the floor on funding a wallet, what a tip may be, and what a stall or rider may withdraw. Cash on delivery is not here — it is one switch on the Runner tab, because the money it moves is a rider debt rather than a customer payment.',
+  },
+  refunds: {
+    id: 'refunds',
+    label: 'Refunds & wallet',
+    description:
+      'Where a refund lands, what Errand keeps out of one, and how often a customer may move money into or out of their wallet. A refund is Errand credit and arrives instantly; pushing money back to a card is Refund to card on the order, and nothing does it automatically.',
   },
   dispatch: {
     id: 'dispatch',
@@ -980,6 +987,135 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     type: { kind: 'integer', min: 1, max: 10, unit: 'payouts' },
   },
 
+  // --- Refunds & wallet ----------------------------------------------------
+  {
+    key: 'refunds.destination',
+    group: 'refunds',
+    label: 'Where a refund lands',
+    help: 'Errand holds the customer’s payment and issues the refund itself (owner decision, 19 September 2026), so a refund is Errand credit and it arrives the moment it is issued. Nothing in the system ever pushes money back to a card by itself: that is Refund to card, on the order, and it needs an admin. This setting decides what the admin dialogs propose first.',
+    type: {
+      kind: 'choice',
+      options: [
+        {
+          value: 'wallet',
+          label: 'Errand credit',
+          hint: 'Instant, stays inside Errand, comes back as another order. The decision.',
+        },
+        {
+          value: 'source',
+          label: 'Back to the card',
+          hint: 'The dialogs propose a card reversal instead. The system still never does one on its own.',
+        },
+      ],
+    },
+    consequence: (v) =>
+      v === 'source'
+        ? 'Every refund an admin issues will default to pushing money back to the card — days at the card network, and the money leaves Errand. Failed dispatch, a customer cancelling and a dispute still credit the wallet, because there is no automatic card reversal and there is not meant to be one.'
+        : 'Every refund lands in the customer’s Errand wallet the instant it is issued.',
+  },
+  {
+    key: 'refunds.deduction_kobo',
+    group: 'refunds',
+    label: 'Fee kept out of a refund',
+    help: 'A flat amount Errand keeps out of every refund before crediting the wallet. It is never more than the refund itself, and what is kept is recorded on the platform ledger as “Kept out of refunds”, so it is provable. A stall that rejects or declines an order, or never answers, does not trigger it — the customer did nothing wrong there.',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 5000 },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 0)
+        return 'No fee. Every refund reaches the customer in full, which is what the platform has always done.';
+      return `Every refund Errand issues — a customer cancelling, an admin cancelling, a dispute, goodwill, and a failed dispatch — arrives ${NAIRA(n)} lighter. On a refund smaller than ${NAIRA(n)} the customer receives nothing at all and Errand keeps the lot.`;
+    },
+  },
+  {
+    key: 'wallet.customer_withdrawals_enabled',
+    group: 'refunds',
+    label: 'Customers may withdraw',
+    help: 'Off, permanently. The owner decided on 19 September 2026 that a customer wallet is for spending on Errand — a top-up or a refund goes towards the next order and never leaves. Riders and stalls are unaffected; their payouts are above. Turning this on does not build a customer payout path, because there is none: the refusal simply changes its reason.',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? 'Nothing happens, and that is the problem: there is no customer payout path — no bank account, no payout record, no approval queue, no KYC — so a customer who asks is still refused, now with a message saying the feature does not exist. Turn it back off unless the work has been commissioned.'
+        : 'A customer asking to withdraw is told plainly that an Errand wallet is for spending on Errand, and that support cannot move it either.',
+  },
+  {
+    key: 'wallet.topup_window_minutes',
+    group: 'refunds',
+    label: 'Top-up limit window',
+    help: 'The stretch of time the two top-up limits below are measured over. Ten minutes is what the owner named.',
+    type: {
+      kind: 'integer',
+      min: 1,
+      max: 1440,
+      unit: 'minutes',
+      emptyMeans: 'both top-up limits are off',
+    },
+  },
+  {
+    key: 'wallet.topup_max_per_window',
+    group: 'refunds',
+    label: 'Top-ups allowed in the window',
+    help: 'How many times one customer may start funding their wallet inside the window before they are refused — with a message naming the window and when it frees up, never a bare error. Every attempt counts, including one abandoned at the payment page; a retry that reuses its key does not, because it starts no new payment.',
+    type: {
+      kind: 'integer',
+      min: 0,
+      max: 100,
+      unit: 'top-ups',
+      emptyMeans: 'no limit on how often',
+    },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === 0) return 'Wallet top-ups stop for everybody. Nobody can add money at all.';
+      return null;
+    },
+  },
+  {
+    key: 'wallet.topup_max_amount_per_window_kobo',
+    group: 'refunds',
+    label: 'Most one customer may top up in the window',
+    help: 'A ceiling on the total, not on a single top-up: there is deliberately no maximum top-up. Empty is how it ships.',
+    type: { kind: 'kobo', minNaira: 500, maxNaira: 5000000, emptyMeans: 'no ceiling' },
+  },
+  {
+    key: 'wallet.spend_window_minutes',
+    group: 'refunds',
+    label: 'Wallet spend limit window',
+    help: 'The same idea for money going out of a wallet at checkout. Empty is how it ships, so nothing is refused at the Pay button today.',
+    type: {
+      kind: 'integer',
+      min: 1,
+      max: 1440,
+      unit: 'minutes',
+      emptyMeans: 'both wallet spend limits are off',
+    },
+  },
+  {
+    key: 'wallet.spend_max_per_window',
+    group: 'refunds',
+    label: 'Wallet payments allowed in the window',
+    help: 'How many orders one customer may pay for from their wallet inside the window. Set it high enough that a real evening of ordering does not meet it — a customer who hits it is refused at the Pay button and told to pay by card.',
+    type: {
+      kind: 'integer',
+      min: 0,
+      max: 100,
+      unit: 'payments',
+      emptyMeans: 'no limit on how often',
+    },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === 0)
+        return 'Nobody can pay for an order from their wallet. Card and cash are unaffected.';
+      return null;
+    },
+  },
+  {
+    key: 'wallet.spend_max_amount_per_window_kobo',
+    group: 'refunds',
+    label: 'Most one customer may spend from their wallet in the window',
+    help: 'A ceiling on the total spent from a wallet inside the window. Empty is how it ships.',
+    type: { kind: 'kobo', minNaira: 500, maxNaira: 5000000, emptyMeans: 'no ceiling' },
+  },
+
   // --- Runner & cash -------------------------------------------------------
   {
     key: 'runner.cash_enabled',
@@ -1835,6 +1971,8 @@ const PREFIX_GROUP: Record<string, SettingGroup> = {
   service: 'pricing',
   payments: 'payments',
   payouts: 'payments',
+  refunds: 'refunds',
+  wallet: 'refunds',
   dispatch: 'dispatch',
   score: 'dispatch',
   runner: 'runner',
