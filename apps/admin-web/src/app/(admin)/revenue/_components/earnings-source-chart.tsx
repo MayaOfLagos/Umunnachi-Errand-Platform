@@ -31,6 +31,7 @@ export interface EarningsPoint {
   adjustment_kobo: number;
   referral_kobo: number;
   cancellation_retained_kobo: number;
+  refund_deduction_kobo: number;
 }
 
 type SourceKey = Exclude<keyof EarningsPoint, 'day'>;
@@ -47,6 +48,7 @@ const COLUMN: Record<LedgerSource, SourceKey> = {
   adjustment: 'adjustment_kobo',
   referral: 'referral_kobo',
   cancellation_retained: 'cancellation_retained_kobo',
+  refund_deduction: 'refund_deduction_kobo',
 };
 
 function compactNaira(kobo: number) {

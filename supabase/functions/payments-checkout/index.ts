@@ -17,6 +17,9 @@
  *     { kind: 'wallet_topup', amount_kobo, idempotency_key, callback_url? }
  *       → { configured, kind: 'wallet_topup', topup: { intent_id, reference,
  *           amount_kobo, state, authorization_url } }
+ *         Refused with `below_minimum_topup`, `card_payments_disabled`,
+ *         `topup_key_reused` or — owner answer F9 — `wallet_rate_limited`,
+ *         which carries the window and when it frees up.
  *
  *     → { configured: false } when PAYSTACK_SECRET_KEY is not set for this
  *       function, and the payment needed Paystack. A wallet order still works.
@@ -232,6 +235,12 @@ Deno.serve(
         'Send one key per top-up attempt and resend it on every retry.',
       );
 
+    // Called with the CALLER'S token, so `wallet__rate_check` inside it counts
+    // this customer's own top-ups. Owner answer F9 (2026-09-19): five in ten
+    // minutes, admin-set. It refuses with `wallet_rate_limited`, whose HINT is
+    // the sentence to show and whose DETAIL is JSON carrying the window,
+    // `used_count`, `retry_after_seconds` and `retry_at` — `rpcError` below
+    // forwards both untouched, so the app never has to show a bare code.
     const { data, error } = await asUser.rpc('customer_start_topup', {
       _amount_kobo: amount,
       _idem: idem,

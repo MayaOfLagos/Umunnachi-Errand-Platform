@@ -23,6 +23,7 @@ export const LEDGER_SOURCES: readonly LedgerSource[] = [
   'runner_subscription',
   'runner_payout_fee',
   'cancellation_retained',
+  'refund_deduction',
   'adjustment',
   'runner_incentive',
   'refund',
@@ -37,6 +38,7 @@ export const LEDGER_SOURCE_LABELS: Record<string, string> = {
   runner_subscription: 'Runner subscriptions',
   runner_payout_fee: 'Instant-payout fees',
   cancellation_retained: 'Kept on cancellations',
+  refund_deduction: 'Kept out of refunds',
   runner_incentive: 'Runner incentives',
   refund: 'Refunds',
   referral: 'Referral rewards',
@@ -54,6 +56,8 @@ export const LEDGER_SOURCE_NOTES: Record<string, string> = {
   runner_payout_fee: 'Charged only for same-minute withdrawal. Next-day payouts are always free.',
   cancellation_retained:
     'What Errand kept of a cancelled order’s payment after the customer’s refund and the stall’s and rider’s shares: its service fee, and the part of the delivery fee the rider was not paid. Cancellations recorded before that split was built kept everything that was not refunded.',
+  refund_deduction:
+    'The fee Errand keeps out of a refund before crediting the customer’s wallet, from Settings → Refunds & wallet. ₦0 today, so there are no rows of this source at all.',
   runner_incentive: 'Money paid out to riders — rain pay, market-day uplift. Always negative.',
   refund: 'Money returned to a customer out of Errand’s own margin.',
   referral:

@@ -64,6 +64,7 @@ export function RevenueOverviewTab({ days, sources }: RevenueOverviewTabProps) {
               adjustment_kobo: d.adjustment_kobo ?? 0,
               referral_kobo: d.referral_kobo ?? 0,
               cancellation_retained_kobo: d.cancellation_retained_kobo ?? 0,
+              refund_deduction_kobo: d.refund_deduction_kobo ?? 0,
             }))}
           />
         </CardContent>

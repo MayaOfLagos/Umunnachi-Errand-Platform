@@ -108,6 +108,41 @@ cash order while it is off from every path including the service role. Checkout
 reads it and renders nothing for cash when it is false — not a greyed-out
 option, nothing at all.
 
+### Refunds & wallet
+
+Owner decisions D1 (F5) and D4 (F9), 2026-09-19. Errand holds the customer's
+payment and issues the refund itself, so a refund is Errand credit and arrives
+instantly; and every endpoint that moves wallet money is rate limited.
+
+| Key                                       | Type | Default  | Public | Description                                                                                   |
+| ----------------------------------------- | ---- | -------- | ------ | --------------------------------------------------------------------------------------------- |
+| `refunds.destination`                     | text | `wallet` | no     | `wallet` or `source` — what the admin dialogs propose. Nothing ever reverses a card by itself |
+| `refunds.deduction_kobo`                  | int  | `0`      | no     | A flat fee kept out of every refund. At 0 no amount on any order moves                        |
+| `wallet.customer_withdrawals_enabled`     | bool | `false`  | yes    | Permanently off (D2/F7). A customer wallet is spend-only                                      |
+| `wallet.topup_window_minutes`             | int  | `10`     | yes    | The window the two top-up limits are measured over. Empty turns both off                      |
+| `wallet.topup_max_per_window`             | int  | `5`      | yes    | Top-ups one customer may start in the window. Empty = no limit                                |
+| `wallet.topup_max_amount_per_window_kobo` | int  | empty    | yes    | Ceiling on the total topped up in the window. Empty = no ceiling                              |
+| `wallet.spend_window_minutes`             | int  | empty    | yes    | The same for wallet payments at checkout. Empty = both spend limits off                       |
+| `wallet.spend_max_per_window`             | int  | empty    | yes    | Wallet payments one customer may make in the window. Empty = no limit                         |
+| `wallet.spend_max_amount_per_window_kobo` | int  | empty    | yes    | Ceiling on the total spent from a wallet in the window. Empty = no ceiling                    |
+
+The deduction is taken in **`public.admin__refund_to_wallet`**, the one funnel
+every refund path runs through, and what is kept gets its own `refund_deduction`
+row on the platform ledger. `vendor_reject_order`, `vendor_respond_to_order` and
+`orders_auto_decline_stale` pass `{"deduct": false}`: the stall said no, so the
+customer pays no penalty.
+
+The limits are enforced in **`public.wallet__rate_check`**, called by
+`customer_start_topup` (and therefore by `payments-checkout`) and by
+`pay__wallet_move` for a wallet spend — both after their own replay check, so a
+retry of an attempt already made never trips a limit. The refusal is
+`wallet_rate_limited`, with the window and when it frees up in DETAIL as JSON
+and a sentence in HINT.
+
+**Pushing money back to a card** is `public.admin_refund_to_source`, admin only,
+called by nothing. Not by dispatch, not by a cancel, not by cron, and not by the
+service key.
+
 ### Dispatch
 
 | Key                                   | Type  | Default     | Description                            |
