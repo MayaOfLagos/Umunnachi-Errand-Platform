@@ -5,8 +5,9 @@ import { PageShell } from '@/components/admin/page-shell';
 import { StatStrip, StatTile } from '@/components/growth/stat-strip';
 import { formatNaira, formatNumber } from '@/lib/format';
 import { parseTableSearchParams, type RawSearchParams } from '@/lib/table-search-params';
+import { ProgrammeCard } from './_components/programme-card';
 import { ReferralsTable } from './_components/referrals-table';
-import { loadReferralSummary, loadReferrals } from './_lib/queries';
+import { loadReferralSettings, loadReferralSummary, loadReferrals } from './_lib/queries';
 
 export const metadata: Metadata = { title: 'Referrals' };
 
@@ -25,9 +26,10 @@ export default async function ReferralsPage({
     facetKeys: FACET_KEYS,
   });
 
-  const [{ rows, total, error }, summary] = await Promise.all([
+  const [{ rows, total, error }, summary, programme] = await Promise.all([
     loadReferrals(params),
     loadReferralSummary(),
+    loadReferralSettings(),
   ]);
 
   return (
@@ -38,6 +40,8 @@ export default async function ReferralsPage({
         info="Each row pairs an inviter with the person who joined on their link, the reward paid, and anything worth a second look — a shared device, a repeated address, or a burst of sign-ups in a short window."
         meta={!error ? <span>{formatNumber(total)} match the current filters</span> : undefined}
       />
+
+      <ProgrammeCard rows={programme.rows} error={programme.error} />
 
       {!error && (
         <StatStrip>
@@ -56,7 +60,7 @@ export default async function ReferralsPage({
             label="Rewards paid"
             value={formatNaira(summary.rewardsPaidKobo)}
             tone="success"
-            hint="All time"
+            hint="All time · both sides"
           />
           <StatTile
             label="Flagged"

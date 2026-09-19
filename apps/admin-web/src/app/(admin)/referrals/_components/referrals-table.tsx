@@ -106,7 +106,14 @@ const columns = col.columns([
       return (
         <div className="flex flex-col gap-0.5">
           <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
-          <Money className="text-xs" kobo={row.original.reward_kobo} />
+          {/* Two figures, not one: `reward_kobo` is the REFERRER's (K1), and over
+              the cap that is zero while the friend was still welcomed. */}
+          <span className="text-muted-foreground text-xs">
+            Referrer <Money className="text-xs" kobo={row.original.reward_kobo} />
+          </span>
+          <span className="text-muted-foreground text-xs">
+            Friend <Money className="text-xs" kobo={row.original.invitee_reward_kobo} />
+          </span>
         </div>
       );
     },

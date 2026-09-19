@@ -119,10 +119,36 @@ const nav: NavGroup[] = [
   },
 ];
 
-const navSecondary = [
-  { title: 'Support', url: 'mailto:ops@errand.ng', icon: <LifeBuoyIcon /> },
-  { title: 'Feedback', url: 'mailto:feedback@errand.ng', icon: <SendIcon /> },
-];
+/**
+ * The two bottom links are admin settings, passed in from the layout
+ * (`admin.support_email`, `admin.feedback_email`). No domain has been bought
+ * yet, so both ship empty and a link with no address is not drawn at all —
+ * better than a mailto: that opens a mail client addressed to nobody. Owner
+ * decision 3, 2026-09-18.
+ */
+export interface AdminContacts {
+  supportEmail: string | null;
+  feedbackEmail: string | null;
+}
+
+function secondaryNav(contacts: AdminContacts) {
+  const items: { title: string; url: string; icon: React.ReactNode }[] = [];
+  if (contacts.supportEmail) {
+    items.push({
+      title: 'Support',
+      url: `mailto:${contacts.supportEmail}`,
+      icon: <LifeBuoyIcon />,
+    });
+  }
+  if (contacts.feedbackEmail) {
+    items.push({
+      title: 'Feedback',
+      url: `mailto:${contacts.feedbackEmail}`,
+      icon: <SendIcon />,
+    });
+  }
+  return items;
+}
 
 function isPathActive(pathname: string, url: string) {
   return url === '/' ? pathname === '/' : pathname === url || pathname.startsWith(`${url}/`);
@@ -130,11 +156,14 @@ function isPathActive(pathname: string, url: string) {
 
 export function AppSidebar({
   user,
+  contacts,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   user: { name: string; phone: string | null; email: string | null };
+  contacts: AdminContacts;
 }) {
   const pathname = usePathname();
+  const navSecondary = secondaryNav(contacts);
 
   return (
     <Sidebar variant="inset" {...props}>
@@ -183,7 +212,7 @@ export function AppSidebar({
             </SidebarGroupContent>
           </SidebarGroup>
         ))}
-        <NavSecondary items={navSecondary} className="mt-auto" />
+        {navSecondary.length > 0 && <NavSecondary items={navSecondary} className="mt-auto" />}
       </SidebarContent>
 
       <SidebarFooter>

@@ -23,12 +23,11 @@ import { Money } from '@/components/admin/money';
 import { RelativeTime } from '@/components/admin/relative-time';
 import { StatusBadge } from '@/components/admin/status-badge';
 import {
-  RUNNER_NEVER_GATED,
   billingStatusMeta,
-  featureKeysFor,
   featureLabel,
   feeSourceLabel,
 } from '@/components/vendor-admin/_lib/labels';
+import type { BillingFeature } from '@/components/vendor-admin/_lib/features-server';
 import { formatNaira } from '@/lib/format';
 import { formatPct } from '@/components/money/ledger-labels';
 import {
@@ -57,6 +56,8 @@ export interface RunnerBillingTabProps {
   payments: RunnerSubscriptionPayment[];
   planFeatures: RunnerPlanFeatures | null;
   overrides: RunnerFeatureOverride[];
+  /** The rider feature keys the platform really enforces (`admin_billing_features`). */
+  features: readonly BillingFeature[];
 }
 
 /** The runner mirror of the vendor Billing tab: resolved rate, plan, override. */
@@ -68,6 +69,7 @@ export function RunnerBillingTab({
   payments,
   planFeatures,
   overrides,
+  features,
 }: RunnerBillingTabProps) {
   const [overrideOpen, setOverrideOpen] = React.useState(false);
   const [assignOpen, setAssignOpen] = React.useState(false);
@@ -251,13 +253,21 @@ export function RunnerBillingTab({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {featureKeysFor('runner').map((f) => {
+              {features.map((feature) => {
+                const f = feature.key;
                 const ov = overrideByFeature.get(f);
-                const never = RUNNER_NEVER_GATED.includes(f);
+                const never = feature.never_gated;
                 const included = inPlan.has(f);
                 return (
                   <TableRow key={f}>
-                    <TableCell className="font-medium">{featureLabel(f)}</TableCell>
+                    <TableCell className="font-medium">
+                      {featureLabel(f)}
+                      {!feature.in_use && !never && (
+                        <span className="text-muted-foreground block text-xs font-normal">
+                          Nothing reads this key yet
+                        </span>
+                      )}
+                    </TableCell>
                     <TableCell>
                       {never ? (
                         <Badge variant="secondary" className="font-normal">
@@ -280,7 +290,7 @@ export function RunnerBillingTab({
                         runnerId={runnerId}
                         feature={f}
                         override={ov ?? null}
-                        disabled={never}
+                        disabled={never || !feature.in_use}
                       />
                     </TableCell>
                   </TableRow>

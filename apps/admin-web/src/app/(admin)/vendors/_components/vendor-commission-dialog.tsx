@@ -36,7 +36,7 @@ type FormValues = z.infer<typeof commissionFormSchema>;
 
 export interface VendorCommissionDialogProps {
   vendor: VendorRow | null;
-  platformCommissionPct: number;
+  platformCommissionPct: number | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -92,13 +92,19 @@ export function VendorCommissionDialog({
                 <Input
                   id="vendor-commission-pct"
                   inputMode="decimal"
-                  placeholder={`Platform default (${platformCommissionPct}%)`}
+                  placeholder={
+                    platformCommissionPct === null
+                      ? 'Platform default'
+                      : `Platform default (${platformCommissionPct}%)`
+                  }
                   disabled={isSubmitting}
                   aria-invalid={errors.pct ? true : undefined}
                   {...register('pct')}
                 />
                 <FieldDescription>
-                  Leave blank to use the platform default, currently {platformCommissionPct}%.
+                  {platformCommissionPct === null
+                    ? 'Leave blank to use the platform default. That setting could not be read just now, so it is not shown here — it is on Settings → Pricing.'
+                    : `Leave blank to use the platform default, currently ${platformCommissionPct}%.`}
                 </FieldDescription>
                 <FieldError errors={[errors.pct]} />
               </Field>

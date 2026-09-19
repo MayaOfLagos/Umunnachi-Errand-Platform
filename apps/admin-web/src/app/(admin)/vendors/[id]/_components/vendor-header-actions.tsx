@@ -76,7 +76,7 @@ export function VendorHeaderActions({
           </DropdownMenuItem>
           <DropdownMenuItem disabled={pending} onSelect={() => toggleFeatured(vendor)}>
             {vendor.is_featured ? <StarOffIcon /> : <StarIcon />}
-            {vendor.is_featured ? 'Unfeature' : 'Feature'}
+            {vendor.is_featured ? 'Withdraw the featured grant' : 'Grant a featured listing'}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setCommissionOpen(true)}>
             <PercentIcon />

@@ -223,7 +223,7 @@ export function VendorsTable({
             </DropdownMenuItem>
             <DropdownMenuItem disabled={pendingToggle} onSelect={() => toggleFeatured(row)}>
               {row.is_featured ? <StarOffIcon /> : <StarIcon />}
-              {row.is_featured ? 'Unfeature' : 'Feature'}
+              {row.is_featured ? 'Withdraw the featured grant' : 'Grant a featured listing'}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setCommissionTarget(row)}>
               <PercentIcon />

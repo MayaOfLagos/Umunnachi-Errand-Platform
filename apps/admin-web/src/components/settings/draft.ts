@@ -28,11 +28,34 @@ export type Draft =
   | { kind: 'boolean'; on: boolean }
   | { kind: 'list'; items: string[] }
   | { kind: 'map'; entries: { key: string; value: string }[] }
+  /** A set of ticks out of a fixed vocabulary. */
+  | { kind: 'checked'; values: string[] }
   | { kind: 'json'; text: string };
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const PHONE_RE = /^\+[1-9]\d{7,14}$/;
 const TZ_RE = /^[A-Za-z][A-Za-z_+-]*\/[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z][A-Za-z0-9_+-]*)?$/;
+const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+/** A bare domain: labels of letters, digits and hyphens, at least one dot, no scheme. */
+const DOMAIN_RE = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/i;
+
+/**
+ * Clearing a setting sends the empty STRING, never a JSON null:
+ * `admin_update_setting` refuses a SQL NULL and PostgREST turns a JSON `null`
+ * body into exactly that, so `null` can never reach the row (DB-2 finding,
+ * 2026-09-19). Every reader treats anything that is not a number as "not set".
+ */
+export const CLEARED: Json = '';
+
+/** True when this value is "not set", whichever of the two shapes it arrived in. */
+export function isCleared(value: unknown): boolean {
+  return value === '' || value === null || value === undefined;
+}
+
+function emptyMeans(type: SettingValueType): string | null {
+  return 'emptyMeans' in type ? (type.emptyMeans ?? null) : null;
+}
 
 // ---------------------------------------------------------------------------
 // value → draft
@@ -58,12 +81,30 @@ export function draftFromValue(type: SettingValueType, value: unknown): Draft {
     case 'text':
     case 'phone':
     case 'timezone':
+    case 'date':
+    case 'email':
+    case 'domain':
+    case 'choice':
       return { kind: 'scalar', text: typeof value === 'string' ? value : '' };
 
     case 'numberList':
       return {
         kind: 'list',
         items: Array.isArray(value) ? value.map((v) => String(v)) : [],
+      };
+
+    case 'koboList':
+      return {
+        kind: 'list',
+        items: Array.isArray(value)
+          ? value.map((v) => (typeof v === 'number' ? String(round2(v / 100)) : String(v)))
+          : [],
+      };
+
+    case 'checklist':
+      return {
+        kind: 'checked',
+        values: Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [],
       };
 
     case 'map': {
@@ -111,6 +152,7 @@ export function valueFromDraft(type: SettingValueType, draft: Draft): ParseResul
 
     case 'kobo': {
       if (draft.kind !== 'scalar') return fail('Expected an amount.');
+      if (draft.text.trim() === '' && emptyMeans(type)) return { ok: true, value: CLEARED };
       const naira = toNumber(draft.text);
       if (naira === null) return fail('Enter an amount in naira, digits only.');
       const schema = z
@@ -153,6 +195,7 @@ export function valueFromDraft(type: SettingValueType, draft: Draft): ParseResul
 
     case 'integer': {
       if (draft.kind !== 'scalar') return fail('Expected a whole number.');
+      if (draft.text.trim() === '' && emptyMeans(type)) return { ok: true, value: CLEARED };
       const n = toNumber(draft.text);
       if (n === null) return fail('Enter a whole number.');
       const parsed = z
@@ -200,6 +243,7 @@ export function valueFromDraft(type: SettingValueType, draft: Draft): ParseResul
 
     case 'text': {
       if (draft.kind !== 'scalar') return fail('Expected some text.');
+      if (draft.text.trim() === '' && emptyMeans(type)) return { ok: true, value: CLEARED };
       const parsed = z
         .string()
         .trim()
@@ -210,10 +254,65 @@ export function valueFromDraft(type: SettingValueType, draft: Draft): ParseResul
       return { ok: true, value: parsed.data };
     }
 
+    case 'date': {
+      if (draft.kind !== 'scalar') return fail('Expected a date.');
+      const text = draft.text.trim();
+      if (!DATE_RE.test(text)) return fail('Pick a date — it is stored as YYYY-MM-DD.');
+      if (Number.isNaN(Date.parse(`${text}T00:00:00Z`))) return fail('That is not a real date.');
+      if (type.min && text < type.min) return fail(`Cannot be before ${type.min}.`);
+      if (type.max && text > type.max) return fail(`Cannot be after ${type.max}.`);
+      return { ok: true, value: text };
+    }
+
+    case 'email': {
+      if (draft.kind !== 'scalar') return fail('Expected an email address.');
+      const text = draft.text.trim();
+      if (text === '') {
+        return emptyMeans(type)
+          ? { ok: true, value: CLEARED }
+          : fail('Enter an email address, for example help@example.com.');
+      }
+      if (!EMAIL_RE.test(text))
+        return fail('That is not an email address — it needs an @ and a domain.');
+      if (text.length > 254) return fail('That address is too long.');
+      return { ok: true, value: text.toLowerCase() };
+    }
+
+    case 'domain': {
+      if (draft.kind !== 'scalar') return fail('Expected a domain.');
+      const text = draft.text
+        .trim()
+        .replace(/^https?:\/\//i, '')
+        .replace(/\/+$/, '');
+      if (text === '') {
+        return emptyMeans(type)
+          ? { ok: true, value: CLEARED }
+          : fail('Enter a domain, for example errand.example.');
+      }
+      if (text.includes('@')) return fail('A domain only — no @ and no address in front of it.');
+      if (!DOMAIN_RE.test(text))
+        return fail(
+          'That is not a domain. Write it bare, like errand.example — no https:// and no path.',
+        );
+      return { ok: true, value: text.toLowerCase() };
+    }
+
+    case 'choice': {
+      if (draft.kind !== 'scalar') return fail('Expected one of the options.');
+      const text = draft.text.trim();
+      const allowed = type.options.map((o) => o.value);
+      if (!allowed.includes(text)) {
+        return fail(`Pick one of ${type.options.map((o) => o.label).join(' or ')}.`);
+      }
+      return { ok: true, value: text };
+    }
+
     case 'numberList': {
       if (draft.kind !== 'list') return fail('Expected a list of numbers.');
       const texts = draft.items.map((t) => t.trim()).filter((t) => t !== '');
-      if (texts.length === 0) return fail('Add at least one value.');
+      if (texts.length === 0) {
+        return type.allowEmpty ? { ok: true, value: [] } : fail('Add at least one value.');
+      }
       const numbers: number[] = [];
       for (const t of texts) {
         const n = toNumber(t);
@@ -232,14 +331,50 @@ export function valueFromDraft(type: SettingValueType, draft: Draft): ParseResul
         .max(type.maxItems ?? 10, `At most ${type.maxItems ?? 10} values.`)
         .safeParse(numbers);
       if (!parsed.success) return fail(firstIssue(parsed.error));
-      for (let i = 1; i < parsed.data.length; i++) {
-        const prev = parsed.data[i - 1] as number;
-        const cur = parsed.data[i] as number;
-        if (cur <= prev) {
-          return fail('Each attempt must search further than the one before it.');
+      if (type.ascending) {
+        for (let i = 1; i < parsed.data.length; i++) {
+          const prev = parsed.data[i - 1] as number;
+          const cur = parsed.data[i] as number;
+          if (cur <= prev) return fail('Each value must be larger than the one before it.');
         }
       }
       return { ok: true, value: parsed.data };
+    }
+
+    case 'koboList': {
+      if (draft.kind !== 'list') return fail('Expected a list of amounts.');
+      const texts = draft.items.map((t) => t.trim()).filter((t) => t !== '');
+      if (texts.length === 0) {
+        return type.allowEmpty ? { ok: true, value: [] } : fail('Add at least one amount.');
+      }
+      const kobo: number[] = [];
+      for (const t of texts) {
+        const naira = toNumber(t);
+        if (naira === null) return fail(`"${t}" is not an amount. Type it in naira, digits only.`);
+        if (naira < (type.minNaira ?? 0))
+          return fail(`Every amount must be at least ₦${(type.minNaira ?? 0).toLocaleString()}.`);
+        if (naira > (type.maxNaira ?? 1_000_000))
+          return fail(
+            `Every amount must be ₦${(type.maxNaira ?? 1_000_000).toLocaleString()} or less.`,
+          );
+        kobo.push(Math.round(naira * 100));
+      }
+      if (kobo.length > (type.maxItems ?? 8))
+        return fail(`At most ${type.maxItems ?? 8} amounts — more than that is a wall of buttons.`);
+      if (type.ascending) {
+        for (let i = 1; i < kobo.length; i++) {
+          if ((kobo[i] as number) <= (kobo[i - 1] as number))
+            return fail('List them lowest first, each one larger than the last.');
+        }
+      }
+      return { ok: true, value: kobo };
+    }
+
+    case 'checklist': {
+      if (draft.kind !== 'checked') return fail('Expected a set of ticks.');
+      const values = Array.from(new Set(draft.values.map((v) => v.trim()).filter(Boolean))).sort();
+      if (values.length === 0 && !type.allowEmpty) return fail('Tick at least one.');
+      return { ok: true, value: values };
     }
 
     case 'map': {
@@ -268,10 +403,16 @@ export function valueFromDraft(type: SettingValueType, draft: Draft): ParseResul
           if (!parsed.success) return fail(firstIssue(parsed.error));
           out[name] = parsed.data;
         } else {
+          const max = type.entryMax ?? 100;
           const parsed = z
             .number()
-            .min(0, 'Weights cannot be negative.')
-            .max(100, 'A weight above 100 drowns out every other signal.')
+            .min(0, 'Values cannot be negative.')
+            .max(
+              max,
+              max === 100
+                ? 'A weight above 100 drowns out every other signal.'
+                : `Cannot be above ${max}. A distance band is worth 1,000, so anything higher would let a grade beat being nearer.`,
+            )
             .safeParse(round2(n));
           if (!parsed.success) return fail(firstIssue(parsed.error));
           out[name] = parsed.data;
@@ -362,8 +503,13 @@ function isRecord(v: unknown): v is Record<string, unknown> {
  * jsonb keys in its own order (shortest first, then alphabetically), so a plain
  * `JSON.stringify` comparison would call an unchanged object "changed"; keys are
  * sorted before comparing.
+ *
+ * `""` and JSON null are the same thing here, deliberately: both read as "not
+ * set" everywhere, and a key that ships as null (`referral.pending_expiry_days`)
+ * would otherwise offer a Save that changed nothing an app could see.
  */
 export function sameValue(a: unknown, b: unknown): boolean {
+  if (isCleared(a) && isCleared(b)) return true;
   return canonical(a ?? null) === canonical(b ?? null);
 }
 

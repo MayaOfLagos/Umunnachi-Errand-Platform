@@ -7,6 +7,7 @@ import { parseTableSearchParams, type RawSearchParams } from '@/lib/table-search
 import { RunnerFleetTable } from './_components/runner-fleet-table';
 import { RunnerMapTab } from './_components/runner-map-tab';
 import { RunnersTabs } from './_components/runners-tabs';
+import { readSettings, settingNumber } from '@/lib/admin-settings';
 import { loadOnlineRunnersWithCoords, loadRunnerFleet, loadVillageOptions } from './_lib/queries';
 
 export const metadata: Metadata = { title: 'Runners' };
@@ -40,11 +41,15 @@ export default async function RunnersPage({
     facetKeys: FACET_KEYS,
   });
 
-  const [{ rows, total, error }, villageOptions, onlineRunners] = await Promise.all([
+  // "Stale" means "older than dispatch will accept", which is a setting an
+  // admin can move -- not the 90 seconds this table used to assume.
+  const [{ rows, total, error }, villageOptions, onlineRunners, settings] = await Promise.all([
     loadRunnerFleet(params),
     loadVillageOptions(),
     loadOnlineRunnersWithCoords(),
+    readSettings(['dispatch.location_freshness_seconds']),
   ]);
+  const staleAfterSeconds = settingNumber(settings['dispatch.location_freshness_seconds']);
 
   const mapsConfigured = Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
 
@@ -72,6 +77,7 @@ export default async function RunnersPage({
               sort={params.sort}
               dir={params.dir}
               villageOptions={villageOptions}
+              staleAfterSeconds={staleAfterSeconds}
             />
           )
         }

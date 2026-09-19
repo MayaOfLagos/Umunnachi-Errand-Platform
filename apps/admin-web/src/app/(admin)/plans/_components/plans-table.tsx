@@ -21,9 +21,16 @@ import { featureLabel, PLAN_AUDIENCE_LABELS } from '@/components/vendor-admin/_l
 import { formatNaira, formatNumber } from '@/lib/format';
 import { setPlanActive } from '../_lib/actions';
 import type { PlanRow } from '../_lib/queries';
-import { PlanDialog } from './plan-dialog';
+import { PlanDialog, type PlanFeatureUniverses } from './plan-dialog';
 
-export function PlansTable({ rows }: { rows: PlanRow[] }) {
+export interface PlansTableProps {
+  rows: PlanRow[];
+  /** Both audiences' live feature keys, and the derived dispatch-boost ceiling. */
+  features: PlanFeatureUniverses;
+  boostCeiling: number | null;
+}
+
+export function PlansTable({ rows, features, boostCeiling }: PlansTableProps) {
   const [editing, setEditing] = React.useState<PlanRow | null | undefined>(undefined);
   const [deactivating, setDeactivating] = React.useState<PlanRow | null>(null);
 
@@ -138,6 +145,8 @@ export function PlansTable({ rows }: { rows: PlanRow[] }) {
         plan={editing}
         open={editing !== undefined}
         onOpenChange={(open) => !open && setEditing(undefined)}
+        features={features}
+        boostCeiling={boostCeiling}
       />
 
       <ConfirmDialog

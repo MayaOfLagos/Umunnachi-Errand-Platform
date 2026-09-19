@@ -9,10 +9,17 @@ import 'server-only';
 import { createServerClient } from '@errand/api-client/server';
 import type { Database } from '@errand/db-types';
 import { isSecretShapedKey } from '@/components/settings/key-meta';
+import {
+  loadBillingFeatures,
+  type BillingFeature,
+} from '@/components/vendor-admin/_lib/features-server';
 
 type Views = Database['public']['Views'];
 
-export type SettingRow = Views['admin_settings_with_pending']['Row'] & { key: string };
+// The row shape lives in `components/settings/types.ts` — two screens edit
+// settings now. Re-exported so the reads and the row keep one name.
+export type { SettingRow } from '@/components/settings/types';
+import type { SettingRow } from '@/components/settings/types';
 export type HistoryRow = Views['admin_settings_history_view']['Row'];
 export type PendingRow = Views['admin_settings_pending_view']['Row'];
 export type FeatureFlagRow = Views['admin_feature_flags']['Row'] & { key: string };
@@ -113,6 +120,22 @@ export async function loadResolvedProposals(limit = 5): Promise<Result<PendingRo
   } catch (e) {
     return { rows: [], error: message(e) };
   }
+}
+
+/**
+ * The two feature universes, for the lock-list editors on the Plans & billing
+ * tab. They tick out of what the platform really enforces, never out of a list
+ * written in this app (`components/vendor-admin/_lib/features-server.ts`).
+ */
+export async function loadFeatureUniverses(): Promise<{
+  vendor: BillingFeature[];
+  runner: BillingFeature[];
+}> {
+  const [vendor, runner] = await Promise.all([
+    loadBillingFeatures('vendor'),
+    loadBillingFeatures('runner'),
+  ]);
+  return { vendor, runner };
 }
 
 /** Village names for the per-village surge editor. */

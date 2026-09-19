@@ -38,17 +38,28 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from '@/components/admin/responsive-dialog';
-import { isSecretShapedKey, metaFor } from '@/components/settings/key-meta';
-import { SettingValue } from '@/components/settings/setting-value';
-import { updateSetting } from '../_lib/actions';
-import {
-  draftFromValue,
-  sameValue,
-  valueFromDraft,
-  type Draft,
-  type ParseResult,
-} from '../_lib/schemas';
-import type { SettingRow } from '../_lib/queries';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import { emptyMeansFor, isReadOnlyKey, isSecretShapedKey, metaFor } from './key-meta';
+import { SettingValue } from './setting-value';
+import { featureLabel } from '@/components/vendor-admin/_lib/labels';
+import { updateSetting } from './update-setting';
+import { draftFromValue, sameValue, valueFromDraft, type Draft, type ParseResult } from './draft';
+import type { SettingRow } from './types';
+
+/**
+ * The feature universes, live from `admin_billing_features`. The lock-list
+ * editors tick out of these rather than a list written here, so a feature a
+ * migration adds is offered the day it lands and one nothing enforces is never
+ * offered at all.
+ */
+export interface FeatureOptions {
+  vendor: readonly string[];
+  runner: readonly string[];
+  all: readonly string[];
+}
+
+export const NO_FEATURE_OPTIONS: FeatureOptions = { vendor: [], runner: [], all: [] };
 
 const TIMEZONES = [
   'Africa/Lagos',
@@ -67,13 +78,28 @@ export interface SettingEditorDialogProps {
   onClose: () => void;
   /** Village names from the `villages` table, for the surge-zone editor. */
   villages: string[];
+  /** Live feature keys for the checklist editors. */
+  featureOptions?: FeatureOptions;
 }
 
-export function SettingEditorDialog({ row, onClose, villages }: SettingEditorDialogProps) {
+export function SettingEditorDialog({
+  row,
+  onClose,
+  villages,
+  featureOptions = NO_FEATURE_OPTIONS,
+}: SettingEditorDialogProps) {
   return (
     <ResponsiveDialog open={row !== null} onOpenChange={(open) => !open && onClose()}>
       <ResponsiveDialogContent className="sm:max-w-lg">
-        {row && <EditorBody key={row.key} row={row} villages={villages} onClose={onClose} />}
+        {row && (
+          <EditorBody
+            key={row.key}
+            row={row}
+            villages={villages}
+            featureOptions={featureOptions}
+            onClose={onClose}
+          />
+        )}
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );
@@ -82,10 +108,12 @@ export function SettingEditorDialog({ row, onClose, villages }: SettingEditorDia
 function EditorBody({
   row,
   villages,
+  featureOptions,
   onClose,
 }: {
   row: SettingRow;
   villages: string[];
+  featureOptions: FeatureOptions;
   onClose: () => void;
 }) {
   const meta = metaFor(row.key);
@@ -102,6 +130,7 @@ function EditorBody({
   );
   const unchanged = parsed.ok && sameValue(parsed.value, row.value);
   const consequence = parsed.ok ? (meta.consequence?.(parsed.value) ?? null) : null;
+  const emptyMeans = emptyMeansFor(meta.type);
   const dual = row.requires_dual_approval === true;
   const hasOpenProposal = Boolean(row.pending_id);
 
@@ -116,6 +145,35 @@ function EditorBody({
             .env, never in the settings table.
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
+        <ResponsiveDialogFooter>
+          <ResponsiveDialogClose asChild>
+            <Button variant="outline">Close</Button>
+          </ResponsiveDialogClose>
+        </ResponsiveDialogFooter>
+      </>
+    );
+  }
+
+  // The feature universes, mirroring `admin__read_only_setting`. They are shown
+  // in full — they say what a plan may include — and never edited.
+  if (isReadOnlyKey(row.key)) {
+    return (
+      <>
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>{meta.label}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
+            {meta.readOnlyReason ?? 'This key is read-only.'}
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
+        <ResponsiveDialogBody>
+          <code className="bg-muted text-muted-foreground w-fit rounded px-1.5 py-0.5 font-mono text-xs">
+            {row.key}
+          </code>
+          <ReadOnlyChecklist
+            value={row.value}
+            options={optionsFor(meta.type, featureOptions, row.value)}
+          />
+        </ResponsiveDialogBody>
         <ResponsiveDialogFooter>
           <ResponsiveDialogClose asChild>
             <Button variant="outline">Close</Button>
@@ -215,9 +273,16 @@ function EditorBody({
             }}
             meta={meta}
             villages={villages}
+            featureOptions={featureOptions}
+            currentValue={row.value}
             disabled={isPending}
             invalid={showError}
           />
+          {emptyMeans && (
+            <FieldDescription>
+              Leave it empty and {emptyMeans}. An emptied setting is saved as empty, not deleted.
+            </FieldDescription>
+          )}
           {/* Not a FieldDescription: that renders a <p>, and object values render a <dl>. */}
           {parsed.ok && !unchanged && meta.type.kind !== 'boolean' && (
             <div className="text-muted-foreground flex flex-wrap items-baseline gap-1.5 text-sm">
@@ -295,12 +360,114 @@ interface DraftEditorProps {
   setDraft: (next: Draft) => void;
   meta: ReturnType<typeof metaFor>;
   villages: string[];
+  featureOptions: FeatureOptions;
+  /** The stored value, so a checklist still offers a key it holds but the universe no longer lists. */
+  currentValue: unknown;
   disabled?: boolean;
   invalid?: boolean;
 }
 
-function DraftEditor({ id, draft, setDraft, meta, villages, disabled, invalid }: DraftEditorProps) {
+/** The tickable vocabulary for a checklist, live keys first, stored extras kept. */
+function optionsFor(
+  type: ReturnType<typeof metaFor>['type'],
+  featureOptions: FeatureOptions,
+  currentValue: unknown,
+): string[] {
+  if (type.kind !== 'checklist') return [];
+  const base =
+    type.source === 'vendorFeatures'
+      ? featureOptions.vendor
+      : type.source === 'runnerFeatures'
+        ? featureOptions.runner
+        : (type.options ?? featureOptions.all);
+  // A key the stored value holds but the universe no longer lists still has to
+  // be shown, or saving would silently drop it.
+  const held = Array.isArray(currentValue)
+    ? currentValue.filter((v): v is string => typeof v === 'string')
+    : [];
+  return [...base, ...held.filter((k) => !base.includes(k))];
+}
+
+function optionLabel(type: ReturnType<typeof metaFor>['type'], key: string): string {
+  if (type.kind === 'checklist' && type.optionLabels?.[key])
+    return type.optionLabels[key] as string;
+  const named = featureLabel(key);
+  if (named !== key) return named;
+  const words = key.replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The read-only view of a feature universe: every key it holds, as chips. */
+function ReadOnlyChecklist({ value, options }: { value: unknown; options: string[] }) {
+  const held = Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+  const keys = options.length > 0 ? options : held;
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      {keys.map((key) => (
+        <div key={key} className="flex items-baseline gap-2 text-sm">
+          <span className="font-medium">{featureLabel(key)}</span>
+          <code className="text-muted-foreground font-mono text-[11px]">{key}</code>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DraftEditor({
+  id,
+  draft,
+  setDraft,
+  meta,
+  villages,
+  featureOptions,
+  currentValue,
+  disabled,
+  invalid,
+}: DraftEditorProps) {
   const type = meta.type;
+
+  if (draft.kind === 'checked' && type.kind === 'checklist') {
+    const options = optionsFor(type, featureOptions, currentValue);
+    return (
+      <div className="flex flex-col gap-2">
+        {options.length === 0 && (
+          <p className="text-muted-foreground text-sm">
+            There is nothing to tick — the feature list could not be read. Close and reload the
+            page.
+          </p>
+        )}
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {options.map((key, index) => {
+            const checked = draft.values.includes(key);
+            return (
+              <div key={key} className="flex items-center gap-2">
+                <Checkbox
+                  id={`${id}-${key}`}
+                  checked={checked}
+                  disabled={disabled}
+                  onCheckedChange={(next) =>
+                    setDraft({
+                      kind: 'checked',
+                      values:
+                        next === true
+                          ? [...draft.values, key]
+                          : draft.values.filter((v) => v !== key),
+                    })
+                  }
+                  // The Field's label points at the first control.
+                  {...(index === 0 ? { 'aria-describedby': undefined } : {})}
+                />
+                <Label htmlFor={`${id}-${key}`} className="text-sm font-normal">
+                  {optionLabel(type, key)}
+                </Label>
+              </div>
+            );
+          })}
+        </div>
+        {type.hint && <FieldDescription>{type.hint}</FieldDescription>}
+      </div>
+    );
+  }
 
   if (draft.kind === 'boolean') {
     return (
@@ -317,21 +484,37 @@ function DraftEditor({ id, draft, setDraft, meta, villages, disabled, invalid }:
   }
 
   if (draft.kind === 'list') {
+    const money = type.kind === 'koboList';
     const unit = type.kind === 'numberList' ? (type.unit ?? '') : '';
-    const maxItems = type.kind === 'numberList' ? (type.maxItems ?? 10) : 10;
+    const noun =
+      type.kind === 'numberList' || type.kind === 'koboList'
+        ? (type.itemNoun ?? (money ? 'Amount' : 'Value'))
+        : 'Value';
+    const maxItems =
+      type.kind === 'numberList' || type.kind === 'koboList' ? (type.maxItems ?? 10) : 10;
+    const canEmpty =
+      (type.kind === 'numberList' || type.kind === 'koboList') && type.allowEmpty === true;
     return (
       <div className="flex flex-col gap-2">
+        {draft.items.length === 0 && (
+          <p className="text-muted-foreground text-sm">
+            Nothing in the list. {money ? 'No quick amounts are offered.' : 'Nothing is set.'}
+          </p>
+        )}
         {draft.items.map((item, index) => (
           <div key={index} className="flex items-center gap-2">
-            <span className="text-muted-foreground w-16 shrink-0 text-xs">Attempt {index + 1}</span>
+            <span className="text-muted-foreground w-16 shrink-0 text-xs">
+              {noun} {index + 1}
+            </span>
             <InputGroup className="flex-1">
+              {money && <InputGroupAddon>₦</InputGroupAddon>}
               <InputGroupInput
                 id={index === 0 ? id : undefined}
                 value={item}
-                inputMode="numeric"
+                inputMode={money ? 'decimal' : 'numeric'}
                 disabled={disabled}
                 aria-invalid={invalid || undefined}
-                aria-label={`Radius for attempt ${index + 1}`}
+                aria-label={`${noun} ${index + 1}`}
                 onChange={(e) => {
                   const items = [...draft.items];
                   items[index] = e.target.value;
@@ -344,8 +527,8 @@ function DraftEditor({ id, draft, setDraft, meta, villages, disabled, invalid }:
               type="button"
               variant="ghost"
               size="icon"
-              aria-label={`Remove attempt ${index + 1}`}
-              disabled={disabled || draft.items.length <= 1}
+              aria-label={`Remove ${noun.toLowerCase()} ${index + 1}`}
+              disabled={disabled || (!canEmpty && draft.items.length <= 1)}
               onClick={() =>
                 setDraft({ kind: 'list', items: draft.items.filter((_, i) => i !== index) })
               }
@@ -363,7 +546,10 @@ function DraftEditor({ id, draft, setDraft, meta, villages, disabled, invalid }:
           onClick={() => setDraft({ kind: 'list', items: [...draft.items, ''] })}
         >
           <PlusIcon />
-          Add an attempt
+          Add{' '}
+          {noun === 'Attempt'
+            ? 'an attempt'
+            : `a${noun === 'Amount' ? 'n' : ''} ${noun.toLowerCase()}`}
         </Button>
       </div>
     );
@@ -480,6 +666,9 @@ function DraftEditor({ id, draft, setDraft, meta, villages, disabled, invalid }:
               {type.entryType === 'percent' && (
                 <InputGroupAddon align="inline-end">%</InputGroupAddon>
               )}
+              {type.entryUnit && (
+                <InputGroupAddon align="inline-end">{type.entryUnit}</InputGroupAddon>
+              )}
             </InputGroup>
           </Field>
         ))}
@@ -551,6 +740,82 @@ function DraftEditor({ id, draft, setDraft, meta, villages, disabled, invalid }:
         disabled={disabled}
         aria-invalid={invalid || undefined}
         className="w-40"
+        onChange={(e) => setDraft({ kind: 'scalar', text: e.target.value })}
+      />
+    );
+  }
+
+  if (type.kind === 'date') {
+    return (
+      <Input
+        id={id}
+        type="date"
+        value={draft.text}
+        min={type.min}
+        max={type.max}
+        disabled={disabled}
+        aria-invalid={invalid || undefined}
+        className="w-48"
+        onChange={(e) => setDraft({ kind: 'scalar', text: e.target.value })}
+      />
+    );
+  }
+
+  if (type.kind === 'choice') {
+    const known = type.options.some((o) => o.value === draft.text);
+    const chosen = type.options.find((o) => o.value === draft.text);
+    return (
+      <>
+        <NativeSelect
+          id={id}
+          value={draft.text}
+          disabled={disabled}
+          aria-invalid={invalid || undefined}
+          onChange={(e) => setDraft({ kind: 'scalar', text: e.target.value })}
+        >
+          {!known && (
+            <NativeSelectOption value={draft.text}>
+              {draft.text === '' ? 'Not set' : `${draft.text} — not one of the options`}
+            </NativeSelectOption>
+          )}
+          {type.options.map((o) => (
+            <NativeSelectOption key={o.value} value={o.value}>
+              {o.label}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        {chosen?.hint && <FieldDescription>{chosen.hint}</FieldDescription>}
+      </>
+    );
+  }
+
+  if (type.kind === 'text' && type.multiline) {
+    return (
+      <Textarea
+        id={id}
+        value={draft.text}
+        rows={3}
+        maxLength={type.maxLength}
+        placeholder={type.placeholder}
+        disabled={disabled}
+        aria-invalid={invalid || undefined}
+        onChange={(e) => setDraft({ kind: 'scalar', text: e.target.value })}
+      />
+    );
+  }
+
+  if (type.kind === 'email' || type.kind === 'domain') {
+    return (
+      <Input
+        id={id}
+        type={type.kind === 'email' ? 'email' : 'text'}
+        value={draft.text}
+        inputMode={type.kind === 'email' ? 'email' : 'url'}
+        placeholder={type.placeholder}
+        spellCheck={false}
+        autoComplete="off"
+        disabled={disabled}
+        aria-invalid={invalid || undefined}
         onChange={(e) => setDraft({ kind: 'scalar', text: e.target.value })}
       />
     );

@@ -55,8 +55,10 @@ export function CancelOrderDialog({
     }
   }, [open]);
 
-  // The stage's share of the food from the policy: only a placeholder for the override
-  // box. What it pays is the preview's to say.
+  // The stage's own row in the cancellation table: only a placeholder for the
+  // override box. What a cancel pays is the preview's to say. `null` means the
+  // table has no row for this stage, which the server reads as "refund the food
+  // in full" — so the placeholder says 100 rather than 0 (defect 18).
   const policyPct = refundPctFor(refundPolicy, order?.status);
   const typedPct = Number(pctText);
   const overrideValid =
@@ -155,7 +157,7 @@ export function CancelOrderDialog({
               <InputGroupInput
                 id={`${fieldId}-pct`}
                 inputMode="numeric"
-                placeholder={String(policyPct)}
+                placeholder={String(policyPct ?? 100)}
                 value={pctText}
                 onChange={(e) => setPctText(e.target.value)}
                 aria-invalid={pctText.length > 0 && !overrideValid ? true : undefined}
@@ -236,6 +238,16 @@ function CancelMoney({
         <Line label="Already refunded" kobo={preview.alreadyRefundedKobo} />
       )}
       <Line label="Refund to the customer" kobo={preview.refundKobo} credit />
+      {/* K5: the rider laid this money out at a shop. It comes off the top, and
+          it is the last thing a bigger refund can eat into — it is not Errand's
+          to give away. */}
+      {preview.errandSpendKobo > 0 && (
+        <Line
+          label="Repaid to the rider"
+          hint="Their own money, spent on the goods"
+          kobo={preview.errandSpendKobo}
+        />
+      )}
       {preview.vendorKobo > 0 && (
         <Line label="Paid to the stall" hint="For the food it prepared" kobo={preview.vendorKobo} />
       )}
@@ -243,6 +255,13 @@ function CancelMoney({
         <Line label="Paid to the rider" hint="For the trip" kobo={preview.runnerKobo} />
       )}
       {preview.platformKobo > 0 && <Line label="Kept by Errand" kobo={preview.platformKobo} />}
+      {preview.errandSpendRecordedKobo > preview.errandSpendKobo && (
+        <p className="text-muted-foreground text-xs">
+          The rider recorded spending {formatNaira(preview.errandSpendRecordedKobo)}. Only{' '}
+          {formatNaira(preview.errandSpendKobo)} can be repaid from this order — the rest is above
+          the errand budget the customer authorised, or above what they actually paid.
+        </p>
+      )}
       {preview.riderReportedProblem && (
         <p className="text-muted-foreground text-xs">
           The rider reported a problem with this order, so no trip share is paid.

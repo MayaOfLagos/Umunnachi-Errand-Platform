@@ -115,10 +115,17 @@ export interface VendorFormLookups {
   /** Average lat/lng of existing vendors per market — stands in for a market centroid
    * (markets store a PostGIS `geography` the client can't parse without a new view). */
   marketCoordinates: Record<string, { lat: number; lng: number }>;
-  platformCommissionPct: number;
+  /**
+   * `pricing.vendor_commission_pct`, or `null` when the row could not be read.
+   *
+   * It used to fall back to a literal 10, through a `??`/`||` pair that also
+   * turned an admin's deliberate **0%** into 10 — the one value where getting it
+   * wrong means telling an operator that stalls pay commission when they do not
+   * (S2, fallback drift). Nothing here invents a percentage: with no row the
+   * dialog says the default could not be read.
+   */
+  platformCommissionPct: number | null;
 }
-
-const DEFAULT_PLATFORM_COMMISSION_PCT = 10;
 
 export async function loadVendorFormLookups(): Promise<VendorFormLookups> {
   const sb = await createServerClient();
@@ -150,9 +157,7 @@ export async function loadVendorFormLookups(): Promise<VendorFormLookups> {
 
   const rawValue = settingRes.data?.value;
   const platformCommissionPct =
-    typeof rawValue === 'number'
-      ? rawValue
-      : (Number(rawValue) ?? DEFAULT_PLATFORM_COMMISSION_PCT) || DEFAULT_PLATFORM_COMMISSION_PCT;
+    typeof rawValue === 'number' && Number.isFinite(rawValue) ? rawValue : null;
 
   return {
     markets: (marketsRes.data ?? []) as MarketOption[],

@@ -24,12 +24,20 @@ import type { SortDir } from '@/lib/table-search-params';
 import { forceRunnerOffline, setRunnerStatus } from '../_lib/actions';
 import type { RunnerDirectoryRow } from '../_lib/queries';
 
-const STALE_MS = 90_000;
-
-function isStale(row: RunnerDirectoryRow): boolean {
+/**
+ * A rider counts as gone quiet once their last position is older than dispatch
+ * will accept — `dispatch.location_freshness_seconds`, the same setting
+ * `find_dispatch_candidates` filters on. It used to be a literal 90 seconds
+ * here, which was right on the day it was written and wrong from the moment an
+ * admin moved the setting: ops would see a rider as online whom dispatch was
+ * already skipping. With the setting unreadable, nothing is flagged rather than
+ * flagged against a number this app made up.
+ */
+function isStale(row: RunnerDirectoryRow, staleAfterSeconds: number | null): boolean {
+  if (staleAfterSeconds === null) return false;
   if (row.status !== 'online' && row.status !== 'on_delivery') return false;
   if (!row.last_seen_at) return true;
-  return Date.now() - new Date(row.last_seen_at).getTime() > STALE_MS;
+  return Date.now() - new Date(row.last_seen_at).getTime() > staleAfterSeconds * 1000;
 }
 
 const RATING_OPTIONS: FacetOption[] = [
@@ -58,6 +66,12 @@ export interface RunnerFleetTableProps {
   sort: string | null;
   dir: SortDir;
   villageOptions: FacetOption[];
+  /**
+   * `dispatch.location_freshness_seconds` — how old a rider's last position may
+   * be before dispatch stops offering them orders. `null` when it could not be
+   * read; nothing is flagged rather than flagged against a made-up number.
+   */
+  staleAfterSeconds: number | null;
 }
 
 export function RunnerFleetTable({
@@ -68,6 +82,7 @@ export function RunnerFleetTable({
   sort,
   dir,
   villageOptions,
+  staleAfterSeconds,
 }: RunnerFleetTableProps) {
   const [forcingOffline, setForcingOffline] = React.useState<RunnerDirectoryRow | null>(null);
   const [suspending, setSuspending] = React.useState<{
@@ -160,9 +175,15 @@ export function RunnerFleetTable({
         col.accessor('last_seen_at', {
           header: ({ column }) => <DataTableColumnHeader column={column} title="Last seen" />,
           cell: ({ row }) => (
-            <span className={isStale(row.original) ? 'text-destructive' : undefined}>
+            <span
+              className={isStale(row.original, staleAfterSeconds) ? 'text-destructive' : undefined}
+            >
               <RelativeTime value={row.original.last_seen_at} />
-              {isStale(row.original) && <span className="ml-1 text-xs">(stale)</span>}
+              {isStale(row.original, staleAfterSeconds) && (
+                <span className="ml-1 text-xs" title="Older than dispatch will accept">
+                  (stale)
+                </span>
+              )}
             </span>
           ),
           meta: { sortDescFirst: true },
@@ -176,7 +197,7 @@ export function RunnerFleetTable({
           ),
         }),
       ]),
-    [],
+    [staleAfterSeconds],
   );
 
   return (
