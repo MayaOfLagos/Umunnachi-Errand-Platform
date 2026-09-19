@@ -32,6 +32,7 @@ import {
 import { count, formatNaira, formatNumber } from '@/lib/format';
 import { humanize } from '@/lib/status';
 import { getVendorContext } from '@/lib/vendor';
+import { businessTimeZone, zonedDayBounds } from '@/lib/time-zone';
 import { OrdersByHourChart, RevenueTrendChart } from './_components/today-charts';
 
 export const metadata: Metadata = { title: 'Today' };
@@ -44,20 +45,12 @@ interface Notice {
   href: Route;
 }
 
-/** `YYYY-MM-DD` (a Lagos calendar date) → the UTC instants bounding that day. Lagos runs a
- * fixed UTC+1 year-round (WAT, no DST), so a literal offset is exact — no timezone library. */
-function lagosDayBounds(dateStr: string): { start: string; end: string } {
-  const start = `${dateStr}T00:00:00+01:00`;
-  const next = new Date(`${dateStr}T00:00:00Z`);
-  next.setUTCDate(next.getUTCDate() + 1);
-  return { start, end: `${next.toISOString().slice(0, 10)}T00:00:00+01:00` };
-}
-
-const HOUR_IN_LAGOS = new Intl.DateTimeFormat('en-GB', {
-  hour: '2-digit',
-  hour12: false,
-  timeZone: 'Africa/Lagos',
-});
+const hourInBusinessDay = () =>
+  new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    hour12: false,
+    timeZone: businessTimeZone(),
+  });
 
 export default async function TodayPage() {
   const ctx = await getVendorContext();
@@ -71,7 +64,9 @@ export default async function TodayPage() {
     .limit(1)
     .maybeSingle();
 
-  const dayBounds = lagosDayBounds(today?.market_date ?? new Date().toISOString().slice(0, 10));
+  // The business day, in the platform's own timezone (W8). It was a literal
+  // `+01:00`, exact for Lagos and silently wrong for any other setting.
+  const dayBounds = zonedDayBounds(today?.market_date ?? new Date().toISOString().slice(0, 10));
 
   const [
     { data: revenue7 },
@@ -116,10 +111,11 @@ export default async function TodayPage() {
       ? `${count(waiting, 'order')} waiting for you${today?.oldest_pending_at ? ' — the oldest is getting cold' : ''}.`
       : undefined;
 
-  // Orders by hour, today, Lagos local time.
+  // Orders by hour, today, in the platform's own timezone (`hours.timezone`).
+  const hourFormat = hourInBusinessDay();
   const hourCounts = new Array<number>(24).fill(0);
   for (const o of todaysOrders ?? []) {
-    const h = Number(HOUR_IN_LAGOS.format(new Date(o.placed_at)));
+    const h = Number(hourFormat.format(new Date(o.placed_at)));
     if (Number.isFinite(h)) hourCounts[h] = (hourCounts[h] ?? 0) + 1;
   }
   const firstHour = hourCounts.findIndex((n) => n > 0);

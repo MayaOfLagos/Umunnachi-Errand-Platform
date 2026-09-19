@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { Route } from 'next';
-import { ClockIcon, MessageCircleIcon, PhoneIcon } from 'lucide-react';
+import { ClockIcon, MailIcon, MessageCircleIcon, PhoneIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ahia/display';
 import { Card, CardMeta, CardTitle, Well } from '@/components/ahia/surface';
@@ -30,6 +30,13 @@ export default async function SupportPage() {
     stall ? `Hello Errand, this is ${stall}. ` : 'Hello Errand, ',
   );
   const tel = telHref(support.phone);
+  // `support.email` ships empty until the owner buys a domain, and an empty
+  // setting draws no button (admin-control P8/W2).
+  const mail = support.email
+    ? `mailto:${support.email}?subject=${encodeURIComponent(
+        stall ? `Errand stall: ${stall}` : 'Errand stall',
+      )}`
+    : null;
 
   return (
     <div className="flex flex-col gap-6 pt-2 md:pt-4">
@@ -43,11 +50,16 @@ export default async function SupportPage() {
         <div>
           <CardTitle>Talk to us</CardTitle>
           <CardMeta>
-            {stall ? `We will already know you as ${stall}.` : 'A person, not a robot.'}
+            {[
+              stall ? `We will already know you as ${stall}.` : 'A person, not a robot.',
+              support.responseTime,
+            ]
+              .filter(Boolean)
+              .join(' ')}
           </CardMeta>
         </div>
 
-        {wa || tel ? (
+        {wa || tel || mail ? (
           <div className="flex flex-col gap-2 sm:flex-row">
             {wa && (
               <Button asChild size="lg" className="w-full sm:w-auto">
@@ -62,6 +74,14 @@ export default async function SupportPage() {
                 <a href={tel}>
                   <PhoneIcon />
                   Call {formatPhone(support.phone)}
+                </a>
+              </Button>
+            )}
+            {mail && (
+              <Button asChild variant="outline" size="lg" className="w-full sm:w-auto">
+                <a href={mail}>
+                  <MailIcon />
+                  Email Errand
                 </a>
               </Button>
             )}

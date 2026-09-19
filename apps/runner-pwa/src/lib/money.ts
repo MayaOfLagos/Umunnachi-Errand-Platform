@@ -217,7 +217,10 @@ export function readBreakeven(value: Json): Breakeven | null {
   if (!obj(value)) return null;
   const best = obj(pick(value, 'best'));
   return {
-    windowDays: n0(pick(value, 'window_days')) || 30,
+    // `|| 30` turned an admin's `score.window_days` of 0 into thirty days of
+    // history the rider does not have (A-Ri3). The server's number, whatever it
+    // is, and 0 when it could not be read at all.
+    windowDays: n0(pick(value, 'window_days')),
     hasHistory: b(pick(value, 'has_history')),
     trips: n0(pick(value, 'trips')),
     feeKobo: n0(pick(value, 'fee_kobo')),
@@ -412,7 +415,7 @@ export function readScoreState(value: Json): ScoreState | null {
     effectiveGrade: s(pick(value, 'effective_grade')) ?? s(pick(value, 'grade')) ?? 'bronze',
     computedAt: s(pick(value, 'computed_at')),
     tripsInWindow: n0(pick(breakdown, 'trips_in_window')),
-    windowDays: n0(pick(breakdown, 'window_days')) || 30,
+    windowDays: n0(pick(breakdown, 'window_days')),
     enoughData: b(pick(breakdown, 'enough_data')),
     components: keys.map((key) => {
       const c = components[key];
@@ -438,8 +441,8 @@ export function readScoreState(value: Json): ScoreState | null {
     grace: {
       applied: b(pick(value, 'grace', 'applied')),
       endsAt: s(pick(value, 'grace', 'ends_at')),
-      graceDays: n0(pick(value, 'grace', 'grace_days')) || 30,
-      minTrips: n0(pick(value, 'grace', 'min_trips')) || 20,
+      graceDays: n0(pick(value, 'grace', 'grace_days')),
+      minTrips: n0(pick(value, 'grace', 'min_trips')),
       byWindow: b(pick(value, 'grace', 'by_window')),
       byTrips: b(pick(value, 'grace', 'by_trips')),
       tripsToGo: n0(pick(value, 'grace', 'trips_to_go')),
@@ -472,7 +475,10 @@ export function readPayoutOptions(value: Json): PayoutOptions | null {
   if (!obj(value)) return null;
   return {
     balanceKobo: n0(pick(value, 'balance_kobo')),
-    minAmountKobo: n0(pick(value, 'min_amount_kobo')) || 100_000,
+    // `payouts.min_amount_kobo` is the server's, including an admin's 0 — which
+    // `|| 100_000` used to turn back into a ₦1,000 floor the server would not
+    // enforce (A-M5).
+    minAmountKobo: n0(pick(value, 'min_amount_kobo')),
     standardSpeed: s(pick(value, 'standard', 'speed')) ?? 'next_day',
     instant: {
       available: b(pick(value, 'instant', 'available')),

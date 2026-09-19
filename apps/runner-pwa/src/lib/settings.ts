@@ -38,6 +38,18 @@ export interface SupportContact {
   whatsapp: string | null;
   /** Free text, exactly as ops wrote it — "Mon–Sun 07:00–22:00". */
   hours: string | null;
+  /**
+   * `support.email`, which ships EMPTY because no domain has been bought
+   * (admin-control P8). Null draws no email option at all — never a `mailto:`
+   * on a domain Errand does not own.
+   */
+  email: string | null;
+  /**
+   * `support.response_time_text`, the promise in the admin's own words. Null
+   * when ops have cleared it, and the line then is not drawn rather than a
+   * response time written into a component outliving the people answering.
+   */
+  responseTime: string | null;
 }
 
 function text(value: unknown): string | null {
@@ -80,6 +92,8 @@ export const getSupportContact = cache(async function getSupportContact(): Promi
     phone: phone.tel,
     whatsapp: whatsapp.wa,
     hours: text(settings['support.hours']),
+    email: text(settings['support.email']),
+    responseTime: text(settings['support.response_time_text']),
   };
 });
 

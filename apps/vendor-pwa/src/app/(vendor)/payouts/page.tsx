@@ -49,7 +49,10 @@ export default async function PayoutsPage() {
   const bankAccounts = accounts ?? [];
   const verifiedAccounts = bankAccounts.filter((a) => a.verified);
   const balanceKobo = summary?.balance_kobo ?? 0;
-  const minPayoutKobo = summary?.min_payout_kobo ?? 100_000;
+  // `vendor_wallet_summary.min_payout_kobo` already reads `payouts.min_amount_kobo`
+  // and honours an admin's 0. No literal here: with no summary the page is
+  // visibly empty anyway, and the server enforces the real floor either way.
+  const minPayoutKobo = summary?.min_payout_kobo ?? 0;
   const canRequest = summary?.can_request_payout === true;
 
   let disabledReason: string | undefined;

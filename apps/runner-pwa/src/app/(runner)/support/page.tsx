@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { Route } from 'next';
-import { ChevronDownIcon, ClockIcon, MessageCircleIcon, PhoneIcon } from 'lucide-react';
+import { ChevronDownIcon, ClockIcon, MailIcon, MessageCircleIcon, PhoneIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/oso/page-header';
 import { Card, SectionLabel, Well } from '@/components/oso/surface';
@@ -34,6 +34,13 @@ export default async function SupportPage() {
     name ? `Hello Errand, this is ${name}, a rider. ` : 'Hello Errand, I am a rider. ',
   );
   const tel = telHref(support.phone);
+  // `support.email` ships empty until the owner buys a domain; empty draws no
+  // button rather than a dead address (admin-control P8/W2).
+  const mail = support.email
+    ? `mailto:${support.email}?subject=${encodeURIComponent(
+        name ? `Errand rider: ${name}` : 'Errand rider',
+      )}`
+    : null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -44,7 +51,12 @@ export default async function SupportPage() {
       />
 
       <Card className="flex flex-col gap-3">
-        {wa || tel ? (
+        {/* What ops promise about how fast they answer, in their own words.
+            Cleared, the line is not drawn at all. */}
+        {support.responseTime && (
+          <p className="text-ink-2 text-[14px] leading-relaxed">{support.responseTime}</p>
+        )}
+        {wa || tel || mail ? (
           <>
             {wa && (
               <Button asChild variant="default" size="lg" block>
@@ -59,6 +71,14 @@ export default async function SupportPage() {
                 <a href={tel}>
                   <PhoneIcon />
                   Call {formatPhone(support.phone)}
+                </a>
+              </Button>
+            )}
+            {mail && (
+              <Button asChild variant="outline" size="lg" block>
+                <a href={mail}>
+                  <MailIcon />
+                  Email Errand
                 </a>
               </Button>
             )}

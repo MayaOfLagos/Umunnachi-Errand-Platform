@@ -1,3 +1,5 @@
+import { businessTimeZone } from '@/lib/time-zone';
+
 /** Money is integer kobo everywhere. `formatNaira(435000)` → "₦4,350". */
 export function formatNaira(kobo: number | null | undefined): string {
   const value = Math.round((kobo ?? 0) / 100);
@@ -61,31 +63,29 @@ export function formatRelativeTime(iso: string | null | undefined): string {
   return say(round(ms / 86_400_000), 'd');
 }
 
-const LAGOS_TIME = new Intl.DateTimeFormat('en-NG', {
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-  timeZone: 'Africa/Lagos',
-});
-
-/** "08:12" in Lagos time. */
+/** "08:12" in the platform's own timezone (`hours.timezone`, W8). */
 export function formatClock(value: string | Date | null | undefined): string {
   if (!value) return '—';
   const d = value instanceof Date ? value : new Date(value);
-  return Number.isNaN(d.getTime()) ? '—' : LAGOS_TIME.format(d);
+  if (Number.isNaN(d.getTime())) return '—';
+  return new Intl.DateTimeFormat('en-NG', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: businessTimeZone(),
+  }).format(d);
 }
 
-const LAGOS_FULL = new Intl.DateTimeFormat('en-NG', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Africa/Lagos',
-});
-
-/** "6 Sep 2026, 09:14" in Africa/Lagos, for tooltips and detail pages. */
+/** "6 Sep 2026, 09:14" in the platform's timezone, for tooltips and detail pages. */
 export function formatDateTime(value: string | Date | null | undefined): string {
   if (!value) return '—';
   const d = value instanceof Date ? value : new Date(value);
-  return Number.isNaN(d.getTime()) ? '—' : LAGOS_FULL.format(d);
+  if (Number.isNaN(d.getTime())) return '—';
+  return new Intl.DateTimeFormat('en-NG', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: businessTimeZone(),
+  }).format(d);
 }
 
 /** Up to two initials for an avatar fallback; "V" when the name is empty. */

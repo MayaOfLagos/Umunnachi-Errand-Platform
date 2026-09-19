@@ -5,6 +5,8 @@ import { LockedState } from '@/components/ahia/gate';
 import { PageHeader } from '@/components/ahia/display';
 import { ErrorState } from '@/components/ahia/states';
 import { featureLock, getVendorContext } from '@/lib/vendor';
+import { getPublicSettings } from '@/lib/settings';
+import { acceptRuleInfo } from './_lib/accept-rule';
 
 export const metadata: Metadata = { title: 'Orders' };
 
@@ -12,7 +14,7 @@ export default async function OrdersPage() {
   const lock = await featureLock('orders');
   if (lock) return <LockedState feature="orders" reason={lock.reason} />;
 
-  const ctx = await getVendorContext();
+  const [ctx, settings] = await Promise.all([getVendorContext(), getPublicSettings()]);
   const vendorId = ctx?.vendor?.id ?? '';
   const sb = await createServerClient();
 
@@ -28,7 +30,7 @@ export default async function OrdersPage() {
       <PageHeader
         title="Orders"
         description="Accept, prepare, hand over."
-        info="New orders arrive on their own — there is no need to refresh. Accept within five minutes or the order goes back to the platform automatically."
+        info={acceptRuleInfo(settings)}
       />
       {error ? (
         <ErrorState message="Could not load your orders. Refresh to try again." />

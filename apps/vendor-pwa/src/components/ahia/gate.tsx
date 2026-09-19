@@ -55,8 +55,13 @@ export function LockedState({
   icon: Icon = LockIcon,
   className,
 }: LockedStateProps) {
-  const support = useOptionalVendorShell()?.support ?? null;
-  const copy = lockCopy(reason, feature, support);
+  const shell = useOptionalVendorShell();
+  const copy = lockCopy(
+    reason,
+    feature,
+    shell?.support ?? null,
+    shell?.platform.kycTurnaround ?? null,
+  );
 
   const action = !copy.action ? null : copy.action.external ? (
     <Button asChild size={compact ? 'sm' : 'default'}>

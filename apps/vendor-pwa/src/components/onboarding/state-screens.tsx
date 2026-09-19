@@ -7,8 +7,21 @@ import { SupportChannels } from '@/components/ahia/support-channels';
 import { formatDateTime } from '@/lib/format';
 import { hasSupportLinks, type SupportLinks } from '@/lib/support';
 
-/** After submit — waiting for an admin to look at it. No editing while `submitted`. */
-export function WaitingState({ submittedAt }: { submittedAt: string | null }) {
+/**
+ * After submit — waiting for an admin to look at it. No editing while
+ * `submitted`.
+ *
+ * The turnaround is `kyc.review_turnaround_text` (W6), not "a day" typed
+ * here: ops who are three days behind change the setting and every one of
+ * the seven KYC screens says so. Cleared, the promise is not made at all.
+ */
+export function WaitingState({
+  submittedAt,
+  turnaround,
+}: {
+  submittedAt: string | null;
+  turnaround: string | null;
+}) {
   return (
     <Surface className="flex flex-col items-center gap-4 py-12 text-center">
       <span className="rounded-card bg-accent-soft text-accent grid size-14 place-items-center">
@@ -18,8 +31,9 @@ export function WaitingState({ submittedAt }: { submittedAt: string | null }) {
         <p className="text-[19px] font-semibold">Your stall is under review</p>
         <p className="text-body text-text-muted mt-2">
           We&apos;re checking what you sent
-          {submittedAt ? ` on ${formatDateTime(submittedAt)}` : ''}. Reviews usually take a day.
-          We&apos;ll let you know the moment it&apos;s done — nothing else to do here for now.
+          {submittedAt ? ` on ${formatDateTime(submittedAt)}` : ''}.
+          {turnaround ? ` Reviews usually take ${turnaround}.` : ''} We&apos;ll let you know the
+          moment it&apos;s done — nothing else to do here for now.
         </p>
       </div>
     </Surface>

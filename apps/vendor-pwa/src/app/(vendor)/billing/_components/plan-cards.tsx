@@ -8,19 +8,14 @@ import { Spinner } from '@/components/ui/spinner';
 import { Card, CardHeader, CardMeta, CardTitle } from '@/components/ahia/surface';
 import { SupportChannels } from '@/components/ahia/support-channels';
 import { toast } from '@/components/ahia/toast';
-import { FEATURE_LABELS, type FeatureKey } from '@/lib/entitlements';
+import { featureLabel } from '@/lib/entitlements';
 import { formatNaira } from '@/lib/format';
-import { humanize } from '@/lib/status';
 import { isFreePlan, planIntervalLabel } from '@/lib/providers/paystack';
 import { hasSupportLinks, type SupportLinks } from '@/lib/support';
 import { cn } from '@/lib/utils';
 import { startCheckout } from '../_lib/actions';
 
 export type PlanRow = Database['public']['Tables']['subscription_plans']['Row'];
-
-function featureLabel(key: string): string {
-  return FEATURE_LABELS[key as FeatureKey] ?? humanize(key);
-}
 
 export function PlanCards({
   plans,
