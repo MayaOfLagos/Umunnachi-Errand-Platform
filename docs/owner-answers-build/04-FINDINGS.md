@@ -94,3 +94,29 @@ table and says why.
 false for any text containing `vendor_id` at all. An "extract and assert" check
 written that way reports a failure that is not there — or, worse the other way
 round, a pass. Use `position(… in …)` when the needle contains `_` or `%`.
+
+## No order on the platform is a surge trip, so surge access cannot fire yet — 2026-09-19
+
+`pricing.surge_zones` is `{}` and every key of `pricing.market_day_multipliers`
+is 1.0, so `dispatch__is_surge_trip` is false for every order that exists.
+Runner Pro's `surge_access` now has a reader and a defined effect (G3), and the
+effect cannot happen until an admin sets a surge zone or a market-day multiplier
+above 1.0 — setting `dispatch.surge_head_start_seconds` alone does nothing.
+`runner_surge_access()` returns `surge_configured` so a rider's plan screen can
+say that rather than letting them find out by waiting.
+
+## The errand budget ceiling is already an admin setting, and nothing here touches it — 2026-09-19
+
+Checked because the owner settled it mid-build. `errands.min_budget_kobo` (₦100)
+and `errands.max_budget_kobo` (₦50,000) are `admin_settings` rows with editors on
+the Pricing tab. Nothing in G5–G8 reads or hard-codes a budget limit:
+`quote_order_pricing` does not price errand budgets, and `pricing__min_order` is
+about baskets, not budgets.
+
+## Two `migration-dry-run.mjs` runs at once clobber each other — 2026-09-19
+
+The harness writes the combined SQL to one fixed path, `.qa/migration-dry-run.sql`,
+then executes it. Two runs in parallel means one overwrites the other's file
+between write and execute, and you get the wrong test's assertions printed under
+the right test's heading — which looks like a passing gate. Run them one at a
+time, or give the harness a per-run filename.
