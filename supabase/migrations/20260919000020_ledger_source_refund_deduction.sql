@@ -1,0 +1,26 @@
+-- The ledger gets a word for the part of a refund Errand keeps.
+-- ============================================================================
+-- Owner-answers build, R1, part one. Owner decision D1/F5: "the platform should
+-- hold the customer's payment and do the refund itself, so any fee or penalty
+-- comes off it".
+--
+-- A migration of its own for a Postgres reason, exactly as `referral`
+-- (20260915000004) and `cancellation_retained` (20260916000012) were: a value
+-- added by `alter type ... add value` cannot be used in the transaction that
+-- added it, and `supabase db push` runs each file as one transaction. The
+-- reader, the writer and the settlement arithmetic are in 20260919000021.
+--
+-- WHAT THIS VALUE MEANS
+--
+-- A `refund_deduction` row records the part of a refund that was NOT given back
+-- to the customer because `refunds.deduction_kobo` was set. It is positive:
+-- money Errand kept. The wallet credit the customer actually receives is the
+-- refund minus this row, and the two together always add up to the refund the
+-- split calculated -- which is why the settlement checks still balance to the
+-- same numbers.
+--
+-- The setting ships at 0, so no row of this source exists on any order placed
+-- before an admin sets one, and no amount on any existing order moves.
+-- ============================================================================
+
+alter type public.ledger_source add value if not exists 'refund_deduction';
