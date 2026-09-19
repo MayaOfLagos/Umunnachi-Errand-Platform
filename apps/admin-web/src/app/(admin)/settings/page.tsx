@@ -6,11 +6,13 @@ import { PageHeader } from '@/components/admin/page-header';
 import { PageShell } from '@/components/admin/page-shell';
 import { SETTING_GROUPS, type SettingGroup } from '@/components/settings/key-meta';
 import { getUser } from '@errand/api-client/server';
+import { NeedsOwnerCard } from './_components/needs-owner-card';
 import { PendingApprovalsCard } from './_components/pending-approvals-card';
 import { RecentChanges } from './_components/recent-changes';
 import { SettingsTabs } from './_components/settings-tabs';
 import { ExportSnapshotButton, SettingsSearch } from './_components/settings-toolbar';
 import {
+  loadFeatureUniverses,
   loadHistory,
   loadOpenProposals,
   loadPublicSnapshot,
@@ -41,15 +43,24 @@ export default async function SettingsPage({
   const tab = asGroup(firstParam(params.tab));
   const q = firstParam(params.q);
 
-  const [settings, history, open, resolved, villages, snapshot, user] = await Promise.all([
-    loadSettings(),
-    loadHistory(20),
-    loadOpenProposals(),
-    loadResolvedProposals(5),
-    loadVillageNames(),
-    loadPublicSnapshot(),
-    getUser(),
-  ]);
+  const [settings, history, open, resolved, villages, snapshot, features, user] = await Promise.all(
+    [
+      loadSettings(),
+      loadHistory(20),
+      loadOpenProposals(),
+      loadResolvedProposals(5),
+      loadVillageNames(),
+      loadPublicSnapshot(),
+      loadFeatureUniverses(),
+      getUser(),
+    ],
+  );
+
+  const featureOptions = {
+    vendor: features.vendor.map((f) => f.key),
+    runner: features.runner.map((f) => f.key),
+    all: Array.from(new Set([...features.vendor, ...features.runner].map((f) => f.key))).sort(),
+  };
 
   const publicCount = Object.keys(snapshot).length;
   const dualCount = settings.rows.filter((r) => r.requires_dual_approval).length;
@@ -109,6 +120,8 @@ export default async function SettingsPage({
         />
       )}
 
+      {!settings.error && <NeedsOwnerCard rows={settings.rows} />}
+
       {!open.error && (
         <PendingApprovalsCard
           open={open.rows}
@@ -121,6 +134,7 @@ export default async function SettingsPage({
         <SettingsTabs
           rows={settings.rows}
           villages={villages}
+          featureOptions={featureOptions}
           tab={tab}
           q={q}
           sidebar={

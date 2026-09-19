@@ -11,13 +11,13 @@
 
 import Link from 'next/link';
 import type { Route } from 'next';
-import { ArrowRightIcon, PencilIcon, ShieldCheckIcon } from 'lucide-react';
+import { ArrowRightIcon, EyeIcon, LockIcon, PencilIcon, ShieldCheckIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item';
 import { RelativeTime } from '@/components/admin/relative-time';
 import { StatusBadge } from '@/components/admin/status-badge';
-import { metaFor } from '@/components/settings/key-meta';
+import { isReadOnlyKey, metaFor } from '@/components/settings/key-meta';
 import { SettingValue } from '@/components/settings/setting-value';
 import type { SettingRow } from '../_lib/queries';
 
@@ -30,6 +30,9 @@ export function SettingRowItem({ row, onEdit }: SettingRowItemProps) {
   const meta = metaFor(row.key);
   const pending = Boolean(row.pending_id);
   const readOnly = meta.readOnlyHere === true;
+  // The three feature universes: shown in full, never writable by anyone
+  // (`admin__read_only_setting`). Not a credential, and no longer called one.
+  const locked = isReadOnlyKey(row.key);
 
   return (
     <Item
@@ -53,6 +56,12 @@ export function SettingRowItem({ row, onEdit }: SettingRowItemProps) {
               Public
             </Badge>
           )}
+          {locked && (
+            <Badge variant="outline" className="gap-1 font-normal">
+              <LockIcon className="size-3" />
+              Read-only
+            </Badge>
+          )}
           {pending && (
             <StatusBadge tone="warning" className="font-normal">
               Awaiting approval
@@ -61,6 +70,9 @@ export function SettingRowItem({ row, onEdit }: SettingRowItemProps) {
         </ItemTitle>
         <ItemDescription className="text-pretty">
           {meta.help ?? row.description ?? 'No description recorded for this key.'}
+          {locked && meta.readOnlyReason && (
+            <span className="text-muted-foreground mt-1 block">{meta.readOnlyReason}</span>
+          )}
         </ItemDescription>
         <code className="text-muted-foreground mt-0.5 block truncate font-mono text-[11px]">
           {row.key}
@@ -92,6 +104,16 @@ export function SettingRowItem({ row, onEdit }: SettingRowItemProps) {
               Feature flags
               <ArrowRightIcon />
             </Link>
+          </Button>
+        ) : locked ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onEdit(row)}
+            aria-label={`See ${meta.label}`}
+          >
+            <EyeIcon />
+            See the list
           </Button>
         ) : (
           <Button

@@ -24,13 +24,19 @@ import {
   SETTING_GROUPS,
   type SettingGroup,
 } from '@/components/settings/key-meta';
-import { SettingEditorDialog } from './setting-editor-dialog';
+import {
+  NO_FEATURE_OPTIONS,
+  SettingEditorDialog,
+  type FeatureOptions,
+} from './setting-editor-dialog';
 import { SettingRowItem } from './setting-row';
 import type { SettingRow } from '../_lib/queries';
 
 export interface SettingsTabsProps {
   rows: SettingRow[];
   villages: string[];
+  /** Live feature keys for the lock-list editors. */
+  featureOptions?: FeatureOptions;
   /** Active tab from the URL. */
   tab: SettingGroup;
   /** Search text from the URL. */
@@ -49,7 +55,14 @@ function matches(row: SettingRow, needle: string): boolean {
   return haystack.includes(needle);
 }
 
-export function SettingsTabs({ rows, villages, tab, q, sidebar }: SettingsTabsProps) {
+export function SettingsTabs({
+  rows,
+  villages,
+  featureOptions = NO_FEATURE_OPTIONS,
+  tab,
+  q,
+  sidebar,
+}: SettingsTabsProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -87,7 +100,12 @@ export function SettingsTabs({ rows, villages, tab, q, sidebar }: SettingsTabsPr
   };
 
   const editor = (
-    <SettingEditorDialog row={editing} villages={villages} onClose={() => setEditing(null)} />
+    <SettingEditorDialog
+      row={editing}
+      villages={villages}
+      featureOptions={featureOptions}
+      onClose={() => setEditing(null)}
+    />
   );
 
   // Searching: one flat list, no tabs.

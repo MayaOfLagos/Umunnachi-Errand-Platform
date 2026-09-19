@@ -60,9 +60,24 @@ function entryLabel(type: SettingValueType, key: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+function choiceLabel(type: SettingValueType, value: unknown): string {
+  if (type.kind !== 'choice' || typeof value !== 'string') return String(value);
+  return type.options.find((o) => o.value === value)?.label ?? value;
+}
+
+function checklistLabel(type: SettingValueType, key: string): string {
+  if (type.kind === 'checklist' && type.optionLabels?.[key])
+    return type.optionLabels[key] as string;
+  const words = key.replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** A one-line summary used in tight places (the pending card, the flag list). */
 export function formatSettingValue(value: unknown, type: SettingValueType): string {
-  if (value === null || value === undefined) return 'not set';
+  // `""` and null are the same thing: a setting an admin cleared. Nothing can
+  // write a JSON null through `admin_update_setting`, so `""` is what "not set"
+  // looks like on every key that allows one.
+  if (value === null || value === undefined || value === '') return 'not set';
   switch (type.kind) {
     case 'kobo':
       return typeof value === 'number' ? formatNaira(value) : JSON.stringify(value);
@@ -80,11 +95,25 @@ export function formatSettingValue(value: unknown, type: SettingValueType): stri
     case 'text':
     case 'phone':
     case 'timezone':
+    case 'date':
+    case 'email':
+    case 'domain':
       return typeof value === 'string' ? value : JSON.stringify(value);
+    case 'choice':
+      return choiceLabel(type, value);
     case 'numberList':
       return Array.isArray(value)
         ? value.map((v) => `${v}${type.unit ? ` ${type.unit}` : ''}`).join(', ')
         : JSON.stringify(value);
+    case 'koboList':
+      return Array.isArray(value)
+        ? value.map((v) => (typeof v === 'number' ? formatNaira(v) : String(v))).join(', ')
+        : JSON.stringify(value);
+    case 'checklist': {
+      if (!Array.isArray(value)) return JSON.stringify(value);
+      if (value.length === 0) return 'none';
+      return value.map((v) => checklistLabel(type, String(v))).join(', ');
+    }
     case 'map': {
       const count =
         typeof value === 'object' && !Array.isArray(value) ? Object.keys(value).length : 0;
@@ -105,7 +134,7 @@ export function formatSettingValue(value: unknown, type: SettingValueType): stri
 export function SettingValue({ value, type, muted, className }: SettingValueProps) {
   const dim = muted ? 'text-muted-foreground' : '';
 
-  if (value === null || value === undefined) {
+  if (value === null || value === undefined || value === '') {
     return <span className="text-muted-foreground text-sm italic">not set</span>;
   }
 
@@ -163,17 +192,27 @@ export function SettingValue({ value, type, muted, className }: SettingValueProp
 
     case 'phone':
     case 'timezone':
+    case 'date':
+    case 'email':
+    case 'domain':
       return (
-        <span className={cn('font-mono text-sm', dim, className)}>
+        <span className={cn('font-mono text-sm [overflow-wrap:anywhere]', dim, className)}>
           {typeof value === 'string' ? value : JSON.stringify(value)}
         </span>
       );
 
     case 'text':
       return (
-        <span className={cn('text-sm', dim, className)}>
+        <span className={cn('text-pretty text-sm', dim, className)}>
           {typeof value === 'string' ? value : JSON.stringify(value)}
         </span>
+      );
+
+    case 'choice':
+      return (
+        <Badge variant="secondary" className={className}>
+          {choiceLabel(type, value)}
+        </Badge>
       );
 
     case 'numberList':
@@ -186,6 +225,38 @@ export function SettingValue({ value, type, muted, className }: SettingValueProp
             <Chip key={`${String(v)}-${i}`} muted={muted}>
               {String(v)}
               {type.unit ? ` ${type.unit}` : ''}
+            </Chip>
+          ))}
+        </span>
+      ) : (
+        <RawJson value={value} className={className} />
+      );
+
+    case 'koboList':
+      return Array.isArray(value) ? (
+        <span className={cn('flex flex-wrap items-center gap-1', className)}>
+          {value.length === 0 && (
+            <span className="text-muted-foreground text-sm italic">no amounts offered</span>
+          )}
+          {value.map((v, i) => (
+            <Chip key={`${String(v)}-${i}`} muted={muted}>
+              {typeof v === 'number' ? formatNaira(v) : String(v)}
+            </Chip>
+          ))}
+        </span>
+      ) : (
+        <RawJson value={value} className={className} />
+      );
+
+    case 'checklist':
+      return Array.isArray(value) ? (
+        <span className={cn('flex flex-wrap items-center gap-1', className)}>
+          {value.length === 0 && (
+            <span className="text-muted-foreground text-sm italic">none ticked</span>
+          )}
+          {value.map((v, i) => (
+            <Chip key={`${String(v)}-${i}`} muted={muted}>
+              {checklistLabel(type, String(v))}
             </Chip>
           ))}
         </span>
@@ -212,7 +283,7 @@ export function SettingValue({ value, type, muted, className }: SettingValueProp
                   ? formatNaira(obj[k] as number)
                   : type.entryType === 'percent' && typeof obj[k] === 'number'
                     ? `${obj[k] as number}%`
-                    : String(obj[k])}
+                    : `${String(obj[k])}${type.entryUnit ? ` ${type.entryUnit}` : ''}`}
               </dd>
             </div>
           ))}

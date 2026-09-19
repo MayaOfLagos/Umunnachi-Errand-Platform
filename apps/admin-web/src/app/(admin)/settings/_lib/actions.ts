@@ -13,7 +13,7 @@
 
 import { z } from 'zod';
 import { adminAction, ActionError, unwrap } from '@/lib/actions';
-import { SECRET_KEY_PATTERN } from '@/components/settings/key-meta';
+import { isReadOnlyKey, SECRET_KEY_PATTERN } from '@/components/settings/key-meta';
 import { noteSchema, rejectionNoteSchema } from './schemas';
 
 type Json = Parameters<typeof JSON.stringify>[0];
@@ -38,6 +38,12 @@ const settingKey = z
   .refine(
     (k) => !SECRET_KEY_PATTERN.test(k),
     'That key name looks like a credential. Secrets belong in .env, never in the settings table.',
+  )
+  // Mirrors `admin__read_only_setting`, so an operator is told why rather than
+  // meeting `setting_read_only` from the database.
+  .refine(
+    (k) => !isReadOnlyKey(k),
+    'That list is a code contract, not a setting: a feature exists only when code enforces it, so it changes with a migration. What each plan includes is on Subscription plans.',
   );
 
 const updateSchema = z.object({
