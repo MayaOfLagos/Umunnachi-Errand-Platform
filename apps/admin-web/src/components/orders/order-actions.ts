@@ -15,7 +15,9 @@ import { parseTableSearchParams } from '@/lib/table-search-params';
 import { loadOrders, ORDER_FACET_KEYS, ORDER_SORTABLE } from './queries';
 import {
   parseAdminCancelPreview,
+  parseAdminDisputePreview,
   type AdminCancelPreview,
+  type AdminDisputePreview,
   type OrderItemRow,
   type OrderRow,
   type OrderTimelineRow,
@@ -24,6 +26,7 @@ import {
   addOrderNoteSchema,
   cancelOrderSchema,
   cancelPreviewSchema,
+  disputePreviewSchema,
   exportAllOrdersSchema,
   markDisputedSchema,
   orderIdSchema,
@@ -34,6 +37,7 @@ import {
   type AddOrderNoteInput,
   type CancelOrderInput,
   type CancelPreviewInput,
+  type DisputePreviewInput,
   type ExportAllOrdersInput,
   type MarkDisputedInput,
   type ReassignRunnerInput,
@@ -117,6 +121,26 @@ export const previewCancelOrder = adminAction(
     return parseAdminCancelPreview(data);
   },
   { schema: cancelPreviewSchema },
+);
+
+/**
+ * What resolving this dispute as cancelled would pay (admin-control K6). On an
+ * order that never went through delivery settlement it runs the same
+ * `order__cancel_split` that `admin_resolve_dispute` pays with, at the stage the
+ * order was disputed from, with the admin's own figure applied — so the dialog
+ * shows what will happen rather than recomputing it.
+ */
+export const previewResolveDispute = adminAction(
+  'order.dispute_preview',
+  async (sb, input: DisputePreviewInput): Promise<AdminDisputePreview> => {
+    const { data, error } = await sb.rpc('admin_dispute_preview', {
+      _order_id: input.order_id,
+      _refund_kobo: input.refund_kobo,
+    });
+    if (error) throw error;
+    return parseAdminDisputePreview(data);
+  },
+  { schema: disputePreviewSchema },
 );
 
 /** Park an order in `disputed` until someone resolves it. */

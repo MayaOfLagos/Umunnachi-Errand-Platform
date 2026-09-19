@@ -122,16 +122,44 @@ export interface AdminCancelPreview {
   vendorKobo: number;
   runnerKobo: number;
   platformKobo: number;
+  /**
+   * K5: what this cancel repays the rider of the money they laid out on a
+   * custom errand, and what they recorded spending. The repayment is capped at
+   * the errand's budget and at what the customer actually paid, and it is cut
+   * last — after Errand's share, the rider's trip and the stall's food — because
+   * a rider's own money is not Errand's to give away.
+   */
+  errandSpendKobo: number;
+  errandSpendRecordedKobo: number;
+  /** K6: the figure the admin typed, and whose figure the refund turned out to be. */
+  adminRefundKobo: number | null;
+  refundSource: string | null;
   riderReportedProblem: boolean;
+}
+
+/**
+ * `admin_dispute_preview(_order_id, _refund_kobo)` (admin-control K6): what
+ * resolving this dispute as cancelled would pay. Same shape as the cancel
+ * preview plus two facts only a dispute has.
+ */
+export interface AdminDisputePreview extends AdminCancelPreview {
+  /** True when delivery settlement already paid everybody. */
+  settled: boolean;
+  /** True only on a settled order: resolving as delivered is refused otherwise. */
+  canResolveDelivered: boolean;
+}
+
+function n(v: unknown): number {
+  const x = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(x) ? Math.trunc(x) : 0;
+}
+
+function s(v: unknown): string | null {
+  return typeof v === 'string' && v.trim() ? v : null;
 }
 
 export function parseAdminCancelPreview(raw: unknown): AdminCancelPreview {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const n = (v: unknown) => {
-    const x = typeof v === 'number' ? v : Number(v);
-    return Number.isFinite(x) ? Math.trunc(x) : 0;
-  };
-  const s = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null);
   const refusal = s(r.refusal);
   return {
     allowed: r.allowed === true && !refusal,
@@ -145,6 +173,19 @@ export function parseAdminCancelPreview(raw: unknown): AdminCancelPreview {
     vendorKobo: n(r.vendor_kobo),
     runnerKobo: n(r.runner_kobo),
     platformKobo: n(r.platform_kobo),
+    errandSpendKobo: n(r.errand_spend_kobo),
+    errandSpendRecordedKobo: n(r.errand_spend_recorded_kobo),
+    adminRefundKobo: r.admin_refund_kobo == null ? null : n(r.admin_refund_kobo),
+    refundSource: s(r.refund_source),
     riderReportedProblem: r.rider_reported_problem === true,
+  };
+}
+
+export function parseAdminDisputePreview(raw: unknown): AdminDisputePreview {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    ...parseAdminCancelPreview(raw),
+    settled: r.settled === true,
+    canResolveDelivered: r.can_resolve_delivered === true,
   };
 }

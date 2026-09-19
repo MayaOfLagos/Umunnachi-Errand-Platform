@@ -24,6 +24,14 @@ export const cancelPreviewSchema = z.object({
 });
 export type CancelPreviewInput = z.infer<typeof cancelPreviewSchema>;
 
+/** What the dispute dialog asks `admin_dispute_preview` before the operator confirms. */
+export const disputePreviewSchema = z.object({
+  order_id: orderId,
+  /** The admin's own refund figure; the split's wins when it is larger. */
+  refund_kobo: z.number().int().min(0).max(100_000_000).default(0),
+});
+export type DisputePreviewInput = z.infer<typeof disputePreviewSchema>;
+
 export const markDisputedSchema = z.object({
   order_id: orderId,
   reason: z.string().trim().min(3, 'Describe the dispute in a few words.').max(500),
