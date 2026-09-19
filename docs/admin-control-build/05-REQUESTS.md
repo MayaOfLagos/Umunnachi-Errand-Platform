@@ -39,3 +39,24 @@ Nothing blocking; the shapes are live and in `reports/db1.md`. The three that ar
 REFERRER's reward on every row, and both cancel previews carrying `errand_spend_kobo` /
 `errand_spend_recorded_kobo` (K5) — additive, so the merged cancel dialog keeps working untouched.
 Status: open
+
+### [DB-2 → supervisor] I changed the ADR-004 test, which is shared and money-critical — 2026-09-19
+
+`scripts/qa/dispatch-adr004.sql` is the guard on "money buys rate and speed, performance buys
+reach", so flagging rather than burying it. Three changes, all because P1 derives the boost ceiling
+from `dispatch.grade_points` instead of the literal 2:
+
+- assertion 1b's expected rank gap was the literal 28; it is now
+  `grade_points(platinum) - grade_points(bronze) - dispatch__max_boost()`, which is the same 28 when
+  the ceiling is 2 and 21 with today's derived ceiling of 9;
+- assertions 10 and 11 swept boosts 0-2 and now sweep 0-`dispatch__max_boost()`, so the exhaustive
+  property covers every boost a plan can actually carry;
+- assertion 16 was asking the stub the file installs at the top and never removes, so it compared a
+  live plan's boost with whatever the last scenario had stubbed. It now saves the real
+  `dispatch__plan_boost`, swaps it in for that one assertion, and puts the stub back for 17-21.
+
+Also new: `scripts/qa/ac-adr004-prelude.sql`, because the suite cannot reach its first assertion on
+today's data — two seeded riders owe more than `runner.max_debt_kobo` and cannot be put online. Run
+it as `node scripts/qa/migration-dry-run.mjs scripts/qa/ac-adr004-prelude.sql scripts/qa/dispatch-adr004.sql`.
+21/21 pass.
+Status: done (flagging the ownership, not asking for a decision)
