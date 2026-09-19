@@ -79,11 +79,41 @@ select 8, 'the cron entry exists, every minute',
 from cron.job where jobname = 'orders-expire-unpaid';
 
 -- ---------------------------------------------------------------------------
--- 3. The real orders sitting in `created` today
+-- 3. Two abandoned checkouts
 -- ---------------------------------------------------------------------------
+--
+-- Built here rather than found in the data. When this was first written there
+-- were two real orders sitting at `created` since 12 September -- the defect
+-- itself -- and the assertions read them. The cron has since cancelled both, so
+-- a test that looked for them would now pass by finding nothing. It makes its
+-- own, from a real order's stall, customer and points.
+
+do $$
+declare
+  v_src public.orders%rowtype;
+  i     int;
+begin
+  select * into v_src from public.orders o
+   where o.vendor_id is not null and o.dropoff_location is not null
+   order by o.placed_at desc limit 1;
+
+  for i in 1 .. 2 loop
+    insert into public.orders (ref, type, status, customer_id, vendor_id, pickup_location,
+                               dropoff_location, delivery_village_id, dropoff_address_line1,
+                               subtotal_kobo, delivery_fee_kobo, service_fee_kobo, tip_kobo,
+                               total_kobo, runner_fee_kobo, placed_at)
+    values ('QA-G1-' || i::text, v_src.type, 'created', v_src.customer_id, v_src.vendor_id,
+            v_src.pickup_location, v_src.dropoff_location, v_src.delivery_village_id,
+            'QA G1 abandoned checkout ' || i::text,
+            v_src.subtotal_kobo, v_src.delivery_fee_kobo, v_src.service_fee_kobo, 0,
+            v_src.total_kobo, v_src.runner_fee_kobo,
+            now() - make_interval(hours => 2, mins => i));
+  end loop;
+end $$;
 
 create temp table g1_before as
-  select id, ref, status, placed_at from public.orders where status = 'created';
+  select id, ref, status, placed_at from public.orders
+   where status = 'created' and placed_at < now() - interval '30 minutes';
 
 -- a. an intent in flight on one of them
 do $$
