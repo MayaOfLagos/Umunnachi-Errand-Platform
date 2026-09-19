@@ -463,6 +463,102 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     },
   },
   {
+    key: 'pricing.vendor_activation_fee_kobo',
+    group: 'pricing',
+    label: 'Stall activation fee',
+    help: 'What a stall pays Errand once, to be listed. ₦0, which is what every stall on the platform has been charged. It is a row rather than a sentence so the stall terms can state the number, and so it can be changed without a migration if that ever stops being the answer.',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 100000 },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === 0 || v === '' || v === null)
+        return 'Stalls are told, in writing, that there is no charge to join. That is the owner’s answer.';
+      return 'Every applicant is now shown a joining fee. Nothing collects it — this row states it, it does not charge it.';
+    },
+  },
+  {
+    key: 'pricing.publish_commission',
+    group: 'pricing',
+    label: 'Who may see the standard commission',
+    help: 'The vendor commission above is not a secret from the stalls who pay it, and it is not something to put on a public page either. This decides who is shown it. A rate one stall has negotiated is never shown to anyone but that stall, whatever this is set to — that is enforced in the database, not here.',
+    type: {
+      kind: 'choice',
+      options: [
+        {
+          value: 'applicants',
+          label: 'Anyone signed in',
+          hint: 'Every applicant and every stall sees it; nobody signed out does. This is how the platform ships, and the owner’s answer.',
+        },
+        {
+          value: 'public',
+          label: 'Anybody',
+          hint: 'It appears on pages a competitor can read without an account.',
+        },
+        {
+          value: 'hidden',
+          label: 'Nobody',
+          hint: 'Applicants are told nothing. A stall still sees its own rate on its own billing page.',
+        },
+      ],
+    },
+    consequence: (v) => {
+      if (v === 'public')
+        return 'The standard rate becomes readable by anyone, including without an account.';
+      if (v === 'hidden')
+        return 'An applicant is asked to join without being told what they will pay. Stalls already signed up still see their own rate.';
+      return 'Applicants and stalls see the standard rate; nobody signed out does.';
+    },
+  },
+  {
+    key: 'pricing.min_order_rule',
+    group: 'pricing',
+    label: 'Which minimum basket applies',
+    help: 'When a stall sets its own minimum and its category has one too, this decides which is used. Read in both places a basket is checked — the price preview and the cart — so they can never disagree. Every floor above is ₦0 today, so the two rules give the same answer until one is set.',
+    type: {
+      kind: 'choice',
+      options: [
+        {
+          value: 'stricter',
+          label: 'The higher of the two',
+          hint: 'A stall cannot undercut the platform minimum for its category. This is how the platform ships, and the owner’s answer.',
+        },
+        {
+          value: 'vendor',
+          label: 'The stall’s own',
+          hint: 'Each stall decides alone and the category minimums above do nothing.',
+        },
+      ],
+    },
+    consequence: (v) =>
+      v === 'vendor'
+        ? 'Every category minimum above stops applying. A stall with no minimum of its own accepts any basket, however small.'
+        : 'A stall’s own minimum still applies when it is the higher of the two.',
+  },
+  {
+    key: 'pricing.road_distance_factor',
+    group: 'pricing',
+    label: 'Road distance factor',
+    help: 'The delivery fee is measured as the crow flies from the stall to the drop-off, and a road is always longer. This is what that straight line is multiplied by before the per-km charge is applied. The distance shown on a quote is always the one actually measured; only what is charged for it moves. It never goes below 1.0 — that would charge less than the shortest possible route.',
+    type: { kind: 'multiplier', min: 1, max: 3 },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 1)
+        return 'The straight line is charged exactly, which is how the platform ships and the answer the owner gave.';
+      return `A two-kilometre straight line is charged as ${(2 * n).toFixed(2)} km. Every delivery fee on the platform moves the moment this is saved.`;
+    },
+  },
+  {
+    key: 'pricing.commission_on_boost',
+    group: 'pricing',
+    label: 'Commission on money Errand adds',
+    help: 'A rider’s fee can be raised above the delivery fee the customer paid — rain pay, a market-day uplift, free delivery the platform covers. That difference is Errand’s own money. Off, which is how it ships, charges commission on the customer’s delivery fee only, so anything Errand adds reaches the rider whole. No order on the platform has a raised fee today, so this changes nothing either way until one does.',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? 'Errand takes its commission on the part of a rider’s fee that Errand itself is paying — charging itself a fee for its own generosity and booking it as revenue. Riders notice this one.'
+        : 'Anything Errand adds on top of the delivery fee reaches the rider whole.',
+  },
+  {
     key: 'pricing.vendor_commission_pct',
     group: 'pricing',
     label: 'Vendor commission',
@@ -759,6 +855,36 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
       num(v) === 0
         ? 'A grant then does nothing at all: the rider keeps whatever their plan gives and the switch on their Billing tab has no effect.'
         : null,
+  },
+  {
+    key: 'dispatch.priority_head_start_seconds',
+    group: 'dispatch',
+    label: 'Priority dispatch head start',
+    help: 'What Vendor Pro’s priority dispatch actually buys. A stall that has it never waits; every other stall’s ready order waits this many seconds before its first rider offer — and only while a stall that has it is itself waiting for a rider, so nobody is slowed when nothing is competing. It buys speed, never position: a Pro stall is never lifted in a customer’s list (ADR-004). Capped by the rider accept window, and reduced by however long the order has already waited.',
+    type: { kind: 'integer', min: 0, max: 120, unit: 'seconds' },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 0)
+        return 'Priority dispatch gives a Pro stall nothing. Every order goes to riders the moment it is ready, which is how the platform ships.';
+      return n > 20
+        ? `Every non-Pro stall's order waits ${n} seconds whenever a Pro stall is also waiting. That is a real delay felt by a real customer — it is bought from them, not from us.`
+        : `A Pro stall's order reaches riders ${n} seconds ahead of anyone else's while they are competing.`;
+    },
+  },
+  {
+    key: 'dispatch.surge_head_start_seconds',
+    group: 'dispatch',
+    label: 'Surge access head start',
+    help: 'What Runner Pro’s surge access actually buys. On a trip carrying a surge or market-day uplift, riders without surge access wait this many seconds before it can be offered to them. Same trip, same fee, same ranking — only first sight. If no rider with surge access is in range the trip goes to everybody immediately, so this can never leave an order with nobody to offer it to.',
+    type: { kind: 'integer', min: 0, max: 120, unit: 'seconds' },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 0)
+        return 'Surge access gives a Runner Pro rider nothing. Every rider sees every trip at the same moment, which is how the platform ships.';
+      return 'Nothing happens until a surge zone or a market-day multiplier is set above 1.0 — with both at 1.0 no trip on the platform is a surge trip, so there is nothing to get first sight of.';
+    },
   },
   {
     key: 'score.grade_thresholds',
@@ -1407,6 +1533,30 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     type: { kind: 'integer', min: 1, max: 60, unit: 'minutes' },
     consequence: () =>
       'Live orders flag a vendor as slow once they pass this. Orders already waiting are re-judged immediately.',
+  },
+  {
+    key: 'orders.unpaid_expiry_minutes',
+    group: 'timings',
+    label: 'Unpaid order expires after',
+    help: 'How long an order may sit unpaid before Errand cancels it. The clock runs from the last thing that happened on the order — placing it, or the last payment attempt — so a customer whose card was declined gets the full window again, and an order somebody is paying for right now is never cancelled under them. No money moves either way: an order that was actually paid is never touched by this, whatever state it is stuck in.',
+    type: {
+      kind: 'integer',
+      min: 1,
+      max: 1440,
+      unit: 'minutes',
+      emptyMeans:
+        'never — an unpaid order stays open for ever, which is what the platform did before this existed',
+    },
+    consequence: (v) => {
+      const n = num(v);
+      if (v === '' || v === null)
+        return 'Unpaid orders stay open for ever. That is what the platform did until 19 September, and two abandoned checkouts from 12 September were still sitting open because of it.';
+      if (n === 0)
+        return 'Zero reads as never, not as "expire everything now". Clear the field if that is what you meant.';
+      return n !== null && n <= 5
+        ? `Five minutes or less is shorter than a slow bank transfer. A customer who leaves the app to open their banking app can come back to a cancelled order.`
+        : null;
+    },
   },
   {
     key: 'orders.ready_pickup_timeout_minutes',
