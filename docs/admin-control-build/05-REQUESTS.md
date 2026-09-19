@@ -60,3 +60,50 @@ today's data — two seeded riders owe more than `runner.max_debt_kobo` and cann
 it as `node scripts/qa/migration-dry-run.mjs scripts/qa/ac-adr004-prelude.sql scripts/qa/dispatch-adr004.sql`.
 21/21 pass.
 Status: done (flagging the ownership, not asking for a decision)
+
+### [PWA-Apps → supervisor] Make `orders.auto_decline_enabled` public — 2026-09-19
+
+**What I need.** `orders.auto_decline_enabled` in `admin_settings_public` (one `update
+admin_settings set is_public = true`), exactly as DB-2 made `orders.accept_warning_minutes` public
+so a stall could read the flag behind the view it already sees.
+
+**Why.** W3 and defect 16: the vendor Orders page must say what really happens to an order left
+sitting. It now names `orders.vendor_accept_timeout_minutes` and says the order is declined and the
+customer refunded in full — but whether that happens at all is `orders.auto_decline_enabled`, and
+the vendor app cannot read it. So the page says the sentence that is true either way ("a late order
+**can** be declined for you"), which is honest and vaguer than it should be.
+
+**What lands when it is public.** Nothing else to build:
+`apps/vendor-pwa/src/app/(vendor)/orders/_lib/accept-rule.ts` already has all three branches and
+picks the right one from the value. On: "after that Errand declines the order for you and refunds
+the customer in full." Off: "Errand is not declining late orders for you at the moment, so one left
+sitting stays yours."
+
+**Risk.** It tells a signed-out visitor whether the cron is on, which is not a credential and is
+already visible in the behaviour.
+Status: open
+
+### [PWA-Apps → supervisor] A customer cannot read where a cancelled order's money went — 2026-09-19
+
+**What I need.** A small read-only RPC — `customer_cancel_outcome(_order_id)` — returning, for an
+order already cancelled and belonging to the caller, the four figures `order__cancel_split` actually
+paid: `refund_kobo`, `vendor_kobo`, `runner_kobo`, `platform_kobo`, plus `paid_kobo`. Or, equally
+good, `customer_cancel_preview` returning the recorded split (rather than nulls beside its refusal)
+once the order is closed.
+
+**Why.** W10 asks the customer's order page to say where the money went — the refund, the stall's
+share for food prepared, the rider's for the trip, what Errand kept — "read from the order's own
+rows, never recomputed". None of the three shares is readable by a customer today:
+`customer_cancel_preview` answers `order_not_cancellable` with every amount null once the order is
+cancelled (`20260917000010`), and the shares live in the stall's and the rider's
+`wallet_transactions` and in `platform_ledger`, none of which a customer may read.
+
+**What I shipped instead.** `money-breakdown.tsx` has a "Where your money went" panel on a cancelled
+order that was paid for: the refund, exact, from `orders.refunded_kobo`, and then the three
+destinations named in words with no amounts. Nothing is computed in TypeScript — deliberately not
+even `total − refunded`, because `total_kobo` is not `paid_kobo` on a partly-refunded or unpaid
+order and the rule says amounts come from the server.
+
+**When the RPC lands** the panel prints three more lines and the sentence goes; the component
+already says so in its docblock.
+Status: open

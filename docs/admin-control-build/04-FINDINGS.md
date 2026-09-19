@@ -155,3 +155,61 @@ will not silently remove something a stall is paying for. Going the other way, *
 carried `dispatch_boost` 1 without `priority_dispatch`, so gating the boost on the feature would
 have quietly cost two riders their tie-break; the migration gives every runner plan with a boost the
 feature it was already selling.
+
+### [PWA-Apps] Two agents editing the same settings on one shared project — 2026-09-19
+
+`admin_settings` is the shared project's, and both wave-B agents flip keys through
+`admin_update_setting` to prove a screen both ways. During my runs the audit log shows my entries
+(`note: "admin-control PWA proof"`) interleaved with the Admin-Apps agent's (`note: null`) on the
+same keys — `billing.locked_features_when_lapsed`, `referral.enabled`, `payments.topup_presets_kobo`,
+`market.eke_epoch_date`, `orders.max_active_per_customer`, `billing.default_mode`,
+`admin.support_email`. Two consequences the supervisor should know about:
+
+1. **A "put it back" can put back the wrong value.** Each of us reads `before`, moves the key, and
+   restores `before` in a `finally`. If the other agent moved the same key in between, the restore
+   writes a stale value over theirs. Nothing was lost here — `referral.enabled = false` and
+   `billing.locked_features_when_lapsed = ["analytics"]` were the other agent's live values when I
+   last looked, not mine left behind (my put-backs are all in the audit log with my note) — but the
+   race is real and the next parallel wave should either split the keys between agents or take an
+   advisory lock around a flip.
+2. **A screenshot can catch the other agent's value.** My checks assert the text they expect, so a
+   crossed value fails loudly rather than being photographed as if it were mine.
+
+### [PWA-Apps] `orders.auto_decline_enabled` is private, so the stall cannot be told the truth — 2026-09-19
+
+Defect 16 has two halves. The timeout is fixed: the vendor Orders page reads
+`orders.vendor_accept_timeout_minutes` and says the order is **declined and the customer refunded in
+full**, not that it "goes back to the platform". The second half — that this only happens while
+`orders.auto_decline_enabled` is on — cannot be said, because the key is not in
+`admin_settings_public` and no vendor view or RPC reports it. The page therefore says the sentence
+that is true either way ("a late order **can** be declined for you"). `accept-rule.ts` already
+carries the two exact branches and picks them the moment the key becomes readable; the request is in
+`05-REQUESTS.md`.
+
+### [PWA-Apps] Settings a PWA still cannot read, each with a surface that wants it — 2026-09-19
+
+Not in my items, listed so a later build does not have to rediscover them:
+
+- `orders.max_items_per_order` (40) is private, while `apps/customer-pwa/src/lib/cart.ts:34-35`
+  caps a line and a cart at 40 of its own (A-O8). Raising the setting leaves the cart at 40.
+- `runner.location_ping_seconds` (20) is public but the pinger still writes `20_000` three times
+  (`location-pinger.tsx:19,46,71`, A-Ri5); it is a client component with no server pass, so it needs
+  the same shape as the top-up drawer's own read.
+- `auth.otp_sms_template` is private and states the OTP expiry ("It expires in 5 minutes"), which
+  the vendor login form repeats at `login-form.tsx:159`. The real expiry is Supabase Auth config,
+  not a setting, so the two can drift apart with nothing to catch it (DB-S1).
+
+### [PWA-Apps] The vendor support answer still tells stalls that declining cuts their visibility — 2026-09-19
+
+`apps/vendor-pwa/src/app/(vendor)/support/_lib/topics.ts:39` says turning an order down "does affect
+how often customers see you". Nothing reads decline history in ranking or dispatch, so it is a
+threat Errand does not carry out (audit A-C6). Out of my items — it is a copy fix or a real ranking
+input, and which one is the owner's call.
+
+### [PWA-Apps] `customer_my_referral.reward_paid_kobo` is null on referrals credited before K1 — 2026-09-19
+
+DB-1 backfilled the twelve referrals that had already paid, so the demo data is complete and the
+profile shows "₦500 landed in your wallet" from the row. A row credited by an older path with no
+`invitee_reward_kobo` would fall to "The referral is complete." rather than naming an amount, which
+is the right way round — but it means the amount can disappear from a screen that used to show one
+(today's setting). Deliberate: a figure the database cannot prove is worse than no figure.

@@ -381,9 +381,35 @@ try {
     });
 
     console.log('\nW4 — billing reads the lock lists');
-    await shoot(state, '/billing', 'vendor-billing', () => {});
-    await withSetting('billing.locked_features_when_lapsed', ['analytics'], async () => {
-      await shoot(state, '/billing', 'vendor-billing-locked-analytics', () => {});
+    const openCancelDialog = async (page, w, name) => {
+      await page
+        .getByRole('button', { name: /^cancel subscription$/i })
+        .first()
+        .click()
+        .catch(() => {});
+      await page.waitForTimeout(800);
+      const after = await page.evaluate(() => document.body.innerText);
+      await page.screenshot({ path: join(OUT, `${name}-${w}.png`) });
+      return after;
+    };
+    await shoot(state, '/billing', 'vendor-billing', async (t, page, w) => {
+      const after = await openCancelDialog(page, w, 'vendor-billing-cancel-dialog');
+      check(
+        has(after, 'branding') && has(after, 'charts and insights'),
+        `${w}px: the cancel dialog names billing.locked_features_on_platform_pct`,
+      );
+    });
+    await withSetting('billing.locked_features_on_platform_pct', ['analytics'], async () => {
+      await shoot(state, '/billing', 'vendor-billing-locked-analytics', async (t, page, w) => {
+        const after = await openCancelDialog(page, w, 'vendor-billing-cancel-dialog-analytics');
+        check(
+          // The plan cards behind the dialog list "Branding" as a plan feature,
+          // so the negative is the OLD SENTENCE, not the word.
+          has(after, 'charts and insights lock') &&
+            !has(after, 'priority dispatch and the featured listing'),
+          `${w}px: the dialog follows the list the admin set`,
+        );
+      });
     });
 
     console.log('\nW6 — the KYC turnaround, as the stall waiting for a review');

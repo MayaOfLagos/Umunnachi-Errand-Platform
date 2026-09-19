@@ -109,6 +109,7 @@ export default async function BillingPage() {
                 periodEndLabel={
                   billing.current_period_end ? formatDateTime(billing.current_period_end) : null
                 }
+                lockedOnPlatformPct={platform.lockedOnPlatformPct}
               />
             </CardActions>
           )}
