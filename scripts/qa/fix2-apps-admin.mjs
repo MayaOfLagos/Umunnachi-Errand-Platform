@@ -140,8 +140,11 @@ async function open(browser, width, path) {
   return { context, page, errors };
 }
 
-async function widths(page) {
-  return page.evaluate(() => ({
+// `viewport` is the width passed to `setViewportSize`. Comparing with
+// `window.innerWidth` could never fail under mobile emulation, where the layout
+// viewport grows to fit overflowing content (admin-control build, harness note).
+async function widths(page, viewport) {
+  const m = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
     table: (() => {
@@ -149,6 +152,7 @@ async function widths(page) {
       return c ? { scrollWidth: c.scrollWidth, clientWidth: c.clientWidth } : null;
     })(),
   }));
+  return { ...m, innerWidth: viewport };
 }
 
 const statusOf = async (id) => (await get(`vendors?id=eq.${id}&select=status`))[0]?.status;
@@ -178,7 +182,7 @@ try {
     console.log('\nA4 - /vendors fits the viewport');
     for (const w of [1280, 360]) {
       const { context, page, errors } = await open(browser, w, '/vendors');
-      const m = await widths(page);
+      const m = await widths(page, w);
       check(
         m.scrollWidth <= m.innerWidth,
         `${w}px: the page does not scroll sideways`,

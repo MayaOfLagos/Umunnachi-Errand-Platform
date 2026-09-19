@@ -5,7 +5,8 @@ import { Check, Copy, Gift, MessageCircle } from 'lucide-react';
 import { IconTile } from '@/components/ui/icon-tile';
 import { toast } from '@/components/ui/toast';
 import { formatNaira } from '@/lib/format';
-import { referralPitch, type Referral } from '@/lib/referral';
+import { referralPitch } from '@/lib/referral-copy';
+import type { Referral } from '@/lib/referral';
 
 /**
  * The customer's real referral code, with the two things that make a code

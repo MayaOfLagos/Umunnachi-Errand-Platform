@@ -26,7 +26,7 @@ import { Button } from '@/components/ui/button';
 import { IconTile } from '@/components/ui/icon-tile';
 import { toast } from '@/components/ui/toast';
 import { applyReferralCode, type ApplyCodeResult } from '@/lib/referral-actions';
-import type { ReferralTerms } from '@/lib/referral';
+import type { ReferralTerms } from '@/lib/referral-copy';
 import { formatNaira } from '@/lib/format';
 
 export function ReferralEntry({ terms }: { terms: ReferralTerms }) {

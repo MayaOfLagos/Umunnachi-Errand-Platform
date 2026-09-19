@@ -322,8 +322,14 @@ if (args.base) {
     await page.waitForTimeout(900);
     return { context, page, errors };
   }
-  const widthOk = (page) =>
-    page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  // THE VIEWPORT WIDTH WE SET, not `window.innerWidth`. Under mobile emulation
+  // the layout viewport grows to fit overflowing content, so
+  // `scrollWidth <= innerWidth` can never fail and the check proved nothing
+  // (admin-control build, harness note).
+  const widthOk = async (page, viewport) => [
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    viewport,
+  ];
 
   try {
     const [r1] = await get('orders?ref=eq.E14738&select=id,customer_id,status,total_kobo');
@@ -369,7 +375,7 @@ if (args.base) {
         `${w}px: the Open now grid is rankStalls(customer_vendors)`,
         `page: ${shown.join(' | ').slice(0, 220)}`,
       );
-      const [sw, iw] = await widthOk(page);
+      const [sw, iw] = await widthOk(page, w);
       check(sw <= iw, `${w}px: no sideways scroll`, `${sw}/${iw}`);
       check(
         errors.length === 0,
@@ -424,7 +430,7 @@ if (args.base) {
           !/radius expansion/i.test(header),
           `${w}px: dispatch's internal reason is not quoted to the customer`,
         );
-        const [sw, iw] = await widthOk(page);
+        const [sw, iw] = await widthOk(page, w);
         check(sw <= iw, `${w}px: no sideways scroll`, `${sw}/${iw}`);
         check(
           errors.length === 0,
@@ -482,7 +488,7 @@ if (args.base) {
         `${w}px: the "known for" line no longer splits names on their own middle dot`,
         (text.match(/Detergent[^.]{0,60}/) ?? [''])[0],
       );
-      const [sw, iw] = await widthOk(page);
+      const [sw, iw] = await widthOk(page, w);
       check(sw <= iw, `${w}px: no sideways scroll`, `${sw}/${iw}`);
       check(
         errors.length === 0,
