@@ -133,9 +133,13 @@ select 9, 'payout_kobo grew by exactly the cancel trip pay, and nothing else mov
        string_agg(detail, ' | ' order by detail)
 from (
   select w.win,
+         -- Run with the migration in the same transaction, the before-figure is
+         -- the old one and the cancel pay is the growth; run against a database
+         -- that already has it, the before-figure already includes it.
          (public.runner_earnings_summary(c.runner_id) -> w.win ->> 'payout_kobo')::bigint
            = (b.res -> w.win ->> 'payout_kobo')::bigint
-             + (public.runner_earnings_summary(c.runner_id) -> w.win ->> 'cancel_trip_kobo')::bigint
+             + case when b.res -> w.win ? 'cancel_trip_kobo' then 0
+                    else (public.runner_earnings_summary(c.runner_id) -> w.win ->> 'cancel_trip_kobo')::bigint end
          and (public.runner_earnings_summary(c.runner_id) -> w.win ->> 'fee_kobo')        = (b.res -> w.win ->> 'fee_kobo')
          and (public.runner_earnings_summary(c.runner_id) -> w.win ->> 'commission_kobo') = (b.res -> w.win ->> 'commission_kobo')
          and (public.runner_earnings_summary(c.runner_id) -> w.win ->> 'tips_kobo')       = (b.res -> w.win ->> 'tips_kobo')
@@ -157,11 +161,19 @@ from (
   select (a.res -> 'all_time' ->> 'cancel_trip_kobo')::bigint = 0
      and (a.res -> 'all_time' ->> 'reimbursed_kobo')::bigint = 0
      -- the whole answer, with the two new terms taken back out, is the old answer
+     -- Both sides stripped of the two new terms, so this reads the same whether
+     -- the before-capture was taken before the migration or after it.
      and (select jsonb_object_agg(e.k,
                    case when jsonb_typeof(e.v) = 'object' and e.v ? 'payout_kobo'
                         then (e.v - 'cancel_trip_kobo') - 'reimbursed_kobo'
                         else e.v end)
-            from jsonb_each(a.res) as e(k, v)) is not distinct from b.res as ok
+            from jsonb_each(a.res) as e(k, v))
+         is not distinct from
+         (select jsonb_object_agg(e.k,
+                   case when jsonb_typeof(e.v) = 'object' and e.v ? 'payout_kobo'
+                        then (e.v - 'cancel_trip_kobo') - 'reimbursed_kobo'
+                        else e.v end)
+            from jsonb_each(b.res) as e(k, v)) as ok
   from p9_before_earn b
   join lateral (select public.runner_earnings_summary(b.runner_id) as res) a on true
   where not exists (select 1 from p9_cancel c where c.runner_id = b.runner_id)
