@@ -37,6 +37,11 @@
 --      `breakdown.charged_distance_meters`, which is the measurement times the
 --      factor. At 1.0 they are the same integer.
 
+-- PostGIS lives in the `extensions` schema, and `db push` does not put it on
+-- the path: `quote_order_pricing`'s signature names a geography, so without
+-- this the regprocedure cast below cannot resolve the function at all.
+set local search_path = public, extensions;
+
 create or replace function pg_temp.oa_edit_fn(_fn regprocedure, _old text[], _new text[])
 returns void
 language plpgsql
@@ -148,7 +153,7 @@ grant execute on function public.pricing__min_order(uuid) to authenticated, serv
 -- ----------------------------------------------------------------------------
 
 select pg_temp.oa_edit_fn(
-  'public.quote_order_pricing(uuid, geography, bigint, uuid, timestamptz)'::regprocedure,
+  'public.quote_order_pricing(uuid, extensions.geography, bigint, uuid, timestamptz)'::regprocedure,
   array[
 $a1$  v_cat_min_raw   text;$a1$,
 $a2$  -- distance: PostGIS, the vendor's stored point to the dropoff. Never a
