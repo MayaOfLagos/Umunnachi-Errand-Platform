@@ -10380,6 +10380,7 @@ export type Database = {
           ledger_rows: number | null
           orders: number | null
           referral_kobo: number | null
+          refund_deduction_kobo: number | null
           refund_kobo: number | null
           runner_commission_kobo: number | null
           runner_incentive_kobo: number | null
@@ -12433,13 +12434,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "wallets_user_id_fkey"
-            columns: ["wallet_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "wallets_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -12449,8 +12443,8 @@ export type Database = {
             foreignKeyName: "wallets_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "wallets_user_id_fkey"
@@ -12462,13 +12456,20 @@ export type Database = {
           {
             foreignKeyName: "wallets_user_id_fkey"
             columns: ["wallet_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "wallets_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "wallets_user_id_fkey"
-            columns: ["user_id"]
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -14446,13 +14447,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["wallet_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -14462,8 +14456,8 @@ export type Database = {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
@@ -14475,13 +14469,20 @@ export type Database = {
           {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["wallet_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "runners_user_id_fkey"
+            columns: ["runner_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "runners_user_id_fkey"
-            columns: ["runner_id"]
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -16551,6 +16552,10 @@ export type Database = {
       }
       admin_reconcile_wallet: { Args: { _wallet_id: string }; Returns: Json }
       admin_redispatch_order: { Args: { _order_id: string }; Returns: Json }
+      admin_refund_to_source: {
+        Args: { _amount_kobo: number; _order_id: string; _reason: string }
+        Returns: Json
+      }
       admin_reject_setting: {
         Args: { _note: string; _pending_id: string }
         Returns: Json
@@ -16794,6 +16799,10 @@ export type Database = {
         }
         Returns: Json
       }
+      customer_request_payout: {
+        Args: { _amount_kobo?: number; _bank_account_id?: string }
+        Returns: Json
+      }
       customer_resume_payment: { Args: { _order_id: string }; Returns: Json }
       customer_set_default_address: {
         Args: { _address_id: string }
@@ -16840,8 +16849,19 @@ export type Database = {
         Args: { _grade: Database["public"]["Enums"]["runner_grade"] }
         Returns: number
       }
+      dispatch__is_surge_trip: { Args: { _order_id: string }; Returns: boolean }
       dispatch__max_boost: { Args: never; Returns: number }
+      dispatch__order_head_start_seconds: {
+        Args: { _order_id: string }
+        Returns: number
+      }
       dispatch__plan_boost: { Args: { _runner_id: string }; Returns: number }
+      dispatch__priority_head_start_seconds: { Args: never; Returns: number }
+      dispatch__surge_gate_open: {
+        Args: { _order_id: string }
+        Returns: boolean
+      }
+      dispatch__surge_head_start_seconds: { Args: never; Returns: number }
       find_dispatch_candidates: {
         Args: {
           _exclude_runners: string[]
@@ -16926,6 +16946,10 @@ export type Database = {
         Args: { _at?: string; _order_id: string }
         Returns: number
       }
+      order__refund_deducted_kobo: {
+        Args: { _order_id: string }
+        Returns: number
+      }
       order__refundable_kobo: { Args: { _order_id: string }; Returns: number }
       order__resolve_dropoff: {
         Args: { _customer_id: string; _dropoff: Json }
@@ -16998,7 +17022,13 @@ export type Database = {
           vendor_id: string
         }[]
       }
+      orders__payment_in_flight: {
+        Args: { _order_id: string; _window_minutes: number }
+        Returns: boolean
+      }
+      orders__unpaid_expiry_minutes: { Args: never; Returns: number }
       orders_auto_decline_stale: { Args: never; Returns: number }
+      orders_expire_unpaid: { Args: never; Returns: number }
       pay__attach_checkout_url: {
         Args: { _intent_id: string; _meta?: Json; _url: string }
         Returns: Json
@@ -17105,6 +17135,7 @@ export type Database = {
         Args: { _at?: string }
         Returns: number
       }
+      pricing__min_order: { Args: { _vendor_id: string }; Returns: Json }
       pricing__night_multiplier: { Args: { _at?: string }; Returns: number }
       pricing__rain_multiplier: { Args: never; Returns: number }
       pricing__runner_fee_kobo: {
@@ -17160,6 +17191,16 @@ export type Database = {
         Returns: string
       }
       referral__mint_code: { Args: { _user_id: string }; Returns: string }
+      refund__credit_for: {
+        Args: { _extra?: Json; _gross_kobo: number }
+        Returns: number
+      }
+      refund__deduction_for: {
+        Args: { _extra?: Json; _gross_kobo: number }
+        Returns: number
+      }
+      refunds__deduction_kobo: { Args: never; Returns: number }
+      refunds__destination: { Args: never; Returns: string }
       runner__active_order: {
         Args: { _runner_id: string }
         Returns: {
@@ -17592,6 +17633,7 @@ export type Database = {
       runner_set_status: { Args: { _status: string }; Returns: Json }
       runner_submit_kyc: { Args: never; Returns: Json }
       runner_subscribe_to_plan: { Args: { _plan_id: string }; Returns: Json }
+      runner_surge_access: { Args: { _runner_id?: string }; Returns: Json }
       runner_trip_earnings: {
         Args: { _order_id: string; _runner_id?: string }
         Returns: Json
@@ -17698,6 +17740,10 @@ export type Database = {
           subscription_source: string
           vendor_id: string
         }[]
+      }
+      vendor__commission_pct_for: {
+        Args: { _vendor_id: string }
+        Returns: number
       }
       vendor__entitlements: { Args: { _vendor_id: string }; Returns: Json }
       vendor__feature_on: {
@@ -17827,6 +17873,7 @@ export type Database = {
         Args: { _id: string; _kind?: string; _vendor_id?: string }
         Returns: undefined
       }
+      vendor_dispatch_priority: { Args: { _vendor_id?: string }; Returns: Json }
       vendor_entitlements: { Args: { _vendor_id?: string }; Returns: Json }
       vendor_featured_listing_on: {
         Args: { _vendor_id: string }
@@ -17896,6 +17943,7 @@ export type Database = {
         Returns: Json
       }
       vendor_submit_kyc: { Args: { _vendor_id?: string }; Returns: Json }
+      vendor_terms: { Args: never; Returns: Json }
       vendor_update_preferences: {
         Args: { _prefs: Json; _vendor_id?: string }
         Returns: Json
@@ -17922,6 +17970,13 @@ export type Database = {
           vendor_id: string
         }[]
       }
+      wallet__customer_withdrawals_enabled: { Args: never; Returns: boolean }
+      wallet__rate_check: {
+        Args: { _amount_kobo?: number; _kind: string; _user: string }
+        Returns: Json
+      }
+      wallet__rate_limits: { Args: { _kind: string }; Returns: Json }
+      wallet__rate_setting: { Args: { _key: string }; Returns: number }
     }
     Enums: {
       app_role: "customer" | "runner" | "vendor_owner" | "admin"
@@ -17973,6 +18028,7 @@ export type Database = {
         | "adjustment"
         | "referral"
         | "cancellation_retained"
+        | "refund_deduction"
       locale: "en" | "ig"
       menu_section:
         | "starter"
@@ -18260,6 +18316,7 @@ export const Constants = {
         "adjustment",
         "referral",
         "cancellation_retained",
+        "refund_deduction",
       ],
       locale: ["en", "ig"],
       menu_section: [

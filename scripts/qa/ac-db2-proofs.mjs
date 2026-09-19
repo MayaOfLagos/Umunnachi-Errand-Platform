@@ -121,9 +121,34 @@ async function main() {
   // ---- P1: plans and features ----------------------------------------------
   const vendors = await svcGet('vendors?select=id,name&limit=1');
   const runnerRows = await svcGet('runners?select=user_id&limit=1');
+  // Owner-answers G2-G4 (owner answer F55) changed the expected answer here, on
+  // purpose. `priority_dispatch` and `surge_access` were the two keys nothing
+  // read, so granting them was refused; both now have readers, so both may be
+  // granted and the refusal is proved with a key that really has no reader.
+  // The rule this checks is unchanged -- a stall cannot be granted a feature
+  // nothing reads -- only the list of such features is now empty.
   res = await rpc(aTok, 'admin_set_vendor_feature', {
     _vendor_id: vendors[0].id,
     _feature: 'priority_dispatch',
+    _enabled: true,
+    _note: 'qa proof',
+  });
+  check(
+    'P1 a stall can now be granted priority dispatch, because something reads it',
+    res.status === 200 && (res.body?.features?.priority_dispatch ?? null) === true,
+    err(res),
+  );
+  // Put it straight back: this script leaves nothing behind.
+  await rpc(aTok, 'admin_set_vendor_feature', {
+    _vendor_id: vendors[0].id,
+    _feature: 'priority_dispatch',
+    _enabled: null,
+    _note: 'qa proof',
+  });
+
+  res = await rpc(aTok, 'admin_set_vendor_feature', {
+    _vendor_id: vendors[0].id,
+    _feature: 'no_such_feature',
     _enabled: true,
     _note: 'qa proof',
   });
@@ -136,6 +161,24 @@ async function main() {
   res = await rpc(aTok, 'admin_set_runner_feature', {
     _runner_id: runnerRows[0].user_id,
     _feature: 'surge_access',
+    _enabled: true,
+    _note: 'qa proof',
+  });
+  check(
+    'P1 a rider can now be granted surge access, because something reads it',
+    res.status === 200 && (res.body?.features?.surge_access ?? null) === true,
+    err(res),
+  );
+  await rpc(aTok, 'admin_set_runner_feature', {
+    _runner_id: runnerRows[0].user_id,
+    _feature: 'surge_access',
+    _enabled: null,
+    _note: 'qa proof',
+  });
+
+  res = await rpc(aTok, 'admin_set_runner_feature', {
+    _runner_id: runnerRows[0].user_id,
+    _feature: 'no_such_feature',
     _enabled: true,
     _note: 'qa proof',
   });
