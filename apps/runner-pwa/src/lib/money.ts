@@ -373,6 +373,10 @@ export interface ScoreState {
   effectiveGrade: string;
   computedAt: string | null;
   tripsInWindow: number;
+  /**
+   * The window the STORED breakdown was measured over — history, not the rule.
+   * `runner_score_recompute` writes it; it only changes at the next recount.
+   */
   windowDays: number;
   enoughData: boolean;
   components: ScoreComponent[];
@@ -392,6 +396,21 @@ export interface ScoreState {
   };
   override: { grade: string | null; until: string | null } | null;
   tripsCount: number;
+  /**
+   * THE RULE AS IT STANDS TODAY, read live by `runner_score_state` from
+   * `score.grade_thresholds`, `score.min_trips_for_grade`,
+   * `score.platinum_min_trips`, `score.window_days` and
+   * `score.fast_decline_seconds` (admin-control P5). Copy that describes the
+   * rule uses these; copy that reports what was measured uses the breakdown
+   * above. Nothing in this app types any of these numbers.
+   */
+  thresholds: {
+    scores: Record<string, number>;
+    minTrips: number;
+    platinumTrips: number;
+    windowDays: number;
+    fastDeclineSeconds: number;
+  };
 }
 
 /** The five, in the order design §4.2 lists them — weight descending, not alphabetical. */
@@ -449,6 +468,15 @@ export function readScoreState(value: Json): ScoreState | null {
     },
     override: override ? { grade: s(override.grade), until: s(override.until) } : null,
     tripsCount: n0(pick(value, 'trips_count')),
+    thresholds: {
+      scores: Object.fromEntries(
+        Object.entries(obj(pick(value, 'thresholds', 'scores')) ?? {}).map(([k, v]) => [k, n0(v)]),
+      ),
+      minTrips: n0(pick(value, 'thresholds', 'min_trips')),
+      platinumTrips: n0(pick(value, 'thresholds', 'platinum_trips')),
+      windowDays: n0(pick(value, 'thresholds', 'window_days')),
+      fastDeclineSeconds: n0(pick(value, 'thresholds', 'fast_decline_seconds')),
+    },
   };
 }
 

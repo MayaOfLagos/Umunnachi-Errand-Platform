@@ -309,6 +309,7 @@ export function DeliveryStepMachine({
                 orderId={orderId}
                 path={photoPath}
                 onChange={setPhotoPath}
+                required={photoRequired}
               />
               {!photoRequired && (
                 <p className="text-ink-2 text-[13px] leading-snug">

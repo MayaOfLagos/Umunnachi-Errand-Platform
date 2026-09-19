@@ -434,6 +434,7 @@ try {
       const after = await page.evaluate(() => document.body.innerText);
       check(has(after, 'Delivery photo'), `${w}px: the photo field is there`);
       check(!has(after, '(optional)'), `${w}px: it is not marked optional`);
+      check(has(after, 'Required before you confirm'), `${w}px: the tile says it is required`);
       await page.screenshot({ path: join(OUT, `runner-delivery-photo-required-${w}.png`) });
     });
     await withSetting('runner.delivery_photo_required', false, async () => {
@@ -466,12 +467,28 @@ try {
     });
 
     console.log('\nW5 — the score window is score.window_days');
-    await shoot(state, '/score', 'runner-score-window', (t) => {
-      check(has(t, 'last 30 days'), 'the window on screen is the setting today');
+    // The hero label is the STORED breakdown's window (what was measured); the
+    // rule copy behind the info icon is `thresholds.window_days`, which
+    // `runner_score_state` reads live. Only the second follows a change at once.
+    const readScoreInfo = async (page, w, name) => {
+      await page
+        .getByRole('button', { name: /about this page/i })
+        .first()
+        .click()
+        .catch(() => {});
+      await page.waitForTimeout(700);
+      const after = await page.evaluate(() => document.body.innerText);
+      await page.screenshot({ path: join(OUT, `${name}-${w}.png`) });
+      return after;
+    };
+    await shoot(state, '/score', 'runner-score-window', async (t, page, w) => {
+      const after = await readScoreInfo(page, w, 'runner-score-window-hint');
+      check(has(after, 'last 30 days'), `${w}px: the rule on screen is score.window_days`);
     });
     await withSetting('score.window_days', 14, async () => {
-      await shoot(state, '/score', 'runner-score-window-14', (t) => {
-        check(has(t, 'last 14 days'), 'the page followed the setting');
+      await shoot(state, '/score', 'runner-score-window-14', async (t, page, w) => {
+        const after = await readScoreInfo(page, w, 'runner-score-window-14-hint');
+        check(has(after, 'last 14 days'), `${w}px: the rule followed the setting`);
       });
     });
 

@@ -73,7 +73,7 @@ export default async function ScorePage() {
         backHref="/account"
         backLabel="Account"
         description="What decides how early jobs reach you."
-        info={`Your score is worked out over the last ${score.windowDays} days and decides your grade. Within the same distance, a higher grade is offered a job first — so this is earned reach, and no plan and no payment can buy it. Five things make it up, and each one shows what it is measuring. Distance always comes first: a nearer rider is always offered a job before a further one, whatever their grade.`}
+        info={`Your score is worked out over the last ${score.thresholds.windowDays} days and decides your grade. Within the same distance, a higher grade is offered a job first — so this is earned reach, and no plan and no payment can buy it. Five things make it up, and each one shows what it is measuring. Distance always comes first: a nearer rider is always offered a job before a further one, whatever their grade.`}
       />
 
       <HeroCard
@@ -166,7 +166,7 @@ export default async function ScorePage() {
           <Card className="flex flex-col gap-2">
             <p className="text-ink text-[17px] font-semibold">{gradeLabel(next.grade)}</p>
             <p className="text-ink-2 text-[14.5px] leading-relaxed">
-              {reachNextGrade(score.score, score.tripsInWindow, next, score.windowDays)}
+              {reachNextGrade(score.score, score.tripsInWindow, next, score.thresholds.windowDays)}
             </p>
             <p className="text-ink-3 text-[13.5px] leading-relaxed">
               A higher grade is offered a job first when two riders are the same distance away. It
@@ -189,10 +189,12 @@ export default async function ScorePage() {
 /** "18 points more and 10 more trips" — what actually reaches the next grade. */
 /**
  * What is still missing for the next grade. Every figure is the server's:
- * `runner_score_state` reports the thresholds it actually used
+ * `runner_score_state` reports the thresholds it reads LIVE
  * (`score.grade_thresholds`, `score.platinum_min_trips`, `score.window_days`),
  * so an admin moving any of them moves this sentence with them — it used to end
- * "in the last 30 days" whatever the setting said (A-Ri2).
+ * "in the last 30 days" whatever the setting said (A-Ri2). The hero card's
+ * label is the stored breakdown's own window instead, because that one reports
+ * what was measured rather than what the rule now is.
  */
 function reachNextGrade(
   score: number,
