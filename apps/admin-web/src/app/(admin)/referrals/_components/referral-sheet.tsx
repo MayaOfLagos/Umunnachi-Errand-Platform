@@ -125,11 +125,23 @@ export function ReferralSheet({
               />
             </DetailItem>
             <DetailItem label="Reward">
-              <span className="flex items-center gap-2">
+              <span className="flex flex-wrap items-center gap-2">
                 <StatusBadge tone={rewardMeta.tone}>{rewardMeta.label}</StatusBadge>
-                <Money kobo={row.reward_kobo} />
               </span>
-              {rewardMeta.hint && <span className="sr-only">{rewardMeta.hint}</span>}
+              {/* `reward_kobo` is the referrer's on every row since K1; the
+                  friend's welcome bonus is its own column, and over the cap the
+                  two differ. */}
+              <span className="text-muted-foreground mt-1 flex flex-col gap-0.5 text-xs">
+                <span>
+                  Referrer <Money className="text-xs" kobo={row.reward_kobo} />
+                </span>
+                <span>
+                  Friend <Money className="text-xs" kobo={row.invitee_reward_kobo} />
+                </span>
+              </span>
+              {rewardMeta.hint && (
+                <span className="text-muted-foreground mt-1 block text-xs">{rewardMeta.hint}</span>
+              )}
             </DetailItem>
             <DetailItem label="Referrer's referrals" hint="All-time · last 24h">
               {row.referrer_referral_count ?? 0} · {row.referrer_referrals_24h ?? 0}

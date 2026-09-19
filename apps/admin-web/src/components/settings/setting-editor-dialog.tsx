@@ -40,23 +40,12 @@ import {
 } from '@/components/admin/responsive-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import {
-  emptyMeansFor,
-  isReadOnlyKey,
-  isSecretShapedKey,
-  metaFor,
-} from '@/components/settings/key-meta';
-import { SettingValue } from '@/components/settings/setting-value';
+import { emptyMeansFor, isReadOnlyKey, isSecretShapedKey, metaFor } from './key-meta';
+import { SettingValue } from './setting-value';
 import { featureLabel } from '@/components/vendor-admin/_lib/labels';
-import { updateSetting } from '../_lib/actions';
-import {
-  draftFromValue,
-  sameValue,
-  valueFromDraft,
-  type Draft,
-  type ParseResult,
-} from '../_lib/schemas';
-import type { SettingRow } from '../_lib/queries';
+import { updateSetting } from './update-setting';
+import { draftFromValue, sameValue, valueFromDraft, type Draft, type ParseResult } from './draft';
+import type { SettingRow } from './types';
 
 /**
  * The feature universes, live from `admin_billing_features`. The lock-list

@@ -12,7 +12,10 @@ import { isSecretShapedKey } from '@/components/settings/key-meta';
 
 type Views = Database['public']['Views'];
 
-export type SettingRow = Views['admin_settings_with_pending']['Row'] & { key: string };
+// The row shape lives in `components/settings/types.ts` — two screens edit
+// settings now. Re-exported so the reads and the row keep one name.
+export type { SettingRow } from '@/components/settings/types';
+import type { SettingRow } from '@/components/settings/types';
 export type HistoryRow = Views['admin_settings_history_view']['Row'];
 export type PendingRow = Views['admin_settings_pending_view']['Row'];
 export type FeatureFlagRow = Views['admin_feature_flags']['Row'] & { key: string };

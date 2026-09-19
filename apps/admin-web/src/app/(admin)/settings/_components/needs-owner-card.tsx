@@ -24,7 +24,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/co
 import { ItemGroup } from '@/components/ui/item';
 import { RelativeTime } from '@/components/admin/relative-time';
 import { GROUP_META, ownerTodosFor } from '@/components/settings/key-meta';
-import type { SettingRow } from '../_lib/queries';
+import type { SettingRow } from '@/components/settings/types';
 
 export interface NeedsOwnerCardProps {
   rows: SettingRow[];

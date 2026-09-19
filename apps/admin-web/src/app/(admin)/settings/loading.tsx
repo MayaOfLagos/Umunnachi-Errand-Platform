@@ -13,6 +13,25 @@ export default function SettingsLoading() {
         actions={<Skeleton className="h-8 w-64" />}
       />
 
+      {/* "Needs the owner", then the tab strip and the list. */}
+      <Card>
+        <CardHeader className="space-y-2">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-3 w-full max-w-lg" />
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-4 rounded-lg border p-3">
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-44" />
+                <Skeleton className="h-3 w-full max-w-72" />
+              </div>
+              <Skeleton className="h-8 w-24 shrink-0" />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
       <div className="grid gap-4 md:gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-3 lg:col-span-2">
           <Skeleton className="h-8 w-full max-w-md" />

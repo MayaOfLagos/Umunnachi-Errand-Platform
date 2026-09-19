@@ -17,9 +17,9 @@ import { Button } from '@/components/ui/button';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item';
 import { RelativeTime } from '@/components/admin/relative-time';
 import { StatusBadge } from '@/components/admin/status-badge';
-import { isReadOnlyKey, metaFor } from '@/components/settings/key-meta';
-import { SettingValue } from '@/components/settings/setting-value';
-import type { SettingRow } from '../_lib/queries';
+import { isReadOnlyKey, metaFor } from './key-meta';
+import { SettingValue } from './setting-value';
+import type { SettingRow } from './types';
 
 export interface SettingRowItemProps {
   row: SettingRow;

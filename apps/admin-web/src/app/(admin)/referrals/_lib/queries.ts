@@ -2,6 +2,8 @@ import 'server-only';
 
 import { createServerClient } from '@errand/api-client/server';
 import type { Database } from '@errand/db-types';
+import { compareByRegistryOrder, isSecretShapedKey } from '@/components/settings/key-meta';
+import type { SettingRow } from '@/components/settings/types';
 import { facet, facetOne, toRange, type TableSearchParams } from '@/lib/table-search-params';
 
 export type ReferralRow = Database['public']['Views']['admin_referrals']['Row'];
@@ -64,6 +66,38 @@ export async function loadReferrals(params: TableSearchParams): Promise<LoadRefe
   }
 }
 
+/**
+ * Every `referral.*` setting, for the programme card at the top of the page.
+ *
+ * The whole programme is set up in one place (owner decision 2), and that place
+ * is these rows — the same rows Settings → Referrals lists, read through the
+ * same view and edited through the same dialog, so the two screens can never
+ * disagree about what the programme is.
+ */
+export async function loadReferralSettings(): Promise<{
+  rows: SettingRow[];
+  error: string | null;
+}> {
+  try {
+    const sb = await createServerClient();
+    const { data, error } = await sb
+      .from('admin_settings_with_pending')
+      .select('*')
+      .like('key', 'referral.%')
+      .order('key', { ascending: true });
+    if (error) return { rows: [], error: error.message };
+    const rows = (data ?? []).filter(
+      (r): r is SettingRow => Boolean(r.key) && !isSecretShapedKey(r.key ?? ''),
+    );
+    return { rows: rows.sort(compareByRegistryOrder), error: null };
+  } catch (e) {
+    return {
+      rows: [],
+      error: e instanceof Error ? e.message : "Couldn't load the referral settings.",
+    };
+  }
+}
+
 export interface ReferralSummary {
   /** New referrals started in the last 30 days. */
   referrals30d: number;
@@ -98,7 +132,11 @@ export async function loadReferralSummary(): Promise<ReferralSummary> {
         .select('*', { count: 'exact', head: true })
         .eq('status', 'credited'),
       sb.from('admin_referrals').select('*', { count: 'exact', head: true }).eq('is_flagged', true),
-      sb.from('admin_referrals').select('reward_kobo').eq('reward_status', 'paid'),
+      // `paid_kobo` is both sides from the wallet rows, so this counts the
+      // welcome bonuses paid on referrals whose referrer was over the cap —
+      // `reward_status = 'paid'` alone would miss them, and `reward_kobo` is the
+      // referrer's share only (K1).
+      sb.from('admin_referrals').select('paid_kobo').not('rewarded_at', 'is', null),
     ]);
 
     if (total30dRes.error) throw total30dRes.error;
@@ -106,7 +144,7 @@ export async function loadReferralSummary(): Promise<ReferralSummary> {
     if (flaggedRes.error) throw flaggedRes.error;
     if (paidRes.error) throw paidRes.error;
 
-    const rewardsPaidKobo = (paidRes.data ?? []).reduce((sum, r) => sum + (r.reward_kobo ?? 0), 0);
+    const rewardsPaidKobo = (paidRes.data ?? []).reduce((sum, r) => sum + (r.paid_kobo ?? 0), 0);
 
     return {
       referrals30d: total30dRes.count ?? 0,

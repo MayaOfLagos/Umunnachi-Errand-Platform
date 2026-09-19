@@ -28,9 +28,9 @@ import {
   NO_FEATURE_OPTIONS,
   SettingEditorDialog,
   type FeatureOptions,
-} from './setting-editor-dialog';
-import { SettingRowItem } from './setting-row';
-import type { SettingRow } from '../_lib/queries';
+} from '@/components/settings/setting-editor-dialog';
+import { SettingRowItem } from '@/components/settings/setting-row';
+import type { SettingRow } from '@/components/settings/types';
 
 export interface SettingsTabsProps {
   rows: SettingRow[];
