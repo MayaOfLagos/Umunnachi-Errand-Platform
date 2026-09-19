@@ -73,7 +73,7 @@ export default async function ScorePage() {
         backHref="/account"
         backLabel="Account"
         description="What decides how early jobs reach you."
-        info="Your score is worked out over the last 30 days and decides your grade. Within the same distance, a higher grade is offered a job first — so this is earned reach, and no plan and no payment can buy it. Five things make it up, and each one shows what it is measuring. Distance always comes first: a nearer rider is always offered a job before a further one, whatever their grade."
+        info={`Your score is worked out over the last ${score.windowDays} days and decides your grade. Within the same distance, a higher grade is offered a job first — so this is earned reach, and no plan and no payment can buy it. Five things make it up, and each one shows what it is measuring. Distance always comes first: a nearer rider is always offered a job before a further one, whatever their grade.`}
       />
 
       <HeroCard
@@ -166,7 +166,7 @@ export default async function ScorePage() {
           <Card className="flex flex-col gap-2">
             <p className="text-ink text-[17px] font-semibold">{gradeLabel(next.grade)}</p>
             <p className="text-ink-2 text-[14.5px] leading-relaxed">
-              {reachNextGrade(score.score, score.tripsInWindow, next)}
+              {reachNextGrade(score.score, score.tripsInWindow, next, score.windowDays)}
             </p>
             <p className="text-ink-3 text-[13.5px] leading-relaxed">
               A higher grade is offered a job first when two riders are the same distance away. It
@@ -187,10 +187,18 @@ export default async function ScorePage() {
 }
 
 /** "18 points more and 10 more trips" — what actually reaches the next grade. */
+/**
+ * What is still missing for the next grade. Every figure is the server's:
+ * `runner_score_state` reports the thresholds it actually used
+ * (`score.grade_thresholds`, `score.platinum_min_trips`, `score.window_days`),
+ * so an admin moving any of them moves this sentence with them — it used to end
+ * "in the last 30 days" whatever the setting said (A-Ri2).
+ */
 function reachNextGrade(
   score: number,
   tripsInWindow: number,
   next: { grade: string | null; scoreNeeded: number | null; tripsNeeded: number | null },
+  windowDays: number,
 ): string {
   const parts: string[] = [];
   const pointsShort = (next.scoreNeeded ?? 0) - score;
@@ -200,7 +208,7 @@ function reachNextGrade(
   if (parts.length === 0) {
     return `You already meet what ${gradeLabel(next.grade)} asks for. It takes effect at the next recount.`;
   }
-  return `You need ${parts.join(' and ')} — that is a score of ${formatNumber(next.scoreNeeded ?? 0)} with at least ${formatNumber(next.tripsNeeded ?? 0)} trips in the last 30 days.`;
+  return `You need ${parts.join(' and ')} — that is a score of ${formatNumber(next.scoreNeeded ?? 0)} with at least ${formatNumber(next.tripsNeeded ?? 0)} trips in the last ${formatNumber(windowDays)} days.`;
 }
 
 const COMPONENT_NAME: Record<string, string> = {

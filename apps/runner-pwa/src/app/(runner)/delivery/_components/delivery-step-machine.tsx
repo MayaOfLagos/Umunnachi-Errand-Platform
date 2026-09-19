@@ -7,6 +7,15 @@
  * I've arrived → Confirm delivery` without ever showing a later step while an
  * earlier one is still open.
  *
+ * THE PHOTO IS THE SERVER'S RULE, not this file's. It used to be demanded on
+ * every delivery whatever `runner.delivery_photo_required` said (defect 14), so
+ * an admin switching it off changed nothing and a rider whose camera would not
+ * open could not hand over an order the server would have accepted.
+ * `runner_active_delivery.delivery_photo_required` carries the live setting
+ * (admin-control P3) and decides both the field and the check below. It is
+ * still offered when it is not required — proof of delivery is worth having
+ * whether or not it is compulsory — and a photo already taken is still sent.
+ *
  * "Ride to X" and "I've arrived" are local acknowledgements — there is
  * nothing in the schema for them, on purpose (`runner_active_delivery` only
  * knows the order's real status). Only the last tap of each leg calls an RPC:
@@ -65,6 +74,10 @@ export function DeliveryStepMachine({
   // back at delivery from whatever they record. So the spend has to exist
   // before delivery can be confirmed — otherwise the rider hands over the
   // goods and gets nothing back, which is the bug this whole slice fixed.
+  // `runner.delivery_photo_required`, as the server exposes it on the rider's
+  // own row. Null means the column could not be read — never a guess in either
+  // direction: the confirm below asks for a photo only when the server said to.
+  const photoRequired = delivery.delivery_photo_required === true;
   const isErrand = delivery.order_type === 'custom_errand';
   const errandBudget = delivery.errand_budget_kobo ?? null;
   const errandSpent = delivery.errand_spent_kobo ?? null;
@@ -147,7 +160,7 @@ export function DeliveryStepMachine({
       setOtpError('Ask the customer for the code on their phone.');
       return;
     }
-    if (!photoPath) {
+    if (photoRequired && !photoPath) {
       toast.error('Take the delivery photo first.');
       return;
     }
@@ -156,7 +169,10 @@ export function DeliveryStepMachine({
       const result = await confirmDelivery({
         orderId,
         otp: trimmedOtp || undefined,
-        photoPath,
+        // Sent when there is one, required or not. `_photo_path` is optional on
+        // `runner_confirm_delivery`, so a delivery with no photo is a delivery
+        // with no photo, not a delivery with an empty string.
+        photoPath: photoPath ?? undefined,
       });
       if (!result.ok) {
         setOtpError(result.error);
@@ -287,13 +303,19 @@ export function DeliveryStepMachine({
               </Field>
             )}
             <Field>
-              <Label>Delivery photo</Label>
+              <Label>{photoRequired ? 'Delivery photo' : 'Delivery photo (optional)'}</Label>
               <PhotoCapture
                 runnerId={runnerId}
                 orderId={orderId}
                 path={photoPath}
                 onChange={setPhotoPath}
               />
+              {!photoRequired && (
+                <p className="text-ink-2 text-[13px] leading-snug">
+                  Errand is not asking for one on this delivery. Take it anyway if there is anything
+                  worth showing.
+                </p>
+              )}
             </Field>
             {otpError && <FieldError>{otpError}</FieldError>}
           </Card>

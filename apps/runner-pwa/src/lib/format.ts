@@ -102,8 +102,11 @@ export function formatRelativeTime(value: string | Date | null | undefined): str
   return say(round(ms / 31_536_000_000), 'y');
 }
 
-/** Umunnachi runs on Lagos time; a rider's phone may not be set to it. */
-const LAGOS = 'Africa/Lagos';
+/**
+ * The business day, from `hours.timezone` (W8) — a rider's phone may not be
+ * set to it, and the platform's day is not a phone's business.
+ */
+import { businessTimeZone } from '@/lib/time-zone';
 
 export function formatTime(value: string | Date | null | undefined): string {
   const d = toDate(value);
@@ -112,7 +115,7 @@ export function formatTime(value: string | Date | null | undefined): string {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-    timeZone: LAGOS,
+    timeZone: businessTimeZone(),
   });
 }
 
@@ -123,7 +126,7 @@ export function formatDate(value: string | Date | null | undefined): string {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-    timeZone: LAGOS,
+    timeZone: businessTimeZone(),
   });
 }
 

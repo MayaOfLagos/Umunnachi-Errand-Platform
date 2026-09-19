@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { BanknoteIcon, RouteIcon, StarIcon } from 'lucide-react';
 import { createServerClient } from '@errand/api-client/server';
+import { businessTimeZone } from '@/lib/time-zone';
 import { PageHeader } from '@/components/oso/page-header';
 import { StatTile } from '@/components/oso/stat-card';
 import { Card } from '@/components/oso/surface';
@@ -27,7 +28,11 @@ import { LocationPinger } from './_components/location-pinger';
  */
 function greeting(): string {
   const hour = Number(
-    new Intl.DateTimeFormat('en-NG', { hour: 'numeric', hour12: false, timeZone: 'Africa/Lagos' })
+    new Intl.DateTimeFormat('en-NG', {
+      hour: 'numeric',
+      hour12: false,
+      timeZone: businessTimeZone(),
+    })
       .format(new Date())
       .replace(/\D/g, ''),
   );
