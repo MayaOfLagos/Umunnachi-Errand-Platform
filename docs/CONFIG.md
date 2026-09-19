@@ -110,14 +110,16 @@ option, nothing at all.
 
 ### Dispatch
 
-| Key                                   | Type  | Default     | Description                            |
-| ------------------------------------- | ----- | ----------- | -------------------------------------- |
-| `dispatch.radius_expansion_km`        | array | `[3, 5, 8]` | Search radius per attempt              |
-| `dispatch.max_attempts`               | int   | 3           | Total dispatch attempts before failure |
-| `dispatch.candidates_per_attempt`     | int   | 5           | Runners to try per attempt             |
-| `dispatch.offer_ttl_seconds`          | int   | 15          | How long a runner has to accept        |
-| `dispatch.location_freshness_seconds` | int   | 90          | Runner ping must be newer than this    |
-| `dispatch.parallel_offers`            | bool  | false       | Top-N in parallel (post-MVP)           |
+| Key                                    | Type  | Default     | Description                                                                                                                                                    |
+| -------------------------------------- | ----- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dispatch.radius_expansion_km`         | array | `[3, 5, 8]` | Search radius per attempt                                                                                                                                      |
+| `dispatch.max_attempts`                | int   | 3           | Total dispatch attempts before failure                                                                                                                         |
+| `dispatch.candidates_per_attempt`      | int   | 5           | Runners to try per attempt                                                                                                                                     |
+| `dispatch.offer_ttl_seconds`           | int   | 15          | How long a runner has to accept                                                                                                                                |
+| `dispatch.location_freshness_seconds`  | int   | 90          | Runner ping must be newer than this                                                                                                                            |
+| `dispatch.parallel_offers`             | bool  | false       | Top-N in parallel (post-MVP)                                                                                                                                   |
+| `dispatch.priority_head_start_seconds` | int   | 0           | Vendor Pro's priority dispatch: seconds a non-Pro stall's order waits before its first offer, only while a Pro stall is waiting for a rider (owner answer F55) |
+| `dispatch.surge_head_start_seconds`    | int   | 0           | Runner Pro's surge access: seconds a rider without it waits before a surge or market-day trip reaches them (owner answer F55)                                  |
 
 ### Timings
 

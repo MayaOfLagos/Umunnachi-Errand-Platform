@@ -754,6 +754,36 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
         : null,
   },
   {
+    key: 'dispatch.priority_head_start_seconds',
+    group: 'dispatch',
+    label: 'Priority dispatch head start',
+    help: 'What Vendor Pro’s priority dispatch actually buys. A stall that has it never waits; every other stall’s ready order waits this many seconds before its first rider offer — and only while a stall that has it is itself waiting for a rider, so nobody is slowed when nothing is competing. It buys speed, never position: a Pro stall is never lifted in a customer’s list (ADR-004). Capped by the rider accept window, and reduced by however long the order has already waited.',
+    type: { kind: 'integer', min: 0, max: 120, unit: 'seconds' },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 0)
+        return 'Priority dispatch gives a Pro stall nothing. Every order goes to riders the moment it is ready, which is how the platform ships.';
+      return n > 20
+        ? `Every non-Pro stall's order waits ${n} seconds whenever a Pro stall is also waiting. That is a real delay felt by a real customer — it is bought from them, not from us.`
+        : `A Pro stall's order reaches riders ${n} seconds ahead of anyone else's while they are competing.`;
+    },
+  },
+  {
+    key: 'dispatch.surge_head_start_seconds',
+    group: 'dispatch',
+    label: 'Surge access head start',
+    help: 'What Runner Pro’s surge access actually buys. On a trip carrying a surge or market-day uplift, riders without surge access wait this many seconds before it can be offered to them. Same trip, same fee, same ranking — only first sight. If no rider with surge access is in range the trip goes to everybody immediately, so this can never leave an order with nobody to offer it to.',
+    type: { kind: 'integer', min: 0, max: 120, unit: 'seconds' },
+    consequence: (v) => {
+      const n = num(v);
+      if (n === null) return null;
+      if (n === 0)
+        return 'Surge access gives a Runner Pro rider nothing. Every rider sees every trip at the same moment, which is how the platform ships.';
+      return 'Nothing happens until a surge zone or a market-day multiplier is set above 1.0 — with both at 1.0 no trip on the platform is a surge trip, so there is nothing to get first sight of.';
+    },
+  },
+  {
     key: 'score.grade_thresholds',
     group: 'dispatch',
     label: 'Score needed for each grade',

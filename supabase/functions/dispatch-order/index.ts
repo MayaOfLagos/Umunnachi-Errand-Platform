@@ -17,6 +17,9 @@
  *         customer, whose app fires it once the errand is paid (fix-second R4).
  *
  * FLOW
+ *   wait dispatch__order_head_start_seconds (owner-answers G2: 0 unless an
+ *     admin has set dispatch.priority_head_start_seconds AND a stall with
+ *     priority dispatch is itself waiting for a rider)
  *   for each radius in dispatch.radius_expansion_km:
  *     candidates = nearby online runners with fresh location and no active order
  *     for each candidate in candidates (top N):
@@ -133,6 +136,25 @@ Deno.serve(async (req) => {
 
     // Load runtime settings
     const settings = await loadSettings(sb);
+
+    // Owner-answers G2 (owner answer F55). Priority dispatch, the thing Vendor
+    // Pro has been sold since the billing build. A stall that has it reaches
+    // riders first; every other stall's order waits this many seconds before
+    // its first offer, and only while a stall that has it is actually waiting
+    // for a rider. The whole rule lives in the database
+    // (`dispatch__order_head_start_seconds`, clamped to the offer window and
+    // reduced by the time the order has already waited) so there is one place
+    // to read it and one place to change it. It returns 0 at the shipped
+    // setting, so today this awaits nothing.
+    //
+    // ADR-004: this buys speed and nothing else. It does not change which
+    // riders are asked, the order they are ranked in, any fee, or where the
+    // stall appears in a customer's list.
+    // No dispatch_events row is written for the wait. An attempt row means
+    // riders were looked for, and none were; inventing one with attempt 0 would
+    // put a phantom failed attempt in front of ops on the dispatch monitor.
+    const headStart = await headStartSeconds(sb, body.order_id);
+    if (headStart > 0) await sleep(headStart * 1000);
 
     // Track runners we've already tried
     const triedRunners = new Set<string>();
@@ -319,6 +341,27 @@ async function loadSettings(sb: ReturnType<typeof createClient>): Promise<Settin
       (map.get('dispatch.location_freshness_seconds') as number) ??
       DEFAULT_SETTINGS.location_freshness_seconds,
   };
+}
+
+/**
+ * Owner-answers G2. How many seconds this order must still wait before its
+ * first offer, straight from the database. A failure here is never a reason to
+ * hold an order back: if the RPC cannot be read, the answer is zero and
+ * dispatch runs exactly as it did before priority dispatch existed.
+ */
+async function headStartSeconds(
+  sb: ReturnType<typeof createClient>,
+  orderId: string,
+): Promise<number> {
+  const { data, error } = await sb.rpc('dispatch__order_head_start_seconds', {
+    _order_id: orderId,
+  });
+  if (error) {
+    console.error('[dispatch-order] head start lookup failed:', error);
+    return 0;
+  }
+  const seconds = Number(data ?? 0);
+  return Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
 }
 
 async function findCandidates(
