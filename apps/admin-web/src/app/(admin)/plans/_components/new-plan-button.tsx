@@ -3,9 +3,14 @@
 import * as React from 'react';
 import { PlusIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { PlanDialog } from './plan-dialog';
+import { PlanDialog, type PlanFeatureUniverses } from './plan-dialog';
 
-export function NewPlanButton() {
+export interface NewPlanButtonProps {
+  features: PlanFeatureUniverses;
+  boostCeiling: number | null;
+}
+
+export function NewPlanButton({ features, boostCeiling }: NewPlanButtonProps) {
   const [open, setOpen] = React.useState(false);
   return (
     <>
@@ -13,7 +18,12 @@ export function NewPlanButton() {
         <PlusIcon />
         New plan
       </Button>
-      <PlanDialog open={open} onOpenChange={setOpen} />
+      <PlanDialog
+        open={open}
+        onOpenChange={setOpen}
+        features={features}
+        boostCeiling={boostCeiling}
+      />
     </>
   );
 }

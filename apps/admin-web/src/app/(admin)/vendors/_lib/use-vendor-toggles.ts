@@ -26,8 +26,14 @@ export function useVendorToggles() {
         return;
       }
       toast.add({
-        title: vendor.is_featured ? 'Vendor unfeatured' : 'Vendor featured',
-        description: vendor.name ?? undefined,
+        title: vendor.is_featured ? 'Featured grant withdrawn' : 'Featured listing granted',
+        // Since DB-2's `20260918000031` the catalogue reads this grant OR the
+        // `featured_listing` feature, so withdrawing the grant does not
+        // un-feature a stall whose plan buys it. The vendor's Account tab shows
+        // both halves.
+        description: vendor.is_featured
+          ? `${vendor.name ?? 'The stall'} keeps the featured listing only if their plan gives it.`
+          : `${vendor.name ?? 'The stall'} wins a tie against stalls the same distance away, whatever plan they are on.`,
         type: 'success',
       });
     });

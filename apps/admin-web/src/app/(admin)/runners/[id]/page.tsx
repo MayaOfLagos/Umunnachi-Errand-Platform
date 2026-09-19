@@ -4,6 +4,7 @@ import { ErrorState } from '@/components/admin/error-state';
 import { PageHeader } from '@/components/admin/page-header';
 import { PageShell } from '@/components/admin/page-shell';
 import { StatusBadge } from '@/components/admin/status-badge';
+import { loadBillingFeatures } from '@/components/vendor-admin/_lib/features-server';
 import { RunnerHeaderActions } from './_components/runner-header-actions';
 import { RunnerBillingTab } from './_components/runner-billing-tab';
 import { RunnerDebtTab } from './_components/runner-debt-tab';
@@ -86,6 +87,7 @@ export default async function RunnerDetailPage({ params, searchParams }: PagePro
     featureOverrides,
     debt,
     debtLedger,
+    runnerFeatures,
   ] = await Promise.all([
     loadRunnerTrips(id),
     loadRunnerWalletSummary(id),
@@ -103,6 +105,9 @@ export default async function RunnerDetailPage({ params, searchParams }: PagePro
     loadRunnerFeatureOverrides(id),
     loadRunnerDebt(id),
     loadRunnerDebtLedger(id),
+    // What a rider feature switch may offer: the keys the platform really
+    // enforces, never a list written in this app.
+    loadBillingFeatures('runner'),
   ]);
 
   const providerConfigured = Boolean(process.env.PAYSTACK_SECRET_KEY);
@@ -144,6 +149,7 @@ export default async function RunnerDetailPage({ params, searchParams }: PagePro
             payments={subPayments}
             planFeatures={planFeatures}
             overrides={featureOverrides}
+            features={runnerFeatures}
           />
         }
         earnings={<RunnerEarningsTab money={money} wallet={walletSummary} trips={trips} />}

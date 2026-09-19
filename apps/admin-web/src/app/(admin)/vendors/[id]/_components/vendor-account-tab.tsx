@@ -18,13 +18,14 @@ import { EmptyState } from '@/components/admin/empty-state';
 import { RelativeTime } from '@/components/admin/relative-time';
 import { StatusBadge } from '@/components/admin/status-badge';
 import {
-  FEATURE_KEYS,
   featureLabel,
   featureReasonLabel,
   kycStatusMeta,
 } from '@/components/vendor-admin/_lib/labels';
+import type { BillingFeature } from '@/components/vendor-admin/_lib/features-server';
 import { clearVendorFeature, setVendorFeature } from '../_lib/actions';
 import type { VendorBillingRow, VendorEntitlements } from '../_lib/queries';
+import { FeaturedGrantRow } from './vendor-featured-grant';
 
 interface FeatureOverride {
   feature: string;
@@ -39,6 +40,10 @@ export interface VendorAccountTabProps {
   vendorName: string;
   billing: VendorBillingRow | null;
   entitlements: VendorEntitlements | null;
+  /** The stall feature keys the platform really enforces (`admin_billing_features`). */
+  features: readonly BillingFeature[];
+  /** `vendors.is_featured` — the admin star, which is one of the two ways a stall is featured. */
+  starred: boolean;
 }
 
 export function VendorAccountTab({
@@ -46,6 +51,8 @@ export function VendorAccountTab({
   vendorName,
   billing,
   entitlements,
+  features,
+  starred,
 }: VendorAccountTabProps) {
   const overrides = ((billing?.feature_overrides as FeatureOverride[] | null) ?? []).reduce<
     Record<string, FeatureOverride>
@@ -100,21 +107,36 @@ export function VendorAccountTab({
           <h3 className="text-sm font-medium">Feature switches</h3>
           <p className="text-muted-foreground text-xs">
             The resolved value comes from the plan or platform default. Forcing a feature here
-            creates an admin override that wins over the plan until cleared.
+            creates an admin override that wins over the plan until cleared. The list is what the
+            platform really enforces — a feature nothing reads cannot be granted at all.
           </p>
         </div>
         <ItemGroup className="gap-2">
-          {FEATURE_KEYS.map((key) => (
-            <FeatureRow
-              key={key}
-              vendorId={vendorId}
-              vendorName={vendorName}
-              feature={key}
-              resolved={entitlements.features[key] ?? false}
-              reason={entitlements.reasons[key]}
-              override={overrides[key]}
-            />
-          ))}
+          {/* The star and the featured_listing feature are two ways into the same
+              answer, so they are one row: since DB-2's `20260918000031` the
+              catalogue reads the star OR the feature (owner decision 4). */}
+          <FeaturedGrantRow
+            vendorId={vendorId}
+            vendorName={vendorName}
+            starred={starred}
+            entitled={entitlements.features['featured_listing'] ?? false}
+            reason={entitlements.reasons['featured_listing']}
+            override={overrides['featured_listing']}
+          />
+          {features
+            .filter((f) => f.key !== 'featured_listing')
+            .map((feature) => (
+              <FeatureRow
+                key={feature.key}
+                vendorId={vendorId}
+                vendorName={vendorName}
+                feature={feature.key}
+                inUse={feature.in_use}
+                resolved={entitlements.features[feature.key] ?? false}
+                reason={entitlements.reasons[feature.key]}
+                override={overrides[feature.key]}
+              />
+            ))}
         </ItemGroup>
       </section>
     </div>
@@ -125,6 +147,7 @@ function FeatureRow({
   vendorId,
   vendorName,
   feature,
+  inUse,
   resolved,
   reason,
   override,
@@ -132,6 +155,8 @@ function FeatureRow({
   vendorId: string;
   vendorName: string;
   feature: string;
+  /** False when nothing in the platform reads the key: the grant would be refused. */
+  inUse?: boolean;
   resolved: boolean;
   reason?: string;
   override?: FeatureOverride;
@@ -141,6 +166,9 @@ function FeatureRow({
   const label = featureLabel(feature);
   const hasOverride = Boolean(override);
   const switchChecked = override ? override.enabled : resolved;
+  // `admin_set_vendor_feature` answers `feature_not_in_use` for a key nothing
+  // reads, so do not offer a switch that is guaranteed to fail.
+  const unread = inUse === false;
 
   return (
     <>
@@ -162,6 +190,12 @@ function FeatureRow({
               </StatusBadge>
             )}
           </ItemTitle>
+          {unread && (
+            <ItemDescription className="text-xs">
+              Nothing in the platform reads this key yet, so it cannot be granted or withdrawn for
+              one stall.
+            </ItemDescription>
+          )}
           {hasOverride && (
             <ItemDescription className="flex flex-col gap-0.5 text-xs">
               {override?.note && <span>“{override.note}”</span>}
@@ -184,6 +218,7 @@ function FeatureRow({
           )}
           <Switch
             checked={switchChecked}
+            disabled={unread && !hasOverride}
             aria-label={`${label} — currently ${switchChecked ? 'on' : 'off'}`}
             onCheckedChange={(next) => setConfirming(next)}
           />

@@ -24,14 +24,21 @@ export const planFormSchema = z.object({
   audience: z.enum(['vendor', 'runner']),
 
   // Runner-only. `commission_max_kobo` is the cap that makes "Errand never takes
-  // more than \u20a6200 from one trip" true; `dispatch_boost` is bounded at 2 by the
-  // table's own check constraint, because the gap between two grades is 10 and a
-  // plan must never be able to cross it (ADR-004). The form refuses above 2 as
-  // well, so an operator is told why rather than shown a Postgres error.
+  // more than \u20a6200 from one trip" true.
+  //
+  // `dispatch_boost` used to be bounded at 2 here and by the table's own check,
+  // because the gap between two grades was 10 and a plan must never cross one
+  // (ADR-004). Since DB-2's `20260918000031` the real ceiling is DERIVED from
+  // `dispatch.grade_points` \u2014 one less than the smallest gap between two grades,
+  // capped at 999 \u2014 and it moves when an admin moves the grade points. So this
+  // schema only holds the absolute ceiling (999, one less than a distance band's
+  // weight); the live number comes from `admin_dispatch_boost_ceiling()`, which
+  // the dialog shows and refuses past, and `admin_upsert_plan` enforces with
+  // `dispatch_boost_out_of_range`.
   commissionMaxNaira: z.number().min(0).optional(),
   payoutSpeed: z.enum(['next_day', 'same_day', 'instant']).optional(),
   payoutFeeNaira: z.number().min(0).optional(),
-  dispatchBoost: z.number().int().min(0).max(2).optional(),
+  dispatchBoost: z.number().int().min(0).max(999).optional(),
 });
 
 export type PlanFormValues = z.infer<typeof planFormSchema>;

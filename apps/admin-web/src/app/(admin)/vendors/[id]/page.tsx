@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { PageHeader } from '@/components/admin/page-header';
 import { PageShell } from '@/components/admin/page-shell';
 import { StatusBadge } from '@/components/admin/status-badge';
+import { loadBillingFeatures } from '@/components/vendor-admin/_lib/features-server';
 import { loadVendorFormLookups } from '../_lib/queries';
 import { VendorAccountTab } from './_components/vendor-account-tab';
 import { VendorBillingTab } from './_components/vendor-billing-tab';
@@ -62,6 +63,7 @@ export default async function VendorDetailPage({ params, searchParams }: PagePro
     kycSummary,
     kycAnswers,
     auditLog,
+    vendorFeatures,
   ] = await Promise.all([
     loadVendorMenuItems(vendor.id),
     loadVendorOrders(vendor.id),
@@ -76,6 +78,9 @@ export default async function VendorDetailPage({ params, searchParams }: PagePro
     loadVendorKycSummary(vendor.id),
     loadVendorKycAnswers(vendor.id),
     loadVendorAuditLog(vendor.id),
+    // What a stall feature switch may offer: the keys the platform really
+    // enforces, never a list written in this app.
+    loadBillingFeatures('vendor'),
   ]);
 
   return (
@@ -126,6 +131,8 @@ export default async function VendorDetailPage({ params, searchParams }: PagePro
             vendorName={vendor.name ?? 'this vendor'}
             billing={billing}
             entitlements={entitlements}
+            features={vendorFeatures}
+            starred={vendor.is_featured === true}
           />
         }
         billing={

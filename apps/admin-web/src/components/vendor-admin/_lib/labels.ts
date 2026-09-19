@@ -6,61 +6,19 @@
  */
 import type { StatusTone } from '@/lib/status';
 
-export const FEATURE_KEYS = [
-  'orders',
-  'menu',
-  'inventory',
-  'wallet',
-  'payouts',
-  'ratings',
-  'analytics',
-  'branding',
-  'notifications',
-  'priority_dispatch',
-  'featured_listing',
-] as const;
-
-export type FeatureKey = (typeof FEATURE_KEYS)[number];
-
 /**
- * Runner plans gate a different set (`billing.runner_feature_keys`,
- * 20260911000004). `trips`, `instant_payout` and `surge_access` exist only here;
- * `orders`, `menu`, `inventory`, `branding` and `featured_listing` only on the
- * vendor side. There is no `support` key in either list, deliberately: support
- * is never withheld from anybody.
+ * Which feature keys exist, which are never gated, and which nothing reads are
+ * NOT here any more. They were two hand-written lists mirroring
+ * `billing.vendor_feature_keys` and `billing.runner_feature_keys`, which meant
+ * the plan editor and the per-account switches could offer a key nothing
+ * enforces and miss one a migration had added (owner decision 4, 2026-09-18).
+ *
+ * They come from `admin_billing_features` now — see
+ * `components/vendor-admin/_lib/features-server.ts`. Only the labels stay here,
+ * because a label is a word for an operator, not a fact about the platform. A
+ * key with no entry falls back to the key itself, so a feature a migration adds
+ * is readable the day it lands.
  */
-export const RUNNER_FEATURE_KEYS = [
-  'trips',
-  'wallet',
-  'payouts',
-  'ratings',
-  'notifications',
-  'analytics',
-  'instant_payout',
-  'priority_dispatch',
-  'surge_access',
-] as const;
-
-export type PlanAudience = 'vendor' | 'runner';
-
-/** The keys one audience's plans may list. Mirrors `billing__feature_keys(audience)`. */
-export function featureKeysFor(audience: PlanAudience | null | undefined): readonly string[] {
-  return audience === 'runner' ? RUNNER_FEATURE_KEYS : FEATURE_KEYS;
-}
-
-/**
- * Features a rider keeps at every tier, whatever a plan says
- * (`runner__never_gated()`). Shown as "always on" rather than as something to
- * tick, because ticking it off does nothing.
- */
-export const RUNNER_NEVER_GATED: readonly string[] = [
-  'trips',
-  'wallet',
-  'payouts',
-  'ratings',
-  'notifications',
-];
-
 export const FEATURE_LABELS: Record<string, string> = {
   orders: 'Orders',
   menu: 'Menu',

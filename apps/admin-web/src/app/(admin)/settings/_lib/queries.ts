@@ -9,6 +9,10 @@ import 'server-only';
 import { createServerClient } from '@errand/api-client/server';
 import type { Database } from '@errand/db-types';
 import { isSecretShapedKey } from '@/components/settings/key-meta';
+import {
+  loadBillingFeatures,
+  type BillingFeature,
+} from '@/components/vendor-admin/_lib/features-server';
 
 type Views = Database['public']['Views'];
 
@@ -119,60 +123,19 @@ export async function loadResolvedProposals(limit = 5): Promise<Result<PendingRo
 }
 
 /**
- * `admin_billing_features(_audience)` — the feature keys each audience's plans
- * may list, with whether anything enforces them. The lock-list editors and the
- * plan editor tick out of this, so the admin is never offered a feature the
- * platform does not have (`billing__feature_keys` itself is not callable by a
- * signed-in user, which is why this RPC exists).
+ * The two feature universes, for the lock-list editors on the Plans & billing
+ * tab. They tick out of what the platform really enforces, never out of a list
+ * written in this app (`components/vendor-admin/_lib/features-server.ts`).
  */
-export interface BillingFeature {
-  key: string;
-  in_use: boolean;
-  never_gated: boolean;
-  plans: string[];
-}
-
-export interface FeatureUniverses {
+export async function loadFeatureUniverses(): Promise<{
   vendor: BillingFeature[];
   runner: BillingFeature[];
-  error: string | null;
-}
-
-function parseFeatures(raw: unknown): BillingFeature[] {
-  if (!Array.isArray(raw)) return [];
-  const out: BillingFeature[] = [];
-  for (const item of raw) {
-    if (!item || typeof item !== 'object') continue;
-    const r = item as Record<string, unknown>;
-    if (typeof r.key !== 'string') continue;
-    out.push({
-      key: r.key,
-      in_use: r.in_use === true,
-      never_gated: r.never_gated === true,
-      plans: Array.isArray(r.plans)
-        ? r.plans.filter((p): p is string => typeof p === 'string')
-        : [],
-    });
-  }
-  return out;
-}
-
-export async function loadFeatureUniverses(): Promise<FeatureUniverses> {
-  try {
-    const sb = await createServerClient();
-    const [vendorRes, runnerRes] = await Promise.all([
-      sb.rpc('admin_billing_features', { _audience: 'vendor' }),
-      sb.rpc('admin_billing_features', { _audience: 'runner' }),
-    ]);
-    const error = vendorRes.error?.message ?? runnerRes.error?.message ?? null;
-    return {
-      vendor: parseFeatures(vendorRes.data),
-      runner: parseFeatures(runnerRes.data),
-      error,
-    };
-  } catch (e) {
-    return { vendor: [], runner: [], error: message(e) };
-  }
+}> {
+  const [vendor, runner] = await Promise.all([
+    loadBillingFeatures('vendor'),
+    loadBillingFeatures('runner'),
+  ]);
+  return { vendor, runner };
 }
 
 /** Village names for the per-village surge editor. */

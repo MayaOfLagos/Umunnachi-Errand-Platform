@@ -29,14 +29,29 @@ import {
   ResponsiveDialogTitle,
 } from '@/components/admin/responsive-dialog';
 import { FeatureChecklist } from '@/components/vendor-admin/feature-checklist';
+import type { BillingFeature } from '@/components/vendor-admin/_lib/features-server';
 import { upsertPlan } from '../_lib/actions';
 import { planFormSchema, type PlanFormValues } from '../_lib/schemas';
 import type { PlanRow } from '../_lib/queries';
+
+/** Both audiences' live feature keys, because the audience is chosen in this form. */
+export interface PlanFeatureUniverses {
+  vendor: BillingFeature[];
+  runner: BillingFeature[];
+}
 
 export interface PlanDialogProps {
   plan?: PlanRow | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  features: PlanFeatureUniverses;
+  /**
+   * The largest dispatch boost a plan may carry, derived by the database from
+   * `dispatch.grade_points` (one less than the smallest gap between two grades).
+   * `null` when it could not be read — the field then says so rather than
+   * naming a ceiling this app made up.
+   */
+  boostCeiling: number | null;
 }
 
 function defaultsFor(plan: PlanRow | null | undefined): PlanFormValues {
@@ -78,7 +93,7 @@ function defaultsFor(plan: PlanRow | null | undefined): PlanFormValues {
   };
 }
 
-export function PlanDialog({ plan, open, onOpenChange }: PlanDialogProps) {
+export function PlanDialog({ plan, open, onOpenChange, features, boostCeiling }: PlanDialogProps) {
   const isEdit = Boolean(plan);
   const { register, handleSubmit, watch, setValue, formState, reset } = useForm<PlanFormValues>({
     resolver: zodResolver(planFormSchema),
@@ -90,6 +105,14 @@ export function PlanDialog({ plan, open, onOpenChange }: PlanDialogProps) {
     if (open) reset(defaultsFor(plan));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, plan?.id]);
+
+  const audience = watch('audience');
+  const boost = watch('dispatchBoost') ?? 0;
+  const overCeiling =
+    audience === 'runner' &&
+    boostCeiling !== null &&
+    Number.isFinite(boost) &&
+    boost > boostCeiling;
 
   const onSubmit = handleSubmit(async (values) => {
     const result = await upsertPlan(values);
@@ -247,14 +270,14 @@ export function PlanDialog({ plan, open, onOpenChange }: PlanDialogProps) {
                   })}
                 />
                 <FieldDescription>
-                  {watch('audience') === 'runner'
+                  {audience === 'runner'
                     ? 'What Errand takes from each trip while this plan is live. Leave blank to fall back to the platform default.'
                     : 'The vendor’s platform fee while subscribed and active. Leave blank to fall back to the platform default.'}
                 </FieldDescription>
                 <FieldError errors={[errors.commissionPct]} />
               </Field>
 
-              {watch('audience') === 'runner' && (
+              {audience === 'runner' && (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field data-invalid={errors.commissionMaxNaira ? true : undefined}>
                     <FieldLabel htmlFor="plan-cap">Commission cap (₦)</FieldLabel>
@@ -318,24 +341,34 @@ export function PlanDialog({ plan, open, onOpenChange }: PlanDialogProps) {
                     <FieldError errors={[errors.payoutFeeNaira]} />
                   </Field>
 
-                  <Field data-invalid={errors.dispatchBoost ? true : undefined}>
+                  <Field data-invalid={errors.dispatchBoost || overCeiling ? true : undefined}>
                     <FieldLabel htmlFor="plan-boost">Dispatch boost</FieldLabel>
                     <Input
                       id="plan-boost"
                       type="number"
                       min={0}
-                      max={2}
+                      max={boostCeiling ?? undefined}
                       step="1"
                       disabled={isSubmitting}
+                      aria-invalid={overCeiling ? true : undefined}
                       {...register('dispatchBoost', {
                         setValueAs: (v) => (v === '' ? 0 : Number(v)),
                       })}
                     />
                     <FieldDescription>
-                      0, 1 or 2 — and no higher. A tie-break inside the same distance band{' '}
-                      <em>and</em> the same grade. The gap between two grades is 10, so money can
-                      never put a worse rider ahead of a better one.
+                      A tie-break inside the same distance band <em>and</em> the same grade, and it
+                      only counts while <strong>Priority dispatch</strong> is ticked below.{' '}
+                      {boostCeiling === null
+                        ? 'The database caps it at one less than the smallest gap between two rider grades, so money can never put a worse rider ahead of a better one.'
+                        : `0 to ${boostCeiling} — one less than the smallest gap between two rider grades, which is what stops money putting a worse rider ahead of a better one. Change the grade points on Settings → Dispatch and this ceiling moves with them.`}
                     </FieldDescription>
+                    {overCeiling && boostCeiling !== null && (
+                      <FieldError
+                        errors={[
+                          { message: `The most a plan may carry today is ${boostCeiling}.` },
+                        ]}
+                      />
+                    )}
                     <FieldError errors={[errors.dispatchBoost]} />
                   </Field>
                 </div>
@@ -347,7 +380,7 @@ export function PlanDialog({ plan, open, onOpenChange }: PlanDialogProps) {
                   value={watch('features')}
                   onChange={(next) => setValue('features', next, { shouldDirty: true })}
                   disabled={isSubmitting}
-                  audience={watch('audience')}
+                  features={audience === 'runner' ? features.runner : features.vendor}
                 />
               </Field>
 
@@ -372,7 +405,10 @@ export function PlanDialog({ plan, open, onOpenChange }: PlanDialogProps) {
               Cancel
             </Button>
           </ResponsiveDialogClose>
-          <Button type="submit" form="plan-form" disabled={isSubmitting}>
+          {/* `admin_upsert_plan` refuses a boost past the derived ceiling
+              (`dispatch_boost_out_of_range`), so do not offer a button that is
+              guaranteed to fail. */}
+          <Button type="submit" form="plan-form" disabled={isSubmitting || overCeiling}>
             {isSubmitting && <Spinner />}
             {isEdit ? 'Save changes' : 'Create plan'}
           </Button>

@@ -56,6 +56,8 @@ export default async function SettingsPage({
     ],
   );
 
+  // The lock lists tick out of what the platform really enforces, never out of
+  // a list written in this app.
   const featureOptions = {
     vendor: features.vendor.map((f) => f.key),
     runner: features.runner.map((f) => f.key),
