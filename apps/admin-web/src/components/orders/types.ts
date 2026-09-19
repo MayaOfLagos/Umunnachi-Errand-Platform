@@ -3,6 +3,7 @@
  * Straight aliases of Obi's generated view types — never hand-written copies.
  */
 import type { Database } from '@errand/db-types';
+import type { OrderThresholds } from './order-thresholds';
 
 export type OrderRow = Database['public']['Views']['admin_orders']['Row'];
 export type OrderTimelineRow = Database['public']['Views']['admin_order_timeline']['Row'];
@@ -22,13 +23,39 @@ export const ORDER_ISSUE_LABEL: Record<OrderIssue, string> = {
   stale: 'Stale',
 };
 
-export const ORDER_ISSUE_HINT: Record<OrderIssue, string> = {
-  disputed: 'A customer or the vendor raised a dispute. Resolve it to close the order.',
-  no_runner: 'Dispatch tried every radius and found nobody. Re-dispatch or assign a runner.',
-  stuck_dispatch: 'Waiting on a runner for more than 10 minutes.',
-  vendor_slow: 'The vendor has not accepted within the configured timeout.',
-  stale: 'Active but nothing has happened for two hours.',
-};
+/**
+ * Why an order is flagged, in words.
+ *
+ * The numbers are settings — `orders.ready_pickup_timeout_minutes`,
+ * `orders.stale_hours` and `orders.vendor_accept_timeout_minutes`, which
+ * `admin_orders` reads since DB-2's `20260918000032`. This used to say "more
+ * than 10 minutes" and "for two hours" in a constant, which stopped being true
+ * the moment an admin moved either. With no thresholds to hand the sentence
+ * names the rule instead of a figure, which is true whatever they are set to.
+ */
+export function orderIssueHint(issue: OrderIssue, thresholds?: OrderThresholds): string {
+  const minutes = thresholds?.readyPickupMinutes ?? null;
+  const hours = thresholds?.staleHours ?? null;
+  const accept = thresholds?.vendorAcceptMinutes ?? null;
+  switch (issue) {
+    case 'disputed':
+      return 'A customer or the vendor raised a dispute. Resolve it to close the order.';
+    case 'no_runner':
+      return 'Dispatch tried every radius and found nobody. Re-dispatch or assign a runner.';
+    case 'stuck_dispatch':
+      return minutes === null
+        ? 'Waiting on a runner longer than the stuck-dispatch flag allows (Settings → Timings).'
+        : `Waiting on a runner for more than ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+    case 'vendor_slow':
+      return accept === null
+        ? 'The vendor has not accepted within the vendor accept timeout (Settings → Timings).'
+        : `The vendor has not accepted within ${accept} ${accept === 1 ? 'minute' : 'minutes'}.`;
+    case 'stale':
+      return hours === null
+        ? 'Active, but nothing has happened to it for longer than the stale-order flag allows (Settings → Timings).'
+        : `Active but nothing has happened for ${hours} ${hours === 1 ? 'hour' : 'hours'}.`;
+  }
+}
 
 /** Statuses an admin can re-dispatch from (matches `admin_redispatch_order`). */
 export const REDISPATCHABLE: readonly OrderStatus[] = [
@@ -67,9 +94,14 @@ export function canCancel(status: OrderStatus | null | undefined): boolean {
 }
 
 /**
- * `cancellation.refund_pct` from `admin_settings`: a percentage per pre-cancel stage.
- * `runner_offered`/`runner_accepted` fall back to `ready_for_pickup` and `en_route` to
- * `picked_up` — exactly the mapping `admin_cancel_order` applies server-side.
+ * `cancellation.refund_pct` from `admin_settings`: a percentage per cancel stage.
+ *
+ * Every stage has its own row since admin-control K4 (`20260918000012`) —
+ * `runner_offered`, `runner_accepted` and `en_route` were added with what the
+ * old mapping produced, and `order__cancel_split` reads each stage directly with
+ * no mapping at all. The alias table that used to live here is gone with it: it
+ * would now answer a different number from the server for exactly those three
+ * stages.
  */
 export type RefundPolicy = Record<string, number>;
 
@@ -84,21 +116,19 @@ export function normalisePolicy(value: unknown): RefundPolicy {
   return out;
 }
 
-const REFUND_STAGE_ALIAS: Partial<Record<OrderStatus, string>> = {
-  runner_offered: 'ready_for_pickup',
-  runner_accepted: 'ready_for_pickup',
-  en_route: 'picked_up',
-};
-
-/** The refund percentage the RPC will apply to an order cancelled from `status`. */
+/**
+ * The table's share of the food for an order cancelled from `status`, or `null`
+ * when the table has no row for that stage — which the server reads as "refund
+ * the food in full", not as zero. It is a placeholder in the override box and
+ * nothing else: what a cancel pays is `admin_cancel_preview`'s to say.
+ */
 export function refundPctFor(
   policy: RefundPolicy | null | undefined,
   status: OrderStatus | null | undefined,
-): number {
-  if (!policy || !status) return 0;
-  const key = REFUND_STAGE_ALIAS[status] ?? status;
-  const pct = policy[key];
-  return typeof pct === 'number' && Number.isFinite(pct) ? Math.min(100, Math.max(0, pct)) : 0;
+): number | null {
+  if (!policy || !status) return null;
+  const pct = policy[status];
+  return typeof pct === 'number' && Number.isFinite(pct) ? Math.min(100, Math.max(0, pct)) : null;
 }
 
 /**

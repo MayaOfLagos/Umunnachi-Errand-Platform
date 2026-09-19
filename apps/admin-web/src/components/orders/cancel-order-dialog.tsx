@@ -55,8 +55,10 @@ export function CancelOrderDialog({
     }
   }, [open]);
 
-  // The stage's share of the food from the policy: only a placeholder for the override
-  // box. What it pays is the preview's to say.
+  // The stage's own row in the cancellation table: only a placeholder for the
+  // override box. What a cancel pays is the preview's to say. `null` means the
+  // table has no row for this stage, which the server reads as "refund the food
+  // in full" — so the placeholder says 100 rather than 0 (defect 18).
   const policyPct = refundPctFor(refundPolicy, order?.status);
   const typedPct = Number(pctText);
   const overrideValid =
@@ -155,7 +157,7 @@ export function CancelOrderDialog({
               <InputGroupInput
                 id={`${fieldId}-pct`}
                 inputMode="numeric"
-                placeholder={String(policyPct)}
+                placeholder={String(policyPct ?? 100)}
                 value={pctText}
                 onChange={(e) => setPctText(e.target.value)}
                 aria-invalid={pctText.length > 0 && !overrideValid ? true : undefined}

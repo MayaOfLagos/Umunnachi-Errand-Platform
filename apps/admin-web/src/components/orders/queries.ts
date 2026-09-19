@@ -5,6 +5,8 @@ import 'server-only';
  * same filters, one default apart. Route-specific reads stay in each route's `_lib`.
  */
 import { createServerClient } from '@errand/api-client/server';
+import { readSettings, settingNumber } from '@/lib/admin-settings';
+import type { OrderThresholds } from './order-thresholds';
 import type { FacetOption } from '@/components/admin/data-table';
 import { ORDER_STATUS, ORDER_TYPE, type OrderStatus, type OrderType } from '@/lib/status';
 import { facet, facetOne, toRange, type TableSearchParams } from '@/lib/table-search-params';
@@ -177,18 +179,26 @@ export async function loadVillageOptions(): Promise<FacetOption[]> {
 
 /** `admin_settings.cancellation.refund_pct`, for the cancel dialog's refund preview. */
 export async function loadRefundPolicy(): Promise<RefundPolicy> {
-  try {
-    const sb = await createServerClient();
-    const { data, error } = await sb
-      .from('admin_settings')
-      .select('value')
-      .eq('key', 'cancellation.refund_pct')
-      .maybeSingle();
-    if (error) throw error;
-    return normalisePolicy(data?.value);
-  } catch {
-    return {};
-  }
+  const rows = await readSettings(['cancellation.refund_pct']);
+  return normalisePolicy(rows['cancellation.refund_pct']);
+}
+
+/**
+ * The three thresholds `admin_orders` flags an order against. They are settings
+ * since DB-2's `20260918000032`, so the copy beside a flag reads them rather
+ * than repeating the numbers the view used to hard-code.
+ */
+export async function loadOrderThresholds(): Promise<OrderThresholds> {
+  const rows = await readSettings([
+    'orders.ready_pickup_timeout_minutes',
+    'orders.stale_hours',
+    'orders.vendor_accept_timeout_minutes',
+  ]);
+  return {
+    readyPickupMinutes: settingNumber(rows['orders.ready_pickup_timeout_minutes']),
+    staleHours: settingNumber(rows['orders.stale_hours']),
+    vendorAcceptMinutes: settingNumber(rows['orders.vendor_accept_timeout_minutes']),
+  };
 }
 
 /**

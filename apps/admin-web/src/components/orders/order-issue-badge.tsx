@@ -1,6 +1,9 @@
+'use client';
+
 import { TriangleAlertIcon } from 'lucide-react';
 import { StatusBadge } from '@/components/admin/status-badge';
-import { ORDER_ISSUE_HINT, ORDER_ISSUE_LABEL, type OrderIssue } from './types';
+import { useOrderThresholds } from './order-thresholds';
+import { ORDER_ISSUE_LABEL, orderIssueHint, type OrderIssue } from './types';
 
 const TONE: Record<OrderIssue, 'destructive' | 'warning'> = {
   disputed: 'destructive',
@@ -19,8 +22,13 @@ export interface OrderIssueBadgeProps {
 /**
  * `admin_orders.issue` as a badge with the reason in its tooltip. The view computes the
  * five literals; anything new degrades to a plain warning rather than disappearing.
+ *
+ * The timings in the tooltip come from the settings the view itself reads
+ * (`OrderThresholdsProvider`), never from a number written here. Outside a
+ * provider the tooltip names the rule rather than a figure.
  */
 export function OrderIssueBadge({ issue, hideWhenNone = false }: OrderIssueBadgeProps) {
+  const thresholds = useOrderThresholds();
   if (!issue) {
     return hideWhenNone ? null : <span className="text-muted-foreground text-xs">—</span>;
   }
@@ -28,7 +36,7 @@ export function OrderIssueBadge({ issue, hideWhenNone = false }: OrderIssueBadge
   return (
     <StatusBadge
       tone={known ? TONE[known] : 'warning'}
-      title={known ? ORDER_ISSUE_HINT[known] : undefined}
+      title={known ? orderIssueHint(known, thresholds) : undefined}
     >
       <TriangleAlertIcon aria-hidden className="size-3" />
       {known ? ORDER_ISSUE_LABEL[known] : issue}
