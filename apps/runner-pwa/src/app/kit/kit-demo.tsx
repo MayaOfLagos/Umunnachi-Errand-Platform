@@ -60,7 +60,7 @@ export function KitDemo() {
     <div className="oso-column pb-nav space-y-8 py-6">
       <header>
         <p className="text-label">Design system</p>
-        <h1 className="text-status text-ink mt-1">Ọsọ kit</h1>
+        <h1 className="text-status text-ink mt-1">Rider kit</h1>
         <p className="text-ink-2 mt-2 text-[15px] leading-relaxed">
           Every export in <code className="text-ink font-semibold">03-CONTRACT.md §6</code>, with
           real props. Development only. Check it at 360, 390 and 1440, in both themes.

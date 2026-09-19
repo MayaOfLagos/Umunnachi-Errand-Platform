@@ -58,7 +58,7 @@ export default async function ErrandPage() {
                 lead here — one identity for the app's verb, not purple on
                 this screen and orange on the last. */}
             <IconTile icon={Send} size="sm" tint="bg-orange-50" iconClass="text-orange-600" />
-            <p className="eyebrow text-ink-muted truncate">Zipu m · Send a runner</p>
+            <p className="eyebrow text-ink-muted truncate">Send a runner</p>
           </div>
           <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg mt-1 font-bold">
             What do you need?
@@ -70,7 +70,9 @@ export default async function ErrandPage() {
         <ErrandForm options={{ ...options, villages }} payment={payment} />
       ) : (
         <div className="border-ink/5 rounded-2xl border bg-white p-6">
-          <h2 className="font-display text-display-md text-ink font-bold">Zipu m is paused</h2>
+          <h2 className="font-display text-display-md text-ink font-bold">
+            Custom errands are paused
+          </h2>
           <p className="text-body-sm text-ink-muted mt-2">
             Sending a runner is switched off at the moment. Everything else on Errand is still
             running — browse a stall and order from them instead.

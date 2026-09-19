@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { KitDemo } from './kit-demo';
 
-export const metadata: Metadata = { title: 'Ọsọ kit' };
+export const metadata: Metadata = { title: 'Rider kit' };
 
 /**
  * Every export in `03-CONTRACT.md` §6, on one page, with real props.

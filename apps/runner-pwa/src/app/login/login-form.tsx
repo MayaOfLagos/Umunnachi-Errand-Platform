@@ -77,7 +77,7 @@ export function LoginForm() {
   return (
     <>
       <header className="mb-5">
-        <h1 className="text-status text-ink">Ọsọ</h1>
+        <h1 className="text-status text-ink">Errand</h1>
         <p className="text-ink-2 mt-1.5 text-[15px]">
           {step === 'phone'
             ? 'Sign in with your phone to start taking jobs.'

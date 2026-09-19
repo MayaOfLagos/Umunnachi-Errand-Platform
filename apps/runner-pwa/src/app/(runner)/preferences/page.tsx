@@ -28,7 +28,7 @@ export default async function PreferencesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Preferences" description="Make Ọsọ comfortable to look at." />
+      <PageHeader title="Preferences" description="Make the app comfortable to look at." />
       <ThemeCard initialTheme={initialTheme} />
     </div>
   );

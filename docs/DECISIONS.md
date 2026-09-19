@@ -337,7 +337,45 @@ The vendor app needs a distinctive, mobile-first design ("unified canvas + float
 
 Two Tailwind majors coexist in the monorepo (admin, vendor on v4; customer, runner, marketing on v3) until the remaining apps are redesigned. `@errand/ui` (v3) is no longer used by the vendor app. The vendor app gains its own component kit (`components/ahia`). Feature gating has one source of truth, which the admin can inspect per vendor.
 
-## Template for future ADRs
+## ADR-14: Vercel for all five apps, with a managed VPS as the later move
+
+**Date**: 2026-09-19
+**Status**: Accepted
+
+### Context
+
+Nothing is deployed yet. The owner buys the domain on 2026-09-19 and asked where
+the five Next.js apps should run — Vercel or a VPS. The database is hosted
+Supabase in `eu-west-1` (ADR-8) and is not part of this question.
+
+At pilot scale the real cost is not the server bill, it is the person who has to
+patch, watch and restart the machine. There is no ops team; there is one owner
+in Umunnachi and this project.
+
+### Decision
+
+- All five apps on **Vercel**, one project each, deploying from `main`, with
+  preview URLs per branch. The domain bought today points at them:
+  apex for the customer PWA, `vendor.`, `rider.`, `admin.` and `www.` for the
+  rest.
+- Start on the free tier, move to **Vercel Pro at launch** — the owner's call,
+  so the launch is not run on a tier with no support path.
+- **A managed VPS is the planned later move**, when traffic makes the cost
+  visible or a hosting partner offers dedicated capacity. Nothing in the apps
+  may assume Vercel: no Vercel-only runtime API, no edge-only code path, and
+  every secret stays in `.env` / Supabase function secrets (ADR-10) so the same
+  build runs behind any Node host.
+
+### Consequences
+
+- **+** Deploys on push, previews per branch, TLS and the CDN handled; no
+  machine to patch on a market-day evening.
+- **+** The move to a VPS stays open, because the constraint above keeps the
+  apps portable.
+- **−** Per-app pricing at scale is higher than one VPS, which is exactly the
+  trigger for revisiting it.
+- **−** Serverless cold starts on the least-used apps (admin, marketing);
+  acceptable, and Pro reduces it.
 
 ```
 ## ADR-N: Title

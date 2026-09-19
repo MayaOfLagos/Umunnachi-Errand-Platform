@@ -142,10 +142,7 @@ function LoginForm() {
         </h1>
         <p className="text-body-sm text-ink-muted mt-1.5">
           {step === 'phone' ? (
-            <>
-              We&apos;ll text you a 6-digit code
-              <span className="text-ink-faint"> &middot; Anyị ga-eziga koodu</span>
-            </>
+            <>We&apos;ll text you a 6-digit code</>
           ) : (
             <>
               Sent to <span className="text-ink font-semibold">{phone}</span>
@@ -158,8 +155,7 @@ function LoginForm() {
         {step === 'phone' ? (
           <>
             <label className="text-body-sm text-ink-soft mb-2 block font-semibold">
-              Phone number{' '}
-              <span className="text-ink-faint font-normal">&middot; Nọmba ekwentị</span>
+              Phone number
             </label>
             <PhoneInput value={phone} onChange={setPhone} disabled={pending} className="mb-3" />
             {error && <ErrorNote>{error}</ErrorNote>}
@@ -169,7 +165,7 @@ function LoginForm() {
               onClick={() => send()}
               disabled={pending}
             >
-              {pending ? 'Sending…' : 'Send code · Zipu koodu'}
+              {pending ? 'Sending…' : 'Send code'}
             </Button>
           </>
         ) : (

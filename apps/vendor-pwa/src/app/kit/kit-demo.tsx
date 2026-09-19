@@ -700,7 +700,7 @@ export function KitDemo() {
   return (
     <div className="flex flex-col gap-10 pt-2 md:pt-4">
       <PageHeader
-        title="Ahịa kit"
+        title="Stall kit"
         description="Every piece the vendor app is built from, on the live tokens. Switch the accent and the theme to see the whole page follow."
         actions={
           <>

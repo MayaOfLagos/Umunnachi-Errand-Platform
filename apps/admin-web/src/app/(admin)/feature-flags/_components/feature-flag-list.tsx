@@ -55,7 +55,7 @@ const RISK_COPY: Record<string, string> = {
   'features.pharmacy_category':
     'The pharmacy category is hidden from customers and its vendors stop receiving orders. Their menus and stock are untouched.',
   'features.custom_errands':
-    'Zipu m (custom errands) disappears from the customer app. Errands already running finish normally.',
+    'Custom errands disappear from the customer app. Errands already running finish normally.',
 };
 
 export interface FeatureFlagListProps {
