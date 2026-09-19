@@ -11,7 +11,22 @@ customer, stall or rider until an admin changes a setting.
 
 ---
 
-## E1 — English only, and the Igbo copy comes out (F46)
+## E1 — English only, and the Igbo copy comes out (F46) — **DONE 2026-09-19**
+
+Done by the supervisor on `main`, not by wave B. Thirteen files, every app
+typechecking, and the changed screens looked at on a phone viewport: the
+customer home and login, the rider login, preferences and account. What the
+sweep found beyond the first table: three bilingual strings on the customer
+login (`Anyị ga-eziga koodu`, `Nọmba ekwentị`, `Zipu koodu`), two more `Zipu m`
+on the errand page, `Ọsọ · Errand for riders` on the rider account, and the
+rider login's `<h1>` — which was the word `Ọsọ` itself, now `Errand`.
+
+What stayed, deliberately: Eke, Orie, Afọ and Nkwọ on the market strip; the
+`Ndeewo!` greeting in `auth.otp_sms_template`; the `latin-ext` font subset in
+the customer layout, **which the market-day names need** — dropping it would
+have broken the very words the owner said not to touch; and `Ọsọ`/`Ahịa` as the
+design systems' names in code comments and identifiers (`createAhiaColumnHelper`,
+`components/oso/`), which no user reads.
 
 The owner: "english only, cleans igbo … just those places we have like Zipu m,
 Ọsọ and co, **not** the EKE, ORIE, AFOR, NKWO — do not touch the market days and

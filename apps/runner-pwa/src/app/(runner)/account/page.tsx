@@ -235,7 +235,7 @@ export default async function AccountPage() {
       </Card>
 
       <p className="text-ink-3 flex items-center justify-center gap-1.5 pt-1 text-[13px]">
-        <BikeIcon className="size-3.5" strokeWidth={2} aria-hidden /> Ọsọ · Errand for riders
+        <BikeIcon className="size-3.5" strokeWidth={2} aria-hidden /> Errand for riders
       </p>
     </div>
   );

@@ -471,7 +471,7 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
   {
     key: 'pricing.custom_errand_service_fee_kobo',
     group: 'pricing',
-    label: 'Custom errand fee (Zipu m)',
+    label: 'Custom errand fee',
     type: { kind: 'kobo', minNaira: 0, maxNaira: 20000 },
     consequence: () =>
       'This flat fee, plus the delivery fee, is the whole of what a customer is charged for an errand. The shopping budget is not charged through Errand — the rider buys the goods and the customer settles that with them directly.',
@@ -1486,7 +1486,7 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
       options: ['vendor_order', 'custom_errand'],
       optionLabels: {
         vendor_order: 'An order from a stall',
-        custom_errand: 'A custom errand (Zipu m)',
+        custom_errand: 'A custom errand',
       },
       allowEmpty: true,
       hint: 'Untick a kind and it stops counting as anybody’s qualifying first order.',
@@ -1783,7 +1783,7 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
   {
     key: 'features.custom_errands',
     group: 'features',
-    label: 'Custom errands (Zipu m)',
+    label: 'Custom errands',
     type: { kind: 'boolean' },
     readOnlyHere: true,
   },

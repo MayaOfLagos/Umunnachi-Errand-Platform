@@ -1,5 +1,5 @@
 /**
- * The custom errand (Zipu m) — the client half.
+ * The custom errand — the client half.
  *
  * Three server calls and nothing else. Every figure on the page comes from one
  * of them; nothing here adds money up.

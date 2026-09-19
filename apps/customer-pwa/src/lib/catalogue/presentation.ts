@@ -108,7 +108,7 @@ export const CATEGORY_META: Record<CategorySlug, CategoryMeta> = {
     ink: 'text-blue-600',
   },
   errand: {
-    title: 'Zipu m',
+    title: 'Custom errand',
     tagline: 'Send a runner for anything',
     icon: Send,
     accent: 'bg-purple-50',

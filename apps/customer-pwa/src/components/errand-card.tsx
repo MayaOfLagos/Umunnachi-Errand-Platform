@@ -7,7 +7,7 @@ import { IconTile } from '@/components/ui/icon-tile';
  * The primary action on the home screen, and the only orange block on it.
  *
  * "Send a runner" is what this app does that nothing else here does. It used to
- * be the fifth category tile, labelled "Zipu m", clipped at 360px. A verb that
+ * be the fifth category tile, clipped at 360px. A verb that
  * important gets the loud position; everything around it stays quiet so it can.
  */
 export function ErrandCard() {
@@ -26,7 +26,7 @@ export function ErrandCard() {
           strokeWidth={2.2}
         />
         <div className="min-w-0 flex-1">
-          <p className="eyebrow text-white/85">Zipu m</p>
+          <p className="eyebrow text-white/85">Custom errand</p>
           <p className="font-display text-display-md mt-0.5 font-bold">Send a runner</p>
           <p className="text-body-sm mt-0.5 text-white/90">
             Any shop, any street. A runner gets it.
