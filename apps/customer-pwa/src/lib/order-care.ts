@@ -280,8 +280,19 @@ export const DETAILS_MAX = 1000;
 export function disputeWindowHours(settings: Record<string, unknown>): number {
   const raw = settings['disputes.window_hours'];
   const hours = typeof raw === 'number' ? raw : Number(raw);
-  return Number.isFinite(hours) && hours > 0 ? hours : 48;
+  // `> 0 ? hours : 48` turned an admin's 0 — "we are not taking disputes" —
+  // into a two-day window the app offered and the server refused (A-O5). Zero
+  // is a number an admin may set and it means zero; only a value that is not a
+  // number at all is "not set", and the platform's shipped default answers that.
+  return Number.isFinite(hours) && hours >= 0 ? hours : DISPUTE_WINDOW_DEFAULT_HOURS;
 }
+
+/**
+ * What `disputes.window_hours` ships as, for the one case where the row cannot
+ * be read at all (a settings query that failed, or a key an admin deleted). It
+ * is not a floor: an admin's 0 is honoured above.
+ */
+const DISPUTE_WINDOW_DEFAULT_HOURS = 48;
 
 /** Milliseconds left in the window, or null when the order has not arrived. */
 export function disputeMsLeft(

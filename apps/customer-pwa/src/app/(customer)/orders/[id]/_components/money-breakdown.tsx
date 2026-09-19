@@ -32,6 +32,11 @@ export function MoneyBreakdown({ order }: { order: OrderDetailRow }) {
   const isErrand = order.type === 'custom_errand';
   const unpaid = order.stage === 'awaiting_payment';
   const delivered = order.stage === 'delivered';
+  // Only a cancel that had money in it. `paid_with` is 'unknown' when there is
+  // neither a wallet spend nor a payment intent (`order_payment_summary`), and
+  // an order nobody ever paid for has no money to account for. A failed
+  // dispatch is refunded in full and says so in the header, so it is not here.
+  const cancelled = order.stage === 'cancelled' && order.paid_with !== 'unknown';
   const units = order.items.reduce((n, l) => n + l.qty, 0);
 
   return (
@@ -127,7 +132,51 @@ export function MoneyBreakdown({ order }: { order: OrderDetailRow }) {
           </div>
         )}
       </dl>
+
+      {cancelled && <WhereItWent order={order} />}
     </section>
+  );
+}
+
+/**
+ * Where the money went on a cancelled order (W10).
+ *
+ * The owner's rule for a cancel (2026-09-17) is that what a customer does not
+ * get back goes to whoever did the work, and the drawer says so before the tap.
+ * Afterwards the page said only "₦X is back in your wallet", which answers half
+ * the question and leaves the other half — where the rest is — to a customer's
+ * imagination.
+ *
+ * EVERY FIGURE HERE IS A COLUMN, never arithmetic. The refund is
+ * `orders.refunded_kobo`, written by the same transaction that paid the shares.
+ * The stall's, the rider's and Errand's shares are `order__cancel_split`'s
+ * `vendor_kobo`, `runner_kobo` and `platform_kobo`, and they are not readable by
+ * a customer on an order already cancelled: `customer_cancel_preview` answers
+ * with the refusal and nulls once the order is closed, and the wallet rows that
+ * hold them belong to the stall and the rider. So the three are named in words
+ * and none of them is guessed at here. `05-REQUESTS.md` asks for the small
+ * read-only RPC that would let this panel print them.
+ */
+function WhereItWent({ order }: { order: OrderDetailRow }) {
+  const nothingBack = order.refunded_kobo === 0;
+  return (
+    <div className="border-ink/5 mt-4 border-t pt-4">
+      <h3 className="font-display text-display-sm text-ink font-semibold">Where your money went</h3>
+      <dl className="mt-2 space-y-1.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <dt className="text-body-sm text-ink-muted">Back in your Errand wallet</dt>
+          <dd className="text-body-sm font-semibold tabular-nums text-emerald-700">
+            {formatNaira(order.refunded_kobo)}
+          </dd>
+        </div>
+      </dl>
+      <p className="text-body-sm text-ink-muted mt-2">
+        {nothingBack
+          ? 'What you paid stayed with the people who had already done the work: the stall for what it had prepared, your rider for the trip they had started, and Errand for its service fee.'
+          : 'The rest stayed with the people who had already done the work: the stall for what it had prepared, your rider for the trip they had started, and Errand for its service fee.'}{' '}
+        Message us if that does not look right.
+      </p>
+    </div>
   );
 }
 

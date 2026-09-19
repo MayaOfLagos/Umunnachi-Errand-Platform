@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
-import { ChevronDown, ChevronLeft, ChevronRight, MessageCircle, Phone } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Mail, MessageCircle, Phone } from 'lucide-react';
 import { requireUser } from '@errand/api-client/server';
-import { getPublicSettings } from '@/lib/catalogue/queries';
+import { featureOn, getPublicSettings } from '@/lib/catalogue/queries';
 import { getViewer } from '@/lib/viewer';
 import { getOrders } from '@/lib/orders';
 import { orderTitle, stageMeta } from '@/lib/order-display';
@@ -57,7 +57,16 @@ export default async function SupportPage({
   const hours = str(settings['support.hours']);
   const phone = str(settings['support.phone']);
   const whatsapp = digits(str(settings['support.whatsapp']));
+  // `support.email` ships empty because no domain has been bought yet
+  // (admin-control P8). Empty draws no email option at all — never a `mailto:`
+  // on a domain nobody owns.
+  const email = str(settings['support.email']);
+  // `support.response_time_text` is the promise, in the admin's own words, and
+  // it is allowed to be empty: ops who cannot answer in five minutes at 23:00
+  // clear the key and the line goes rather than a number in code outliving it.
+  const responseText = str(settings['support.response_time_text']);
   const windowHours = disputeWindowHours(settings);
+  const diasporaOn = featureOn(settings, 'features.diaspora_mode');
 
   const name = viewer?.name ?? 'a customer';
   const ref = orderRef?.trim().slice(0, 20);
@@ -92,6 +101,7 @@ export default async function SupportPage({
       </div>
       <p className="text-body text-ink-muted mt-2">
         A person in Umunnachi reads these, not a robot. Tell us what happened and we will sort it.
+        {responseText ? ` ${responseText}` : ''}
       </p>
 
       {/* The two ways to reach us --------------------------------------- */}
@@ -108,16 +118,24 @@ export default async function SupportPage({
               <span className="font-display text-display-md block font-bold">
                 Message us on WhatsApp
               </span>
-              <span className="text-body-sm block text-white/85">
-                {ref ? `Your name and order #${ref} are already typed in` : 'Usually answered fast'}
-              </span>
+              {/* The order line first — it is the useful one — and otherwise
+                  whatever ops promise about how fast they answer. With the
+                  promise cleared there is no second line rather than a cheerful
+                  "usually answered fast" nobody set. */}
+              {(ref || responseText) && (
+                <span className="text-body-sm block text-white/85">
+                  {ref ? `Your name and order #${ref} are already typed in` : responseText}
+                </span>
+              )}
             </span>
             <ChevronRight className="h-5 w-5 shrink-0 text-white/70" strokeWidth={2.5} />
           </a>
         ) : (
           <div className="rounded-xl2 border-ink/5 border bg-white p-5">
             <p className="text-body-sm text-ink-muted">
-              No WhatsApp line is set up yet. Use the phone number below.
+              {phone || email
+                ? 'No WhatsApp line is set up yet. Use the other ways below.'
+                : 'Errand has not published a way to reach support yet. Ask at the stall you ordered from.'}
             </p>
           </div>
         )}
@@ -133,6 +151,26 @@ export default async function SupportPage({
             <span className="min-w-0 flex-1">
               <span className="font-display text-display-md text-ink block font-bold">Call us</span>
               <span className="text-body-sm text-ink-muted block tabular-nums">{phone}</span>
+            </span>
+            <ChevronRight className="text-ink-faint h-4 w-4 shrink-0" strokeWidth={2.5} />
+          </a>
+        )}
+
+        {email && (
+          <a
+            href={`mailto:${email}?subject=${encodeURIComponent(
+              ref ? `Order #${ref}` : 'Help with Errand',
+            )}&body=${encodeURIComponent(message)}`}
+            className="rounded-xl2 border-ink/5 flex min-h-16 w-full items-center gap-3.5 border bg-white px-5 py-3 transition active:scale-[0.99]"
+          >
+            <span className="bg-cream-100 text-ink-soft grid h-10 w-10 shrink-0 place-items-center rounded-full">
+              <Mail className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="font-display text-display-md text-ink block font-bold">
+                Email us
+              </span>
+              <span className="text-body-sm text-ink-muted block truncate">{email}</span>
             </span>
             <ChevronRight className="text-ink-faint h-4 w-4 shrink-0" strokeWidth={2.5} />
           </a>
@@ -212,21 +250,30 @@ export default async function SupportPage({
             far along the stall had got. Once a rider is carrying it, cancelling is no longer fair
             to them — tell us instead.
           </Faq>
+          <Faq q="Can I cancel an errand the rider has already shopped for?">
+            No. Once your rider has bought the things and recorded what they spent, that money is
+            already out of their own pocket, so the errand cannot be cancelled from the app. Message
+            us and we will sort it out with you and the rider.
+          </Faq>
           <Faq q="What happens when I raise a dispute?">
             The order moves to “Under review” and someone here reads what you sent, checks it
             against the order and the rider&apos;s record, and decides what is fair. No money moves
-            until then — and if money is owed back, it goes to your wallet. You have {windowHours}{' '}
-            hours after delivery to raise one.
+            until then — and if money is owed back, it goes to your wallet.{' '}
+            {windowHours > 0
+              ? `You have ${windowHours} hours after delivery to raise one.`
+              : 'Disputes are not open from the app just now, so message us instead.'}
           </Faq>
           <Faq q="What is the Errand wallet for?">
             It holds refunds, top-ups and referral rewards, and it pays for orders. Money in it is
             yours: spend it on any stall, or message us and we will arrange to send it back out.
           </Faq>
-          <Faq q="Can I send an errand home from abroad?">
-            Yes. Diaspora mode prices the errand in GBP, USD or EUR, and the person here receives it
-            exactly as any other delivery. Start it from Profile → Send an errand home, and message
-            us if the payment does not go through from your country.
-          </Faq>
+          {diasporaOn && (
+            <Faq q="Can I send an errand home from abroad?">
+              Yes. Diaspora mode prices the errand in GBP, USD or EUR, and the person here receives
+              it exactly as any other delivery. Start it from Profile → Send an errand home, and
+              message us if the payment does not go through from your country.
+            </Faq>
+          )}
         </div>
       </section>
 

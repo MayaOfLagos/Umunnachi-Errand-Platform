@@ -25,6 +25,7 @@ import { Drawer } from '@/components/drawer';
 import { TopUpDrawer } from '@/components/payment/top-up-drawer';
 import { STATUS_COPY, TransactionDrawer } from '@/components/payment/transaction-drawer';
 import { formatNaira, formatTime } from '@/lib/format';
+import { businessTimeZone } from '@/lib/time-zone';
 import { cn } from '@/lib/cn';
 import type { WalletTx, WalletTxKind, WalletView } from '@/lib/payments';
 
@@ -45,7 +46,7 @@ interface Props {
 
 /** `2026-09-14` in Lagos, so a row at 00:30 Lagos time lands on the right day. */
 function dayKey(at: string | Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date(at));
+  return new Intl.DateTimeFormat('en-CA', { timeZone: businessTimeZone() }).format(new Date(at));
 }
 
 function dayLabel(key: string): string {
@@ -57,7 +58,7 @@ function dayLabel(key: string): string {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-    timeZone: 'Africa/Lagos',
+    timeZone: businessTimeZone(),
   }).format(new Date(`${key}T12:00:00`));
 }
 

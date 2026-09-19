@@ -15,16 +15,23 @@
  * The card is typed on Paystack's hosted page. This drawer collects an amount
  * and a destination and nothing else — there is no card field here, and that is
  * deliberate rather than unfinished.
+ *
+ * THE QUICK AMOUNTS ARE THE ADMIN'S (`payments.topup_presets_kobo`, W7). They
+ * used to be four numbers in this file, unfiltered, so raising
+ * `payments.min_topup_kobo` above ₦1,000 left a chip on screen that the drawer
+ * itself then refused. They are read from `admin_settings_public` when the
+ * drawer opens — the checkout is a client component and has no server pass to
+ * carry them — and nothing here substitutes a list of its own: an admin who
+ * sets `[]` gets no chips, and a read that has not finished shows none yet.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CreditCard, ExternalLink, ShieldCheck } from 'lucide-react';
+import { createBrowserClient } from '@errand/api-client/browser';
 import { Button } from '@/components/ui/button';
 import { Drawer } from '@/components/drawer';
 import { formatNaira } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { newIdempotencyKey, startTopUp } from '@/app/(customer)/_lib/payment-actions';
-
-const QUICK_KOBO = [100000, 200000, 500000, 1000000];
 
 interface Props {
   open: boolean;
@@ -38,6 +45,8 @@ export function TopUpDrawer({ open, onOpenChange, minTopUpKobo, suggestedKobo }:
   const [naira, setNaira] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Null until the setting has been read; never a list this file invented. */
+  const [presetsKobo, setPresetsKobo] = useState<number[] | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -45,6 +54,35 @@ export function TopUpDrawer({ open, onOpenChange, minTopUpKobo, suggestedKobo }:
     setBusy(false);
     setNaira(suggestedKobo && suggestedKobo > 0 ? String(Math.ceil(suggestedKobo / 100)) : '');
   }, [open, suggestedKobo]);
+
+  const loadPresets = useCallback(async () => {
+    try {
+      const sb = createBrowserClient();
+      const { data, error: readError } = await sb
+        .from('admin_settings_public')
+        .select('value')
+        .eq('key', 'payments.topup_presets_kobo')
+        .maybeSingle();
+      if (readError) throw readError;
+      const raw = data?.value;
+      setPresetsKobo(
+        Array.isArray(raw) ? raw.filter((n): n is number => typeof n === 'number' && n > 0) : [],
+      );
+    } catch {
+      // A settings read that failed costs the customer a shortcut, not the
+      // top-up: the amount field and the minimum are already on screen.
+      setPresetsKobo([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open || presetsKobo !== null) return;
+    void loadPresets();
+  }, [open, presetsKobo, loadPresets]);
+
+  // Filtered by the minimum the same drawer enforces below, so a chip is never
+  // offered that the Continue button would then refuse.
+  const quickKobo = (presetsKobo ?? []).filter((n) => n >= minTopUpKobo);
 
   const kobo = naira ? Number(naira) * 100 : 0;
   const belowMin = kobo > 0 && kobo < minTopUpKobo;
@@ -112,19 +150,21 @@ export function TopUpDrawer({ open, onOpenChange, minTopUpKobo, suggestedKobo }:
         {/* Chips, not a four-column grid: at 320px a cell was 62px and
             "₦10,000" is 62px of type, so the last one touched both its edges.
             Wrapping chips are also the object the rest of the app uses for a
-            row of quick choices. */}
-        <div className="mt-4 flex flex-wrap gap-2">
-          {QUICK_KOBO.map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => setNaira(String(n / 100))}
-              className="text-body-sm border-ink/10 text-ink hover:bg-cream-100 inline-flex h-10 items-center rounded-full border bg-white px-3.5 font-semibold tabular-nums transition active:scale-95"
-            >
-              {formatNaira(n)}
-            </button>
-          ))}
-        </div>
+            row of quick choices. Nothing is drawn when ops have set none. */}
+        {quickKobo.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {quickKobo.map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setNaira(String(n / 100))}
+                className="text-body-sm border-ink/10 text-ink hover:bg-cream-100 inline-flex h-10 items-center rounded-full border bg-white px-3.5 font-semibold tabular-nums transition active:scale-95"
+              >
+                {formatNaira(n)}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="border-ink/5 mt-4 flex items-start gap-3 rounded-xl border bg-white p-3">
           <span className="bg-cream-100 text-ink-muted grid h-9 w-9 shrink-0 place-items-center rounded-lg">

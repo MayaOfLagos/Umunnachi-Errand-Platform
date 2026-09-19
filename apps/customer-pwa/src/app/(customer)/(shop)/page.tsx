@@ -11,7 +11,14 @@ import { ErrandCard } from '@/components/errand-card';
 import { MarketStrip } from '@/components/market-strip';
 import { VendorCard } from '@/components/vendor-card';
 import { SectionHeader } from '@/components/ui/section-header';
-import { getCategories, getMarketDay, getOpenVendors, getVendors } from '@/lib/catalogue/queries';
+import {
+  featureOn,
+  getCategories,
+  getMarketDay,
+  getOpenVendors,
+  getPublicSettings,
+  getVendors,
+} from '@/lib/catalogue/queries';
 import { rankStalls } from '@/lib/catalogue/ranking';
 import { getViewer, greetingFor } from '@/lib/viewer';
 import { getPaymentConfig } from '@/lib/payments';
@@ -34,14 +41,16 @@ export const metadata: Metadata = {
 const HOME_STALLS = 6;
 
 export default async function HomePage() {
-  const [viewer, categories, vendors, openVendors, marketDay, payments] = await Promise.all([
-    getViewer(),
-    getCategories(),
-    getVendors(),
-    getOpenVendors(),
-    getMarketDay(),
-    getPaymentConfig(),
-  ]);
+  const [viewer, categories, vendors, openVendors, marketDay, payments, settings] =
+    await Promise.all([
+      getViewer(),
+      getCategories(),
+      getVendors(),
+      getOpenVendors(),
+      getMarketDay(),
+      getPaymentConfig(),
+      getPublicSettings(),
+    ]);
 
   const greeting = greetingFor();
   const shopCategories = categories.filter((c) => c.slug !== 'errand');
@@ -52,6 +61,15 @@ export default async function HomePage() {
   // and the rest are one tap away with their count on the button.
   const shown = open.slice(0, HOME_STALLS);
   const closed = vendors.filter((v) => !v.isOpen);
+  // `features.diaspora_mode` finally decides whether diaspora mode is offered
+  // (defect 5); `support.response_time_text` is the promise in the admin's own
+  // words, and cleared it is not made at all.
+  const diasporaOn = featureOn(settings, 'features.diaspora_mode');
+  const responseText =
+    typeof settings['support.response_time_text'] === 'string' &&
+    settings['support.response_time_text'].trim() !== ''
+      ? (settings['support.response_time_text'] as string).trim()
+      : null;
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -119,9 +137,11 @@ export default async function HomePage() {
             <ClosedStalls vendors={closed} marketDay={marketDay} />
           </section>
 
-          <div className="motion-safe:animate-rise [animation-delay:160ms]">
-            <DiasporaStrip />
-          </div>
+          {diasporaOn && (
+            <div className="motion-safe:animate-rise [animation-delay:160ms]">
+              <DiasporaStrip />
+            </div>
+          )}
         </div>
 
         {/* Right rail. It becomes a *column* from `lg`, not from `md`: at 768
@@ -168,7 +188,7 @@ export default async function HomePage() {
           <div className="rounded-xl2 bg-cream-100 p-5">
             <p className="eyebrow text-ink-muted">Support</p>
             <p className="text-body-sm text-ink mt-2">
-              Anything went wrong with an order? Our ops team responds in under 5 minutes.
+              Anything went wrong with an order?{responseText ? ` ${responseText}` : ''}
             </p>
             <Link
               href={'/support' as Route}

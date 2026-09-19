@@ -23,6 +23,7 @@ import type { Route } from 'next';
 import { ArrowDownLeft, ArrowUpRight, Receipt } from 'lucide-react';
 import { Drawer } from '@/components/drawer';
 import { formatNaira } from '@/lib/format';
+import { businessTimeZone } from '@/lib/time-zone';
 import { cn } from '@/lib/cn';
 import type { WalletTx } from '@/lib/payments';
 
@@ -83,7 +84,7 @@ function fullTimestamp(iso: string) {
     year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: 'Africa/Lagos',
+    timeZone: businessTimeZone(),
   }).format(d);
 }
 
