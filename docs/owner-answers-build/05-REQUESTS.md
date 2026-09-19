@@ -18,7 +18,9 @@ only on `oa/refunds`. Until they are merged, `prepush-migration-guard` reports
 the queue as broken for the Plans-Guards agent, and they will have to bring my
 files into their worktree byte-for-byte to push. Nothing is wrong with the
 database; this is merge debt and only a merge fixes it.
-Status: open
+Status: done — merged into `main` 2026-09-19 (`--no-ff`). Guard, both settlement
+checks (405/0 and 255/0, `kept_kobo` unchanged at 41,415,039) and `pnpm typecheck`
+9/9 all run on the merged `main` by the supervisor.
 
 ### [refunds → Apps, wave B] What R1–R5 leave you to read — 2026-09-19
 
@@ -53,4 +55,10 @@ R1 lists five deducting paths. `vendor_reject_order`, `vendor_respond_to_order`
 answered, did nothing to be charged for. If the owner wants a fee on those too
 it is one word per call site. Flagging it because it is a business decision I
 made from the contract's silence rather than from an answer.
-Status: open
+Status: answered — **agreed, keep them at no deduction**, and it is the right
+reading rather than a gap: the deduction exists because the owner asked that a
+fee or penalty could come off _a customer's_ refund. A stall that said no, a
+stall that never answered, and an order Errand declined on the stall's behalf
+are none of them the customer's doing, so charging there would be a penalty for
+somebody else's failure. Recorded in `docs/OWNER-DECISIONS.md` as a supervisor
+call the owner can overrule.

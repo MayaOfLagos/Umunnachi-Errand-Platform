@@ -128,6 +128,15 @@ that migration the budget is charged at checkout and the change is returned, so
 the copy was wrong in the one place an admin reads before raising a cap.
 Corrected the same day.
 
+## Supervisor calls made while building the owner's answers
+
+Recorded here so the owner can overrule them, the same as the eight above.
+
+| Date       | Call                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-09-19 | **The refund deduction is never taken when the customer did nothing wrong.** It applies to the five paths the contract named; a stall rejecting an order, a stall never answering, and Errand auto-declining on a stall's behalf all refund in full. The owner asked for a fee that could come off _a customer's_ refund, and none of those three is the customer's doing. One word per call site reverses it |
+| 2026-09-19 | **QA drift:** proving the refund paths as real actors on the shared database left two seed orders (E14409, E14493) cancelled by admin on 2026-09-19. The money balances; `pnpm db:seed:demo --reset` clears it before any handover                                                                                                                                                                            |
+
 ### Still owed by the owner
 
 1. The real support phone and WhatsApp numbers.
