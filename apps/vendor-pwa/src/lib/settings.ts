@@ -40,9 +40,9 @@ export interface SupportContact {
   /** Free text, exactly as ops wrote it — "Mon–Sun 07:00–22:00". */
   hours: string | null;
   /**
-   * `support.email`, which ships EMPTY because no domain has been bought
-   * (admin-control P8). Null draws no email option at all — never a `mailto:`
-   * on a domain Errand does not own.
+   * `support.email`, which holds a sample address until the owner's domain is
+   * bought (owner answer F27a, 2026-09-19). Null draws no email option at all
+   * — never a `mailto:` on nothing.
    */
   email: string | null;
   /**

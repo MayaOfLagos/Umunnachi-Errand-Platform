@@ -57,9 +57,9 @@ export default async function SupportPage({
   const hours = str(settings['support.hours']);
   const phone = str(settings['support.phone']);
   const whatsapp = digits(str(settings['support.whatsapp']));
-  // `support.email` ships empty because no domain has been bought yet
-  // (admin-control P8). Empty draws no email option at all — never a `mailto:`
-  // on a domain nobody owns.
+  // `support.email` holds a sample address until the owner's domain is bought
+  // (owner answer F27a, 2026-09-19; `scripts/ops/set-domain.mjs` moves it).
+  // Empty draws no email option at all — never a `mailto:` on nothing.
   const email = str(settings['support.email']);
   // `support.response_time_text` is the promise, in the admin's own words, and
   // it is allowed to be empty: ops who cannot answer in five minutes at 23:00

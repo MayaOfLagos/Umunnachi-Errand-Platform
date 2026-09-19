@@ -169,13 +169,26 @@ option, nothing at all.
 
 ### Contact + support
 
-| Key                | Type   | Default               | Description               |
-| ------------------ | ------ | --------------------- | ------------------------- |
-| `support.phone`    | string | `+2348012345678`      | Displayed to customers    |
-| `support.whatsapp` | string | `+2348012345678`      | Support WhatsApp deeplink |
-| `support.hours`    | string | `Mon–Sun 07:00–22:00` | Display copy              |
-| `brand.name`       | string | `Errand`              | Displayed everywhere      |
-| `brand.tagline`    | string | `Errands, done.`      | Marketing tagline         |
+| Key                    | Type   | Default               | Description                                                                                   |
+| ---------------------- | ------ | --------------------- | --------------------------------------------------------------------------------------------- |
+| `support.phone`        | string | `+2348012345678`      | Displayed to customers. **Still the demo number** — owner action, see `OWNER-DECISIONS.md`    |
+| `support.whatsapp`     | string | `+2348012345678`      | Support WhatsApp deeplink. Still the demo number                                              |
+| `support.hours`        | string | `Mon–Sun 07:00–22:00` | Display copy                                                                                  |
+| `support.email`        | string | `support@errand.ng`   | The three support pages' email. A **sample** until the domain is bought; empty hides the link |
+| `admin.support_email`  | string | `ops@errand.ng`       | Admin sidebar → Support. Private, sample until the domain is bought; empty hides the link     |
+| `admin.feedback_email` | string | `feedback@errand.ng`  | Admin sidebar → Feedback. Private, sample until the domain is bought; empty hides the link    |
+| `brand.name`           | string | `Errand`              | Displayed everywhere                                                                          |
+| `brand.tagline`        | string | `Errands, done.`      | Marketing tagline                                                                             |
+
+`scripts/ops/set-domain.mjs <domain>` moves the three addresses and
+`payments.fallback_email_domain` to the real domain in one command.
+
+### Market days
+
+| Key                             | Type   | Default             | Description                                                                                     |
+| ------------------------------- | ------ | ------------------- | ----------------------------------------------------------------------------------------------- |
+| `market.eke_epoch_date`         | date   | `2026-09-09`        | The date the four-day Igbo week counts from. Confirmed by the owner on 2026-09-19               |
+| `market.eke_epoch_confirmed_by` | string | `Owner, 2026-09-19` | Who checked it with the market. Empty puts the date back in the admin's "Needs the owner" panel |
 
 ### Feature flags
 

@@ -34,8 +34,8 @@ export default async function SupportPage() {
     name ? `Hello Errand, this is ${name}, a rider. ` : 'Hello Errand, I am a rider. ',
   );
   const tel = telHref(support.phone);
-  // `support.email` ships empty until the owner buys a domain; empty draws no
-  // button rather than a dead address (admin-control P8/W2).
+  // `support.email` holds a sample until the owner's domain is bought (owner
+  // answer F27a); empty draws no button rather than a dead address (P8/W2).
   const mail = support.email
     ? `mailto:${support.email}?subject=${encodeURIComponent(
         name ? `Errand rider: ${name}` : 'Errand rider',

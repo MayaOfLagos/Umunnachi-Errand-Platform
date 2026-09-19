@@ -303,9 +303,11 @@ export interface SettingMeta {
   /**
    * True when an empty or placeholder value is something the owner still has to
    * decide, rather than a deliberate setting. Drives the "Needs the owner"
-   * panel at the top of the page.
+   * panel at the top of the page. `all` carries every setting's value, for the
+   * few rows whose answer lives in a second setting — the Eke date and its
+   * confirmation are the only pair today.
    */
-  ownerMustSet?: (value: unknown) => string | null;
+  ownerMustSet?: (value: unknown, all: ReadonlyMap<string, unknown>) => string | null;
   /**
    * Position within the group, following docs/CONFIG.md rather than the
    * alphabet — "Base delivery fee" then "Fee per kilometre", not
@@ -326,6 +328,19 @@ export const PLACEHOLDER_PHONE = '+2348012345678';
 
 /** The placeholder Paystack domain — nobody has bought it (owner question F49). */
 export const PLACEHOLDER_EMAIL_DOMAIN = 'errand.ng';
+
+/**
+ * A contact address is still the owner's to set while it is empty, and equally
+ * while it sits on the domain nobody has bought: the three addresses ship as
+ * samples on errand.ng so the links can be seen working, which is exactly why
+ * they must keep asking to be replaced (owner answers of 2026-09-19, F27/F49).
+ */
+function contactTodo(value: unknown, whenEmpty: string, whenSample: string): string | null {
+  if (value === '' || value == null) return whenEmpty;
+  return typeof value === 'string' && value.toLowerCase().endsWith(`@${PLACEHOLDER_EMAIL_DOMAIN}`)
+    ? whenSample
+    : null;
+}
 
 function num(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -1221,12 +1236,31 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     label: 'A date that fell on Eke',
     help: 'The four-day Igbo week — Eke, Orie, Afọ, Nkwọ — is counted from this date. Correct it once and every app, every price and every dashboard agrees.',
     type: { kind: 'date', min: '2000-01-01', max: '2100-01-01' },
-    ownerMustSet: (v) =>
-      typeof v === 'string' && v !== ''
-        ? `Set to ${v}. Nobody has confirmed with the market that this really was an Eke day, and every market-day price depends on it.`
-        : 'Not set. Market day cannot be worked out at all until a real Eke date is entered.',
+    ownerMustSet: (v, all) => {
+      if (typeof v !== 'string' || v === '')
+        return 'Not set. Market day cannot be worked out at all until a real Eke date is entered.';
+      const confirmedBy = all.get('market.eke_epoch_confirmed_by');
+      if (typeof confirmedBy === 'string' && confirmedBy.trim() !== '') return null;
+      return `Set to ${v}. Nobody has confirmed with the market that this really was an Eke day, and every market-day price depends on it.`;
+    },
     consequence: () =>
       'Every app’s idea of today’s market day moves at once, and with it the market-day multiplier on the Pricing tab. Get it wrong by one day and Errand charges a surge on the wrong day, every four days, for ever.',
+  },
+  {
+    key: 'market.eke_epoch_confirmed_by',
+    group: 'market',
+    label: 'Eke date — who confirmed it',
+    help: 'Who checked with the market that the date above really fell on Eke, and when. Filling this in takes the date off the "Needs the owner" list; emptying it puts it back. Empty it whenever the date changes, until somebody has checked the new one.',
+    type: {
+      kind: 'text',
+      maxLength: 120,
+      placeholder: 'Owner, 2026-09-19',
+      emptyMeans: 'nobody has confirmed the date, so it stays on the owner’s list',
+    },
+    consequence: (v) =>
+      v === ''
+        ? 'The Eke date goes back to the top of Settings as something the owner still has to confirm. No price changes.'
+        : 'The Eke date stops asking to be confirmed. No price changes — this records who checked, nothing more.',
   },
 
   // --- Timings -------------------------------------------------------------
@@ -1611,16 +1645,18 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     key: 'support.email',
     group: 'support',
     label: 'Support email (customers, stalls and riders)',
-    help: 'The address the three support pages offer. Empty — as it ships — draws no email option at all, which is better than an address that bounces. Fill it in when the domain exists.',
+    help: 'The address the three support pages offer. It holds a sample on errand.ng until the real domain is bought. Empty draws no email option at all, which is better than an address that bounces.',
     type: {
       kind: 'email',
       placeholder: 'help@example.com',
       emptyMeans: 'no email option is shown on any support page',
     },
     ownerMustSet: (v) =>
-      v === '' || v == null
-        ? 'Empty, so no support email is offered to anybody. Needs a domain Errand owns.'
-        : null,
+      contactTodo(
+        v,
+        'Empty, so no support email is offered to anybody. Needs a domain Errand owns.',
+        'A sample address on errand.ng, which nobody has bought — every customer, stall and rider is being offered an address that bounces.',
+      ),
     consequence: (v) =>
       v === ''
         ? 'The email option disappears from the customer, stall and rider support pages. Phone and WhatsApp are unaffected.'
@@ -1637,9 +1673,11 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
       emptyMeans: 'the Support link is not drawn in the sidebar',
     },
     ownerMustSet: (v) =>
-      v === '' || v == null
-        ? 'Empty, so the Support link is missing from the admin sidebar. No domain has been bought yet.'
-        : null,
+      contactTodo(
+        v,
+        'Empty, so the Support link is missing from the admin sidebar. No domain has been bought yet.',
+        'A sample address on errand.ng, which nobody has bought — the sidebar link writes to a mailbox that does not exist.',
+      ),
   },
   {
     key: 'admin.feedback_email',
@@ -1652,9 +1690,11 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
       emptyMeans: 'the Feedback link is not drawn in the sidebar',
     },
     ownerMustSet: (v) =>
-      v === '' || v == null
-        ? 'Empty, so the Feedback link is missing from the admin sidebar. No domain has been bought yet.'
-        : null,
+      contactTodo(
+        v,
+        'Empty, so the Feedback link is missing from the admin sidebar. No domain has been bought yet.',
+        'A sample address on errand.ng, which nobody has bought — the sidebar link writes to a mailbox that does not exist.',
+      ),
   },
   {
     key: 'support.hours',
@@ -1876,9 +1916,10 @@ export interface OwnerTodo {
 
 export function ownerTodosFor(rows: readonly { key: string; value: unknown }[]): OwnerTodo[] {
   const out: OwnerTodo[] = [];
+  const all = new Map<string, unknown>(rows.map((r) => [r.key, r.value]));
   for (const row of rows) {
     const meta = metaFor(row.key);
-    const reason = meta.ownerMustSet?.(row.value) ?? null;
+    const reason = meta.ownerMustSet?.(row.value, all) ?? null;
     if (reason) out.push({ key: row.key, label: meta.label, group: meta.group, reason });
   }
   return out.sort((a, b) => metaFor(a.key).order - metaFor(b.key).order);

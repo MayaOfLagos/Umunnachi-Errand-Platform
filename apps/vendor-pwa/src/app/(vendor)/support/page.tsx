@@ -30,8 +30,8 @@ export default async function SupportPage() {
     stall ? `Hello Errand, this is ${stall}. ` : 'Hello Errand, ',
   );
   const tel = telHref(support.phone);
-  // `support.email` ships empty until the owner buys a domain, and an empty
-  // setting draws no button (admin-control P8/W2).
+  // `support.email` holds a sample until the owner's domain is bought (owner
+  // answer F27a), and an empty setting draws no button (admin-control P8/W2).
   const mail = support.email
     ? `mailto:${support.email}?subject=${encodeURIComponent(
         stall ? `Errand stall: ${stall}` : 'Errand stall',
