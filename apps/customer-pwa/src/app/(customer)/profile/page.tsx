@@ -8,7 +8,8 @@ import { Avatar } from '@/components/ui/avatar';
 import { IconTile } from '@/components/ui/icon-tile';
 import { getViewer } from '@/lib/viewer';
 import { getOrders } from '@/lib/orders';
-import { getInvitedBy, getReferral } from '@/lib/referral';
+import { getInvitedBy, getReferral, getReferralTerms } from '@/lib/referral';
+import { featureOn, getPublicSettings } from '@/lib/catalogue/queries';
 import { formatDate } from '@/lib/format';
 import { ReferralCard } from './_components/referral-card';
 import { ReferralEntry } from './_components/referral-entry';
@@ -31,12 +32,26 @@ export const metadata: Metadata = { title: 'Profile · Errand' };
  */
 export default async function ProfilePage() {
   await requireUser('/login');
-  const [viewer, orders, referral, invited] = await Promise.all([
+  const [viewer, orders, referral, invited, terms, settings] = await Promise.all([
     getViewer(),
     getOrders().catch(() => []),
     getReferral().catch(() => null),
     getInvitedBy().catch(() => null),
+    getReferralTerms().catch(() => null),
+    getPublicSettings().catch(() => ({}) as Record<string, unknown>),
   ]);
+
+  // `referral.enabled` off means Errand is not running the offer: the share
+  // card and the code entry go, because `customer_apply_referral_code` refuses
+  // `programme_off` before it looks at anything else. The invitation somebody
+  // already holds stays on the page either way — a referral applied while the
+  // programme was on is still paid (K2), and a promise the app stops mentioning
+  // is a promise a customer stops believing.
+  const programmeOn = terms?.enabled === true;
+  // `features.diaspora_mode` was read by no app while four surfaces sold
+  // diaspora mode (defect 5). Switched off, the row goes rather than leading to
+  // an errand form that prices in Naira like any other.
+  const diasporaOn = featureOn(settings, 'features.diaspora_mode');
 
   const completed = orders.filter((o) => o.stage === 'delivered').length;
   const since = viewer?.createdAt ? formatDate(viewer.createdAt) : null;
@@ -72,12 +87,18 @@ export default async function ProfilePage() {
         <Stat label="Member since" value={since ?? '—'} />
       </div>
 
-      {referral && <ReferralCard referral={referral} />}
+      {programmeOn && referral && <ReferralCard referral={referral} />}
 
       {/* The other side of the code: one row while it can still be used, one
           quiet line once it has been. `customer_apply_referral_code` refuses
-          after the first order, so the row goes when the first order does. */}
-      {invited ? <InvitedBy invited={invited} /> : orders.length === 0 && <ReferralEntry />}
+          after the first order, so the row goes when the first order does — and
+          refuses `programme_off` when the admin has switched the offer off, so
+          the row goes then too. */}
+      {invited ? (
+        <InvitedBy invited={invited} />
+      ) : (
+        programmeOn && orders.length === 0 && terms && <ReferralEntry terms={terms} />
+      )}
 
       <Group title="Account">
         <Row
@@ -94,14 +115,16 @@ export default async function ProfilePage() {
         />
       </Group>
 
-      <Group title="Errands">
-        <Row
-          icon={Globe}
-          label="Send an errand home"
-          hint="Diaspora mode · pay in GBP, USD or EUR"
-          href={'/errand/new?mode=diaspora' as Route}
-        />
-      </Group>
+      {diasporaOn && (
+        <Group title="Errands">
+          <Row
+            icon={Globe}
+            label="Send an errand home"
+            hint="Diaspora mode · pay in GBP, USD or EUR"
+            href={'/errand/new?mode=diaspora' as Route}
+          />
+        </Group>
+      )}
 
       {/* Until now the only link to /support in the whole app was a card on the
           desktop home rail, which a customer on a phone never sees. Support is

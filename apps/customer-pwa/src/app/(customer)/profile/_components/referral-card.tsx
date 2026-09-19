@@ -5,25 +5,25 @@ import { Check, Copy, Gift, MessageCircle } from 'lucide-react';
 import { IconTile } from '@/components/ui/icon-tile';
 import { toast } from '@/components/ui/toast';
 import { formatNaira } from '@/lib/format';
-import type { Referral } from '@/lib/referral';
+import { referralPitch, type Referral } from '@/lib/referral';
 
 /**
  * The customer's real referral code, with the two things that make a code
  * useful: copy it, or send it on WhatsApp — which is where a code travels in
- * Umunnachi. Rendered only when `getReferral` found a code.
+ * Umunnachi. Rendered only when `getReferral` found a code AND the admin has
+ * `referral.enabled` on: a share card for a programme the server will refuse
+ * is a promise the app cannot keep.
+ *
+ * THE PITCH FOLLOWS THE AMOUNTS (defect 10). It used to fall back to "you are
+ * both credited when their first order completes" whenever the referrer's
+ * reward was missing or zero — a promise of money to two people the admin had
+ * set to nothing. `referralPitch` says only what the settings actually pay, and
+ * with both at zero it promises nothing.
  */
 export function ReferralCard({ referral }: { referral: Referral }) {
   const [copied, setCopied] = useState(false);
 
-  const reward = referral.rewardReferrerKobo;
-  const invitee = referral.rewardInviteeKobo;
-  const min = referral.minOrderKobo;
-
-  const pitch = reward
-    ? `You get ${formatNaira(reward)} when a friend completes their first order${
-        min ? ` of ${formatNaira(min)} or more` : ''
-      }${invitee ? `, and they get ${formatNaira(invitee)}` : ''}.`
-    : 'Share it with a friend; you are both credited when their first order completes.';
+  const pitch = referralPitch(referral, formatNaira);
 
   const message = encodeURIComponent(
     `Order groceries, food and errands in Umunnachi on Errand. Use my code ${referral.code} when you sign up.`,

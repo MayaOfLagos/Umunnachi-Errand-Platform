@@ -1,6 +1,6 @@
 import { Check, Clock, Info, Ticket, type LucideIcon } from 'lucide-react';
 import { IconTile } from '@/components/ui/icon-tile';
-import { formatNaira } from '@/lib/format';
+import { formatDate, formatNaira } from '@/lib/format';
 import type { InvitedBy as InvitedByRow } from '@/lib/referral';
 
 /**
@@ -21,6 +21,12 @@ import type { InvitedBy as InvitedByRow } from '@/lib/referral';
  * Nnaji, whose ADAEZE32 row is `ineligible`. A number on the screen that the
  * database is not going to pay is exactly what the honesty rule is about.
  *
+ * THE CREDITED LINE NAMES WHAT WAS PAID, not what the setting says now
+ * (`reward_paid_kobo`, admin-control K1/defect 10). An admin who raises
+ * `referral.reward_invitee_kobo` from ₦500 to ₦1,000 must not rewrite the
+ * history of everyone already paid, and one who lowers it must not make the
+ * app claim less than it handed over.
+ *
  * `referrerName` comes from `customer_my_referral`, which is allowed to read
  * the referrer's first name and does — "Invited by Adaeze", measured. The
  * fallback to the code is for a row whose referrer is no longer there; the code
@@ -30,6 +36,10 @@ export function InvitedBy({ invited }: { invited: InvitedByRow }) {
   const reward = invited.rewardInviteeKobo ?? 0;
   const min = invited.minOrderKobo ?? 0;
   const qualifier = min > 0 ? ` of ${formatNaira(min)} or more` : '';
+  // What actually landed, not what the setting says today (defect 10). Null on
+  // a row credited before `reward_paid_kobo` existed, and the sentence then
+  // says the referral is complete rather than naming a figure it cannot prove.
+  const paid = invited.rewardPaidKobo;
 
   const who = invited.referrerName
     ? `Invited by ${invited.referrerName}`
@@ -40,8 +50,8 @@ export function InvitedBy({ invited }: { invited: InvitedByRow }) {
       case 'credited':
         return {
           what:
-            reward > 0
-              ? `${formatNaira(reward)} landed in your wallet.`
+            paid != null && paid > 0
+              ? `${formatNaira(paid)} landed in your wallet.`
               : 'The referral is complete.',
           icon: Check as LucideIcon,
           tint: 'bg-emerald-50',
@@ -49,7 +59,10 @@ export function InvitedBy({ invited }: { invited: InvitedByRow }) {
         };
       case 'ineligible':
         return {
-          what: 'This one did not qualify, so no reward is coming from it.',
+          what:
+            invited.outcomeReason === 'expired'
+              ? 'This invitation lapsed before your first order, so no reward is coming from it.'
+              : 'This one did not qualify, so no reward is coming from it.',
           icon: Info as LucideIcon,
           tint: 'bg-cream-100',
           mark: 'text-ink-faint',
@@ -61,16 +74,21 @@ export function InvitedBy({ invited }: { invited: InvitedByRow }) {
           tint: 'bg-cream-100',
           mark: 'text-ink-faint',
         };
-      default:
+      default: {
+        // Still pending, so today's setting is the honest figure: it is what
+        // `settle__referral` would pay if the first order landed now. The
+        // lapse date only appears when the admin has set an expiry.
+        const by = invited.expiresAt ? ` Place it before ${formatDate(invited.expiresAt)}.` : '';
         return {
           what:
             reward > 0
-              ? `${formatNaira(reward)} lands after your first order${qualifier}.`
-              : `Your first order${qualifier} completes it.`,
+              ? `${formatNaira(reward)} lands after your first order${qualifier}.${by}`
+              : `Your first order${qualifier} completes it.${by}`,
           icon: Ticket as LucideIcon,
           tint: 'bg-cream-100',
           mark: 'text-ink-soft',
         };
+      }
     }
   })();
 

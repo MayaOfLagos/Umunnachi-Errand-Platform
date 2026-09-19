@@ -30,6 +30,70 @@ export interface Referral {
   credited: number;
 }
 
+/** What the programme pays today, for the copy that has to quote it. */
+export interface ReferralTerms {
+  /** `referral.enabled`. Off hides the share card and the code entry. */
+  enabled: boolean;
+  rewardReferrerKobo: number | null;
+  rewardInviteeKobo: number | null;
+  minOrderKobo: number | null;
+}
+
+/**
+ * Whether Errand is running the invite-a-friend offer at all
+ * (`referral.enabled`, admin-control K2).
+ *
+ * ONLY AN EXPLICIT `true` IS ON, which is exactly the rule
+ * `customer_apply_referral_code` applies before it writes anything: a missing
+ * or malformed row is off. Treating "missing" as on would put a share card and
+ * a code box in front of a customer whose code the server is about to refuse
+ * with `programme_off`.
+ */
+export function referralProgrammeOn(settings: Record<string, unknown>): boolean {
+  return settings['referral.enabled'] === true;
+}
+
+/** The programme's switch and its three amounts, for the surfaces that quote them. */
+export const getReferralTerms = cache(async function getReferralTerms(): Promise<ReferralTerms> {
+  const settings = await getPublicSettings();
+  return {
+    enabled: referralProgrammeOn(settings),
+    rewardReferrerKobo: kobo(settings['referral.reward_referrer_kobo']),
+    rewardInviteeKobo: kobo(settings['referral.reward_invitee_kobo']),
+    minOrderKobo: kobo(settings['referral.min_order_kobo']),
+  };
+});
+
+/**
+ * The share card's and the entry row's promise, from the amounts the admin
+ * actually set — never a cheerful sentence about both sides being credited
+ * when one or both rewards are zero (defect 10).
+ *
+ * A reward of 0, or a row an admin cleared, is honoured: the side that is paid
+ * nothing is not mentioned, and when neither side is paid the copy promises
+ * nothing at all.
+ */
+export function referralPitch(
+  terms: Pick<ReferralTerms, 'rewardReferrerKobo' | 'rewardInviteeKobo' | 'minOrderKobo'>,
+  format: (kobo: number) => string,
+): string {
+  const mine = terms.rewardReferrerKobo ?? 0;
+  const theirs = terms.rewardInviteeKobo ?? 0;
+  const min = terms.minOrderKobo ?? 0;
+  const qualifier = min > 0 ? ` of ${format(min)} or more` : '';
+
+  if (mine > 0 && theirs > 0) {
+    return `You get ${format(mine)} when a friend completes their first order${qualifier}, and they get ${format(theirs)}.`;
+  }
+  if (mine > 0) {
+    return `You get ${format(mine)} when a friend completes their first order${qualifier}.`;
+  }
+  if (theirs > 0) {
+    return `Your friend gets ${format(theirs)} on their first order${qualifier}.`;
+  }
+  return 'Share it with a friend so they can order in Umunnachi too.';
+}
+
 function kobo(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) {
@@ -84,6 +148,19 @@ export interface InvitedBy {
   status: 'pending' | 'credited' | 'ineligible' | 'fraud_flagged';
   /** Null until the invitee can read the referrer's display name. */
   referrerName: string | null;
+  /**
+   * WHAT ACTUALLY LANDED, from `customer_my_referral.reward_paid_kobo`
+   * (admin-control K1) — the invitee's own `referrals` row, not today's
+   * setting. Null until it settles, and null on a row credited before that
+   * column existed. Defect 10: an invitee whose referral paid ₦500 in March was
+   * being told ₦1,000 because the admin had raised the setting since.
+   */
+  rewardPaidKobo: number | null;
+  /** `over_cap` | `partial_at_cap` | `expired` | null, from the same row. */
+  outcomeReason: string | null;
+  /** When a still-pending referral lapses under `referral.pending_expiry_days`. */
+  expiresAt: string | null;
+  /** Today's setting — what a referral still pending would pay. */
   rewardInviteeKobo: number | null;
   minOrderKobo: number | null;
 }
@@ -105,6 +182,9 @@ export const getInvitedBy = cache(async function getInvitedBy(): Promise<Invited
     code: string;
     status: InvitedBy['status'];
     referrer_first_name: string | null;
+    reward_paid_kobo: number | string | null;
+    outcome_reason: string | null;
+    expires_at: string | null;
   } | null;
   if (!row?.code) return null;
 
@@ -112,6 +192,9 @@ export const getInvitedBy = cache(async function getInvitedBy(): Promise<Invited
     code: row.code,
     status: row.status,
     referrerName: row.referrer_first_name || null,
+    rewardPaidKobo: kobo(row.reward_paid_kobo),
+    outcomeReason: typeof row.outcome_reason === 'string' ? row.outcome_reason : null,
+    expiresAt: typeof row.expires_at === 'string' ? row.expires_at : null,
     rewardInviteeKobo: kobo(settings['referral.reward_invitee_kobo']),
     minOrderKobo: kobo(settings['referral.min_order_kobo']),
   };
