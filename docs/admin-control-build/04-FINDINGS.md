@@ -155,3 +155,43 @@ will not silently remove something a stall is paying for. Going the other way, *
 carried `dispatch_boost` 1 without `priority_dispatch`, so gating the boost on the feature would
 have quietly cost two riders their tie-break; the migration gives every runner plan with a boost the
 feature it was already selling.
+
+### [Admin-Apps] A `'use server'` module may export only async functions, and typecheck will not tell you — 2026-09-19
+
+I put the settings write's zod schema and its revalidate paths in the same `'use server'` file as the
+action (`components/settings/update-setting.ts`). `pnpm --filter admin-web typecheck` was clean and
+lint was clean; the dev server answered every route with a full-page **Build Error: "Server Actions
+must be async functions"**, and the first thing that told me was a screenshot. Every export of a
+`'use server'` module has to be an async function — a schema, a constant, even a `const` array is a
+build error, though a `type` export is fine because it is erased. The fix is a plain module beside
+it (`setting-write.ts`) holding everything that is not the action. Worth knowing before the next
+agent splits an action out of a route: `tsc --noEmit` cannot see this class of error, and neither
+can `next lint`. Only rendering the page can.
+
+### [Admin-Apps] `admin_runner_directory` returns nothing to the service role — 2026-09-19
+
+`/runners` works signed in as an admin, but a QA harness reading the same view with the service-role
+key gets `[]`, so my first screenshot pass silently skipped the rider Billing tab (the harness had
+no id to visit). `runners` itself answers normally, which is what the harness uses now
+(`scripts/qa/admin-control-admin.mjs`). It is presumably `security_invoker` with a predicate the
+service role does not satisfy; harmless in the app, a trap for any harness that picks a fixture row
+through REST. Worth a note in the QA guidance rather than a change.
+
+### [Admin-Apps] "Needs the owner" cannot say who set a value a migration wrote — 2026-09-19
+
+The panel prints "Set by <name> <when>" from `admin_settings_with_pending.updated_by_name`, which is
+null for any row last written by a migration rather than by `admin_update_setting`. So the two
+support contacts — the rows the owner most needs to chase — show no author, while the Eke date does
+(a QA admin set it). Nothing is wrong; the sentence simply does not appear. If it matters, the view
+could fall back to the oldest `admin_settings_history` row, or the migration could record itself as
+the actor.
+
+### [Admin-Apps] The customer app still counts an over-cap referral as a referrer's win — 2026-09-19
+
+Confirming DB-1's finding from the admin side, with what I did about it. `/referrals` now labels
+`over_cap` "Friend paid · referrer over cap" and shows `reward_kobo` (the REFERRER's) beside
+`invitee_reward_kobo` on every row and in the sheet, and the "Rewards paid" tile sums `paid_kobo`
+over settled referrals — both sides from the wallet rows — because `reward_status = 'paid'` alone
+missed every welcome bonus paid while the referrer was at the cap. The customer half is still open:
+`apps/customer-pwa/src/lib/referral.ts:62` counts `status === 'credited'` as the referrer's
+converted invitations, and an over-cap referral IS credited. That is PWA-Apps W1.

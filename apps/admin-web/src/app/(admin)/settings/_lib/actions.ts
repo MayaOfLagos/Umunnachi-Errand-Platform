@@ -17,7 +17,7 @@ import {
   settingKeySchema,
   SETTINGS_PATHS,
   type SettingWriteResult,
-} from '@/components/settings/update-setting';
+} from '@/components/settings/setting-write';
 
 const approveSchema = z.object({ pendingId: z.string().uuid('Unknown proposal.') });
 

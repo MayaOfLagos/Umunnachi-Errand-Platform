@@ -62,7 +62,10 @@ export function NeedsOwnerCard({ rows }: NeedsOwnerCardProps) {
               >
                 <ItemContent className="min-w-0">
                   <ItemTitle>{todo.label}</ItemTitle>
-                  <ItemDescription className="text-pretty">
+                  {/* `line-clamp-none`: the Item block clamps a description to
+                      two lines, and here the sentence IS the row — it is what
+                      the owner has to decide about. */}
+                  <ItemDescription className="line-clamp-none text-pretty">
                     {todo.reason}
                     {row?.updated_by_name && (
                       <span className="text-muted-foreground block">

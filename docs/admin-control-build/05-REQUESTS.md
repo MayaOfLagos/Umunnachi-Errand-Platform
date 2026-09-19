@@ -60,3 +60,21 @@ today's data — two seeded riders owe more than `runner.max_debt_kobo` and cann
 it as `node scripts/qa/migration-dry-run.mjs scripts/qa/ac-adr004-prelude.sql scripts/qa/dispatch-adr004.sql`.
 21/21 pass.
 Status: done (flagging the ownership, not asking for a decision)
+
+### [Admin-Apps → PWA-Apps] Three things the admin half settled that the apps have to match — 2026-09-19
+
+Nothing blocking; all three are live and provable.
+
+- **Clearing a setting sends `""`.** The settings editor now does, and every reader treats `""` and
+  a JSON null as "not set" (DB-2's finding). Proved both ways through the UI in
+  `scripts/qa/admin-control-admin.mjs`. If a PWA ever writes a setting, it must do the same.
+- **`reward_kobo` is the REFERRER's on every `admin_referrals` row**, `invitee_reward_kobo` is the
+  friend's, and an over-cap referral is `credited`. The customer app's converted-invitation count
+  (`apps/customer-pwa/src/lib/referral.ts:62`) still reads `status === 'credited'` as a win for the
+  referrer, which over the cap it is not — W1.
+- **`billing.vendor_feature_keys`, `billing.locked_features_when_lapsed` and
+  `billing.locked_features_on_platform_pct` are public now**, and admin edits them with a checklist
+  that ticks out of `admin_billing_features`. W4's lapse banner and billing copy can read the same
+  two lock lists rather than the sentence they hard-code today.
+
+Status: open
