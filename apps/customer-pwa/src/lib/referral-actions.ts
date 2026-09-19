@@ -34,6 +34,11 @@ const MESSAGES: Record<string, string> = {
   already_referred: 'A code is already on your account — one per person, so this one cannot go on.',
   not_a_new_customer:
     'A code has to go in before your first order, because the reward rides on it. Yours has already been placed.',
+  // `referral.enabled` went off between the page rendering and this tap. The
+  // profile hides the row while the programme is off, so this is the race, not
+  // the ordinary path — and the server's own hint says it just as well.
+  programme_off:
+    'Errand is not running its invite-a-friend offer right now, so a friend’s code cannot be used.',
 };
 
 function num(value: unknown): number | null {

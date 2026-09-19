@@ -10,7 +10,7 @@ import {
   WaitingState,
 } from '@/components/onboarding/state-screens';
 import { KycWizard } from '@/components/onboarding/wizard';
-import { getSupportLinks } from '@/lib/settings';
+import { getPlatformSettings, getSupportLinks } from '@/lib/settings';
 import { getVendorContext } from '@/lib/vendor';
 
 export const metadata: Metadata = { title: 'Know Your Vendor' };
@@ -24,7 +24,7 @@ export default async function OnboardingPage() {
   if (!ctx?.vendor) redirect('/unauthorized');
 
   const sb = await createServerClient();
-  const [{ data: rows }, support] = await Promise.all([
+  const [{ data: rows }, support, platform] = await Promise.all([
     sb
       .from('vendor_kyc_progress')
       .select('*')
@@ -33,6 +33,7 @@ export default async function OnboardingPage() {
     // Only the rejected banner offers support's channels. The settings read is `cache()`d,
     // so it is the same one the (vendor) layout already made for this request.
     getSupportLinks(`Hello Errand, this is ${ctx.vendor.displayName}. `),
+    getPlatformSettings(),
   ]);
 
   const first = rows?.[0];
@@ -50,10 +51,20 @@ export default async function OnboardingPage() {
         <ApprovedState vendorName={ctx.vendor.name} stallStatus={ctx.vendor.status} />
       )}
 
-      {status === 'submitted' && <WaitingState submittedAt={first?.submitted_at ?? null} />}
+      {status === 'submitted' && (
+        <WaitingState
+          submittedAt={first?.submitted_at ?? null}
+          turnaround={platform.kycTurnaround}
+        />
+      )}
 
       {(status === 'not_started' || status === 'in_progress') && (
-        <KycWizard vendorId={ctx.vendor.id} rows={rows ?? []} banner={<IntroBanner />} />
+        <KycWizard
+          vendorId={ctx.vendor.id}
+          rows={rows ?? []}
+          banner={<IntroBanner />}
+          turnaround={platform.kycTurnaround}
+        />
       )}
 
       {status === 'changes_requested' && (
@@ -61,6 +72,7 @@ export default async function OnboardingPage() {
           vendorId={ctx.vendor.id}
           rows={rows ?? []}
           startAtReview
+          turnaround={platform.kycTurnaround}
           banner={
             <ChangesRequestedBanner
               note={first?.review_note ?? null}
@@ -75,6 +87,7 @@ export default async function OnboardingPage() {
           vendorId={ctx.vendor.id}
           rows={rows ?? []}
           startAtReview
+          turnaround={platform.kycTurnaround}
           banner={<RejectedBanner note={first?.review_note ?? null} support={support} />}
         />
       )}

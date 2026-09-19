@@ -10,6 +10,7 @@
  * into one query per request, matching `getUser` in `@errand/api-client/server`.
  */
 import { cache } from 'react';
+import { businessTimeZone } from '@/lib/time-zone';
 import { createServerClient, getUser } from '@errand/api-client/server';
 
 export interface Viewer {
@@ -54,7 +55,7 @@ export function greetingFor(date: Date = new Date()): string {
     new Intl.DateTimeFormat('en-GB', {
       hour: 'numeric',
       hour12: false,
-      timeZone: 'Africa/Lagos',
+      timeZone: businessTimeZone(),
     }).format(date),
   );
   if (hour < 12) return 'Good morning';

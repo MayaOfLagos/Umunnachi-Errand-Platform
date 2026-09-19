@@ -23,7 +23,7 @@ import { statusLabel, StatusPill } from '@/components/oso/status-pill';
 import { formatNaira, formatNumber, formatPercent, formatPhone, formatRating } from '@/lib/format';
 import { n, pick, s as str } from '@/lib/money';
 import { getRunnerContext } from '@/lib/runner';
-import { getSupportLinks } from '@/lib/settings';
+import { getPlatformSettings, getSupportLinks } from '@/lib/settings';
 import { hasSupportLinks } from '@/lib/support';
 import { SupportChannels } from '@/components/oso/support-channels';
 import { NavRow } from '@/app/(runner)/account/_components/nav-row';
@@ -51,20 +51,23 @@ export default async function AccountPage() {
   const { runner, user } = ctx;
 
   const sb = await createServerClient();
-  const [{ data: profile }, { data: kyc }, { data: planJson }, { data: debt }] = await Promise.all([
-    sb.from('profiles').select('display_name').eq('id', user.id).maybeSingle(),
-    sb
-      .from('runner_kyc')
-      .select('status, review_note, submitted_at')
-      .eq('runner_id', runner.id)
-      .maybeSingle(),
-    sb.rpc('runner_plan_state'),
-    // The debt row decides whether that entry exists at all. At zero there is
-    // no row in this menu, because most riders will never take a cash order and
-    // a permanent reminder of a ledger they have never used is a warning about
-    // something that has not happened.
-    sb.from('runner_debt_summary').select('debt_kobo').eq('runner_id', runner.id).maybeSingle(),
-  ]);
+  const [{ data: profile }, { data: kyc }, { data: planJson }, { data: debt }, platform] =
+    await Promise.all([
+      sb.from('profiles').select('display_name').eq('id', user.id).maybeSingle(),
+      sb
+        .from('runner_kyc')
+        .select('status, review_note, submitted_at')
+        .eq('runner_id', runner.id)
+        .maybeSingle(),
+      sb.rpc('runner_plan_state'),
+      // The debt row decides whether that entry exists at all. At zero there is
+      // no row in this menu, because most riders will never take a cash order and
+      // a permanent reminder of a ledger they have never used is a warning about
+      // something that has not happened.
+      sb.from('runner_debt_summary').select('debt_kobo').eq('runner_id', runner.id).maybeSingle(),
+      // `kyc.review_turnaround_text` — the promise this screen repeats (W6).
+      getPlatformSettings(),
+    ]);
 
   const planName = str(pick(planJson, 'plan', 'name'));
   const ratePct = n(pick(planJson, 'fee_pct'));
@@ -168,7 +171,11 @@ export default async function AccountPage() {
         {!runner.isVerified && !kycNeedsAttention && !runner.isSuspended && (
           <p className="text-ink-2 text-[15px] leading-relaxed">
             {kycStatus === 'submitted'
-              ? "We're checking your documents — this usually takes a working day."
+              ? // `kyc.review_turnaround_text` (W6); cleared, the sentence stops at
+                // "we're checking" rather than promising a day nobody set.
+                `We're checking your documents${
+                  platform.kycTurnaround ? ` — this usually takes ${platform.kycTurnaround}` : ''
+                }.`
               : 'Finish Know Your Rider so Errand can start sending you jobs.'}
           </p>
         )}

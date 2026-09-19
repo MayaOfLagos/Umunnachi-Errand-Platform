@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { AppShell } from '@/components/ahia/app-shell';
 import { VendorProvider, type VendorShellInput } from '@/components/ahia/vendor-provider';
+import { businessTimeZone } from '@/lib/time-zone';
 import { permissiveEntitlements } from '@/lib/entitlements';
 import { NO_SUPPORT_LINKS } from '@/lib/support';
 
@@ -13,6 +14,9 @@ export const metadata: Metadata = { title: 'Kit' };
  * the middleware opens it, this layout 404s it in production). Every shell action here
  * acts locally (`mock: true`).
  */
+/** The demo renders server-side with whatever the module already holds. */
+const KIT_TIME_ZONE = businessTimeZone();
+
 export default function KitLayout({ children }: { children: ReactNode }) {
   if (process.env.NODE_ENV === 'production') notFound();
 
@@ -43,6 +47,16 @@ export default function KitLayout({ children }: { children: ReactNode }) {
     },
     // No number in a demo either: the admin-locked example draws no support button.
     support: NO_SUPPORT_LINKS,
+    // The demo names no promise and no lock list: every one of them is an admin
+    // setting, and /kit does not read the database.
+    platform: {
+      kycTurnaround: null,
+      featureKeys: [],
+      lockedWhenLapsed: [],
+      lockedOnPlatformPct: [],
+      timeZone: KIT_TIME_ZONE,
+      marketEpoch: null,
+    },
     mock: true,
   };
 

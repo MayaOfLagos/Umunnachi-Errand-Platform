@@ -56,7 +56,7 @@ export interface CatalogueVendor {
   rating: number;
   ratingsCount: number;
   minOrderKobo: number;
-  /** Declared hours, `HH:MM:SS` in Africa/Lagos, or null if the vendor never set them. */
+  /** Declared hours, `HH:MM:SS` in the platform timezone (`hours.timezone`), or null if the vendor never set them. */
   opensAt: string | null;
   closesAt: string | null;
   logoUrl: string | null;

@@ -9,6 +9,7 @@
 import * as React from 'react';
 import type { Entitlements } from '@/lib/entitlements';
 import type { SupportLinks } from '@/lib/support';
+import type { PlatformSettings } from '@/lib/settings-shape';
 
 export interface ShellUser {
   id: string;
@@ -42,6 +43,12 @@ export interface VendorShellInput {
   lastAttendance: ShellAttendance | null;
   /** Errand support's channels from the `support.*` settings; a null channel is not drawn. */
   support: SupportLinks;
+  /**
+   * The admin's own settings this app's copy depends on — the KYC turnaround
+   * promise, the feature universe and the two lock lists. Read once in the
+   * layout so no component reaches for a key of its own (W4, W6).
+   */
+  platform: PlatformSettings;
   /** The `/kit` demo: shell actions act locally instead of calling the server. */
   mock?: boolean;
 }

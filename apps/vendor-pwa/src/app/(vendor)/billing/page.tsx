@@ -6,7 +6,7 @@ import { StatusBadge } from '@/components/ahia/status-badge';
 import { Card, CardActions, CardHeader, CardMeta, CardTitle } from '@/components/ahia/surface';
 import { invokeEdgeFunction } from '@/lib/edge';
 import { formatDateTime } from '@/lib/format';
-import { getSupportLinks } from '@/lib/settings';
+import { getPlatformSettings, getSupportLinks } from '@/lib/settings';
 import { getVendorContext } from '@/lib/vendor';
 import { CancelSubscriptionButton } from './_components/cancel-subscription-button';
 import { PaymentHistory } from './_components/payment-history';
@@ -37,6 +37,7 @@ export default async function BillingPage() {
     { data: payments },
     paystackConfigured,
     support,
+    platform,
   ] = await Promise.all([
     sb.from('vendor_billing_state').select('*').eq('vendor_id', vendorId).maybeSingle(),
     sb
@@ -58,6 +59,7 @@ export default async function BillingPage() {
     getSupportLinks(
       `Hello Errand, this is ${ctx?.vendor?.displayName ?? 'a stall'}. I would like to arrange a plan. `,
     ),
+    getPlatformSettings(),
   ]);
 
   if (billingError || !billing) {
@@ -70,7 +72,10 @@ export default async function BillingPage() {
   }
 
   const mode = describeBillingMode(billing);
-  const status = describeStatus(billing);
+  const status = describeStatus(billing, {
+    whenLapsed: platform.lockedWhenLapsed,
+    onPlatformPct: platform.lockedOnPlatformPct,
+  });
   const isSubscriptionMode = billing.mode === 'subscription';
   const hasOverride = Boolean(billing.override_mode);
   const canCancel =
@@ -104,6 +109,7 @@ export default async function BillingPage() {
                 periodEndLabel={
                   billing.current_period_end ? formatDateTime(billing.current_period_end) : null
                 }
+                lockedOnPlatformPct={platform.lockedOnPlatformPct}
               />
             </CardActions>
           )}

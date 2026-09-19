@@ -1,5 +1,9 @@
-/** Umunnachi runs on Lagos time; a customer's phone may not be set to it. */
-const LAGOS = 'Africa/Lagos';
+/**
+ * The business day, from `hours.timezone` (W8) — a customer's phone may not
+ * be set to it, and the platform's day is not a phone's business. One reader,
+ * so an admin who moves the platform moves every date on every screen with it.
+ */
+import { businessTimeZone } from '@/lib/time-zone';
 
 function toDate(value: string | Date | null | undefined): Date | null {
   if (!value) return null;
@@ -88,7 +92,11 @@ export function formatRelativeTime(value: string | Date | null | undefined): str
     const months = round(ms / 2_592_000_000);
     return months < 12 ? say(round(ms / 86_400_000), 'd') : say(round(ms / 31_536_000_000), 'y');
   }
-  return d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', timeZone: LAGOS });
+  return d.toLocaleDateString('en-NG', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: businessTimeZone(),
+  });
 }
 
 export function formatTime(value: string | Date | null | undefined): string {
@@ -97,7 +105,7 @@ export function formatTime(value: string | Date | null | undefined): string {
   return d.toLocaleTimeString('en-NG', {
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: LAGOS,
+    timeZone: businessTimeZone(),
   });
 }
 
@@ -108,7 +116,7 @@ export function formatDate(value: string | Date | null | undefined): string {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-    timeZone: LAGOS,
+    timeZone: businessTimeZone(),
   });
 }
 

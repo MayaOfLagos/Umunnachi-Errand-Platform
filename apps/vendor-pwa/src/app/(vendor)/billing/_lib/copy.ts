@@ -11,6 +11,7 @@
  *   analytics / priority dispatch / featured listing lock).
  */
 import type { Database } from '@errand/db-types';
+import { featureListSentence } from '@/lib/entitlements';
 
 export type BillingStateRow = Database['public']['Views']['vendor_billing_state']['Row'];
 
@@ -56,8 +57,19 @@ export function describeBillingMode(b: BillingStateRow): ModeCopy {
   };
 }
 
-/** What the status badge + a short sentence about period end / grace / renewal say. */
-export function describeStatus(b: BillingStateRow): { sentence: string | null } {
+export interface LockLists {
+  /** `billing.locked_features_when_lapsed`. */
+  whenLapsed: readonly string[];
+  /** `billing.locked_features_on_platform_pct`. */
+  onPlatformPct: readonly string[];
+}
+
+/**
+ * What the status badge + a short sentence about period end / grace / renewal
+ * say. The two lists of paused features are the admin's settings, passed in by
+ * the page (W4) — never the four words this file used to carry.
+ */
+export function describeStatus(b: BillingStateRow, locked: LockLists): { sentence: string | null } {
   if (b.mode !== 'subscription' || !b.status || b.status === 'none') return { sentence: null };
   switch (b.status) {
     case 'trialing':
@@ -87,19 +99,24 @@ export function describeStatus(b: BillingStateRow): { sentence: string | null } 
           ? `Your last payment did not go through. You have until ${new Date(b.grace_ends_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })} to fix it before features pause.`
           : 'Your last payment did not go through.',
       };
-    case 'expired':
+    case 'expired': {
+      const paused = featureListSentence(locked.whenLapsed);
       return {
-        sentence:
-          'Your subscription has lapsed. Branding, charts, priority dispatch and the featured listing are paused until you renew — nothing has been deleted.',
+        sentence: paused
+          ? `Your subscription has lapsed. ${paused} are paused until you renew — nothing has been deleted.`
+          : 'Your subscription has lapsed. Nothing has been deleted.',
       };
+    }
     case 'cancelled':
       // By the time the resolver says `cancelled` the plan is over either way:
       // an immediate cancel ends it at once, and a scheduled one only reads as
       // cancelled once the paid period has passed. So `current_period_end` is
       // not a date the vendor still has — never promise it here.
+      const locked_now = featureListSentence(locked.onPlatformPct);
       return {
-        sentence:
-          'Cancelled. Branding, charts, priority dispatch and the featured listing are locked, and your stall is on the platform percentage. Pick a plan below to unlock them again.',
+        sentence: locked_now
+          ? `Cancelled. ${locked_now} are locked, and your stall is on the platform percentage. Pick a plan below to unlock them again.`
+          : 'Cancelled. Your stall is on the platform percentage. Pick a plan below.',
       };
     case 'suspended':
       return { sentence: 'Suspended by Errand support. Contact support to find out why.' };

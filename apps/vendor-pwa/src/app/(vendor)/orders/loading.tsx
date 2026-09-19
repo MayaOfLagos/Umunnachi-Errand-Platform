@@ -8,7 +8,7 @@ export default function OrdersLoading() {
       <PageHeader
         title="Orders"
         description="Accept, prepare, hand over."
-        info="New orders arrive on their own — there is no need to refresh. Accept within five minutes or the order goes back to the platform automatically."
+        info="New orders arrive on their own — there is no need to refresh."
       />
       <Skeleton className="h-9 w-72" />
       <ListSkeleton rows={5} />

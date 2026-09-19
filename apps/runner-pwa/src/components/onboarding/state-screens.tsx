@@ -8,7 +8,14 @@ import { formatDateTime } from '@/lib/format';
 import { hasSupportLinks, type SupportLinks } from '@/lib/support';
 
 /** After submit — waiting for an admin to look at it. No editing while `submitted`. */
-export function WaitingState({ submittedAt }: { submittedAt: string | null }) {
+export function WaitingState({
+  submittedAt,
+  turnaround,
+}: {
+  submittedAt: string | null;
+  /** `kyc.review_turnaround_text` (W6). Null leaves the promise unsaid. */
+  turnaround: string | null;
+}) {
   return (
     <Card className="flex flex-col items-start gap-4 py-8">
       <span className="rounded-card bg-panel-2 text-ink-2 grid size-14 place-items-center">
@@ -18,9 +25,9 @@ export function WaitingState({ submittedAt }: { submittedAt: string | null }) {
         <p className="text-ink text-[18px] font-semibold">Your documents are with Errand</p>
         <p className="text-ink-2 mt-2 text-[15px] leading-relaxed">
           We&apos;re checking what you sent
-          {submittedAt ? ` on ${formatDateTime(submittedAt)}` : ''}. Riders usually hear back within
-          a working day. We&apos;ll message you here the moment it&apos;s done — nothing else to do
-          for now.
+          {submittedAt ? ` on ${formatDateTime(submittedAt)}` : ''}.
+          {turnaround ? ` Riders usually hear back within ${turnaround}.` : ''} We&apos;ll message
+          you here the moment it&apos;s done — nothing else to do for now.
         </p>
       </div>
     </Card>

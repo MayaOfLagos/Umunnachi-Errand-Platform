@@ -15,6 +15,8 @@ import { cache } from 'react';
 import { createServerClient } from '@errand/api-client/server';
 import { formatPhone } from '@/lib/format';
 import type { SupportLinks } from '@/lib/support';
+import { readTimeZone } from '@/lib/time-zone';
+import type { PlatformSettings } from '@/lib/settings-shape';
 
 export const getPublicSettings = cache(async function getPublicSettings(): Promise<
   Record<string, unknown>
@@ -37,6 +39,18 @@ export interface SupportContact {
   whatsapp: string | null;
   /** Free text, exactly as ops wrote it — "Mon–Sun 07:00–22:00". */
   hours: string | null;
+  /**
+   * `support.email`, which ships EMPTY because no domain has been bought
+   * (admin-control P8). Null draws no email option at all — never a `mailto:`
+   * on a domain Errand does not own.
+   */
+  email: string | null;
+  /**
+   * `support.response_time_text`, the promise in the admin's own words. Null
+   * when ops have cleared it, and the line then is not drawn rather than a
+   * response time written into a component outliving the people answering.
+   */
+  responseTime: string | null;
 }
 
 function text(value: unknown): string | null {
@@ -80,6 +94,8 @@ export const getSupportContact = cache(async function getSupportContact(): Promi
     phone: phone.tel,
     whatsapp: whatsapp.wa,
     hours: text(settings['support.hours']),
+    email: text(settings['support.email']),
+    responseTime: text(settings['support.response_time_text']),
   };
 });
 
@@ -97,3 +113,40 @@ export async function getSupportLinks(whatsappMessage?: string): Promise<Support
     phoneLabel: tel ? formatPhone(support.phone) : null,
   };
 }
+
+// ---------------------------------------------------------------------------
+// The platform settings the shell hands to every screen
+// ---------------------------------------------------------------------------
+
+/**
+ * The public settings this app's copy depends on, resolved once per request and
+ * published through the shell so no component reads a key of its own.
+ *
+ * Every list here is the admin's, not a constant: `billing.vendor_feature_keys`
+ * is the universe a plan may sell, and the two lock lists are what a lapse and
+ * the platform percentage actually withhold (W4). They were three copies of the
+ * same four words in `lapse-banner.tsx` and `billing/_lib/copy.ts`, so an admin
+ * unticking `branding` from the lock list left every stall still being told it
+ * was paused.
+ */
+
+export type { PlatformSettings };
+
+function keyList(value: unknown): string[] {
+  // An admin's empty list is an empty list — never the app's own idea of one.
+  return Array.isArray(value) ? value.filter((k): k is string => typeof k === 'string') : [];
+}
+
+export const getPlatformSettings = cache(
+  async function getPlatformSettings(): Promise<PlatformSettings> {
+    const settings = await getPublicSettings();
+    return {
+      kycTurnaround: text(settings['kyc.review_turnaround_text']),
+      featureKeys: keyList(settings['billing.vendor_feature_keys']),
+      lockedWhenLapsed: keyList(settings['billing.locked_features_when_lapsed']),
+      lockedOnPlatformPct: keyList(settings['billing.locked_features_on_platform_pct']),
+      timeZone: readTimeZone(settings),
+      marketEpoch: text(settings['market.eke_epoch_date']),
+    };
+  },
+);

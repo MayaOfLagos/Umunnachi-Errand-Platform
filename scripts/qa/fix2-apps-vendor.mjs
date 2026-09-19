@@ -413,10 +413,11 @@ try {
         placeholder ?? '',
       );
       await page.screenshot({ path: join(OUT, `vendor-inventory-add-placeholder-${w}.png`) });
-      const [sw, iw] = await page.evaluate(() => [
-        document.documentElement.scrollWidth,
-        window.innerWidth,
-      ]);
+      // The viewport width we set, not `window.innerWidth`: under mobile
+      // emulation the layout viewport grows to fit overflowing content, so the
+      // old comparison could never fail (admin-control build, harness note).
+      const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+      const iw = w;
       check(sw <= iw, `${w}px: no sideways scroll`, `${sw}/${iw}`);
       check(
         errors.length === 0,

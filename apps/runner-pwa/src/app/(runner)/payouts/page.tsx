@@ -91,7 +91,10 @@ export default async function PayoutsPage() {
   // the same one `runner_request_payout` enforces), never worked out here.
   const availableKobo = summary?.available_kobo ?? 0;
   const debtKobo = summary?.debt_kobo ?? 0;
-  const minPayoutKobo = summary?.min_payout_kobo ?? 100_000;
+  // `runner_wallet_summary.min_payout_kobo` already reads `payouts.min_amount_kobo`
+  // and honours an admin's 0. No literal here: with no summary at all the page is
+  // visibly empty anyway, and the server enforces the real floor either way.
+  const minPayoutKobo = summary?.min_payout_kobo ?? 0;
   const canRequest = summary?.can_request_payout === true;
   const disabledReason = blockedReasonCopy(
     summary?.payout_blocked_reason ?? null,

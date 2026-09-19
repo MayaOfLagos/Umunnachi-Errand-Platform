@@ -8,22 +8,32 @@
  * Rendered once by the shell (`app/(vendor)/layout.tsx`) so it follows the vendor
  * across every page, not only the money ones. Built by Femi; lifted into the kit
  * by main when his slice merged (R-2).
+ *
+ * WHAT IS PAUSED IS `billing.locked_features_when_lapsed` (W4). It used to be
+ * the four words "Branding, charts, priority dispatch and the featured
+ * listing" typed here, in the billing copy and in the audit's finding, so an
+ * admin editing the lock list changed what the database withheld and not one
+ * word of what a stall was told. An empty list drops the sentence.
  */
 import Link from 'next/link';
 import type { Route } from 'next';
 import { TriangleAlertIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { Entitlements } from '@/lib/entitlements';
+import { featureListSentence, type Entitlements } from '@/lib/entitlements';
 import { cn } from '@/lib/utils';
 
 export function LapseBanner({
   entitlements,
+  lockedFeatures,
   className,
 }: {
   entitlements: Entitlements | null | undefined;
+  /** `billing.locked_features_when_lapsed`, straight from the settings. */
+  lockedFeatures: readonly string[];
   className?: string;
 }) {
   if (!entitlements?.lapsed) return null;
+  const paused = featureListSentence(lockedFeatures);
   return (
     <div
       role="alert"
@@ -40,7 +50,7 @@ export function LapseBanner({
         <div className="min-w-0 flex-1">
           <p className="text-[14px] font-semibold">Your subscription has lapsed</p>
           <p className="text-[13px] opacity-90">
-            Branding, charts, priority dispatch and the featured listing are paused until you renew.
+            {paused ? `${paused} are paused until you renew. ` : ''}
             Nothing has been deleted, and orders, wallet and payouts keep working.
           </p>
         </div>

@@ -27,8 +27,11 @@ export function MarketDayHero({
   withControl = true,
   className,
 }: MarketDayHeroProps) {
-  const { vendor } = useVendorShell();
-  const day = isMarketDay(marketDay) ? marketDay : marketDayFor();
+  const { vendor, platform } = useVendorShell();
+  // The server's own `market_day` first. Its fallback counts from
+  // `market.eke_epoch_date`, and with no epoch to count from it says no day
+  // rather than the wrong one (A-X3).
+  const day = isMarketDay(marketDay) ? marketDay : marketDayFor(platform.marketEpoch);
   const isOpen = vendor.isOpen;
 
   const status =
@@ -43,9 +46,11 @@ export function MarketDayHero({
 
   return (
     <section data-slot="market-day-hero" className={cn('animate-rise', className)}>
-      <p className="text-meta">Market day · {vendor.displayName}</p>
+      <p className="text-meta">
+        {day ? 'Market day' : 'Your stall'} · {vendor.displayName}
+      </p>
       <h1 className="text-hero mt-1 text-balance" suppressHydrationWarning>
-        {day} · your stall is{' '}
+        {day ? `${day} · ` : ''}your stall is{' '}
         <span className={isOpen ? 'text-good-ink' : 'text-text-muted'}>
           {isOpen ? 'open' : 'closed'}
         </span>

@@ -4,6 +4,13 @@
  */
 import type { SupportLinks } from '@/lib/support';
 
+/**
+ * The features this app has a screen or an action for — a code fact, not a
+ * business decision. WHAT MAY BE SOLD is `billing.vendor_feature_keys`, which
+ * the shell reads and publishes as `platform.featureKeys` (W4); what a lapse
+ * withholds is `billing.locked_features_when_lapsed`. Nothing in this app
+ * decides either of those any more.
+ */
 export const FEATURE_KEYS = [
   'orders',
   'menu',
@@ -129,9 +136,16 @@ export function parseEntitlements(raw: unknown, vendorId: string): Entitlements 
   const r = raw as Record<string, unknown>;
   const rf = (typeof r.features === 'object' && r.features) || {};
   const rr = (typeof r.reasons === 'object' && r.reasons) || {};
-  const features = Object.fromEntries(
-    FEATURE_KEYS.map((k) => [k, (rf as Record<string, unknown>)[k] === true]),
-  ) as Record<FeatureKey, boolean>;
+  // Start from the keys this app knows, then carry across EVERY key the
+  // server sent: `vendor_entitlements` answers over `billing.vendor_feature_keys`,
+  // so a feature an admin adds to that list must not be dropped on the way in
+  // just because this file's tuple has not caught up (W4).
+  const features = {
+    ...Object.fromEntries(FEATURE_KEYS.map((k) => [k, false])),
+    ...Object.fromEntries(
+      Object.entries(rf as Record<string, unknown>).map(([k, v]) => [k, v === true]),
+    ),
+  } as Record<FeatureKey, boolean>;
   const reasons: Partial<Record<FeatureKey, LockReason>> = {};
   for (const k of FEATURE_KEYS) {
     const v = (rr as Record<string, unknown>)[k];
@@ -226,6 +240,29 @@ export async function resolveEntitlements(
   return permissiveEntitlements(vendorId);
 }
 
+/**
+ * A feature key in words. The labels this app knows are written out above
+ * because they are its own screens' names; anything the admin has added to
+ * `billing.vendor_feature_keys` since is humanised rather than hidden.
+ */
+export function featureLabel(key: string): string {
+  const known = FEATURE_LABELS[key as FeatureKey];
+  if (known) return known;
+  return key.replace(/[_-]+/g, ' ').replace(/^./, (c) => c.toUpperCase());
+}
+
+/**
+ * "Branding, charts and the featured listing" — a lock list in a sentence.
+ * Empty gives an empty string and every caller drops its sentence: an admin
+ * who locks nothing must not leave a stall reading a list of four things.
+ */
+export function featureListSentence(keys: readonly string[]): string {
+  const labels = keys.map(featureLabel);
+  if (labels.length === 0) return '';
+  if (labels.length === 1) return labels[0]!;
+  return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
+}
+
 export function hasFeature(ent: Entitlements | null | undefined, feature: FeatureKey): boolean {
   return ent?.features[feature] === true;
 }
@@ -275,6 +312,8 @@ export function lockCopy(
   reason: LockReason,
   feature: FeatureKey,
   support: SupportLinks | null,
+  /** `kyc.review_turnaround_text`; null leaves the promise unsaid (W6). */
+  kycTurnaround?: string | null,
 ): { title: string; description: string; action: LockAction | null } {
   const label = FEATURE_LABELS[feature];
   const title = lockTitle(reason, feature);
@@ -282,8 +321,9 @@ export function lockCopy(
     case 'onboarding':
       return {
         title,
-        description:
-          'Finish the Know-Your-Vendor steps and we will review your stall. Most reviews take a day.',
+        description: `Finish the Know-Your-Vendor steps and we will review your stall.${
+          kycTurnaround ? ` Reviews usually take ${kycTurnaround}.` : ''
+        }`,
         action: { label: 'Complete onboarding', href: '/onboarding', external: false },
       };
     case 'plan':

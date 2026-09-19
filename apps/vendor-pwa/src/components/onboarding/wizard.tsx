@@ -36,6 +36,12 @@ interface WizardProps {
   banner?: React.ReactNode;
   /** Land on the review step (changes requested / rejected already have every answer). */
   startAtReview?: boolean;
+  /**
+   * `kyc.review_turnaround_text` (W6). Null when ops have cleared it, and the
+   * submit toast then says nothing about how long a review takes rather than
+   * repeating a day this file picked.
+   */
+  turnaround?: string | null;
 }
 
 function toAnswerValue(row: KycProgressRow): KycFieldValue {
@@ -108,7 +114,13 @@ function isAnswered(v: KycFieldValue): boolean {
   return true;
 }
 
-export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps) {
+export function KycWizard({
+  vendorId,
+  rows,
+  banner,
+  startAtReview,
+  turnaround = null,
+}: WizardProps) {
   const steps = React.useMemo(() => rows.filter((r) => isKycFieldType(r.type) && r.key), [rows]);
   const [answers, setAnswers] = React.useState<Record<string, KycFieldValue>>(() =>
     Object.fromEntries(steps.map((r) => [r.key as string, toAnswerValue(r)])),
@@ -266,7 +278,8 @@ export function KycWizard({ vendorId, rows, banner, startAtReview }: WizardProps
       return;
     }
     toast.success('Submitted for review', {
-      description: 'We usually review within a day.',
+      // `kyc.review_turnaround_text` (W6): no promise when ops have cleared it.
+      description: turnaround ? `We usually review within ${turnaround}.` : undefined,
     });
   };
 

@@ -26,9 +26,10 @@ import { Button } from '@/components/ui/button';
 import { IconTile } from '@/components/ui/icon-tile';
 import { toast } from '@/components/ui/toast';
 import { applyReferralCode, type ApplyCodeResult } from '@/lib/referral-actions';
+import type { ReferralTerms } from '@/lib/referral-copy';
 import { formatNaira } from '@/lib/format';
 
-export function ReferralEntry() {
+export function ReferralEntry({ terms }: { terms: ReferralTerms }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState('');
@@ -75,9 +76,7 @@ export function ReferralEntry() {
             <span className="text-body text-ink block font-semibold">
               Got a friend&apos;s code?
             </span>
-            <span className="text-caption text-ink-muted block">
-              Enter it before your first order and you both get paid
-            </span>
+            <span className="text-caption text-ink-muted block">{rowHint(terms)}</span>
           </span>
           <span className="border-ink/10 text-body-sm text-ink shrink-0 rounded-full border px-3 py-1.5 font-bold">
             Enter
@@ -148,8 +147,7 @@ export function ReferralEntry() {
             </div>
 
             <p className="bg-cream-100 text-caption text-ink-muted rounded-xl p-3">
-              Both of you are credited when your first order is delivered and it meets the minimum.
-              Nothing is charged for entering a code.
+              {termsLine(terms)} Nothing is charged for entering a code.
             </p>
 
             <div className="space-y-2">
@@ -179,13 +177,52 @@ export function ReferralEntry() {
   );
 }
 
-/** The contract's own words, with the amounts the server just quoted. */
+/**
+ * The row's one line of copy, from the settings rather than from a sentence
+ * typed here. The old one said "you both get paid" whatever the admin had set
+ * the two rewards to.
+ */
+function rowHint(terms: ReferralTerms): string {
+  const mine = terms.rewardInviteeKobo ?? 0;
+  const theirs = terms.rewardReferrerKobo ?? 0;
+  if (mine > 0 && theirs > 0) return 'Enter it before your first order and you both get paid';
+  if (mine > 0) return `Enter it before your first order and ${formatNaira(mine)} is yours`;
+  if (theirs > 0) return 'Enter it before your first order and your friend gets paid';
+  return 'Enter it before your first order';
+}
+
+/** The same rule as the drawer's next line, before a code has been typed. */
+function termsLine(terms: ReferralTerms): string {
+  const mine = terms.rewardInviteeKobo ?? 0;
+  const theirs = terms.rewardReferrerKobo ?? 0;
+  const min = terms.minOrderKobo ?? 0;
+  const qualifier = min > 0 ? ` of ${formatNaira(min)} or more` : '';
+  if (mine > 0 && theirs > 0) {
+    return `You get ${formatNaira(mine)} and your friend gets ${formatNaira(theirs)} when your first order${qualifier} is delivered.`;
+  }
+  if (mine > 0) {
+    return `${formatNaira(mine)} lands in your wallet when your first order${qualifier} is delivered.`;
+  }
+  if (theirs > 0) {
+    return `Your friend gets ${formatNaira(theirs)} when your first order${qualifier} is delivered.`;
+  }
+  return `Your first order${qualifier} completes the referral.`;
+}
+
+/**
+ * The contract's own words, with the amounts the server just quoted — the
+ * public `referral.*` settings as they stood when the row was written, so what
+ * this promises is what `settle__referral` will pay. The friend's half is
+ * mentioned only when the friend is actually paid something.
+ */
 function nextLine(res: ApplyCodeResult): string {
   const mine = res.rewardInviteeKobo ?? 0;
+  const theirs = res.rewardReferrerKobo ?? 0;
   const min = res.minOrderKobo ?? 0;
   const qualifier = min > 0 ? ` of ${formatNaira(min)} or more` : '';
+  const friend = theirs > 0 ? ' Your friend is credited too.' : '';
   if (mine > 0) {
-    return `${formatNaira(mine)} lands in your wallet after your first order${qualifier} is delivered. Your friend is credited too.`;
+    return `${formatNaira(mine)} lands in your wallet after your first order${qualifier} is delivered.${friend}`;
   }
-  return `Your first order${qualifier} completes the referral, and your friend is credited.`;
+  return `Your first order${qualifier} completes the referral.${friend}`;
 }

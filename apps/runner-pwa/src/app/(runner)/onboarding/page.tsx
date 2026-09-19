@@ -12,7 +12,7 @@ import {
 } from '@/components/onboarding/state-screens';
 import { KycWizard } from '@/components/onboarding/wizard';
 import { getRunnerContext } from '@/lib/runner';
-import { getSupportLinks } from '@/lib/settings';
+import { getPlatformSettings, getSupportLinks } from '@/lib/settings';
 import { NO_SUPPORT_LINKS } from '@/lib/support';
 
 export const metadata: Metadata = { title: 'Know Your Rider' };
@@ -22,13 +22,16 @@ export default async function OnboardingPage() {
   if (!ctx?.runner) redirect('/unauthorized');
 
   const sb = await createServerClient();
-  const [{ data: rows }, { data: profile }] = await Promise.all([
+  const [{ data: rows }, { data: profile }, platform] = await Promise.all([
     sb
       .from('runner_kyc_progress')
       .select('*')
       .eq('runner_id', ctx.runner.id)
       .order('sort_order', { ascending: true }),
     sb.from('profiles').select('display_name').eq('id', ctx.runner.id).maybeSingle(),
+    // `kyc.review_turnaround_text` — the promise the waiting screen and the
+    // wizard's toast repeat (W6).
+    getPlatformSettings(),
   ]);
 
   const first = rows?.[0];
@@ -61,10 +64,20 @@ export default async function OnboardingPage() {
         <>
           {status === 'approved' && <ApprovedState runnerName={runnerName} />}
 
-          {status === 'submitted' && <WaitingState submittedAt={first?.submitted_at ?? null} />}
+          {status === 'submitted' && (
+            <WaitingState
+              submittedAt={first?.submitted_at ?? null}
+              turnaround={platform.kycTurnaround}
+            />
+          )}
 
           {(status === 'not_started' || status === 'in_progress') && (
-            <KycWizard runnerId={ctx.runner.id} rows={rows} banner={<IntroBanner />} />
+            <KycWizard
+              runnerId={ctx.runner.id}
+              rows={rows}
+              banner={<IntroBanner />}
+              turnaround={platform.kycTurnaround}
+            />
           )}
 
           {status === 'changes_requested' && (
@@ -72,6 +85,7 @@ export default async function OnboardingPage() {
               runnerId={ctx.runner.id}
               rows={rows}
               startAtReview
+              turnaround={platform.kycTurnaround}
               banner={
                 <ChangesRequestedBanner
                   note={first?.review_note ?? null}
@@ -86,6 +100,7 @@ export default async function OnboardingPage() {
               runnerId={ctx.runner.id}
               rows={rows}
               startAtReview
+              turnaround={platform.kycTurnaround}
               banner={
                 <RejectedBanner
                   note={first?.review_note ?? null}

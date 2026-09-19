@@ -33,10 +33,23 @@ export interface PhotoCaptureProps {
   orderId: string;
   path: string | null;
   onChange: (path: string | null) => void;
+  /**
+   * `runner.delivery_photo_required`, as `runner_active_delivery` reports it
+   * (W3). The line under the tile said "Required before you confirm" whatever
+   * the setting was, which is the same lie the confirm button used to tell.
+   */
+  required?: boolean;
   className?: string;
 }
 
-export function PhotoCapture({ runnerId, orderId, path, onChange, className }: PhotoCaptureProps) {
+export function PhotoCapture({
+  runnerId,
+  orderId,
+  path,
+  onChange,
+  required = true,
+  className,
+}: PhotoCaptureProps) {
   const [uploading, setUploading] = React.useState(false);
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -132,7 +145,13 @@ export function PhotoCapture({ runnerId, orderId, path, onChange, className }: P
       </button>
 
       <p className="text-meta">
-        {uploading ? 'Uploading…' : path ? 'Saved. Tap to retake.' : 'Required before you confirm.'}
+        {uploading
+          ? 'Uploading…'
+          : path
+            ? 'Saved. Tap to retake.'
+            : required
+              ? 'Required before you confirm.'
+              : 'Not required for this delivery.'}
       </p>
     </div>
   );

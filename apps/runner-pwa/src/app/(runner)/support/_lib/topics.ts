@@ -36,7 +36,7 @@ export const SUPPORT_TOPICS: readonly SupportTopic[] = [
   {
     question: 'Why am I not getting jobs?',
     answer: [
-      'Distance comes first, always: the nearest rider is offered a job before a further one, whatever else is true. After that it is your grade, which comes from your score over the last 30 days.',
+      'Distance comes first, always: the nearest rider is offered a job before a further one, whatever else is true. After that it is your grade, which comes from your score over a recent window of your trips — your score page says how long that window is and what each grade asks for.',
       'No plan and no payment buys you jobs. A paying rider never beats a better rider to an order — a plan changes what Errand keeps and how fast you can move money, nothing else.',
       'Check that you are online and that Know Your Rider is approved. A suspended or unverified account gets nothing at all.',
     ],
