@@ -16551,6 +16551,10 @@ export type Database = {
       }
       admin_reconcile_wallet: { Args: { _wallet_id: string }; Returns: Json }
       admin_redispatch_order: { Args: { _order_id: string }; Returns: Json }
+      admin_refund_to_source: {
+        Args: { _amount_kobo: number; _order_id: string; _reason: string }
+        Returns: Json
+      }
       admin_reject_setting: {
         Args: { _note: string; _pending_id: string }
         Returns: Json
@@ -16794,6 +16798,10 @@ export type Database = {
         }
         Returns: Json
       }
+      customer_request_payout: {
+        Args: { _amount_kobo?: number; _bank_account_id?: string }
+        Returns: Json
+      }
       customer_resume_payment: { Args: { _order_id: string }; Returns: Json }
       customer_set_default_address: {
         Args: { _address_id: string }
@@ -16924,6 +16932,10 @@ export type Database = {
       order__price_check: { Args: { _order_id: string }; Returns: Json }
       order__record_retained: {
         Args: { _at?: string; _order_id: string }
+        Returns: number
+      }
+      order__refund_deducted_kobo: {
+        Args: { _order_id: string }
         Returns: number
       }
       order__refundable_kobo: { Args: { _order_id: string }; Returns: number }
@@ -17160,6 +17172,16 @@ export type Database = {
         Returns: string
       }
       referral__mint_code: { Args: { _user_id: string }; Returns: string }
+      refund__credit_for: {
+        Args: { _extra?: Json; _gross_kobo: number }
+        Returns: number
+      }
+      refund__deduction_for: {
+        Args: { _extra?: Json; _gross_kobo: number }
+        Returns: number
+      }
+      refunds__deduction_kobo: { Args: never; Returns: number }
+      refunds__destination: { Args: never; Returns: string }
       runner__active_order: {
         Args: { _runner_id: string }
         Returns: {
@@ -17922,6 +17944,13 @@ export type Database = {
           vendor_id: string
         }[]
       }
+      wallet__customer_withdrawals_enabled: { Args: never; Returns: boolean }
+      wallet__rate_check: {
+        Args: { _amount_kobo?: number; _kind: string; _user: string }
+        Returns: Json
+      }
+      wallet__rate_limits: { Args: { _kind: string }; Returns: Json }
+      wallet__rate_setting: { Args: { _key: string }; Returns: number }
     }
     Enums: {
       app_role: "customer" | "runner" | "vendor_owner" | "admin"
@@ -17973,6 +18002,7 @@ export type Database = {
         | "adjustment"
         | "referral"
         | "cancellation_retained"
+        | "refund_deduction"
       locale: "en" | "ig"
       menu_section:
         | "starter"
@@ -18260,6 +18290,7 @@ export const Constants = {
         "adjustment",
         "referral",
         "cancellation_retained",
+        "refund_deduction",
       ],
       locale: ["en", "ig"],
       menu_section: [
