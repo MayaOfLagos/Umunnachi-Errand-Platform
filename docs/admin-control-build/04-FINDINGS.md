@@ -80,3 +80,78 @@ sets `rewarded_at` on an over-cap referral because the invitee WAS paid, so an a
 void it — correct (the money is out), but it is a behaviour change from the old rule, where an
 over-cap referral stayed `ineligible` and unpaid. The path for taking money back is still a wallet
 adjustment, as the function's own message says.
+
+### [DB-2] The repayment of a rider's errand outlay is still typed `earning` — 2026-09-19
+
+Confirming DB-1's finding from the reporting side, with what I did about it. P10's reporting now
+keeps `cancel-errand-spend:<order_id>` out of every earnings figure — out of
+`runner_earnings_summary`'s `payout_kobo` (it is its own `reimbursed_kobo` term) and out of
+`runner_wallet_summary`'s `earnings_*` sums, where it had been inflating a rider's week, month and
+all-time earnings ever since K5 (₦10,000 on Chisom Mbah today). What I did **not** do is retype the
+row: it is written by `order__cancel_pay_shares` and `admin_cancel_order` (DB-1's functions) and
+counted by `order__record_retained` and `settle__components`, so retyping it `adjustment` with its
+own settlement component touches a frozen seam and two owners. The clean fix, for a later
+migration: type it `adjustment`, give it an `errand_reimbursed_kobo` component in
+`settle__components` exactly as the delivery path has, and drop the key-matching in the two rider
+surfaces (they would then need no special case at all). Both settlement checks pass either way —
+402 delivered and 248 cancelled orders, 0 failures.
+
+### [DB-2] An admin cannot clear a setting with a JSON null over REST — 2026-09-19
+
+`admin_update_setting` refuses a SQL NULL (`value_required`), and PostgREST turns a JSON `null` body
+into exactly that, so `{"_value": null}` can never reach the row. An admin clears a value by sending
+an empty string, which every reader treats as "not set" (`orders.max_active_per_customer` ships as
+JSON null from the migration and reads identically). **Admin-Apps (U1):** the editor must send `""`
+to empty a key, not `null`, or "no limit" will be unreachable from the settings page. Proved both
+ways in `scripts/qa/ac-db2-proofs.mjs`.
+
+### [DB-2] `dispatch-adr004.sql` could not run at all, for two reasons — 2026-09-19
+
+The ADR-004 suite is the test that guards "money buys rate and speed, performance buys reach", and
+on today's data it died in fixture setup: it puts every rider online, and two seeded riders owe more
+cash than `runner.max_debt_kobo`, so `runner_status__guard_debt_ceiling` raised before a single
+assertion ran. `scripts/qa/ac-adr004-prelude.sql` lifts the ceiling inside the dry run's
+transaction; run the suite as
+`node scripts/qa/migration-dry-run.mjs scripts/qa/ac-adr004-prelude.sql scripts/qa/dispatch-adr004.sql`.
+Separately, assertion 16 ("the seam is Amaka's implementation, not the stub") was asking the stub:
+the file replaces `dispatch__plan_boost` at the top and never puts it back, so 16 compared a live
+plan's boost with whatever the last scenario had stubbed. It now saves the real definition, swaps it
+in for that one assertion and restores the stub. 21/21 pass.
+
+### [DB-2] Effective featured costs about 2.5 ms a stall, which is fine now and will not be at 100 stalls — 2026-09-19
+
+`customer_vendors.is_featured` is the admin star OR the `featured_listing` entitlement, and the
+entitlement needs the stall's billing state: ~2.5 ms per stall through `vendor__feature_on` (the
+whole eleven-key `vendor__entitlements` is ~5 ms, which is why the one-key function exists). Twelve
+stalls is ~30 ms and invisible next to the catalogue's other work; a hundred stalls would be ~250 ms
+on every home screen. When the catalogue grows, the cheap fix is a leaner `vendor__billing_state`
+(the fee_pct cross join is the biggest single cost and featured does not need it), or computing the
+featured set once per request instead of per row.
+
+### [DB-2] `dispatch.grade_points` above 999 would let a grade cross a distance band — 2026-09-19
+
+The boost ceiling is now derived (one less than the smallest gap between two grades, capped at 999,
+which is one less than the band weight of 1000 in `find_dispatch_candidates`), so a plan can never
+cross a band or a grade. Grade points themselves have no such guard: set platinum to 1200 and a
+platinum rider in the 1.5-3 km band outranks a bronze rider at 300 m, which is ADR-004's layer 1
+broken by a settings edit. **Admin-Apps (U1):** bound the grade-points editor at 999 and say why.
+The same tab should say that a runner plan's dispatch boost only counts while `priority_dispatch` is
+ticked on that plan (U5).
+
+### [DB-2] The vendor's own store page still shows only the admin star — 2026-09-19
+
+`customer_vendors.is_featured` is now the effective value, but `vendor_store.is_featured` (the
+stall's own view of itself) is still `vendors.is_featured`, so a stall whose Pro plan buys the
+featured listing is featured to customers and not told so on its own page. Out of my items; one line
+in whichever build next touches `vendor_store`, or a vendor-app row reading
+`vendor_entitlements().features.featured_listing`.
+
+### [DB-2] Three plans carry a feature nothing reads, and one plan gained one — 2026-09-19
+
+For the owner, through Admin-Apps. Vendor **Pro** lists `priority_dispatch` and **Runner Pro** lists
+`surge_access`; neither does anything, and no plan may start selling them or grant them to one stall
+or rider (`feature_not_in_use`). They stay on those plans until the owner unticks them — the code
+will not silently remove something a stall is paying for. Going the other way, **Runner Plus**
+carried `dispatch_boost` 1 without `priority_dispatch`, so gating the boost on the feature would
+have quietly cost two riders their tie-break; the migration gives every runner plan with a boost the
+feature it was already selling.

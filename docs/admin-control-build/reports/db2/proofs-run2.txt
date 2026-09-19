@@ -1,0 +1,38 @@
+
+As qa-admin@errand.test (admin)
+
+  ok   P2 a feature list is read-only, not a credential — setting_read_only
+  ok   P2 a secret-shaped key is still refused — secret_shaped_key
+  ok   P1 a stall cannot be granted a feature nothing reads — feature_not_in_use
+  ok   P1 a rider cannot be granted a feature nothing reads — feature_not_in_use
+  ok   P1 a plan boost above the ceiling is refused — dispatch_boost_out_of_range
+  ok   P1 the ceiling the plan editor gets is 9 — 9
+  ok   P1 admin_billing_features marks priority_dispatch unused and featured_listing used — priority_dispatch (on ["pro"])
+  ok   P8 the three contact settings ship empty — support.email="" admin.support_email="" admin.feedback_email=""
+  ok   P7 the SMS template holds today’s wording with {code} — Ndeewo! Your Errand code is {code}. It expires in 5 minutes. Do not share this code with anyone.
+  ok   P7/P8 an app reads the public copy settings and not the admin ones — 63 public keys
+
+As Ifeoma Ibe (customer, one order in flight)
+
+  ok   P1 the catalogue features more stalls than the admin has starred — 6 featured (Chef Obinna's Grill, Eke Market Fresh, Iya Basira Amala, Mama Chika's Store, Mama Ngozi Kitchen, Oyeagu Provisions); 3 starred
+  ok   P3 an admin sets the active-order limit — applied 1
+  ok   P3 a customer holding 1 order(s) is refused at the limit of 1 — too_many_active_orders (1 of 1)
+  ok   P3 the checkout preview refuses before the customer pays — too_many_active_orders
+  ok   P3 a JSON null cannot clear a setting over REST (it arrives as SQL NULL) — value_required
+  ok   P3 an empty value puts the limit back to none — ""
+  ok   P3 with no limit the same customer is not refused for the limit — stops at dropoff_required instead
+
+As Chisom Mbah (rider)
+
+  ok   P10 the rider’s all-time totals count the trip pay a cancellation credited — cancel_trip_kobo 1964822 vs 1964822 in the wallet
+  ok   P10 the repaid errand outlay is reported and never counted as earnings — reimbursed 1000000, payout 5119323 = fee 2971585 + tips 270000 - commission 87084 + cancel 1964822
+  ok   P10 the rider’s wallet card keeps the repayment out of earnings — earnings 5409420, repaid outlay 1000000
+  ok   P5 the rider is told what each grade asks for — {"scores":{"gold":70,"silver":50,"platinum":85},"min_trips":20,"window_days":30,"platinum_trips":50,"fast_decline_seconds":5}
+  ok   P3 a rider on a delivery is told a photo is required — {"order_id":"c4fae873-0744-4795-90ac-1b852ebf613a","delivery_photo_required":true}
+  ok   P3 switching it off reaches the rider — {"order_id":"c4fae873-0744-4795-90ac-1b852ebf613a","delivery_photo_required":false}
+  ok   P3 and it is back on — {"delivery_photo_required":true}
+  ok   P9 market_day answers for a signed-in customer — Afọ
+  ok   P1 a customer cannot read the feature list — forbidden
+
+26/26 checks passed
+
