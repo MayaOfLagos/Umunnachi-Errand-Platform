@@ -105,6 +105,29 @@ rider withdrawing what they owe, a reinstated stall staying closed, no
 commission back-pay, ₦0 basket floors, the ₦50,000 errand cap, the cancellation
 split applying forward only) are unanswered and stand as they are.
 
+## The list is finished: 53 of 53
+
+The last eight rows were the calls the supervisor made for the owner. Seven were
+confirmed as they stand; one was corrected.
+
+| ID    | Supervisor's call                                                  | Owner, 2026-09-19                                                                                                                                                                               |
+| ----- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1    | A refund never exceeds what was actually paid                      | Confirmed                                                                                                                                                                                       |
+| S2    | A rider cannot withdraw money they owe; nothing nets automatically | Confirmed                                                                                                                                                                                       |
+| S3    | Reinstating a stall leaves it closed until its owner opens it      | Confirmed                                                                                                                                                                                       |
+| S4    | No back-pay for stalls charged the wrong commission before the fix | Confirmed                                                                                                                                                                                       |
+| S5    | Every minimum-basket floor at ₦0                                   | Confirmed                                                                                                                                                                                       |
+| S6    | The largest errand budget is ₦50,000                               | **Corrected: the admin chooses the ceiling, it is not decided here.** Already true — `errands.max_budget_kobo` is editable to ₦500,000 on Settings → Pricing, and ₦50,000 is only today's value |
+| HOST  | Vercel rather than a VPS                                           | Confirmed — free tier now, Pro at launch, a managed VPS when traffic hikes (ADR-14)                                                                                                             |
+| SPLIT | The cancellation split applies forward only                        | Confirmed                                                                                                                                                                                       |
+
+**Found while checking S6:** the admin warning on both errand-budget settings
+was written before the 2026-09-14 reimbursement decision and still told whoever
+set the ceiling that a rider fronts their own money and is never repaid. Since
+that migration the budget is charged at checkout and the change is returned, so
+the copy was wrong in the one place an admin reads before raising a cap.
+Corrected the same day.
+
 ### Still owed by the owner
 
 1. The real support phone and WhatsApp numbers.

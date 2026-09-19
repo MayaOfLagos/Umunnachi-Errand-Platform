@@ -482,7 +482,7 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     label: 'Errand budget — smallest',
     type: { kind: 'kobo', minNaira: 0, maxNaira: 50000 },
     consequence: () =>
-      'The smallest shopping budget a customer may authorise on an errand. It is a spending cap for the rider, not a charge — the platform bills only the delivery and service fees.',
+      'The smallest shopping budget a customer may authorise on an errand. Since 2026-09-14 the budget is charged at checkout and whatever the rider does not spend is returned, so this is the floor on the money a customer commits up front, not a fee.',
   },
   {
     key: 'errands.max_budget_kobo',
@@ -493,8 +493,8 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
       const n = num(v);
       if (n === null) return null;
       return n > 5000000
-        ? `A rider would be asked to front up to ${NAIRA(n)} of their own money on one errand, and Errand does not reimburse them today. Raise this above ₦50,000 only if that is genuinely the intent.`
-        : 'The ceiling on the one money figure a customer types in themselves. It bounds what a rider may be asked to spend out of pocket, which is why it is set low.';
+        ? `A customer could commit up to ${NAIRA(n)} on one errand, and a rider would carry that much through the market. The budget is charged at checkout and the change is returned, so Errand is not exposed — the rider walking around with the cash is the reason to think twice.`
+        : 'The ceiling on the one money figure a customer types in themselves. The budget is charged at checkout and the unspent change goes back to them, so this bounds how much cash a rider carries, not what Errand risks.';
     },
   },
   {
