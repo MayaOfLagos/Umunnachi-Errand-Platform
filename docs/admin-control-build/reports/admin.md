@@ -19,7 +19,7 @@ the last business numbers out of admin's own code.
 | `915893b` | U5: plans, features and the featured listing all come from the database         |
 | `0368cb1` | U6: the cancel dialog and the dispute dialog say what the money does            |
 | `eb017cc` | U8: the last numbers admin wrote down for itself                                |
-| _(final)_ | the proofs, the screenshots and this report                                     |
+| `cf98d4b` | the proofs, the screenshots and this report                                     |
 
 ## 2. What each item did
 
