@@ -121,11 +121,12 @@ option, nothing at all.
 
 ### Timings
 
-| Key                                    | Type | Default | Description                    |
-| -------------------------------------- | ---- | ------- | ------------------------------ |
-| `orders.vendor_accept_timeout_minutes` | int  | 5       | Auto-cancel unaccepted orders  |
-| `orders.ready_pickup_timeout_minutes`  | int  | 30      | Escalate to admin if no pickup |
-| `orders.max_active_per_customer`       | int  | 3       | Concurrent orders limit        |
+| Key                                    | Type | Default | Description                                                                                                                                                               |
+| -------------------------------------- | ---- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `orders.vendor_accept_timeout_minutes` | int  | 5       | Auto-cancel unaccepted orders                                                                                                                                             |
+| `orders.ready_pickup_timeout_minutes`  | int  | 30      | Escalate to admin if no pickup                                                                                                                                            |
+| `orders.max_active_per_customer`       | int  | 3       | Concurrent orders limit                                                                                                                                                   |
+| `orders.unpaid_expiry_minutes`         | int  | 30      | Cancel an unpaid order after this long; empty means never. The clock runs from the last payment attempt, and an order with money on it is never touched (owner answer F8) |
 
 ### Cancellation policy
 

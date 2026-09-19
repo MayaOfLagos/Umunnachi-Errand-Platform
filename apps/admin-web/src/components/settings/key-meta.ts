@@ -1273,6 +1273,30 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
       'Live orders flag a vendor as slow once they pass this. Orders already waiting are re-judged immediately.',
   },
   {
+    key: 'orders.unpaid_expiry_minutes',
+    group: 'timings',
+    label: 'Unpaid order expires after',
+    help: 'How long an order may sit unpaid before Errand cancels it. The clock runs from the last thing that happened on the order — placing it, or the last payment attempt — so a customer whose card was declined gets the full window again, and an order somebody is paying for right now is never cancelled under them. No money moves either way: an order that was actually paid is never touched by this, whatever state it is stuck in.',
+    type: {
+      kind: 'integer',
+      min: 1,
+      max: 1440,
+      unit: 'minutes',
+      emptyMeans:
+        'never — an unpaid order stays open for ever, which is what the platform did before this existed',
+    },
+    consequence: (v) => {
+      const n = num(v);
+      if (v === '' || v === null)
+        return 'Unpaid orders stay open for ever. That is what the platform did until 19 September, and two abandoned checkouts from 12 September were still sitting open because of it.';
+      if (n === 0)
+        return 'Zero reads as never, not as "expire everything now". Clear the field if that is what you meant.';
+      return n !== null && n <= 5
+        ? `Five minutes or less is shorter than a slow bank transfer. A customer who leaves the app to open their banking app can come back to a cancelled order.`
+        : null;
+    },
+  },
+  {
     key: 'orders.ready_pickup_timeout_minutes',
     group: 'timings',
     label: 'Stuck-dispatch flag',
