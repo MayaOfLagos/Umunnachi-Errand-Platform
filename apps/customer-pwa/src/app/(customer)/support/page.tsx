@@ -55,6 +55,10 @@ export default async function SupportPage({
   ]);
 
   const hours = str(settings['support.hours']);
+  const platformOpen = str(settings['hours.platform_open']);
+  const platformClose = str(settings['hours.platform_close']);
+  const platformHours =
+    platformOpen && platformClose ? `Platform hours: ${platformOpen} – ${platformClose}` : null;
   const phone = str(settings['support.phone']);
   const whatsapp = digits(str(settings['support.whatsapp']));
   // `support.email` holds a sample address until the owner's domain is bought
@@ -93,7 +97,11 @@ export default async function SupportPage({
           <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
         </Link>
         <div className="min-w-0">
-          {hours && <p className="eyebrow text-ink-muted">{hours}</p>}
+          {(hours || platformHours) && (
+            <p className="eyebrow text-ink-muted">
+              {[hours ? `Support: ${hours}` : null, platformHours].filter(Boolean).join(' · ')}
+            </p>
+          )}
           <h1 className="font-display text-display-xl text-ink md:text-display-xl-lg font-bold">
             We&apos;re here
           </h1>
@@ -264,8 +272,8 @@ export default async function SupportPage({
               : 'Disputes are not open from the app just now, so message us instead.'}
           </Faq>
           <Faq q="What is the Errand wallet for?">
-            It holds refunds, top-ups and referral rewards, and it pays for orders. Money in it is
-            yours: spend it on any stall, or message us and we will arrange to send it back out.
+            It holds refunds, top-ups and referral rewards, and it pays for orders. Money in your
+            wallet is spend-only: you can spend it on any stall or custom errand on Errand.
           </Faq>
           {diasporaOn && (
             <Faq q="Can I send an errand home from abroad?">

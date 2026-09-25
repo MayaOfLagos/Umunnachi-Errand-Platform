@@ -194,9 +194,13 @@ export default async function TrackOrderPage({
             {order.pickup_code && (
               <div className="bg-cream-100 mt-4 flex items-center justify-between gap-3 rounded-xl p-3">
                 <div className="min-w-0">
-                  <p className="eyebrow text-ink-muted">Pickup code</p>
+                  <p className="eyebrow text-ink-muted">
+                    {order.type === 'custom_errand' ? 'Handover code' : 'Pickup code'}
+                  </p>
                   <p className="text-body-sm text-ink-muted mt-0.5">
-                    The stall checks this with your rider at the counter
+                    {order.type === 'custom_errand'
+                      ? 'Your rider checks this when handing over your items'
+                      : 'The stall checks this with your rider at the counter'}
                   </p>
                 </div>
                 <span className="font-display text-display-lg text-ink shrink-0 font-bold tabular-nums tracking-widest">
@@ -283,6 +287,7 @@ export default async function TrackOrderPage({
             ratingComment={order.rating_comment}
             tipPaidKobo={order.tip_paid_kobo}
             presetsKobo={tips.presetsKobo}
+            defaultTipKobo={tips.defaultKobo}
             maxTipKobo={tips.maxKobo}
           />
         )}
@@ -353,7 +358,7 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
   // `stage` says only "cancelled". Who cancelled is the first thing a customer
   // wants to know when they open one, and the refund that came with it is the
   // second, so both are said here rather than left to the timeline.
-  const ended = cancelledBy(order.status);
+  const ended = cancelledBy(order.status, order.cancel_reason);
   // Dispatch gave up. The heading says no rider could be found, and the line
   // under it says where the money is, read from the order's refund rows.
   const noRider = order.stage === 'no_rider' ? noRiderMoney(order) : null;
@@ -394,7 +399,7 @@ function OrderHeader({ order }: { order: OrderDetailRow }) {
               : `${orderTitle(order)} has not seen this order and nobody has started on it.`}{' '}
             It is held here, exactly as you built it, until the payment of{' '}
             <span className="font-semibold tabular-nums">{formatNaira(order.total_kobo)}</span> goes
-            through.
+            through. Unpaid orders are cancelled automatically after 30 minutes.
           </p>
           <p className="text-body-sm text-ink-muted mt-2">
             If you were taken to your bank and came back without finishing, nothing has been

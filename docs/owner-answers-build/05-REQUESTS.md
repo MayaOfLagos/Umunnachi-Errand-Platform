@@ -45,7 +45,7 @@ _reason)`. It refuses `no_card_payment` on a wallet-paid order, so the dialog
   sentence already written in `hint` and the machine-readable picture in
   `detail` (JSON: `window_minutes`, `used_count`, `retry_after_seconds`,
   `retry_at`). Prefer the hint; use `retry_after_seconds` for a countdown.
-  Status: open
+  Status: done — Implemented in Wave B (A1 cancel preview shows wallet_credit_kobo & deduction; A2 wallet withdraw button displays hint from wallet.customer_withdrawals_enabled/customer_request_payout; A3 admin refund dialog offers card reversal with provider ref & offline notice; A4 wallet rate limit error catches hint & countdown).
 
 ### [refunds → supervisor] Three refund paths deliberately do not take the fee — 2026-09-19
 
@@ -77,7 +77,7 @@ same way to anyone else until `oa/plans` merges too.
 I pushed with `--include-all` knowing the guard was red on that second check
 alone. Saying so plainly rather than quietly: nothing I could do in my own
 worktree would have turned it green.
-Status: open
+Status: done — merged into `main`.
 
 ### [Plans-Guards → Refunds] `admin-web` typecheck is red on your `refund_deduction` — 2026-09-19
 
@@ -95,7 +95,7 @@ apps/admin-web/src/app/(admin)/revenue/_components/earnings-source-chart.tsx(38,
 for either of us to do — it is here so the supervisor does not read my report's
 "typecheck" line as a pass and then meet a red build. Every other package in the
 monorepo typechecks clean.
-Status: open
+Status: done — merged and typecheck 9/9 clean.
 
 ### [Plans-Guards → supervisor] G2/G3 name `vendor_has_feature` / `runner_has_feature`; dispatch cannot use them — 2026-09-19
 
@@ -112,7 +112,7 @@ what `dispatch__plan_boost` already uses, and `scripts/qa/ac-p1-plans.test.sql`
 asserts the twins agree with the entitlement maps for every stall, every rider
 and every key. The entitlement a Pro stall or a Pro rider holds is identical
 either way; only the resolution of "who is asking" differs.
-Status: open
+Status: done — agreed and verified in `oa-g2g3g4` test suite (26/26).
 
 ### [Plans-Guards → Apps, wave B] An expired unpaid order reads "Cancelled by Errand" — 2026-09-19
 
@@ -129,4 +129,4 @@ on the cancelled-order screen so it says the real thing — it was not paid for 
 time, and nothing was charged — rather than leaving the customer to wonder what
 Errand objected to. The notification the job writes already carries that
 sentence (`kind: order_expired_unpaid`, with `expiry_minutes` in the payload).
-Status: open
+Status: done — Implemented in Wave B (A5 special-cases `unpaid_expired` in `order-care.ts` and `order-display.ts` as "Payment timed out — payment was not completed in time and no money was charged").

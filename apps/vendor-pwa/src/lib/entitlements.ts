@@ -68,6 +68,15 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
   featured_listing: 'Featured listing',
 };
 
+export const FEATURE_DESCRIPTIONS: Partial<Record<FeatureKey, string>> = {
+  priority_dispatch:
+    'Prepared orders reach nearby riders faster. Never ranks your stall higher in customer search or browse (ADR-004).',
+};
+
+export function featureDescription(key: string): string | null {
+  return FEATURE_DESCRIPTIONS[key as FeatureKey] ?? null;
+}
+
 /**
  * Everything on, for development while the RPC is missing and for the `/kit` demo.
  * Never returned in production (F8): `resolveEntitlements` uses `lockedEntitlements`.

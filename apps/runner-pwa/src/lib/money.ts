@@ -519,6 +519,25 @@ export function readPayoutOptions(value: Json): PayoutOptions | null {
   };
 }
 
+export interface RunnerSurgeAccess {
+  runnerId: string | null;
+  hasSurgeAccess: boolean;
+  headStartSeconds: number;
+  surgeConfigured: boolean;
+  reason: string | null;
+}
+
+export function readSurgeAccess(value: Json): RunnerSurgeAccess | null {
+  if (!obj(value)) return null;
+  return {
+    runnerId: s(pick(value, 'runner_id')),
+    hasSurgeAccess: b(pick(value, 'has_surge_access')),
+    headStartSeconds: n0(pick(value, 'head_start_seconds')),
+    surgeConfigured: b(pick(value, 'surge_configured')),
+    reason: s(pick(value, 'reason')),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Copy that more than one screen needs
 // ---------------------------------------------------------------------------

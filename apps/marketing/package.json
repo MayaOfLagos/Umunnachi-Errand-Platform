@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@errand/api-client": "workspace:*",
     "@errand/ui": "workspace:*",
     "next": "^15.0.3",
     "react": "^19.0.0",

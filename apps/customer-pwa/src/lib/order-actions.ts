@@ -34,8 +34,11 @@ export interface ActionResult {
 }
 
 export interface CancelResult extends ActionResult {
-  /** What `customer_cancel_order` actually put back in the wallet. */
+  /** What customer_cancel_order actually put back in the wallet. */
   refundKobo?: number;
+  deductionKobo?: number;
+  walletCreditKobo?: number;
+  destination?: string;
 }
 
 const MESSAGES: Record<string, string> = {
@@ -182,12 +185,30 @@ export async function cancelOrder(input: {
   });
   if (error) return { ok: false, ...translate(error) };
 
-  const row = (data ?? {}) as { refund_kobo?: number };
+  const row = (data ?? {}) as {
+    refund_kobo?: number;
+    deduction_kobo?: number;
+    wallet_credit_kobo?: number;
+    destination?: string;
+  };
   revalidatePath('/orders');
   revalidatePath(`/orders/${input.orderId}`);
   revalidatePath('/wallet');
   revalidatePath('/');
-  return { ok: true, refundKobo: Number(row.refund_kobo ?? 0) };
+  const refundKobo = Number(row.refund_kobo ?? 0);
+  const deductionKobo = Number(row.deduction_kobo ?? 0);
+  const walletCreditKobo =
+    row.wallet_credit_kobo != null
+      ? Number(row.wallet_credit_kobo)
+      : Math.max(0, refundKobo - deductionKobo);
+
+  return {
+    ok: true,
+    refundKobo,
+    deductionKobo,
+    walletCreditKobo,
+    destination: row.destination ?? 'wallet',
+  };
 }
 
 /**

@@ -237,7 +237,33 @@ function CancelMoney({
       {preview.alreadyRefundedKobo > 0 && (
         <Line label="Already refunded" kobo={preview.alreadyRefundedKobo} />
       )}
-      <Line label="Refund to the customer" kobo={preview.refundKobo} credit />
+      {preview.deductionKobo > 0 ? (
+        <>
+          <Line
+            label="Gross refund"
+            hint={`Errand credit (${preview.destination ?? 'wallet'})`}
+            kobo={preview.refundKobo}
+          />
+          <Line
+            label="Deduction kept by Errand"
+            hint="Fee per cancellation rule"
+            kobo={preview.deductionKobo}
+          />
+          <Line
+            label="Credited to customer wallet"
+            hint="Net amount"
+            kobo={preview.walletCreditKobo}
+            credit
+          />
+        </>
+      ) : (
+        <Line
+          label="Refund to the customer"
+          hint={`Errand credit (${preview.destination ?? 'wallet'})`}
+          kobo={preview.refundKobo}
+          credit
+        />
+      )}
       {/* K5: the rider laid this money out at a shop. It comes off the top, and
           it is the last thing a bigger refund can eat into — it is not Errand's
           to give away. */}

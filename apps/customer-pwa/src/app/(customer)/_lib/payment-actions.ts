@@ -28,7 +28,7 @@ import { formatNaira } from '@/lib/format';
 export type PayResult<T> =
   | { ok: true; data: T }
   /** `code` is the machine name (`insufficient_wallet_balance`); `message` is for a person. */
-  | { ok: false; code: string; message: string };
+  | { ok: false; code: string; message: string; detail?: string | null };
 
 export interface OrderPayment {
   state: 'settled' | 'redirect' | 'pending' | 'failed';
@@ -238,7 +238,7 @@ export async function verifyPayment(
 // Turning a Postgres error code into a sentence
 // ---------------------------------------------------------------------------
 
-function failure(e: unknown): { ok: false; code: string; message: string } {
+function failure(e: unknown): { ok: false; code: string; message: string; detail?: string | null } {
   if (e instanceof EdgeFunctionError) {
     if (e.code === 'unauthenticated') {
       return {
@@ -249,7 +249,12 @@ function failure(e: unknown): { ok: false; code: string; message: string } {
     }
     const body = e.body as { error?: string; message?: string; detail?: string } | null;
     const code = body?.error ?? e.code;
-    return { ok: false, code, message: humanMessage(code, body?.detail ?? null, body?.message) };
+    return {
+      ok: false,
+      code,
+      message: humanMessage(code, body?.detail ?? null, body?.message),
+      detail: body?.detail ?? null,
+    };
   }
   return {
     ok: false,
@@ -277,6 +282,23 @@ function humanMessage(code: string, detail: string | null, fallback?: string): s
       return min
         ? `The smallest top-up is ${formatNaira(Number(min[1]))}.`
         : 'That top-up is below the minimum.';
+    }
+    case 'wallet_rate_limited': {
+      if (fallback?.trim()) return fallback.trim();
+      try {
+        if (detail) {
+          const parsed = JSON.parse(detail) as {
+            window_minutes?: number;
+            used_count?: number;
+            retry_after_seconds?: number;
+          };
+          const mins = Math.max(1, Math.ceil((parsed.retry_after_seconds ?? 60) / 60));
+          return `You have started ${parsed.used_count ?? 5} top-ups in the last ${parsed.window_minutes ?? 10} minutes, which is the limit. Try again in ${mins} ${mins === 1 ? 'minute' : 'minutes'}.`;
+        }
+      } catch {
+        // detail was not JSON
+      }
+      return 'You have reached the top-up limit. Please wait a few minutes and try again.';
     }
     case 'below_minimum_basket':
       return 'Your basket is below this stall’s minimum order.';

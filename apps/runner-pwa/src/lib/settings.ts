@@ -39,6 +39,12 @@ export interface SupportContact {
   whatsapp: string | null;
   /** Free text, exactly as ops wrote it — "Mon–Sun 07:00–22:00". */
   hours: string | null;
+  /** Support opening time (e.g. "08:00") in the platform timezone. */
+  open: string | null;
+  /** Support closing time (e.g. "20:00") in the platform timezone. */
+  close: string | null;
+  /** True when phone calls are currently accepted. Always true unless both open and close are set. */
+  isCallOpen: boolean;
   /**
    * `support.email`, which holds a sample address until the owner's domain is
    * bought (owner answer F27a, 2026-09-19). Null draws no email option at all
@@ -57,6 +63,34 @@ function text(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   return trimmed === '' ? null : trimmed;
+}
+
+/**
+ * Check whether the current time in the platform timezone falls within [open, close).
+ * If either open or close is unset, returns true (always on, today's behaviour).
+ */
+export function isSupportCallOpen(
+  open: string | null,
+  close: string | null,
+  timeZone: string = 'Africa/Lagos',
+): boolean {
+  if (!open || !close) return true;
+  try {
+    const formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    const current = formatter.format(new Date());
+    if (open <= close) {
+      return current >= open && current < close;
+    }
+    // Wraps midnight
+    return current >= open || current < close;
+  } catch {
+    return true;
+  }
 }
 
 /**
@@ -87,12 +121,22 @@ export function whatsappHref(whatsapp: string | null, message?: string): string 
 
 export const getSupportContact = cache(async function getSupportContact(): Promise<SupportContact> {
   const settings = await getPublicSettings();
-  const phone = phoneParts(text(settings['support.phone']));
+  const runnerPhone = phoneParts(text(settings['support.runner_phone']));
+  const sharedPhone = phoneParts(text(settings['support.phone']));
+  // Rider support uses the dedicated runner phone if set, else falls back to shared phone (F30)
+  const phone = runnerPhone.tel ? runnerPhone : sharedPhone;
   const whatsapp = phoneParts(text(settings['support.whatsapp']));
+  const open = text(settings['support.open']);
+  const close = text(settings['support.close']);
+  const timeZone = readTimeZone(settings);
+
   return {
     phone: phone.tel,
     whatsapp: whatsapp.wa,
     hours: text(settings['support.hours']),
+    open,
+    close,
+    isCallOpen: isSupportCallOpen(open, close, timeZone),
     email: text(settings['support.email']),
     responseTime: text(settings['support.response_time_text']),
   };
@@ -105,7 +149,7 @@ export const getSupportContact = cache(async function getSupportContact(): Promi
  */
 export async function getSupportLinks(whatsappMessage?: string): Promise<SupportLinks> {
   const support = await getSupportContact();
-  const tel = telHref(support.phone);
+  const tel = support.isCallOpen ? telHref(support.phone) : null;
   return {
     whatsapp: whatsappHref(support.whatsapp, whatsappMessage),
     tel,

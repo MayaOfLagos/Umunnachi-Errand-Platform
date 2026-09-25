@@ -8,7 +8,7 @@ import { ErrorState } from '@/components/oso/states';
 import { Medallion } from '@/components/oso/list-card';
 import { formatNaira, formatPercent } from '@/lib/format';
 import { isMissingRelation } from '@/lib/actions';
-import { payoutSpeedLabel, readBreakeven, readPlanState } from '@/lib/money';
+import { payoutSpeedLabel, readBreakeven, readPlanState, readSurgeAccess } from '@/lib/money';
 import { getRunnerContext } from '@/lib/runner';
 import { BreakevenCard } from './_components/breakeven-card';
 import { PlanTiers } from './_components/plan-tiers';
@@ -48,11 +48,19 @@ export default async function PlanPage() {
   }
 
   const sb = await createServerClient();
-  const [{ data: planJson, error: planError }, { data: breakevenJson, error: breakevenError }] =
-    await Promise.all([sb.rpc('runner_plan_state'), sb.rpc('runner_plan_breakeven')]);
+  const [
+    { data: planJson, error: planError },
+    { data: breakevenJson, error: breakevenError },
+    { data: surgeJson },
+  ] = await Promise.all([
+    sb.rpc('runner_plan_state'),
+    sb.rpc('runner_plan_breakeven'),
+    sb.rpc('runner_surge_access'),
+  ]);
 
   const plan = readPlanState(planJson);
   const breakeven = readBreakeven(breakevenJson);
+  const surgeAccess = readSurgeAccess(surgeJson);
 
   if (!plan) {
     return (
@@ -154,6 +162,7 @@ export default async function PlanPage() {
           periodAt={plan.periodAt}
           resolvedRatePct={plan.ratePct}
           resolvedCapKobo={plan.capKobo}
+          surgeAccess={surgeAccess}
         />
       </section>
 

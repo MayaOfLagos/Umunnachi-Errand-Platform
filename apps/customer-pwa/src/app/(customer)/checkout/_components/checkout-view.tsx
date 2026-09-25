@@ -374,7 +374,8 @@ export function CheckoutView() {
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
             <span>
               You will finish on Paystack’s page and come straight back. Errand never sees your card
-              number, and your order only reaches the stall once the payment is confirmed.
+              number, and your order only reaches the stall once the payment is confirmed. Unpaid
+              orders are cancelled automatically after 30 minutes.
             </span>
           </p>
         )}

@@ -91,7 +91,7 @@ export function CancelOrder({ orderId, orderRef, preview: rendered, context }: P
         return;
       }
       onOpenChange(false);
-      const back = res.refundKobo ?? 0;
+      const back = res.walletCreditKobo ?? res.refundKobo ?? 0;
       toast.success('Order cancelled', {
         description:
           back > 0
@@ -214,7 +214,7 @@ export function CancelOrder({ orderId, orderRef, preview: rendered, context }: P
  * customer's.
  */
 function CancelMoney({ preview, context }: { preview: CancelPreview; context: CancelContext }) {
-  const { paidKobo, alreadyRefundedKobo, refundKobo } = preview;
+  const { paidKobo, alreadyRefundedKobo, refundKobo, deductionKobo, walletCreditKobo } = preview;
   // Nothing was taken through Errand: an unpaid order says so in the
   // description already, and a cash order was going to be paid at the door.
   if (paidKobo === 0) {
@@ -234,28 +234,31 @@ function CancelMoney({ preview, context }: { preview: CancelPreview; context: Ca
     );
   }
 
+  const credit = walletCreditKobo > 0 ? walletCreditKobo : deductionKobo === 0 ? refundKobo : 0;
   const left = paidKobo - alreadyRefundedKobo;
   const shares = cancelShareLine(preview, context);
 
   return (
     <div className="space-y-3">
-      <div className={cn('rounded-xl2 p-4', refundKobo > 0 ? 'bg-emerald-50' : 'bg-cream-100')}>
-        <p className={cn('eyebrow', refundKobo > 0 ? 'text-emerald-700' : 'text-ink-muted')}>
+      <div className={cn('rounded-xl2 p-4', credit > 0 ? 'bg-emerald-50' : 'bg-cream-100')}>
+        <p className={cn('eyebrow', credit > 0 ? 'text-emerald-700' : 'text-ink-muted')}>
           If you cancel now
         </p>
-        {refundKobo > 0 ? (
+        {credit > 0 ? (
           <>
             {/* display-lg, not display-xl: at 360 "You get N2,424 back"
                 wrapped and left "back" alone on its own line, and a cancel
                 drawer is not the place to shout. */}
             <p className="font-display text-display-lg mt-0.5 font-bold tabular-nums text-emerald-700">
-              You get {formatNairaExact(refundKobo)} back
+              You get {formatNairaExact(credit)} back
             </p>
             <p className="text-body-sm mt-1 tabular-nums text-emerald-700">
-              {refundKobo >= left
+              {credit >= left
                 ? 'Everything you paid, '
                 : `Of the ${formatNairaExact(paidKobo)} you paid, `}
               back in your Errand wallet within a minute.
+              {deductionKobo > 0 &&
+                ` (${formatNairaExact(deductionKobo)} kept as cancellation fee)`}
             </p>
           </>
         ) : (

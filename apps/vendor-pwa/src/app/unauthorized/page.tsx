@@ -26,8 +26,9 @@ export default async function UnauthorizedPage() {
         <div>
           <h1 className="text-page-title">This account has no stall yet</h1>
           <p className="text-body text-text-muted mt-2">
-            Your phone number signed in, but it is not registered as a vendor. Errand support can
-            set up your stall — have your market pitch, phone number and bank details ready.
+            Your phone number signed in, but it is not registered as a vendor. Listing your stall is
+            free (₦0 activation fee). Errand support can set up your stall — have your market pitch,
+            phone number and bank details ready.
           </p>
         </div>
         <div className="flex flex-col gap-2">

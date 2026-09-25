@@ -5,6 +5,48 @@ heading per finding, with the `path:line` that proves it.
 
 ---
 
+## Empty strings for optional time and phone settings require draft bypass (apps, 2026-09-25)
+
+`apps/admin-web/src/components/settings/draft.ts:79` and `key-meta.ts:42`. Setting draft validation
+formerly failed empty strings on `time` and `phone` types (`validation_regex_time` and
+`validation_phone`). When settings like `support.open`, `support.close` or `support.runner_phone`
+are cleared to disable hours gating or fallback to default support phone, `emptyMeans(type)`
+permits the empty string instead of rejecting with a validation error.
+
+## Rider support calls are gated by operating hours when configured (apps, 2026-09-25)
+
+`apps/runner-pwa/src/lib/settings.ts:88` and `apps/runner-pwa/src/app/(runner)/support/page.tsx:61`.
+Setting `support.runner_phone` separates rider phone support from customer inquiries (`support.phone`).
+When `support.open` and `support.close` are populated in `admin_settings`, the runner app evaluates
+`isSupportCallOpen` against the platform timezone (`time.zone`). Outside open hours, the direct
+`tel:` call button is hidden, displaying operating hours and messaging guidance, preventing missed calls
+while keeping messaging channels accessible.
+
+## Custom errands have no vendor pickup stall: handover copy must reflect rider handover (apps, 2026-09-25)
+
+`apps/customer-pwa/src/app/(customer)/orders/[id]/page.tsx:290`. Order detail screens originally showed
+"Pickup code" with instructions that "The stall checks this before handing over your items". For
+`order.type === 'custom_errand'`, there is no stall involved — the customer hands items directly to
+the rider or receives them from the rider. Branching on `order.type === 'custom_errand'` renders
+"Handover code" and "Your rider checks this when handing over your items".
+
+## Unpaid order timeout renders as clean expiration, not administrative cancellation (apps, 2026-09-25)
+
+`apps/customer-pwa/src/lib/order-care.ts:365` and `apps/customer-pwa/src/lib/order-care.ts:415`. When
+an order expires without payment, `orders_expire_unpaid` marks it `cancelled_by_admin` with
+`cancel_reason = 'unpaid_expired'`. Because `cancelled_by_admin` previously rendered generic
+"Cancelled by Errand", customers were left wondering why Errand cancelled their order. Special-casing
+`unpaid_expired` renders "Payment timed out — payment was not completed in time and no money was charged."
+
+## Customer tip sheet pre-selects default tip without disabling customer choice (apps, 2026-09-25)
+
+`apps/customer-pwa/src/app/(customer)/orders/[id]/_components/rate-and-tip.tsx:45` and
+`apps/customer-pwa/src/lib/orders.ts:107`. Setting `orders.tip_default_kobo` configures a platform-wide
+initial tip amount. If `defaultKobo > 0`, the tip drawer opens with that preset chip pre-selected, while
+preserving complete customer freedom to change, customize, or deselect the tip entirely.
+
+---
+
 ## A stall's bank details were catalogue data (supervisor, 2026-09-19)
 
 Closing one leak showed the next one. `20260919000033` replaced the table-level

@@ -45,6 +45,7 @@ interface Props {
   tipPaidKobo: number | null;
   presetsKobo: number[];
   maxTipKobo: number;
+  defaultTipKobo?: number;
 }
 
 export function RateAndTip(props: Props) {
@@ -290,12 +291,13 @@ function TipSheet({
   orderId,
   rider,
   presetsKobo,
+  defaultTipKobo = 0,
   maxTipKobo,
   open,
   onOpenChange,
 }: Props & { rider: string; open: boolean; onOpenChange: (v: boolean) => void }) {
   const router = useRouter();
-  const [amount, setAmount] = useState<number | null>(null);
+  const [amount, setAmount] = useState<number | null>(defaultTipKobo > 0 ? defaultTipKobo : null);
   const [custom, setCustom] = useState('');
   const [pending, start] = useTransition();
 

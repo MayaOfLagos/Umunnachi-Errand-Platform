@@ -207,7 +207,7 @@ export type SettingValueType =
   | ({ kind: 'integer'; min?: number; max?: number; unit?: string } & Emptiable)
   | { kind: 'boolean' }
   /** `"HH:MM"` 24-hour clock. */
-  | { kind: 'time' }
+  | ({ kind: 'time' } & Emptiable)
   /** `"YYYY-MM-DD"`, edited in a date field. */
   | { kind: 'date'; min?: string; max?: string }
   | ({ kind: 'text'; maxLength?: number; placeholder?: string; multiline?: boolean } & Emptiable)
@@ -221,7 +221,7 @@ export type SettingValueType =
       options: readonly { value: string; label: string; hint?: string }[];
     }
   /** Nigerian phone in E.164, e.g. +2348012345678. */
-  | { kind: 'phone' }
+  | ({ kind: 'phone' } & Emptiable)
   /** IANA timezone name. */
   | { kind: 'timezone' }
   /** A list of whole numbers — dispatch radii, and anything else counted. */
@@ -1099,6 +1099,17 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     type: { kind: 'kobo', minNaira: 100, maxNaira: 100000 },
   },
   {
+    key: 'orders.tip_default_kobo',
+    group: 'payments',
+    label: 'Default tip',
+    help: 'The tip amount preselected at checkout or on the tipping sheet. ₦0 means nothing is preselected (owner answer F45).',
+    type: { kind: 'kobo', minNaira: 0, maxNaira: 10000 },
+    consequence: (v) =>
+      v === 0
+        ? 'No tip is preselected; the customer chooses an amount or leaves it blank.'
+        : 'This amount is preselected on the tip sheet. Customers can change or clear it before confirming.',
+  },
+  {
     key: 'payouts.min_amount_kobo',
     group: 'payments',
     label: 'Smallest payout',
@@ -1865,20 +1876,31 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
   {
     key: 'hours.platform_open',
     group: 'hours',
-    label: 'Platform opens (not in use yet)',
-    help: 'Not in use yet. No screen shows it and nothing refuses an order before it. Night pricing is set by "Night pricing starts", not by this.',
+    label: 'Platform opens',
+    help: 'When the platform starts taking orders. Displayed on the customer and marketing sites. Not enforced unless "Enforce platform hours" is turned on.',
     type: { kind: 'time' },
     consequence: () =>
-      'Nothing changes. No screen draws this time and nothing refuses an order before it.',
+      'Displayed on customer and marketing surfaces. Orders are only refused outside this time if "Enforce platform hours" is on.',
   },
   {
     key: 'hours.platform_close',
     group: 'hours',
-    label: 'Platform closes (not in use yet)',
-    help: 'Not in use yet. No screen shows it and nothing refuses an order after it. Night pricing is set by "Night pricing ends", not by this.',
+    label: 'Platform closes',
+    help: 'When the platform stops taking orders. Displayed on the customer and marketing sites. Not enforced unless "Enforce platform hours" is turned on.',
     type: { kind: 'time' },
     consequence: () =>
-      'Nothing changes. No screen draws this time, nothing refuses an order after it, and it does not start night pricing — "Night pricing starts" does.',
+      'Displayed on customer and marketing surfaces. Orders are only refused outside this time if "Enforce platform hours" is on.',
+  },
+  {
+    key: 'hours.enforce_platform_hours',
+    group: 'hours',
+    label: 'Enforce platform hours',
+    help: 'Whether orders are blocked outside platform operating hours. Off by default (operating hours are informational only).',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? 'Customers cannot place orders outside platform opening and closing hours.'
+        : 'Platform hours are informational only — stalls can accept orders whenever their own stall is open.',
   },
   {
     key: 'hours.night_surge_start',
@@ -1915,6 +1937,27 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
       v === PLACEHOLDER_PHONE
         ? 'Still the demo number +2348012345678. Anyone who rings it reaches a stranger.'
         : null,
+  },
+  {
+    key: 'support.runner_phone',
+    group: 'support',
+    label: 'Rider support phone',
+    help: 'A dedicated phone number for riders to call for support. When empty, riders use the shared support phone.',
+    type: { kind: 'phone', emptyMeans: 'riders use the shared support phone' },
+  },
+  {
+    key: 'support.open',
+    group: 'support',
+    label: 'Support opening time',
+    help: 'When customer and rider phone support opens, in HH:MM format (e.g. 08:00) in the platform timezone. Empty means always open.',
+    type: { kind: 'time', emptyMeans: 'support is always open' },
+  },
+  {
+    key: 'support.close',
+    group: 'support',
+    label: 'Support closing time',
+    help: 'When customer and rider phone support closes, in HH:MM format (e.g. 20:00) in the platform timezone. Empty means always open. If both open and close are set, Call is hidden outside hours on the rider support page.',
+    type: { kind: 'time', emptyMeans: 'support is always open' },
   },
   {
     key: 'support.whatsapp',
@@ -2058,6 +2101,30 @@ const REGISTRY_SOURCE: readonly RegistryEntry[] = [
     consequence: () => 'Nothing changes yet. No screen reads this row.',
   },
 
+  // --- Platform & catalogue ------------------------------------------------
+  {
+    key: 'catalogue.track_stock',
+    group: 'other',
+    label: 'Track catalogue stock',
+    help: 'Whether catalogue item stock is decremented at checkout and restored on cancellation or refund. Off by default.',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? 'Stock is decremented on checkout and restored on cancel/refund.'
+        : 'Stock is checked at checkout and never decremented.',
+  },
+  {
+    key: 'onboarding.self_serve_enabled',
+    group: 'other',
+    label: 'Self-serve onboarding',
+    help: 'Whether self-serve stall onboarding is open to anyone. Off by default — applicants contact Errand ops via phone or WhatsApp.',
+    type: { kind: 'boolean' },
+    consequence: (v) =>
+      v === true
+        ? 'Anyone can submit a stall application form.'
+        : 'Stall registration requires contacting Errand ops via WhatsApp or phone.',
+  },
+
   // --- Feature flags (read-only here) --------------------------------------
   {
     key: 'features.diaspora_mode',
@@ -2140,6 +2207,8 @@ const PREFIX_GROUP: Record<string, SettingGroup> = {
   kyc: 'support',
   brand: 'support',
   features: 'features',
+  catalogue: 'other',
+  onboarding: 'other',
 };
 
 /**

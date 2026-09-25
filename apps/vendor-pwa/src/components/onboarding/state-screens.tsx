@@ -153,8 +153,9 @@ export function IntroBanner() {
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-semibold">Let&apos;s get your stall verified</p>
         <p className="text-text-muted mt-0.5 text-[13.5px]">
-          A few details about your business, so customers can trust you and Errand knows who to pay.
-          We save each answer as you go — come back any time.
+          Listing your stall is free (₦0 activation fee). A few details about your business, so
+          customers can trust you and Errand knows who to pay. We save each answer as you go — come
+          back any time.
         </p>
       </div>
     </div>

@@ -56,19 +56,33 @@ export function autoDeclineEnabled(settings: Record<string, unknown>): boolean |
   return typeof raw === 'boolean' ? raw : null;
 }
 
+/**
+ * `orders.unpaid_expiry_minutes`, or 30 default if missing.
+ */
+export function unpaidExpiryMinutes(settings: Record<string, unknown>): number | null {
+  const raw = settings['orders.unpaid_expiry_minutes'];
+  const n = typeof raw === 'number' ? raw : Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 30;
+}
+
 /** The Orders page's info line, from the settings rather than from a sentence. */
 export function acceptRuleInfo(settings: Record<string, unknown>): string {
   const opening = 'New orders arrive on their own — there is no need to refresh.';
+  const unpaid = unpaidExpiryMinutes(settings);
+  const unpaidSentence = unpaid
+    ? ` Unpaid orders never reach your queue, and cancel automatically after ${minutesPhrase(unpaid)}.`
+    : ' Unpaid orders never reach your queue.';
+
   const minutes = acceptTimeoutMinutes(settings);
-  if (minutes === null) return opening;
+  if (minutes === null) return `${opening}${unpaidSentence}`;
 
   const within = `Accept within ${minutesPhrase(minutes)}`;
   switch (autoDeclineEnabled(settings)) {
     case true:
-      return `${opening} ${within}: after that Errand declines the order for you and refunds the customer in full.`;
+      return `${opening} ${within}: after that Errand declines the order for you and refunds the customer in full.${unpaidSentence}`;
     case false:
-      return `${opening} ${within} so the customer is not left waiting. Errand is not declining late orders for you at the moment, so one left sitting stays yours.`;
+      return `${opening} ${within} so the customer is not left waiting. Errand is not declining late orders for you at the moment, so one left sitting stays yours.${unpaidSentence}`;
     default:
-      return `${opening} ${within}: a late order can be declined for you, and the customer is refunded in full when it is.`;
+      return `${opening} ${within}: a late order can be declined for you, and the customer is refunded in full when it is.${unpaidSentence}`;
   }
 }

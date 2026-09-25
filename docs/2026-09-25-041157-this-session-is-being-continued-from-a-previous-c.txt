@@ -1,0 +1,1953 @@
+ ▐▛███▛█   Claude Code v2.1.278
+▝▜██████▀  Opus 5 · Claude Max
+  ▝▝ ▝▝    ~\errand_app
+
+
+● Everything is green and every setting the agents flipped is back at its wave-A
+  value. Pushing to GitHub, and reading the full list of your open questions so
+  I can bring it to you.
+
+  Pushed to main, read 1 file (ctrl+o to expand)
+  ⎿  Read ..\.claude\projects\C--Users-DELL-errand-app\memory\project_admin_cont
+     rol_build.md (26 lines)
+  ⎿  Read docs\admin-control-build\05-REQUESTS.md (127 lines)
+  ⎿  Referenced file docs\admin-control-build\04-FINDINGS.md
+  ⎿  Read ..\.claude\projects\C--Users-DELL-errand-app\memory\project_fix_second
+     _build.md (36 lines)
+  ⎿  Read docs\admin-control-build\02-CONTRACT.md (162 lines)
+  ⎿  Skills restored (workflow-authoring, nextjs-developer, frontend-design, 
+     artifact-design, artifact-capabilities, dataviz, claude-in-chrome, 
+     fine-tuning-expert)
+
+● Pushed — main is now 4450f24 on GitHub. Now the list you asked for. Let me
+  pull the last source: the admin agent's own owner list.
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Push is done. Now the deliverable — the full list of your unanswered
+  questions. Let me set up a page you can answer on, so your answers come back
+  to me rather than getting lost in chat.
+
+  Searched for 1 pattern, listed 2 directories, ran 1 shell command (ctrl+o to expand)
+
+● Now the page itself.
+
+  Made 1 scratchpad edit +545 (ctrl+o to expand)
+
+● Artifact("owner-decisions.html")
+  ⎿  Published ⧉ https://claude.ai/artifact/WJ7VpPTPBTzFhzmyBViNpA
+
+  Wrote 1 memory (ctrl+o to expand)
+
+● Everything's merged, pushed and green. Here's the list you asked for — every
+  question I've put to you that never got a final answer, in one place.
+
+  The page: ⧉ https://claude.ai/artifact/WJ7VpPTPBTzFhzmyBViNpA — 53 rows, each
+  with what happens today, what I'd do, and the admin setting that will hold
+  your answer. Tap "Go with that" or write what you want instead; the answers
+  save into the page itself, so I read them back straight from there rather than
+  you retyping into chat. (There's a Copy button at the bottom as a fallback.)
+
+  Nothing on it is blocking. Every one already runs on a safe default, and after
+  this build every default is a setting — so if you never answer a single row,
+  nothing breaks.
+
+  The twelve that only you can answer (no default can invent these):
+
+  1. Support phone + WhatsApp — both still +2348012345678, the demo number I
+     seeded. Every Call and Chat button in three apps points at it.
+  2. Which domain we buy — this one answer unblocks the next four.
+  3. support@ / ops@ / feedback@ — all three empty, so the customer support
+     pages offer no email and the admin sidebar draws no links.
+  4. payments.fallback_email_domain — still errand.ng, which nobody owns. Every
+     phone-only customer's Paystack receipt goes to a domain we don't control.
+  5. The Eke date — 2026-09-09, set by a QA admin on seeding day. Nobody asked
+     the market. Every market-day price counts from it.
+  6. Termii sender ID — unapproved, and approval takes days. Worth applying
+     today whatever else happens.
+  7. Who reviews stall/rider applications, and who proof-reads Igbo — two names.
+     The second is why the apps are still English-only.
+  8. Ikenna Gas & Household and Uche Suya Spot — trading open without approved
+     KYC (40 and 30 orders). The fix-first build closed both. Approve their KYC
+     or leave them shut.
+
+  The handful I'd most like a yes or no on, because they cost money either way:
+
+  - Riders paying 10% from day one — you can set it to 0 for a launch month in
+    one click; 0% buys riders fast.
+  - ₦600 minimum delivery fee — the pitch document still says ₦800–₦3,500 and
+    contradicts the app. I'd keep ₦600 and fix the document.
+  - A stall cooked, no rider came — Errand pays it nothing today. I've
+    recommended a setting at 0 so you can switch on a make-good the first time
+    it costs you a good stall.
+  - Two plan features that sell nothing — vendor Pro's priority dispatch and
+    Runner Pro's surge access. Untick each in one click, or I build them.
+  - Hosting — you asked, I said Vercel, you never said yes. It's on the list as
+    mine to be overruled.
+
+  Also on the page, at the bottom: eight calls I made on your behalf to finish a
+  build — no back-pay for the wrong commission, refunds never exceeding what
+  was paid, cancellation split applying forward only. Those are the ones worth a
+  skim even if you skip the rest.
+
+✻ Cooked for 3h 40m 21s · done Saturday 3:16 AM
+
+❯ Errand owner decisions, 19 Sep 2026                                           
+                                                                                
+  F28a — The real support phone number                                          
+    AGREED with the recommendation                                              
+                                                                                
+  F28b — The real support WhatsApp number                                       
+    AGREED with the recommendation                                              
+                                                                                
+  F49 — Which domain do we buy?                                                 
+    MY CALL: we will buy domain end of today, either erranda.ng, errandapp.ng,  
+  useerrand.ng or something else, as errand.ng is not available.                
+                                                                                
+  F27a — The support email customers, stalls and riders see                     
+    MY CALL: seed it sample email first                                         
+                                                                                
+  F27b — The ops inbox the admin sidebar links to                               
+    AGREED with the recommendation                                              
+                                                                                
+  F27c — The feedback inbox the admin sidebar links to                          
+    AGREED with the recommendation                                              
+                                                                                
+  K7 — Where a phone-only customer's Paystack receipt goes                      
+    MY CALL: we will buy domain end of today                                    
+                                                                                
+  F37 — Was 9 September 2026 really an Eke day?                                 
+    MY CALL: yes, correct                                                       
+                                                                                
+  F51 — Termii sender ID approval                                               
+    MY CALL: pending approval                                                   
+                                                                                
+  F32 — Who reviews a stall or rider application?                               
+    AGREED with the recommendation                                              
+                                                                                
+  F48 — Who is the native Igbo proof-reader?                                    
+    AGREED with the recommendation                                              
+                                                                                
+  KYC2 — Two stalls I closed for trading without approved KYC                   
+    AGREED with the recommendation                                              
+
+● Good — that's the twelve that matter. Let me apply what I can apply today and
+  record the rest.
+
+  Searched for 2 patterns, listed 3 directories, ran 3 shell commands (ctrl+o to expand)
+
+● Applying the answers. First the database — the three sample addresses and a
+  record of your Eke confirmation.
+
+● Write(supabase\migrations\20260919000010_the_owners_answers_of_19_september.sq
+       l)
+  ⎿  Wrote 44 lines to supabase\migrations\20260919000010_the_owners_answer
+     s_of_19_september.sql
+       1 -- The owner's answers of 2026-09-19, from the decision list
+         ").
+       3 --
+         n action the
+         ain, the Termii
+       6 -- sender ID, the two names) or a rule that changes no value (th
+       7 -- stay closed until their KYC is approved).
+       8 --
+         ples rather than
+         draw their link
+     … +53 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Update(apps\admin-web\src\components\settings\key-meta.ts)
+  ⎿  Added 4 lines, removed 2 lines
+      303    /**
+      304     * True when an empty or placeholder value is something the 
+           owner still has to
+      305     * decide, rather than a deliberate setting. Drives the "Nee
+           ds the owner"
+      306 -   * panel at the top of the page.                            
+      306 +   * panel at the top of the page. `all` carries every setting
+          +'s value, for the                                             
+      307 +   * few rows whose answer lives in a second setting — the Eke
+          + date and its                                                 
+      308 +   * confirmation are the only pair today.                    
+      309     */
+      308 -  ownerMustSet?: (value: unknown) => string | null;           
+      310 +  ownerMustSet?: (value: unknown, all: ReadonlyMap<string, unk
+          +nown>) => string | null;                                      
+      311    /**
+      312     * Position within the group, following docs/CONFIG.md rathe
+           r than the
+      313     * alphabet — "Base delivery fee" then "Fee per kilometre", 
+           not
+
+● Update(apps\admin-web\src\components\settings\key-meta.ts)
+  ⎿  Added 2 lines, removed 1 line
+      1878  
+      1879  export function ownerTodosFor(rows: readonly { key: string; v
+            alue: unknown }[]): OwnerTodo[] {
+      1880    const out: OwnerTodo[] = [];
+      1881 +  const all = new Map<string, unknown>(rows.map((r) => [r.key
+           +, r.value]));                                                
+      1882    for (const row of rows) {
+      1883      const meta = metaFor(row.key);
+      1883 -    const reason = meta.ownerMustSet?.(row.value) ?? null;   
+      1884 +    const reason = meta.ownerMustSet?.(row.value, all) ?? nul
+           +l;                                                           
+      1885      if (reason) out.push({ key: row.key, label: meta.label, g
+            roup: meta.group, reason });
+      1886    }
+      1887    return out.sort((a, b) => metaFor(a.key).order - metaFor(b.
+            key).order);
+
+● Update(apps\admin-web\src\components\settings\key-meta.ts)
+  ⎿  Added 14 lines
+      329  /** The placeholder Paystack domain — nobody has bought it (ow
+           ner question F49). */
+      330  export const PLACEHOLDER_EMAIL_DOMAIN = 'errand.ng';
+      331  
+      332 +/**                                                           
+      333 + * A contact address is still the owner's to set while it is e
+          +mpty, and equally                                             
+      334 + * while it sits on the domain nobody has bought: the three ad
+          +dresses ship as                                               
+      335 + * samples on errand.ng so the links can be seen working, whic
+          +h is exactly why                                              
+      336 + * they must keep asking to be replaced (owner answers of 2026
+          +-09-19, F27/F49).                                             
+      337 + */                                                           
+      338 +function contactTodo(value: unknown, whenEmpty: string, whenSa
+          +mple: string): string | null {                                
+      339 +  if (value === '' || value == null) return whenEmpty;        
+      340 +  return typeof value === 'string' &&                         
+      341 +    value.toLowerCase().endsWith(`@${PLACEHOLDER_EMAIL_DOMAIN}
+          +`)                                                            
+      342 +    ? whenSample                                              
+      343 +    : null;                                                   
+      344 +}                                                             
+      345 +                                                              
+      346  function num(value: unknown): number | null {
+      347    return typeof value === 'number' && Number.isFinite(value) ?
+            value : null;
+      348  }
+
+● Update(apps\admin-web\src\components\settings\key-meta.ts)
+  ⎿  Added 6 lines, removed 4 lines
+      1627      key: 'support.email',
+      1628      group: 'support',
+      1629      label: 'Support email (customers, stalls and riders)',
+      1630 -    help: 'The address the three support pages offer. Empty —
+           - as it ships — draws no email option at all, which is better 
+           -than an address that bounces. Fill it in when the domain exis
+           -ts.',                                                        
+      1630 +    help: 'The address the three support pages offer. It hold
+           +s a sample on errand.ng until the real domain is bought. Empt
+           +y draws no email option at all, which is better than an addre
+           +ss that bounces.',                                           
+      1631      type: {
+      1632        kind: 'email',
+      1633        placeholder: 'help@example.com',
+      1634        emptyMeans: 'no email option is shown on any support pa
+            ge',
+      1635      },
+      1636      ownerMustSet: (v) =>
+      1637 -      v === '' || v == null                                  
+      1638 -        ? 'Empty, so no support email is offered to anybody. 
+           -Needs a domain Errand owns.'                                 
+      1639 -        : null,                                              
+      1637 +      contactTodo(                                           
+      1638 +        v,                                                   
+      1639 +        'Empty, so no support email is offered to anybody. Ne
+           +eds a domain Errand owns.',                                  
+      1640 +        'A sample address on errand.ng, which nobody has boug
+           +ht — every customer, stall and rider is being offered an addr
+           +ess that bounces.',                                          
+      1641 +      ),                                                     
+      1642      consequence: (v) =>
+      1643        v === ''
+      1644          ? 'The email option disappears from the customer, sta
+            ll and rider support pages. Phone and WhatsApp are unaffected
+            .'
+
+● Update(apps\admin-web\src\components\settings\key-meta.ts)
+  ⎿  Added 5 lines, removed 3 lines
+      1655        emptyMeans: 'the Support link is not drawn in the sideb
+            ar',
+      1656      },
+      1657      ownerMustSet: (v) =>
+      1658 -      v === '' || v == null                                  
+      1659 -        ? 'Empty, so the Support link is missing from the adm
+           -in sidebar. No domain has been bought yet.'                  
+      1660 -        : null,                                              
+      1658 +      contactTodo(                                           
+      1659 +        v,                                                   
+      1660 +        'Empty, so the Support link is missing from the admin
+           + sidebar. No domain has been bought yet.',                   
+      1661 +        'A sample address on errand.ng, which nobody has boug
+           +ht — the sidebar link writes to a mailbox that does not exist
+           +.',                                                          
+      1662 +      ),                                                     
+      1663    },
+      1664    {
+      1665      key: 'admin.feedback_email',
+
+● Update(apps\admin-web\src\components\settings\key-meta.ts)
+  ⎿  Added 5 lines, removed 3 lines
+      1672        emptyMeans: 'the Feedback link is not drawn in the side
+            bar',
+      1673      },
+      1674      ownerMustSet: (v) =>
+      1675 -      v === '' || v == null                                  
+      1676 -        ? 'Empty, so the Feedback link is missing from the ad
+           -min sidebar. No domain has been bought yet.'                 
+      1677 -        : null,                                              
+      1675 +      contactTodo(                                           
+      1676 +        v,                                                   
+      1677 +        'Empty, so the Feedback link is missing from the admi
+           +n sidebar. No domain has been bought yet.',                  
+      1678 +        'A sample address on errand.ng, which nobody has boug
+           +ht — the sidebar link writes to a mailbox that does not exist
+           +.',                                                          
+      1679 +      ),                                                     
+      1680    },
+      1681    {
+      1682      key: 'support.hours',
+● Now the Eke rule, so a confirmed date stops nagging.
+
+● Update(apps\admin-web\src\components\settings\key-meta.ts)
+  ⎿  Added 7 lines, removed 4 lines
+      1237      label: 'A date that fell on Eke',
+      1238      help: 'The four-day Igbo week — Eke, Orie, Afọ, Nkwọ — is
+             counted from this date. Correct it once and every app, every
+             price and every dashboard agrees.',
+      1239      type: { kind: 'date', min: '2000-01-01', max: '2100-01-01
+            ' },
+      1240 -    ownerMustSet: (v) =>                                     
+      1241 -      typeof v === 'string' && v !== ''                      
+      1242 -        ? `Set to ${v}. Nobody has confirmed with the market 
+           -that this really was an Eke day, and every market-day price d
+           -epends on it.`                                               
+      1243 -        : 'Not set. Market day cannot be worked out at all un
+           -til a real Eke date is entered.',                            
+      1240 +    ownerMustSet: (v, all) => {                              
+      1241 +      if (typeof v !== 'string' || v === '')                 
+      1242 +        return 'Not set. Market day cannot be worked out at a
+           +ll until a real Eke date is entered.';                       
+      1243 +      const confirmedBy = all.get('market.eke_epoch_confirmed
+           +_by');                                                       
+      1244 +      if (typeof confirmedBy === 'string' && confirmedBy.trim
+           +() !== '') return null;                                      
+      1245 +      return `Set to ${v}. Nobody has confirmed with the mark
+           +et that this really was an Eke day, and every market-day pric
+           +e depends on it.`;                                           
+      1246 +    },                                                       
+      1247      consequence: () =>
+      1248        'Every app’s idea of today’s market day moves at once, 
+            and with it the market-day multiplier on the Pricing tab. Get
+             it wrong by one day and Errand charges a surge on the wrong 
+            day, every four days, for ever.',
+      1249    },
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Update(apps\admin-web\src\components\settings\key-meta.ts)
+  ⎿  Added 16 lines
+      1247      consequence: () =>
+      1248        'Every app’s idea of today’s market day moves at once, 
+            and with it the market-day multiplier on the Pricing tab. Get
+             it wrong by one day and Errand charges a surge on the wrong 
+            day, every four days, for ever.',
+      1249    },
+      1250 +  {                                                          
+      1251 +    key: 'market.eke_epoch_confirmed_by',                    
+      1252 +    group: 'market',                                         
+      1253 +    label: 'Eke date — who confirmed it',                    
+      1254 +    help: 'Who checked with the market that the date above re
+           +ally fell on Eke, and when. Filling this in takes the date of
+           +f the "Needs the owner" list; emptying it puts it back. Empty
+           + it whenever the date changes, until somebody has checked the
+           + new one.',                                                  
+      1255 +    type: {                                                  
+      1256 +      kind: 'text',                                          
+      1257 +      maxLength: 120,                                        
+      1258 +      placeholder: 'Owner, 2026-09-19',                      
+      1259 +      emptyMeans: 'nobody has confirmed the date, so it stays
+           + on the owner’s list',                                       
+      1260 +    },                                                       
+      1261 +    consequence: (v) =>                                      
+      1262 +      v === ''                                               
+      1263 +        ? 'The Eke date goes back to the top of Settings as s
+           +omething the owner still has to confirm. No price changes.'  
+      1264 +        : 'The Eke date stops asking to be confirmed. No pric
+           +e changes — this records who checked, nothing more.',        
+      1265 +  },                                                         
+      1266  
+      1267    // --- Timings --------------------------------------------
+            -----------------
+      1268    {
+
+● Now a one-command switch for when the domain lands today.
+
+● Write(scripts\ops\set-domain.mjs)
+  ⎿  Wrote 142 lines to scripts\ops\set-domain.mjs
+       1 #!/usr/bin/env node
+       3  * Move every setting that names Errand's domain to the domain w
+         e actually own.
+       4  *
+       6  *   node scripts/ops/set-domain.mjs errandapp.ng --dry
+       7  *   node scripts/ops/set-domain.mjs errandapp.ng --support=help
+       8  *
+       9  * Four settings carry the domain, and until it is bought all fo
+         ur sit on
+         owner" panel
+     … +160 lines (ctrl+o to expand)
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Update(scripts\ops\set-domain.mjs)
+  ⎿  Added 6 lines, removed 4 lines
+       94    const admin = JSON.parse(readFileSync('.qa/credentials.json'
+           , 'utf8'));
+       95    const token = await signIn(admin.email, admin.password);
+       96  
+       97 -  const before = await rpc(token, 'admin_settings_list', {}); 
+       98 -  const now = new Map(                                        
+       99 -    (Array.isArray(before.body) ? before.body : []).map((r) =>
+          - [r.key, r.value]),                                           
+      100 -  );                                                          
+       97 +  const read = await fetch(`${U}/rest/v1/admin_settings_with_p
+          +ending?select=key,value`, {                                   
+       98 +    headers: H(token),                                        
+       99 +  });                                                         
+      100 +  const rows = await read.json().catch(() => null);           
+      101 +  if (!Array.isArray(rows)) throw new Error('could not read th
+          +e settings as this admin');                                   
+      102 +  const now = new Map(rows.map((r) => [r.key, r.value]));     
+      103  
+      104    console.log(`\nErrand domain -> ${domain}${dry ? '   (dry ru
+           n, nothing written)' : ''}\n`);
+      105    let failed = 0;
+
+● Now push the migration and regenerate types.
+
+  Searched for 2 patterns, listed 1 directory, ran 9 shell commands (ctrl+o to expand)
+
+● Update(docs\CONFIG.md)
+  ⎿  Added 20 lines, removed 7 lines
+      169  
+      170  ### Contact + support
+      171  
+      172 -| Key                | Type   | Default               | Descri
+          -ption               |                                         
+      173 -| ------------------ | ------ | --------------------- | ------
+          -------------------- |                                         
+      174 -| `support.phone`    | string | `+2348012345678`      | Displa
+          -yed to customers    |                                         
+      175 -| `support.whatsapp` | string | `+2348012345678`      | Suppor
+          -t WhatsApp deeplink |                                         
+      176 -| `support.hours`    | string | `Mon–Sun 07:00–22:00` | Displa
+          -y copy              |                                         
+      177 -| `brand.name`       | string | `Errand`              | Displa
+          -yed everywhere      |                                         
+      178 -| `brand.tagline`    | string | `Errands, done.`      | Market
+          -ing tagline         |                                         
+      172 +| Key                     | Type   | Default                | 
+          +Description                                                   
+          +                               |                              
+      173 +| ----------------------- | ------ | ---------------------- | 
+          +--------------------------------------------------------------
+          +------------------------------ |                              
+      174 +| `support.phone`         | string | `+2348012345678`       | 
+          +Displayed to customers. **Still the demo number** — owner acti
+          +on, see `OWNER-DECISIONS.md`   |                              
+      175 +| `support.whatsapp`      | string | `+2348012345678`       | 
+          +Support WhatsApp deeplink. Still the demo number              
+          +                                |                             
+      176 +| `support.hours`         | string | `Mon–Sun 07:00–22:00`  | 
+          +Display copy                                                  
+          +                                |                             
+      177 +| `support.email`         | string | `support@errand.ng`    | 
+          +The three support pages' email. A **sample** until the domain 
+          +is bought; empty hides the link |                             
+      178 +| `admin.support_email`   | string | `ops@errand.ng`        | 
+          +Admin sidebar → Support. Private, sample until the domain is b
+          +ought; empty hides the link     |                             
+      179 +| `admin.feedback_email`  | string | `feedback@errand.ng`   | 
+          +Admin sidebar → Feedback. Private, sample until the domain is 
+          +bought; empty hides the link    |                             
+      180 +| `brand.name`            | string | `Errand`               | 
+          +Displayed everywhere                                          
+          +                                |                             
+      181 +| `brand.tagline`         | string | `Errands, done.`       | 
+          +Marketing tagline                                             
+          +                                |                             
+      182  
+      183 +`scripts/ops/set-domain.mjs <domain>` moves the three addresse
+          +s and                                                         
+      184 +`payments.fallback_email_domain` to the real domain in one com
+          +mand.                                                         
+      185 +                                                              
+      186 +### Market days                                               
+      187 +                                                              
+      188 +| Key                             | Type   | Default          
+          +   | Description                                              
+          +                                         |                    
+      189 +| ------------------------------- | ------ | -----------------
+          +-- | ---------------------------------------------------------
+          +------------------------------------------ |                  
+      190 +| `market.eke_epoch_date`         | date   | `2026-09-09`     
+          +   | The date the four-day Igbo week counts from. Confirmed by
+          + the owner on 2026-09-19                  |                   
+      191 +| `market.eke_epoch_confirmed_by` | string | `Owner, 2026-09-1
+          +9` | Who checked it with the market. Empty puts the date back 
+          +in the admin's "Needs the owner" panel    |                   
+      192 +                                                              
+      193  ### Feature flags
+      194  
+      195  | Key                          | Type | Default | Description 
+                      |
+
+● Write(docs\OWNER-DECISIONS.md)
+  ⎿  Wrote 74 lines to docs\OWNER-DECISIONS.md
+       1 # Owner decisions
+       3 Product calls only the owner can make, and what each one changed
+         . The question
+         h is where they
+         r answers on is
+       6 the decision artifact (https://claude.ai/artifact/WJ7VpPTPBTzFhz
+       7 answers are stored with the artifact, not here.
+       8 
+         it. Where the
+          chose it and
+     … +144 lines (ctrl+o to expand)
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+● Background command "Start the admin dev server on a spare port" completed
+(exit code 0)
+
+  Made 1 scratchpad edit +35, pushed to main, searched for 1 pattern, read 2 files, ran 14 shell commands (ctrl+o to expand)
+
+● Artifact(read database https://claude.ai/artifact/WJ7VpPTPBTzFhzmyBViNpA)
+  ⎿  read 27 documents
+
+● Your answers are on the page too — 27 of them, not just the twelve. Let me
+  check one thing before I report back.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All twelve are applied and pushed. Reading the page, you answered fifteen more
+  — let me record those too before they get lost.
+
+● Update(docs\OWNER-DECISIONS.md)
+  ⎿  Added 24 lines
+      42  
+      43  Applied by `supabase/migrations/20260919000010_the_owners_answe
+          rs_of_19_september.sql`.
+      44  
+      45 +## The same day: fifteen more, from the decision artifact      
+      46 +                                                               
+      47 +Answered on the page rather than in chat. Read back with `Artif
+         +actData` from                                                  
+      48 +collection `answers` on the artifact above. **None of these is 
+         +built yet** —                                                  
+      49 +they are the contract for the next build.                      
+      50 +                                                               
+      51 +| ID  | Answer                                                 
+         +                                                               
+         +                   | What it means to build                    
+         +                                                               
+         +                                     |                         
+      52 +| --- | -------------------------------------------------------
+         +---------------------------------------------------------------
+         +------------------ | ------------------------------------------
+         +---------------------------------------------------------------
+         +-------------------------------------- |                       
+      53 +| F5  | Not the recommendation: the platform should **hold** th
+         +e customer's payment and do the refund itself, so any fee or pe
+         +nalty comes off it | Needs refining with the owner before it is
+         + built — it changes failed dispatch from an automatic full refu
+         +nd to a platform-issued one           |                        
+      54 +| F7  | "Customer will never withdraw, only spend on the platfo
+         +rm"                                                            
+         +                   | Already true. Settle it as permanent: `wal
+         +let.customer_withdrawals_enabled` stays false, and the wallet p
+         +age says so plainly                    |                       
+      55 +| F8  | Admin sets the minutes; **default 30**                 
+         +                                                               
+         +                   | New `orders.unpaid_expiry_minutes` = 30 **
+         +and the job that enforces it** — nothing expires an unpaid `cre
+         +ated` order today                     |                        
+      56 +| F9  | No maximum top-up, keep the ₦500 minimum, but **rate-li
+         +mit every wallet money endpoint** (frequency and amount per win
+         +dow, Uber-style)    | New work: per-customer limits on top-ups 
+         +and wallet spend, admin-set, refusing with a clear message     
+         +                                       |                       
+      57 +| F16 | Customers only                                         
+         +                                                               
+         +                   | Nothing to build                          
+         +                                                               
+         +                                     |                         
+      58 +| F19 | 10% / ₦200 — and the admin must be able to change it at
+         + any time                                                      
+         +                  | Already true: `pricing.runner_commission_pc
+         +t` (10) and `pricing.runner_commission_max_kobo` (₦200) are bot
+         +h editable on Settings → Pricing     |                         
+      59 +| F20 | No commission on money Errand adds to get a trip covere
+         +d                                                              
+         +                    | `pricing.commission_on_boost` = false, re
+         +ad by the rider settlement                                     
+         +                                      |                        
+      60 +| F21 | The stricter of the stall and category minimum wins    
+         +                                                               
+         +                    | `pricing.min_order_rule` = stricter      
+         +                                                               
+         +                                      |                        
+      61 +| F22 | Keep ₦600 — until an **ErrandPass** exists: a customer 
+         +subscription (week/month/year) for free or discounted delivery 
+         +                   | Keep ₦600 now. ErrandPass reopens F26 ("no
+         + customer plan") as a future product, not this build           
+         +                                      |                        
+      62 +| F23 | Straight-line distance stands                          
+         +                                                               
+         +                   | `pricing.road_distance_factor` = 1.0      
+         +                                                               
+         +                                     |                         
+      63 +| F24 | Say in writing that stalls pay no activation fee       
+         +                                                               
+         +                    | Public `pricing.vendor_activation_fee_kob
+         +o` = 0, stated on the stall terms                              
+         +                                      |                        
+      64 +| F25 | Show the standard commission to applicants and signed-i
+         +n stalls, never publicly                                       
+         +                   | `pricing.publish_commission`              
+         +                                                               
+         +                                     |                         
+      65 +| F54 | Referrals already applied are honoured when the program
+         +me is switched off                                             
+         +                  | Already built (K2)                         
+         +                                                               
+         +                                    |                          
+      66 +| F55 | Not the recommendation — **no note left**              
+         +                                                               
+         +                   | Needs the owner: build priority dispatch a
+         +nd surge access, or untick them from the plans?                
+         +                                      |                        
+      67 +| F57 | Any delivered order counts as the friend's first, erran
+         +d or stall order                                               
+         +                  | Already built (K2)                         
+         +                                                               
+         +                                    |                          
+      68 +                                                               
+      69  ### Still owed by the owner
+      70  
+      71  1. The real support phone and WhatsApp numbers.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Recorded and pushed. Two of your fifteen need you again before I can build
+  them.
+
+● User answered Claude's questions:
+  ⎿  · F5 — you said the platform should hold the customer's money and do the 
+     refund itself, with any fee or penalty coming off it. Which shape is that? 
+     → Refund lands as wallet credit (Recommended)
+     · F55 — vendor Pro sells "priority dispatch" and Runner Pro sells "surge 
+     access". Neither does anything. You picked "something else" but left no 
+     note. → Build both, keep selling them
+
+● Both decided. That gives me a complete contract for the next build — let me
+  set it up the way the last four ran.
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● The contract is complete. Writing the build docs.
+
+● Write(docs\owner-answers-build\00-BRIEF.md)
+  ⎿  Wrote 74 lines to docs\owner-answers-build\00-BRIEF.md
+       1 # Owner-answers build — brief
+       3 Started 2026-09-19 from `main` after the admin-control build mer
+         ged. Everything
+       4 here comes from the owner's own answers on the decision list, re
+       5 `docs/OWNER-DECISIONS.md`. Nothing in this build is invented: if
+          an item is not
+       7 
+       8 ## The decisions this build implements
+       9 
+          platform holds
+     … +107 lines (ctrl+o to expand)
+
+● Write(docs\owner-answers-build\01-CONTRACT.md)
+  ⎿  Wrote 120 lines to docs\owner-answers-build\01-CONTRACT.md
+       1 # Owner-answers build — contract
+       3 Every item names the owner answer it comes from. Read `00-BRIEF.
+       4 `docs/OWNER-DECISIONS.md` for the answers in the owner's own wor
+         ds.
+       6 **Every new setting**: a row in `admin_settings` with a plain `d
+       7 right `is_public`, a `key-meta.ts` entry with a plain label and 
+       8 matches its shape (never raw JSON for a list or a map), and ever
+         y surface that
+         s otherwise. A
+         by a fallback.
+     … +187 lines (ctrl+o to expand)
+
+● Write(docs\owner-answers-build\02-GUIDELINES.md)  ⎿  Wrote 81 lines to docs\owner-answers-build\02-GUIDELINES.md
+       1 # Owner-answers build — guidelines
+       3 ## Ownership
+       4 
+           | Owner        |
+         - | ------------ |
+       7 | Refund paths, wallet RPCs, `platform_ledger` sources, rate che
+       8 | Migrations `20260919000020`–`029`                             
+            | Refunds      |
+         b  | Plans-Guards |
+            | Plans-Guards |
+     … +105 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Worktrees are up. Launching wave A — two Opus agents.
+
+● 2 background agents launched (↓ to manage)
+   ├ Refunds agent, owner-answers build
+   └ Plans-Guards agent, owner-answers build
+
+  Ran 1 shell command, wrote 1 memory (ctrl+o to expand)
+
+● Applied, recorded, and the rest is now a build that's running.
+
+  Your twelve, live in the database
+  - The three addresses are seeded as samples — support@, ops@,
+    feedback@errand.ng. The customer, stall and rider support pages now offer an
+    email, and the admin sidebar draws both links. They deliberately sit on the
+    unbought domain, and I taught the "Needs the owner" panel to flag an
+    address there exactly as it flags an empty one, so nothing quietly ships
+    pointing at a mailbox that doesn't exist.
+  - The Eke date is confirmed and stops nagging. That's a new setting of its
+    own, market.eke_epoch_confirmed_by = "Owner, 2026-09-19" — empty it and the
+    date goes back on the list, which is what should happen if the market ever
+    says otherwise.
+  - The panel went from 7 rows to 6. What's left on it: the phone, the WhatsApp,
+    and the four things waiting on the domain.
+  - When you've bought it tonight: node scripts/ops/set-domain.mjs errandapp.ng
+    moves all four settings in one command, through the same admin path the
+    Settings page uses, with the change recorded in history.
+  - Everything is in docs/OWNER-DECISIONS.md and pushed.
+
+  You answered 27 rows, not 12 — the other fifteen were sitting on the page. I
+  read them off it and recorded them all. Four were already true (F7, F16, F19 —
+  commission and the ₦200 cap are both editable on Settings → Pricing — F54,
+  F57). Your ErrandPass idea is noted as a future product: it reopens the "no
+  customer plan" decision, and it's the thing that would move the ₦600 floor.
+
+  The remaining nine became a build, launched just now. Two Opus agents in their
+  own worktrees:
+  - Refunds — your F5 answer: every refund becomes Errand wallet credit
+    instantly, a setting can deduct a fee or penalty (shipping at ₦0 so no live
+    order moves), and a card refund becomes something an admin does
+    deliberately. Plus spend-only made permanent, and the wallet rate limits you
+    asked for.
+  - Plans-Guards — priority dispatch and surge access built for real inside
+    ADR-004 (a Pro stall gets to riders faster, never higher in a customer's
+    list), unpaid orders expiring after your 30 minutes with the cron job that
+    enforces it, and the five pricing answers as settings.
+
+  Contract's in docs/owner-answers-build/. I'll report when they're in and
+  merged.
+
+  Still yours: the support phone and WhatsApp, the domain, a named application
+  reviewer, a named Igbo proof-reader, and Termii's approval landing.
+
+✻ Cooked for 25m 8s · done Saturday 3:53 AM
+
+❯ Errand owner decisions, 19 Sep 2026                                           
+                                                                                
+  F28a — The real support phone number                                          
+    AGREED with the recommendation                                              
+                                                                                
+  F28b — The real support WhatsApp number                                       
+    AGREED with the recommendation                                              
+                                                                                
+  F49 — Which domain do we buy?                                                 
+    MY CALL: we will buy domain end of today, either erranda.ng, errandapp.ng,  
+  useerrand.ng or something else, as errand.ng is not available.                
+                                                                                
+  F27a — The support email customers, stalls and riders see                     
+    MY CALL: seed it sample email first                                         
+                                                                                
+  F27b — The ops inbox the admin sidebar links to                               
+    AGREED with the recommendation                                              
+                                                                                
+  F27c — The feedback inbox the admin sidebar links to                          
+    AGREED with the recommendation                                              
+                                                                                
+  K7 — Where a phone-only customer's Paystack receipt goes                      
+    MY CALL: we will buy domain end of today                                    
+                                                                                
+  F37 — Was 9 September 2026 really an Eke day?                                 
+    MY CALL: yes, correct                                                       
+                                                                                
+  F51 — Termii sender ID approval                                               
+    MY CALL: pending approval                                                   
+                                                                                
+  F32 — Who reviews a stall or rider application?                               
+    AGREED with the recommendation                                              
+                                                                                
+  F48 — Who is the native Igbo proof-reader?                                    
+    AGREED with the recommendation                                              
+                                                                                
+  KYC2 — Two stalls I closed for trading without approved KYC                   
+    AGREED with the recommendation                                              
+                                                                                
+  F5 — A stall cooked, no rider ever came. Does Errand pay the stall anything?  
+    MY CALL: good idea, if for example stall cooked and rider never came, so    
+  which customer is refund in full, but wait oo, i guess we should revert this  
+  to let the platform held the money paid by customer so that platform refund   
+  the customer themself so if any fee or penalty will be taken from the         
+  customer, hopefully you will understand this idea, refine the prompt well.    
+                                                                                
+  F7 — Can a customer withdraw wallet money to a bank?                          
+    MY CALL: customer will never withdrawal only spend on the platform.         
+                                                                                
+  F8 — Should an unpaid order cancel itself, and after how long?                
+    MY CALL: this need admin system settings attention, so admin can define how 
+  many minutes order can get auto cancellation if order did not unpaid, but     
+  default duration will be 30mins                                               
+                                                                                
+  F9 — A largest wallet top-up?                                                 
+    MY CALL: very good idea, also we should have rate limiting on all wallets   
+  money endpoints, so customer can topup how many times in a minutes, hours,    
+  certain amount per minutes, hours, in fact a very good rate limits, just like 
+  uber after you fund 5 times in a row within 10 mins it throws a rate limit,   
+  but no max amount, min of 500 is okay                                         
+                                                                                
+  F54 — You switch the referral programme off. What about referrals already     
+  applied?                                                                      
+    AGREED with the recommendation                                              
+                                                                                
+  F57 — Does an errand count as the friend's qualifying first order?            
+    AGREED with the recommendation                                              
+                                                                                
+  F16 — Should riders and stalls get referral codes too?                        
+    AGREED with the recommendation                                              
+                                                                                
+  F19 — Do riders pay 10% commission (max ₦200 a trip) from launch day?         
+    MY CALL: also make sure admin can define the value at anytime so admin can  
+  switch the value                                                              
+                                                                                
+  F20 — When Errand pays a rider more than the delivery fee (rain, market day), 
+  is commission taken on the extra?                                             
+    AGREED with the recommendation                                              
+                                                                                
+  F21 — A stall's own minimum basket versus the category minimum — which wins?  
+    AGREED with the recommendation                                              
+                                                                                
+  F22 — Is ₦600 the right lowest delivery fee?                                  
+    MY CALL: yes, until we launch or partner with thirdparty which we may have  
+  ErrandPass where customer subscribe per week/month/year for exclusively free  
+  delivery or other related delivery fee service or mechanisms                  
+                                                                                
+  F23 — Should we price road distance rather than straight line?                
+    AGREED with the recommendation                                              
+                                                                                
+  F24 — Do we say in writing that stalls pay no activation fee?                 
+    AGREED with the recommendation                                              
+                                                                                
+  F25 — Do we publish the standard stall commission rate?                       
+    AGREED with the recommendation                                              
+                                                                                
+  F55 — Two plan features are sold and do nothing. Build them or stop selling   
+  them?                                                                         
+    MY CALL: build and wired them up, do not untick them.                       
+                                                                                
+  F30 — A separate rider support line, and should Call hide outside support     
+  hours?                                                                        
+    AGREED with the recommendation                                              
+                                                                                
+  F31 — Do we promise a time for payouts, support replies or stall reviews?     
+    AGREED with the recommendation                                              
+                                                                                
+  F33 — Is there a physical Errand kit for stalls — a sticker, a price list, a  
+  branded bag?                                                                  
+    AGREED with the recommendation                                              
+                                                                                
+  F34 — Cash on delivery — from when?                                           
+    AGREED with the recommendation                                              
+                                                                                
+  F35 — Should a rider's debt show on the Today screen?                         
+    AGREED with the recommendation                                              
+                                                                                
+  F36 — Errand handover proof — a code the customer reads out, a photo, or      
+  nothing?                                                                      
+    AGREED with the recommendation                                              
+                                                                                
+  F56 — Warn ops about a stuck dispatch after 10 minutes or 30?                 
+    AGREED with the recommendation                                              
+                                                                                
+  F38 — Should we refuse orders outside platform or stall hours?                
+    AGREED with the recommendation                                              
+                                                                                
+  F39 — Is stock a real count that goes down and comes back?                    
+    AGREED with the recommendation                                              
+                                                                                
+  F40 — Can stalls and riders apply themselves?                                 
+    AGREED with the recommendation                                              
+                                                                                
+  F41 — Limit a customer to a number of orders in progress?                     
+    AGREED with the recommendation                                              
+                                                                                
+  F45 — Should the tip picker preselect ₦200?                                   
+    AGREED with the recommendation                                              
+                                                                                
+  F46 — English and Igbo side by side, or a language switch?                    
+    MY CALL: english only, cleans igbo                                          
+                                                                                
+  F47 — Announcements for signed-out visitors?                                  
+    AGREED with the recommendation                                              
+                                                                                
+  F53 — Which build runs next?                                                  
+    AGREED with the recommendation                                              
+                                                                                
+  F10 — If disputes get harder: should a stall pay part of a refund it loses?   
+    AGREED with the recommendation                                              
+                                                                                
+  F11 — If stall promotions get built: commission before or after the stall's   
+  discount?                                                                     
+    AGREED with the recommendation                                              
+                                                                                
+  F12 — If scheduled orders get built: charge at checkout or at release?        
+    AGREED with the recommendation                                              
+
+● You went through the whole list — that's 45 of the 53 answered. Let me pull
+  the authoritative set off the page and route it all.
+
+● Artifact(read database https://claude.ai/artifact/WJ7VpPTPBTzFhzmyBViNpA)
+  ⎿  read 45 documents
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+● Your Igbo answer needs one boundary drawn before I touch it — here's what's
+  actually in the apps.
+
+● User answered Claude's questions:
+  ⎿  · F46 — "english only, cleans igbo". There are four kinds of Igbo in the 
+     apps. How far does the clean-out go? → Clean the copy, keep the names 
+     (Recommended)
+     · The last eight rows on the list are calls I made for you — seven are 
+     "keep as is", but hosting is a real decision and you're buying the domain 
+     today. Where do the five apps run? → Vercel (Recommended)
+
+● Your notes land it exactly — Ndeewo stays in the SMS, the market days are
+  untouched, Vercel now with a VPS later. Applying what I can apply today.
+
+● Write(supabase\migrations\20260919000090_no_promise_until_somebody_is_staffed.
+       sql)
+  ⎿  Wrote 27 lines to supabase\migrations\20260919000090_no_promise_until_
+     somebody_is_staffed.sql
+       1 -- Owner answer F31 (2026-09-19): Errand promises no time for su
+       2 -- document reviews until somebody is staffed to keep the promis
+         e.
+       4 -- Two promises are live today and neither is staffed:
+       5 --   support.response_time_text   "Our ops team responds in unde
+       6 --                                — shown on the customer home r
+         ail and the three
+       8 --   kyc.review_turnaround_text   "a working day"
+       9 --                                — shown to every stall and rid
+      10 --
+     … +25 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Applied — that was a transient clash with an agent pushing at the same time;
+  the retry went through. Now recording the rest.
+
+● Write(docs\owner-answers-build\03-CONTRACT-ADDENDUM.md)
+  ⎿  Wrote 96 lines to docs\owner-answers-build\03-CONTRACT-ADDENDUM.md
+       1 # Owner-answers build — addendum
+       3 The owner finished the decision list on 2026-09-19: **45 of the 
+         53 rows**. The
+          eighteen add.
+       5 They are **not** wave A's — the two running agents keep the cont
+       6 launched with. These belong to wave B (Apps) and to a light sett
+         ings pass the
+       8 
+       9 Everything here has today's behaviour as its default. Nothing ch
+      10 customer, stall or rider until an admin changes a setting.
+     … +144 lines (ctrl+o to expand)
+
+● Update(docs\DECISIONS.md)
+  ⎿  Added 40 lines, removed 1 line
+      337  
+      338  Two Tailwind majors coexist in the monorepo (admin, vendor on 
+           v4; customer, runner, marketing on v3) until the remaining app
+           s are redesigned. `@errand/ui` (v3) is no longer used by the v
+           endor app. The vendor app gains its own component kit (`compon
+           ents/ahia`). Feature gating has one source of truth, which the
+            admin can inspect per vendor.
+      339  
+      340 -## Template for future ADRs                                   
+      340 +## ADR-14: Vercel for all five apps, with a managed VPS as the
+          + later move                                                   
+      341  
+      342 +**Date**: 2026-09-19                                          
+      343 +**Status**: Accepted                                          
+      344 +                                                              
+      345 +### Context                                                   
+      346 +                                                              
+      347 +Nothing is deployed yet. The owner buys the domain on 2026-09-
+          +19 and asked where                                            
+      348 +the five Next.js apps should run — Vercel or a VPS. The databa
+          +se is hosted                                                  
+      349 +Supabase in `eu-west-1` (ADR-8) and is not part of this questi
+          +on.                                                           
+      350 +                                                              
+      351 +At pilot scale the real cost is not the server bill, it is the
+          + person who has to                                            
+      352 +patch, watch and restart the machine. There is no ops team; th
+          +ere is one owner                                              
+      353 +in Umunnachi and this project.                                
+      354 +                                                              
+      355 +### Decision                                                  
+      356 +                                                              
+      357 +- All five apps on **Vercel**, one project each, deploying fro
+          +m `main`, with                                                
+      358 +  preview URLs per branch. The domain bought today points at t
+          +hem:                                                          
+      359 +  apex for the customer PWA, `vendor.`, `rider.`, `admin.` and
+          + `www.` for the                                               
+      360 +  rest.                                                       
+      361 +- Start on the free tier, move to **Vercel Pro at launch** — t
+          +he owner's call,                                              
+      362 +  so the launch is not run on a tier with no support path.    
+      363 +- **A managed VPS is the planned later move**, when traffic ma
+          +kes the cost                                                  
+      364 +  visible or a hosting partner offers dedicated capacity. Noth
+          +ing in the apps                                               
+      365 +  may assume Vercel: no Vercel-only runtime API, no edge-only 
+          +code path, and                                                
+      366 +  every secret stays in `.env` / Supabase function secrets (AD
+          +R-10) so the same                                             
+      367 +  build runs behind any Node host.                            
+      368 +                                                              
+      369 +### Consequences                                              
+      370 +                                                              
+      371 +- **+** Deploys on push, previews per branch, TLS and the CDN 
+          +handled; no                                                   
+      372 +  machine to patch on a market-day evening.                   
+      373 +- **+** The move to a VPS stays open, because the constraint a
+          +bove keeps the                                                
+      374 +  apps portable.                                              
+      375 +- **−** Per-app pricing at scale is higher than one VPS, which
+          + is exactly the                                               
+      376 +  trigger for revisiting it.                                  
+      377 +- **−** Serverless cold starts on the least-used apps (admin, 
+          +marketing);                                                   
+      378 +  acceptable, and Pro reduces it.                             
+      379 +                                                              
+      380 +                                                              
+      381  ```
+      382  ## ADR-N: Title
+      383  Date:
+
+● Update(docs\OWNER-DECISIONS.md)
+  ⎿  Added 39 lines
+       66  | F55 | Not the recommendation — **no note left**             
+                                                                         
+                                | Needs the owner: build priority dispatc
+           h and surge access, or untick them from the plans?            
+                                                 |
+       67  | F57 | Any delivered order counts as the friend's first, erra
+           nd or stall order                                             
+                                | Already built (K2)                     
+                                                                         
+                                                 |
+       68  
+       69 +## The rest of the list, same day: eighteen more              
+       70 +                                                              
+       71 +The owner finished the list — **45 of the 53 rows answered on 
+          +2026-09-19**.                                                 
+       72 +These eighteen are routed in `docs/owner-answers-build/03-CONT
+          +RACT-ADDENDUM.md`.                                            
+       73 +                                                              
+       74 +| ID   | Answer                                               
+          +                                                              
+          +                                        | Where it goes       
+          +                              |                               
+       75 +| ---- | -----------------------------------------------------
+          +--------------------------------------------------------------
+          +----------------------------------------- | ------------------
+          +------------------------------- |                             
+       76 +| F30  | Agreed: one number for now, with a rider line and sup
+          +port hours as settings, off by default                        
+          +                                        | Addendum E2         
+          +                              |                               
+       77 +| F31  | Agreed: promise no reply or review time until somebod
+          +y is staffed                                                  
+          +                                        | **Done** — both text
+          +s emptied (`20260919000090`)  |                               
+       78 +| F33  | Agreed: no physical stall kit until one exists       
+          +                                                              
+          +                                        | Nothing to build    
+          +                               |                              
+       79 +| F34  | Agreed: cash on delivery stays off until there is a c
+          +ash desk                                                      
+          +                                        | Nothing to build    
+          +                               |                              
+       80 +| F35  | Agreed: the rider's debt stays on Wallet and Account,
+          + not Today                                                    
+          +                                         | Nothing to build   
+          +                                |                             
+       81 +| F36  | Agreed: decide the errand handover proof in the erran
+          +d build, fix the wrong copy now                               
+          +                                         | Addendum E7        
+          +                                |                             
+       82 +| F38  | Agreed: hours stay information; enforcement is a sett
+          +ing, off                                                      
+          +                                         | Addendum E3        
+          +                                |                             
+       83 +| F39  | Agreed: real stock count eventually, behind a switch 
+          +that is off                                                   
+          +                                         | Addendum E4        
+          +                                |                             
+       84 +| F40  | Agreed: a phone/WhatsApp apply link first, a form onl
+          +y once a reviewer is named                                    
+          +                                         | Addendum E5        
+          +                                |                             
+       85 +| F41  | Agreed: no limit on orders in progress; the setting i
+          +s wired and empty                                             
+          +                                         | Already true       
+          +                                |                             
+       86 +| F45  | Agreed: nothing preselected in the tip picker        
+          +                                                              
+          +                                         | Addendum E6        
+          +                                |                             
+       87 +| F46  | **"English only, cleans igbo"** — clean the mixed Eng
+          +lish/Igbo interface copy (Zipu m, Ọsọ, Ahịa). **Not** the mark
+          +et days (Eke, Orie, Afọ, Nkwọ) or place names. Igbo greetings 
+          +in SMS/WhatsApp — "Ndeewo!" — are allowed to stay | Addendum E
+          +1                                        |                    
+       88 +| F47  | Agreed: announcements stay signed-in only when built 
+          +                                                              
+          +                                         | Nothing to build   
+          +                                |                             
+       89 +| F53  | Agreed: A-B2 (keep looking for a rider), then C-B1 (s
+          +pend wallet credit), then A-B3                                
+          +                                          | The build order af
+          +ter this one                     |                            
+       90 +| F56  | Agreed: warn ops at 10 minutes                       
+          +                                                              
+          +                                         | Already true       
+          +                                |                             
+       91 +| F10  | Agreed: a stall never pays part of a lost dispute    
+          +                                                              
+          +                                          | Recorded for the d
+          +ay disputes change               |                            
+       92 +| F11  | Agreed: commission before a stall's discount         
+          +                                                              
+          +                                         | Recorded for the da
+          +y promotions exist              |                             
+       93 +| F12  | Agreed: scheduling stays off; if built, charge at rel
+          +ease                                                          
+          +                                         | Recorded           
+          +                                |                             
+       94 +                                                              
+       95 +### Hosting (the one call from "decisions I made for you")    
+       96 +                                                              
+       97 +**Vercel**, all five apps, Supabase unchanged in Ireland — fre
+          +e tier now, **Pro                                             
+       98 +at launch**, and a managed VPS as the planned later move when 
+          +traffic makes the                                             
+       99 +cost visible or a hosting partner offers dedicated capacity. W
+          +ritten up as                                                  
+      100 +**ADR-14** in `docs/DECISIONS.md`, including the constraint th
+          +at keeps the move                                             
+      101 +open: nothing in the apps may assume Vercel.                  
+      102 +                                                              
+      103 +The other seven rows of that group (a refund never exceeding w
+          +hat was paid, no                                              
+      104 +rider withdrawing what they owe, a reinstated stall staying cl
+          +osed, no                                                      
+      105 +commission back-pay, ₦0 basket floors, the ₦50,000 errand cap,
+          + the cancellation                                             
+      106 +split applying forward only) are unanswered and stand as they 
+          +are.                                                          
+      107 +                                                              
+      108  ### Still owed by the owner
+      109  
+      110  1. The real support phone and WhatsApp numbers.
+
+  Ran 1 shell command, wrote 1 memory (ctrl+o to expand)
+
+● All 45 recorded, and what could be applied today is live.
+
+  Applied now
+  - F31 — both promises are gone. support.response_time_text ("Our ops team
+    responds in under 5 minutes", which was on the customer home) and
+    kyc.review_turnaround_text ("a working day") are empty, so no screen
+    promises a time nobody is staffed to keep. Each is one edit in Settings →
+    Support & brand the day ops can keep it.
+  - ADR-14 — Vercel. All five apps on Vercel, Pro at launch, Supabase unchanged
+    in Ireland. I wrote your VPS plan into the decision as the trigger, plus the
+    constraint that keeps it open: nothing in the apps may assume Vercel — no
+    Vercel-only runtime API, no edge-only path, every secret staying in .env.
+    That's what makes the move to a dedicated VPS later a deploy change and not
+    a rewrite.
+
+  The Igbo boundary, as you drew it — recorded in 03-CONTRACT-ADDENDUM.md so no
+  agent can widen it:
+  - Goes: Zipu m → "Custom errand", Make Ọsọ comfortable to look at → "Make the
+    app…", the Ọsọ kit / Ahịa kit page titles, and the three admin labels
+    carrying "(Zipu m)".
+  - Stays: Eke, Orie, Afọ, Nkwọ and everything market-day, every village and
+    stall name, and Ndeewo! in the OTP SMS — greetings in a message are fine,
+    the interface goes English. Ọsọ and Ahịa stay as the design systems' names
+    in the docs and code; they just stop appearing on screens.
+  - Whoever does it sweeps the whole app and reports what else they find,
+    because that list is one sweep's worth, not a guarantee.
+
+  Also routed, each defaulting to today's behaviour: a rider support line and
+  support hours as settings (F30), platform-hours enforcement off (F38), real
+  stock counts behind an off switch (F39), a phone/WhatsApp apply link but no
+  application form until you name a reviewer (F40), the tip picker preselecting
+  nothing (F45), and the errand handover copy that wrongly says "the stall"
+  (F36). Nothing owed on F33, F34, F35, F41, F47, F56 or the three if-built ones
+  — they already stand as you agreed.
+
+  After this build, in your agreed order (F53): keep looking for a rider when
+  the first offers fail, then spend wallet credit at checkout, then A-B3.
+
+  The two agents are still working — refunds-to-wallet with the rate limits, and
+  the two plan features plus the unpaid-order expiry. I'll report when they're
+  in.
+
+  Eight rows left on the page, all of them calls I made for you and none urgent.
+  Your own queue is unchanged: the phone and WhatsApp numbers, the domain
+  tonight (then one command), a named reviewer, a named Igbo proof-reader, and
+  Termii's approval landing.
+
+✻ Churned for 7m 22s · done Saturday 4:11 AM
+
+❯ Errand owner decisions, 19 Sep 2026                                           
+                                                                                
+  F28a — The real support phone number                                          
+    AGREED with the recommendation                                              
+                                                                                
+  F28b — The real support WhatsApp number                                       
+    AGREED with the recommendation                                              
+                                                                                
+  F49 — Which domain do we buy?                                                 
+    MY CALL: we will buy domain end of today, either erranda.ng, errandapp.ng,  
+  useerrand.ng or something else, as errand.ng is not available.                
+                                                                                
+  F27a — The support email customers, stalls and riders see                     
+    MY CALL: seed it sample email first                                         
+                                                                                
+  F27b — The ops inbox the admin sidebar links to                               
+    AGREED with the recommendation                                              
+                                                                                
+  F27c — The feedback inbox the admin sidebar links to                          
+    AGREED with the recommendation                                              
+                                                                                
+  K7 — Where a phone-only customer's Paystack receipt goes                      
+    MY CALL: we will buy domain end of today                                    
+                                                                                
+  F37 — Was 9 September 2026 really an Eke day?                                 
+    MY CALL: yes, correct                                                       
+                                                                                
+  F51 — Termii sender ID approval                                               
+    MY CALL: pending approval                                                   
+                                                                                
+  F32 — Who reviews a stall or rider application?                               
+    AGREED with the recommendation                                              
+                                                                                
+  F48 — Who is the native Igbo proof-reader?                                    
+    AGREED with the recommendation                                              
+                                                                                
+  KYC2 — Two stalls I closed for trading without approved KYC                   
+    AGREED with the recommendation                                              
+                                                                                
+  F5 — A stall cooked, no rider ever came. Does Errand pay the stall anything?  
+    MY CALL: good idea, if for example stall cooked and rider never came, so    
+  which customer is refund in full, but wait oo, i guess we should revert this  
+  to let the platform held the money paid by customer so that platform refund   
+  the customer themself so if any fee or penalty will be taken from the         
+  customer, hopefully you will understand this idea, refine the prompt well.    
+                                                                                
+  F7 — Can a customer withdraw wallet money to a bank?                          
+    MY CALL: customer will never withdrawal only spend on the platform.         
+                                                                                
+  F8 — Should an unpaid order cancel itself, and after how long?                
+    MY CALL: this need admin system settings attention, so admin can define how 
+  many minutes order can get auto cancellation if order did not unpaid, but     
+  default duration will be 30mins                                               
+                                                                                
+  F9 — A largest wallet top-up?                                                 
+    MY CALL: very good idea, also we should have rate limiting on all wallets   
+  money endpoints, so customer can topup how many times in a minutes, hours,    
+  certain amount per minutes, hours, in fact a very good rate limits, just like 
+  uber after you fund 5 times in a row within 10 mins it throws a rate limit,   
+  but no max amount, min of 500 is okay                                         
+                                                                                
+  F54 — You switch the referral programme off. What about referrals already     
+  applied?                                                                      
+    AGREED with the recommendation                                              
+                                                                                
+  F57 — Does an errand count as the friend's qualifying first order?            
+    AGREED with the recommendation                                              
+                                                                                
+  F16 — Should riders and stalls get referral codes too?                        
+    AGREED with the recommendation                                              
+                                                                                
+  F19 — Do riders pay 10% commission (max ₦200 a trip) from launch day?         
+    MY CALL: also make sure admin can define the value at anytime so admin can  
+  switch the value                                                              
+                                                                                
+  F20 — When Errand pays a rider more than the delivery fee (rain, market day), 
+  is commission taken on the extra?                                             
+    AGREED with the recommendation                                              
+                                                                                
+  F21 — A stall's own minimum basket versus the category minimum — which wins?  
+    AGREED with the recommendation                                              
+                                                                                
+  F22 — Is ₦600 the right lowest delivery fee?                                  
+    MY CALL: yes, until we launch or partner with thirdparty which we may have  
+  ErrandPass where customer subscribe per week/month/year for exclusively free  
+  delivery or other related delivery fee service or mechanisms                  
+                                                                                
+  F23 — Should we price road distance rather than straight line?                
+    AGREED with the recommendation                                              
+                                                                                
+  F24 — Do we say in writing that stalls pay no activation fee?                 
+    AGREED with the recommendation                                              
+                                                                                
+  F25 — Do we publish the standard stall commission rate?                       
+    AGREED with the recommendation                                              
+                                                                                
+  F55 — Two plan features are sold and do nothing. Build them or stop selling   
+  them?                                                                         
+    MY CALL: build and wired them up, do not untick them.                       
+                                                                                
+  F30 — A separate rider support line, and should Call hide outside support     
+  hours?                                                                        
+    AGREED with the recommendation                                              
+                                                                                
+  F31 — Do we promise a time for payouts, support replies or stall reviews?     
+    AGREED with the recommendation                                              
+                                                                                
+  F33 — Is there a physical Errand kit for stalls — a sticker, a price list, a  
+  branded bag?                                                                  
+    AGREED with the recommendation                                              
+                                                                                
+  F34 — Cash on delivery — from when?                                           
+    AGREED with the recommendation                                              
+                                                                                
+  F35 — Should a rider's debt show on the Today screen?                         
+    AGREED with the recommendation                                              
+                                                                                
+  F36 — Errand handover proof — a code the customer reads out, a photo, or      
+  nothing?                                                                      
+    AGREED with the recommendation                                              
+                                                                                
+  F56 — Warn ops about a stuck dispatch after 10 minutes or 30?                 
+    AGREED with the recommendation                                              
+                                                                                
+  F38 — Should we refuse orders outside platform or stall hours?                
+    AGREED with the recommendation                                              
+                                                                                
+  F39 — Is stock a real count that goes down and comes back?                    
+    AGREED with the recommendation                                              
+                                                                                
+  F40 — Can stalls and riders apply themselves?                                 
+    AGREED with the recommendation                                              
+                                                                                
+  F41 — Limit a customer to a number of orders in progress?                     
+    AGREED with the recommendation                                              
+                                                                                
+  F45 — Should the tip picker preselect ₦200?                                   
+    AGREED with the recommendation                                              
+                                                                                
+  F46 — English and Igbo side by side, or a language switch?                    
+    MY CALL: english only, cleans igbo                                          
+                                                                                
+  F47 — Announcements for signed-out visitors?                                  
+    AGREED with the recommendation                                              
+                                                                                
+  F53 — Which build runs next?                                                  
+    AGREED with the recommendation                                              
+                                                                                
+  F10 — If disputes get harder: should a stall pay part of a refund it loses?   
+    AGREED with the recommendation                                              
+                                                                                
+  F11 — If stall promotions get built: commission before or after the stall's   
+  discount?                                                                     
+    AGREED with the recommendation                                              
+                                                                                
+  F12 — If scheduled orders get built: charge at checkout or at release?        
+    AGREED with the recommendation                                              
+                                                                                
+  S1 — A refund never exceeds what the customer actually paid                   
+    AGREED with the recommendation                                              
+                                                                                
+  S2 — A rider cannot withdraw money they owe, and nothing is netted            
+  automatically                                                                 
+    AGREED with the recommendation                                              
+                                                                                
+  S3 — Reinstating a suspended stall leaves it closed until the owner opens it  
+    AGREED with the recommendation                                              
+                                                                                
+  S4 — No back-pay for stalls charged the wrong commission before the fix       
+    AGREED with the recommendation                                              
+                                                                                
+  S5 — Every minimum-basket floor set to ₦0                                     
+    AGREED with the recommendation                                              
+                                                                                
+  S6 — The largest errand budget is ₦50,000                                     
+    MY CALL: admin need to choose how much max budget will be rather than       
+  deciding now.                                                                 
+                                                                                
+  HOST — Hosting: Vercel rather than a VPS                                      
+    AGREED with the recommendation                                              
+                                                                                
+  SPLIT — The cancellation split applies forward only                           
+    AGREED with the recommendation                                              
+
+● That's all 53 answered. Checking the one call in that batch that isn't a "keep
+  as is".
+
+  Searched for 1 pattern, ran 3 shell commands (ctrl+o to expand)
+
+● The admin warning on that setting was stale — it still says riders front their
+  own money, which stopped being true on 14 September. Fixing both budget rows.
+
+● Update(apps\admin-web\src\components\settings\key-meta.ts)
+  ⎿  Added 1 line, removed 1 line
+      482      label: 'Errand budget — smallest',
+      483      type: { kind: 'kobo', minNaira: 0, maxNaira: 50000 },
+      484      consequence: () =>
+      485 -      'The smallest shopping budget a customer may authorise o
+          -n an errand. It is a spending cap for the rider, not a charge 
+          -— the platform bills only the delivery and service fees.',    
+      485 +      'The smallest shopping budget a customer may authorise o
+          +n an errand. Since 2026-09-14 the budget is charged at checkou
+          +t and whatever the rider does not spend is returned, so this i
+          +s the floor on the money a customer commits up front, not a fe
+          +e.',                                                          
+      486    },
+      487    {
+      488      key: 'errands.max_budget_kobo',
+
+● Update(apps\admin-web\src\components\settings\key-meta.ts)
+  ⎿  Added 2 lines, removed 2 lines
+      493        const n = num(v);
+      494        if (n === null) return null;
+      495        return n > 5000000
+      496 -        ? `A rider would be asked to front up to ${NAIRA(n)} o
+          -f their own money on one errand, and Errand does not reimburse
+          - them today. Raise this above ₦50,000 only if that is genuinel
+          -y the intent.`                                                
+      497 -        : 'The ceiling on the one money figure a customer type
+          -s in themselves. It bounds what a rider may be asked to spend 
+          -out of pocket, which is why it is set low.';                  
+      496 +        ? `A customer could commit up to ${NAIRA(n)} on one er
+          +rand, and a rider would carry that much through the market. Th
+          +e budget is charged at checkout and the change is returned, so
+          + Errand is not exposed — the rider walking around with the cas
+          +h is the reason to think twice.`                              
+      497 +        : 'The ceiling on the one money figure a customer type
+          +s in themselves. The budget is charged at checkout and the uns
+          +pent change goes back to them, so this bounds how much cash a 
+          +rider carries, not what Errand risks.';                       
+      498      },
+      499    },
+      500    {
+
+● Update(docs\OWNER-DECISIONS.md)
+  ⎿  Added 23 lines
+      105  commission back-pay, ₦0 basket floors, the ₦50,000 errand cap,
+            the cancellation
+      106  split applying forward only) are unanswered and stand as they 
+           are.
+      107  
+      108 +## The list is finished: 53 of 53                             
+      109 +                                                              
+      110 +The last eight rows were the calls the supervisor made for the
+          + owner. Seven were                                            
+      111 +confirmed as they stand; one was corrected.                   
+      112 +                                                              
+      113 +| ID    | Supervisor's call                                   
+          +                | Owner, 2026-09-19                           
+          +                                                          |   
+      114 +| ----- | ----------------------------------------------------
+          +----------------- | ------------------------------------------
+          +------------------------------------------------------------ |
+      115 +| S1    | A refund never exceeds what was actually paid       
+          +                | Confirmed                                   
+          +                                                           |  
+      116 +| S2    | A rider cannot withdraw money they owe; nothing nets
+          + automatically  | Confirmed                                   
+          +                                                           |  
+      117 +| S3    | Reinstating a stall leaves it closed until its owner
+          + opens it       | Confirmed                                   
+          +                                                           |  
+      118 +| S4    | No back-pay for stalls charged the wrong commission 
+          +before the fix  | Confirmed                                   
+          +                                                           |  
+      119 +| S5    | Every minimum-basket floor at ₦0                    
+          +                | Confirmed                                   
+          +                                                           |  
+      120 +| S6    | The largest errand budget is ₦50,000                
+          +                | **Corrected: the admin chooses the ceiling, 
+          +it is not decided here.** Already true — `errands.max_budget_k
+          +obo` is editable to ₦500,000 on Settings → Pricing, and ₦50,00
+          +0 is only today's value |                                     
+      121 +| HOST  | Vercel rather than a VPS                            
+          +                | Confirmed — free tier now, Pro at launch, a 
+          +managed VPS when traffic hikes (ADR-14)                     | 
+      122 +| SPLIT | The cancellation split applies forward only         
+          +                | Confirmed                                   
+          +                                                           |  
+      123 +                                                              
+      124 +**Found while checking S6:** the admin warning on both errand-
+          +budget settings                                               
+      125 +was written before the 2026-09-14 reimbursement decision and s
+          +till told whoever                                             
+      126 +set the ceiling that a rider fronts their own money and is nev
+          +er repaid. Since                                              
+      127 +that migration the budget is charged at checkout and the chang
+          +e is returned, so                                             
+      128 +the copy was wrong in the one place an admin reads before rais
+          +ing a cap.                                                    
+      129 +Corrected the same day.                                       
+      130 +                                                              
+      131  ### Still owed by the owner
+      132  
+      133  1. The real support phone and WhatsApp numbers.
+
+  Ran 1 shell command, wrote 1 memory (ctrl+o to expand)
+● That closes the list — 53 of 53, nothing left unanswered.
+
+  The last eight. Seven of my calls stand as they are. The one you corrected,
+  S6, is already the way you want it: errands.max_budget_kobo is an admin
+  setting, editable up to ₦500,000 on Settings → Pricing. ₦50,000 is just
+  today's value, not a decision anyone baked in — you set it when you know what
+  a market run actually costs.
+
+  Checking that turned up a real defect. The warning an admin reads before
+  raising that ceiling said a rider would "front up to ₦X of their own money,
+  and Errand does not reimburse them today". That stopped being true on 14
+  September, when you decided the budget is charged at checkout and the change
+  goes back to the customer — the rider never risks their own cash now. So the
+  one sentence written to make you cautious was describing a system that no
+  longer exists. Both budget settings now say what actually happens: the money
+  is committed up front and returned unspent, and the reason to keep the ceiling
+  low is the cash a rider carries through the market, not Errand's exposure.
+
+  Everything is recorded in docs/OWNER-DECISIONS.md and pushed. The two agents
+  are still running — I'll report when refunds-to-wallet and the plan features
+  are in and merged.
+
+  Your side of it is now just five things: the support phone and WhatsApp
+  numbers, the domain tonight (then node scripts/ops/set-domain.mjs <domain> and
+  all four settings move), whoever reviews stall and rider applications,
+  whoever proof-reads Igbo, and Termii's approval landing.
+
+✻ Baked for 2m 29s · done Saturday 4:17 AM
+
+● Agent "Plans-Guards agent, owner-answers build" failed: Agent terminated early
+due to an API error: You've hit your session limit · resets 5am (Africa/Lagos)
+(error type rate_limit, HTTP 429, request id req_011CfC7hobeupmegg6bebt35, model
+sent to the API: claude-opus-5)
+  ⎿  You've hit your session limit · resets 5am (Africa/Lagos)
+     /upgrade to increase your usage limit.
+
+✻ Brewed for 3s · done Saturday 4:49 AM
+
+● Agent "Refunds agent, owner-answers build" failed: Agent terminated early due
+to an API error: You've hit your session limit · resets 5am (Africa/Lagos)
+(error type rate_limit, HTTP 429, request id req_011CfC7ixwFtWPS6EYSafE6n, model
+sent to the API: claude-opus-5)
+  ⎿  You've hit your session limit · resets 5am (Africa/Lagos)
+     /upgrade to increase your usage limit.
+
+✻ Brewed for 1h 22m 49s · done Saturday 4:50 AM
+
+❯ I hit my usage limit while you were working, but it has reset now. Please     
+  continue from where you left off.                                             
+
+● Both agents were killed by the session limit mid-work. Checking what each one
+  had actually landed before I resume them.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Refunds has 020–026 applied live (three of them not yet committed);
+  Plans-Guards has 030–032 written but nothing pushed. Resuming both.
+  ⎿  Resuming agent a9ddbee
+  ⎿  Resuming agent a16f5c3
+
+● Both are back on it. While they work, let me confirm the refund migrations
+  already live haven't disturbed the money checks.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Both green, same numbers as main — the refund migrations already live haven't
+  moved any money. While the agents work, let me take the Igbo clean-out off
+  wave B's plate. First a proper sweep.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● That sweep found more than the first one — bilingual strings on the customer
+  login and the rider brand itself. Let me read each site before rewriting.
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+● Clean diff, nothing left behind. Typechecking, then I'll look at the screens I
+  changed.
+
+  Read 2 files, ran 3 shell commands (ctrl+o to expand)
+
+● Customer side is clean. Now the rider app — the login heading was the brand
+  word itself.
+
+  Read 1 file, ran 4 shell commands (ctrl+o to expand)
+
+● Update(docs\owner-answers-build\03-CONTRACT-ADDENDUM.md)
+  ⎿  Added 18 lines, removed 1 line
+      11  
+      12  ---
+      13  
+      14 -## E1 — English only, and the Igbo copy comes out (F46)        
+      14 +## E1 — English only, and the Igbo copy comes out (F46) — **DON
+         +E 2026-09-19**                                                 
+      15  
+      16 +Done by the supervisor on `main`, not by wave B. Thirteen files
+         +, every app                                                    
+      17 +typechecking, and the changed screens looked at on a phone view
+         +port: the                                                      
+      18 +customer home and login, the rider login, preferences and accou
+         +nt. What the                                                   
+      19 +sweep found beyond the first table: three bilingual strings on 
+         +the customer                                                   
+      20 +login (`Anyị ga-eziga koodu`, `Nọmba ekwentị`, `Zipu koodu`), t
+         +wo more `Zipu m`                                               
+      21 +on the errand page, `Ọsọ · Errand for riders` on the rider acco
+         +unt, and the                                                   
+      22 +rider login's `<h1>` — which was the word `Ọsọ` itself, now `Er
+         +rand`.                                                         
+      23 +                                                               
+      24 +What stayed, deliberately: Eke, Orie, Afọ and Nkwọ on the marke
+         +t strip; the                                                   
+      25 +`Ndeewo!` greeting in `auth.otp_sms_template`; the `latin-ext` 
+         +font subset in                                                 
+      26 +the customer layout, **which the market-day names need** — drop
+         +ping it would                                                  
+      27 +have broken the very words the owner said not to touch; and `Ọs
+         +ọ`/`Ahịa` as the                                               
+      28 +design systems' names in code comments and identifiers (`create
+         +AhiaColumnHelper`,                                             
+      29 +`components/oso/`), which no user reads.                       
+      30 +                                                               
+      31 +                                                               
+      32 +                                                               
+      33  The owner: "english only, cleans igbo … just those places we ha
+          ve like Zipu m,
+      34  Ọsọ and co, **not** the EKE, ORIE, AFOR, NKWO — do not touch th
+          e market days and
+      35  related … unless we may have like in the sms or whatsapp messag
+          e like greetings
+
+  Ran 1 shell command, wrote 1 memory (ctrl+o to expand)
+
+● Both agents are back on it, and I used the wait to clear an item off wave B's
+  plate.
+
+  Resumed, with their state confirmed first
+  - Refunds had migrations …020–…026 already applied to the live database —
+    including three it hadn't committed when it died. It's told not to re-apply
+    them, to commit them first this time, and to pick up at the R1 proof it was
+    mid-way through.
+  - Plans-Guards had …030–…032 written and nothing pushed — so its first move is
+    the guard, then a push with --include-all, since other migrations landed
+    ahead of its range while it was down.
+
+  I checked the refund migrations already live, since they touch money:
+  settlement-still-balances 405 checked / 0 failed,
+  settlement-cancelled-balances 253 / 0 — identical to main. Nothing moved.
+
+  The Igbo clean-out is done (F46), on main, so wave B never has to touch it.
+  Thirteen files, and the sweep found more than the first pass did:
+  - Three bilingual strings on the customer login — "Anyị ga-eziga koodu",
+    "Nọmba ekwentị", "Zipu koodu".
+  - Two more "Zipu m" on the errand page, plus "Ọsọ · Errand for riders" on the
+    rider account.
+  - The rider login's heading was the word "Ọsọ" itself — the first thing a
+    rider ever sees. It now says Errand.
+
+  Kept exactly as you drew the line: Eke, Orie, Afọ, Nkwọ on the market strip,
+  the Ndeewo greeting in the OTP SMS, and every place and stall name. One thing
+  worth knowing: the customer app loads a latin-ext font subset specifically for
+  ọ ị ụ — if that had been swept out with the rest, the market days would have
+  rendered as broken glyphs. It stays, and I've written that down where the next
+  person will look.
+
+  Four apps typecheck; customer home and login, rider login, preferences and
+  account all looked at at 390px — no Igbo left on any of them but the market
+  strip, nothing overflowing.
+
+  I'll report when the two agents land.
+
+✻ Brewed for 9m 7s · done Saturday 5:10 AM
+
+● Agent "Refunds agent, owner-answers build" finished · 21m 52s
+
+● Refunds is in. Before merging anything, let me read what it flagged and check
+  its gates myself.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● The three no-fee paths are the right call — a customer whose stall said no
+  shouldn't pay a penalty. Merging.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● That's the other agent's in-flight migrations, as expected. Running the money
+  checks against the current live state.
+
+  Searched for 1 pattern, ran 5 shell commands (ctrl+o to expand)
+
+● Money balances; the two extra cancelled orders are seed data an agent's live
+  proof run cancelled at 04:17. Recording my answers to its requests.
+  Ran 1 shell command (ctrl+o to expand)
+
+● Update(docs\OWNER-DECISIONS.md)
+  ⎿  Added 9 lines
+      128  the copy was wrong in the one place an admin reads before rais
+           ing a cap.
+      129  Corrected the same day.
+      130  
+      131 +## Supervisor calls made while building the owner's answers   
+      132 +                                                              
+      133 +Recorded here so the owner can overrule them, the same as the 
+          +eight above.                                                  
+      134 +                                                              
+      135 +| Date       | Call                                           
+          +                                                              
+          +                                                              
+          +                                                              
+          +              |                                               
+      136 +| ---------- | -----------------------------------------------
+          +--------------------------------------------------------------
+          +--------------------------------------------------------------
+          +--------------------------------------------------------------
+          +-------------- |                                              
+      137 +| 2026-09-19 | **The refund deduction is never taken when the 
+          +customer did nothing wrong.** It applies to the five paths the
+          + contract named; a stall rejecting an order, a stall never ans
+          +wering, and Errand auto-declining on a stall's behalf all refu
+          +nd in full. The owner asked for a fee that could come off *a c
+          +ustomer's* refund, and none of those three is the customer's d
+          +oing. One word per call site reverses it |                    
+      138 +| 2026-09-19 | **QA drift:** proving the refund paths as real 
+          +actors on the shared database left two seed orders (E14409, E1
+          +4493) cancelled by admin on 2026-09-19. The money balances; `p
+          +npm db:seed:demo --reset` clears it before any handover       
+          +               |                                              
+      139 +                                                              
+      140  ### Still owed by the owner
+      141  
+      142  1. The real support phone and WhatsApp numbers.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Refunds is merged into main (505f530), and I checked its work rather than
+  taking the report's word for it.
+
+  What's now live
+  - A refund is Errand credit. The deduction is taken in exactly one place — the
+    funnel every refund path already ran through — and ships at ₦0, so not one
+    live order moved. The revenue chart gained a "Kept out of refunds" series
+    for the day you set a fee.
+  - A card reversal is a deliberate admin act. The agent proved nothing can
+    trigger it automatically four ways: grep across the apps and functions,
+    pg_proc, cron.job, and — the one I'd have missed — that the service key
+    can't call it at all, because it has no user identity. Every cron job and
+    webhook runs as that key, so that's the stronger proof.
+  - Spend-only is now an explicit setting, not true by omission, and refuses
+    with a message written to be shown as-is.
+  - Wallet rate limits: five top-ups per ten minutes, proved over REST as a real
+    customer — six attempts, the sixth refused with a countdown, then accepted
+    after a genuine 57-second wait.
+
+  The gates, run by me on the merged main: typecheck 9/9, settlement 405/0
+  delivered and 255/0 cancelled with kept_kobo unchanged at ₦414,150.39. The
+  migration guard reports blocked, which is correct and expected — Plans-Guards
+  has pushed …030–…033 and is still working; that clears when its branch merges.
+
+  Two things I decided, both yours to overrule:
+  1. A stall saying no, never answering, or Errand declining on its behalf 
+     refunds in full — no deduction. The agent flagged it as a call made from
+     silence in the contract, and I agree with it: you asked for a fee that
+     could come off a customer's cancellation, and none of those three is the
+     customer's doing.
+  2. Proving the refund paths against the live database left two seed orders 
+     cancelled (E14409, E14493). Money balances; the demo seed clears it before
+     handover.
+
+  The finding worth keeping: Errand's kept money on a cancellation is computed
+  as a residue, so shrinking a refund inflates it by itself — writing the
+  deduction as its own row as well would have double-booked it and raised a
+  mismatch on the first real cancel after you set a fee. It's invisible at ₦0,
+  which is exactly the kind of bug that surfaces months later.
+
+  Plans-Guards is still running.
+
+✻ Churned for 5m 27s · done Saturday 5:30 AM
+
+● Agent "Plans-Guards agent, owner-answers build" finished · 36m 18s
+
+● Plans-Guards is in. Merging, then running every gate on the combined main.
+
+  Ran 11 shell commands (ctrl+o to expand)
+
+● One column of the three I probed isn't readable — checking which, and whether
+  any app reads it directly.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bank columns are in that grant list. Checking whether row-level security
+  actually lets a customer reach another stall's row.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● That policy lets any signed-in user read every trading stall's row — so those
+  bank columns are exposed. Checking how the stall's own app reads them before I
+  touch anything.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Those columns hold no data, nothing reads them, and every signed-in user can
+  read them. Closing that.
+
+● Write(supabase\migrations\20260919000091_a_stalls_bank_details_are_not_catalog
+       ue.sql)
+  ⎿  Wrote 37 lines to supabase\migrations\20260919000091_a_stalls_bank_det
+     ails_are_not_catalogue.sql
+       1 -- A stall's bank details are not catalogue data.
+       3 -- `20260919000033` closed a real leak: `public.vendors` carried
+          a table-level
+         uld read what
+       5 -- commission another stall had negotiated. It was replaced with
+       6 -- column grant, which is the right shape — but the column list 
+         it was built
+         tomer should
+       8 -- ever see:
+      10 --     bank_account_name, bank_account_number, bank_name
+     … +46 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Closed: authenticated went 30 → 27 columns, no bank columns; anon unchanged;
+  payouts and admin still read everything through the service role. Recording
+  it, and correcting something I told you earlier.
+
+  Searched for 1 pattern, ran 3 shell commands (ctrl+o to expand)
+
+● Wave A is merged and gated. Starting wave B — the screens that read all of it.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 2 background agents launched (↓ to manage)
+   ├ Apps-Money agent, wave B
+   └ Settings-E agent, wave B
+
+  Wrote 1 memory (ctrl+o to expand)
+
+● Wave A is merged and gated on main. Both agents landed, I checked their work
+  rather than their reports, and wave B is now running.
+
+  What Plans-Guards built
+  - Unpaid orders expire — admin-set, 30 minutes, with two guards against
+    cancelling a payment in flight: the intent must be dead, and the clock
+    restarts on the last attempt, so a card declined at minute 29 gets a fresh
+    window. It proved "no money moves" by asserting paid_kobo = 0, not by
+    trusting it.
+  - Priority dispatch and surge access are real, both as head starts in seconds
+    shipping at zero. Two details worth your time: a Pro stall's advantage only
+    applies while a Pro stall is actually competing for the same rider, and a
+    Pro rider's head start passes the list through untouched when no Pro rider
+    is nearby — otherwise a head start with nobody to take it would burn all
+    three dispatch attempts and fail the order outright.
+  - Five pricing settings, each proved inert by re-quoting all 680 priced orders
+    to the same hash before and after.
+
+  My gates on the merged main: migration guard 111/111 clean, pnpm typecheck
+  9/9, settlement 405/0 delivered and 255/0 cancelled with kept_kobo unchanged,
+  ADR-004 21 of 21.
+
+  One correction to what I told you earlier. I said the two cancelled orders
+  were left behind by a QA proof run. They weren't — E14409 and E14493 were 
+  genuinely abandoned unpaid checkouts from 12 September, and the new expiry 
+  cron cancelled them on its first run. Nothing was ever paid on either. That's
+  the feature working on its first day, which is also why the cancelled count
+  moved 253 → 255. Corrected in the record.
+
+  Two access leaks closed, one found by each of us. The agent found that
+  public.vendors had a table-wide read grant, so any signed-in customer could
+  query another stall's negotiated commission — it replaced that with a
+  column-by-column grant and verified the leak over REST first. Checking that
+  fix, I found the new column list still carried bank_account_name, 
+  bank_account_number and bank_name, and the row policy exposes every trading
+  stall to anyone signed in. Nothing reads those columns, all twelve stalls hold
+  NULL in them, and the payouts screens use a separate table showing only the
+  last four digits — so I revoked them while the hole was still empty. The rule
+  this leaves is written into the column's own comment: a new column on vendors
+  reaches the apps only when granted by name, and a money or bank column
+  shouldn't be granted at all.
+
+  Wave B is now running — the screens that read all of this: the refund copy
+  that still says "back to your card", the wallet's withdrawal language, the
+  admin refund and dispute dialogs, the rate-limit message, and the plan copy
+  for the two features (honest about ADR-004: faster to riders, never higher in
+  a customer's list). Alongside it, the six remaining settings from your answers
+  — the rider support line, platform hours, stock counts, the apply link, the
+  tip default, and the errand handover copy that wrongly says "the stall".
+
+✻ Cooked for 14m 1s · done Saturday 5:53 AM
+
+● Agent "Apps-Money agent, wave B" failed: Agent terminated early due to an API
+error: You've hit your weekly limit · resets Sep 21, 6am (Africa/Lagos) (error
+type rate_limit, HTTP 429, request id req_011CfCCvW9N3NrrSqwWQW6dV, model sent
+to the API: claude-opus-5)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Agent "Settings-E agent, wave B" failed: Agent terminated early due to an API
+error: You've hit your weekly limit · resets Sep 21, 6am (Africa/Lagos) (error
+type rate_limit, HTTP 429, request id req_011CfCCvaypmyB8HKzdvTYm5, model sent
+to the API: claude-opus-5)
+  ⎿  You've hit your weekly limit · resets Sep 21, 6am (Africa/Lagos)
+     /upgrade to increase your usage limit.
+
+✻ Baked for 11s · done Saturday 5:58 AM
+
+● Agent "Locate support/hours/stock/tip surfaces" finished · 6m 20s
+  ⎿  You've hit your weekly limit · resets Sep 21, 6am (Africa/Lagos)
+     /upgrade to increase your usage limit.
+
+✻ Baked for 58m 33s · done Saturday 6:00 AM
+
+❯ hey                                                                           
+
+● Your organization has disabled Claude subscription access for Claude 
+  Code · Use an Anthropic API key instead, or ask your admin to enable 
+  access
+
+✻ Cooked for 1s · done Monday 3:26 AM
+
+❯ /export                                                                         ⎿  Conversation exported to: C:\Users\DELL\errand_app\2026-09-21-035433-this-s
+     ession-is-being-continued-from-a-previous-c.txt
+
+● Automatic replies were not resumed for 
+  https://claude.ai/artifact/BMLZ4odjVuC4w2yc4WWKMN, 
+  https://claude.ai/artifact/53G6TTQ44ED5WYojkv8L5D and 5 more — 
+  switching conversations inside a session doesn't bring comment 
+  monitors back. Publish the Artifact again, or ask Claude to watch it, 
+  to turn its replies back on.

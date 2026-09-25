@@ -198,7 +198,7 @@ export function LoginForm({ support }: { support: SupportLinks }) {
 
       {hasSupportLinks(support) && (
         <p className="text-text-faint mt-6 text-center text-[12.5px]">
-          Need a stall on Errand?{' '}
+          Need a stall on Errand? Listing is free (₦0 activation fee).{' '}
           <SupportChannels
             support={support}
             linkClassName="text-text-muted font-medium hover:underline"

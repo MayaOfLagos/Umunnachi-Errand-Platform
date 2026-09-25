@@ -353,7 +353,33 @@ function DisputeMoney({
   if (preview.settled) {
     return (
       <div className="flex flex-col gap-2">
-        <Line label="Refund to the customer" kobo={preview.refundKobo} credit />
+        {preview.deductionKobo > 0 ? (
+          <>
+            <Line
+              label="Gross refund"
+              hint={`Errand credit (${preview.destination ?? 'wallet'})`}
+              kobo={preview.refundKobo}
+            />
+            <Line
+              label="Deduction kept by Errand"
+              hint="Fee per cancellation rule"
+              kobo={preview.deductionKobo}
+            />
+            <Line
+              label="Credited to customer wallet"
+              hint="Net amount"
+              kobo={preview.walletCreditKobo}
+              credit
+            />
+          </>
+        ) : (
+          <Line
+            label="Refund to the customer"
+            hint={`Errand credit (${preview.destination ?? 'wallet'})`}
+            kobo={preview.refundKobo}
+            credit
+          />
+        )}
         <p className="text-muted-foreground text-xs">
           This order was delivered and settled, so the stall, the rider and Errand have already been
           paid. Only the refund moves.
@@ -367,7 +393,33 @@ function DisputeMoney({
       {preview.alreadyRefundedKobo > 0 && (
         <Line label="Already refunded" kobo={preview.alreadyRefundedKobo} />
       )}
-      <Line label="Refund to the customer" kobo={preview.refundKobo} credit />
+      {preview.deductionKobo > 0 ? (
+        <>
+          <Line
+            label="Gross refund"
+            hint={`Errand credit (${preview.destination ?? 'wallet'})`}
+            kobo={preview.refundKobo}
+          />
+          <Line
+            label="Deduction kept by Errand"
+            hint="Fee per cancellation rule"
+            kobo={preview.deductionKobo}
+          />
+          <Line
+            label="Credited to customer wallet"
+            hint="Net amount"
+            kobo={preview.walletCreditKobo}
+            credit
+          />
+        </>
+      ) : (
+        <Line
+          label="Refund to the customer"
+          hint={`Errand credit (${preview.destination ?? 'wallet'})`}
+          kobo={preview.refundKobo}
+          credit
+        />
+      )}
       {preview.errandSpendKobo > 0 && (
         <Line
           label="Repaid to the rider"

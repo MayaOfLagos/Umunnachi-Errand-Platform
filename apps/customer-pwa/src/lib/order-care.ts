@@ -87,8 +87,14 @@ export interface CancelPreview {
   paidKobo: number;
   /** Refunded before this cancel (an earlier goodwill refund). */
   alreadyRefundedKobo: number;
-  /** What this cancel puts back in the customer's wallet. */
+  /** Gross refund figure computed by the cancel split. */
   refundKobo: number;
+  /** Where this refund lands ('wallet' | 'source'). */
+  destination: string | null;
+  /** Amount kept out of the refund as fee/penalty before crediting wallet. */
+  deductionKobo: number;
+  /** What actually lands in the customer's Errand wallet (refundKobo minus deductionKobo). */
+  walletCreditKobo: number;
   /** The stall's share, for food it prepared. */
   vendorKobo: number;
   /** The rider's share, for a trip they accepted. */
@@ -111,6 +117,13 @@ export function parseCancelPreview(raw: unknown): CancelPreview | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   const refusal = str(r.refusal);
+  const refundKobo = int(r.refund_kobo);
+  const deductionKobo = int(r.deduction_kobo);
+  const walletCreditKobo =
+    r.wallet_credit_kobo !== undefined
+      ? int(r.wallet_credit_kobo)
+      : Math.max(0, refundKobo - deductionKobo);
+
   return {
     stage: (str(r.stage) as OrderStatus | null) ?? null,
     allowed: r.allowed === true && !refusal,
@@ -118,7 +131,10 @@ export function parseCancelPreview(raw: unknown): CancelPreview | null {
     hint: str(r.hint),
     paidKobo: int(r.paid_kobo),
     alreadyRefundedKobo: int(r.already_refunded_kobo),
-    refundKobo: int(r.refund_kobo),
+    refundKobo,
+    destination: str(r.destination) ?? 'wallet',
+    deductionKobo,
+    walletCreditKobo,
     vendorKobo: int(r.vendor_kobo),
     runnerKobo: int(r.runner_kobo),
     platformKobo: int(r.platform_kobo),
@@ -346,7 +362,15 @@ export function windowLeftLabel(msLeft: number): string {
  */
 export function cancelledBy(
   status: OrderStatus,
+  cancelReason?: string | null,
 ): { label: string; blurb: string; refundIsFull: boolean } | null {
+  if (status === 'cancelled_by_admin' && cancelReason === 'unpaid_expired') {
+    return {
+      label: 'Payment timed out',
+      blurb: 'This order was not paid for in time, so it was cancelled. Nothing has been charged.',
+      refundIsFull: false,
+    };
+  }
   switch (status) {
     case 'cancelled_by_customer':
       return { label: 'You cancelled', blurb: 'You cancelled this order.', refundIsFull: false };
@@ -389,6 +413,9 @@ export function cancelledBy(
  * free prose ("Power outage, cannot cook") and that is already a sentence.
  */
 const REASON_LABELS: Record<string, string> = {
+  // orders_expire_unpaid
+  unpaid_expired: 'Payment timed out',
+  no_runner: 'No rider available',
   // customer_cancel_order
   changed_mind: 'I changed my mind',
   too_slow: 'It was taking too long',

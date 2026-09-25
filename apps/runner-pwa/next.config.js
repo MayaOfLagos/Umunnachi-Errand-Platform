@@ -17,6 +17,7 @@ const publicEnv = Object.fromEntries(
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  allowedDevOrigins: ['*.ngrok-free.app', '*.ngrok.app', '*.ngrok-free.dev', '*.ngrok.io'],
   // The dev overlay's badge sits bottom-left, exactly on top of the Today tab,
   // which makes every footer-nav screenshot in this build unreviewable.
   devIndicators: false,

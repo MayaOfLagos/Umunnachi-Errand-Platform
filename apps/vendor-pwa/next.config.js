@@ -17,6 +17,7 @@ const publicEnv = Object.fromEntries(
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  allowedDevOrigins: ['*.ngrok-free.app', '*.ngrok.app', '*.ngrok-free.dev', '*.ngrok.io'],
   experimental: {
     // `radix-ui` and `lucide-react` are barrel packages: one named import pulls
     // the whole index into that route's graph unless Next is told to rewrite it

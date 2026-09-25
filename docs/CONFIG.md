@@ -100,6 +100,7 @@ multipliers are combined and rounded **once**. The night window comes from `hour
 | `payments.wallet_enabled` | bool | `true`  | yes    | Whether a customer may pay for an order from their Errand wallet                                                  |
 | `payments.card_enabled`   | bool | `true`  | yes    | Whether card and bank transfer are offered — and, because a top-up is a card payment, whether wallet top-ups work |
 | `payments.min_topup_kobo` | int  | `50000` | yes    | The smallest wallet top-up Errand accepts (₦500)                                                                  |
+| `orders.tip_default_kobo` | int  | `0`     | yes    | Default tip preselected at checkout (in kobo). 0 = nothing preselected (owner answer F45)                         |
 
 Read through **`public.pay__config`** and surfaced to the customer app by
 **`public.customer_payment_config`**, which adds the caller's own balance. Both
@@ -202,29 +203,40 @@ service key.
 
 ### Operating hours
 
-| Key                       | Type   | Default        | Description                                                                                                     |
-| ------------------------- | ------ | -------------- | --------------------------------------------------------------------------------------------------------------- |
-| `hours.platform_open`     | time   | `06:00`        | Display only, not enforced: nothing refuses an order before this time                                           |
-| `hours.platform_close`    | time   | `23:00`        | Display only, not enforced; does **not** start night pricing (Q19)                                              |
-| `hours.night_surge_start` | time   | `22:00`        | The one night window starts here: `pricing.night_multiplier` applies until `night_surge_end`, wrapping midnight |
-| `hours.night_surge_end`   | time   | `06:00`        | The one night window ends here                                                                                  |
-| `hours.timezone`          | string | `Africa/Lagos` | Reference timezone                                                                                              |
+| Key                            | Type   | Default        | Description                                                                                                     |
+| ------------------------------ | ------ | -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `hours.platform_open`          | time   | `06:00`        | Displayed on customer and marketing sites; not enforced unless `hours.enforce_platform_hours` is on             |
+| `hours.platform_close`         | time   | `23:00`        | Displayed on customer and marketing sites; not enforced unless `hours.enforce_platform_hours` is on             |
+| `hours.enforce_platform_hours` | bool   | `false`        | Whether orders are refused outside platform opening and closing hours. Off by default (owner answer F38)        |
+| `hours.night_surge_start`      | time   | `22:00`        | The one night window starts here: `pricing.night_multiplier` applies until `night_surge_end`, wrapping midnight |
+| `hours.night_surge_end`        | time   | `06:00`        | The one night window ends here                                                                                  |
+| `hours.timezone`               | string | `Africa/Lagos` | Reference timezone                                                                                              |
 
 ### Contact + support
 
-| Key                    | Type   | Default               | Description                                                                                   |
-| ---------------------- | ------ | --------------------- | --------------------------------------------------------------------------------------------- |
-| `support.phone`        | string | `+2348012345678`      | Displayed to customers. **Still the demo number** — owner action, see `OWNER-DECISIONS.md`    |
-| `support.whatsapp`     | string | `+2348012345678`      | Support WhatsApp deeplink. Still the demo number                                              |
-| `support.hours`        | string | `Mon–Sun 07:00–22:00` | Display copy                                                                                  |
-| `support.email`        | string | `support@errand.ng`   | The three support pages' email. A **sample** until the domain is bought; empty hides the link |
-| `admin.support_email`  | string | `ops@errand.ng`       | Admin sidebar → Support. Private, sample until the domain is bought; empty hides the link     |
-| `admin.feedback_email` | string | `feedback@errand.ng`  | Admin sidebar → Feedback. Private, sample until the domain is bought; empty hides the link    |
-| `brand.name`           | string | `Errand`              | Displayed everywhere                                                                          |
-| `brand.tagline`        | string | `Errands, done.`      | Marketing tagline                                                                             |
+| Key                    | Type   | Default               | Description                                                                                      |
+| ---------------------- | ------ | --------------------- | ------------------------------------------------------------------------------------------------ |
+| `support.phone`        | string | `+2348012345678`      | Displayed to customers. **Still the demo number** — owner action, see `OWNER-DECISIONS.md`       |
+| `support.runner_phone` | string | empty                 | Dedicated phone for riders. Empty means riders call the shared support phone (owner answer F30)  |
+| `support.open`         | time   | empty                 | HH:MM when phone support opens in platform timezone. Empty means always open (owner answer F30)  |
+| `support.close`        | time   | empty                 | HH:MM when phone support closes in platform timezone. Empty means always open (owner answer F30) |
+| `support.whatsapp`     | string | `+2348012345678`      | Support WhatsApp deeplink. Still the demo number                                                 |
+| `support.hours`        | string | `Mon–Sun 07:00–22:00` | Display copy                                                                                     |
+| `support.email`        | string | `support@errand.ng`   | The three support pages' email. A **sample** until the domain is bought; empty hides the link    |
+| `admin.support_email`  | string | `ops@errand.ng`       | Admin sidebar → Support. Private, sample until the domain is bought; empty hides the link        |
+| `admin.feedback_email` | string | `feedback@errand.ng`  | Admin sidebar → Feedback. Private, sample until the domain is bought; empty hides the link       |
+| `brand.name`           | string | `Errand`              | Displayed everywhere                                                                             |
+| `brand.tagline`        | string | `Errands, done.`      | Marketing tagline                                                                                |
 
 `scripts/ops/set-domain.mjs <domain>` moves the three addresses and
 `payments.fallback_email_domain` to the real domain in one command.
+
+### Platform & catalogue
+
+| Key                             | Type | Default | Description                                                                                                       |
+| ------------------------------- | ---- | ------- | ----------------------------------------------------------------------------------------------------------------- |
+| `catalogue.track_stock`         | bool | `false` | When true, item stock is decremented at checkout and restored on cancel/refund. Off by default (owner answer F39) |
+| `onboarding.self_serve_enabled` | bool | `false` | When true, stall onboarding form is open to anyone; off by default, applicants contact ops (owner answer F40)     |
 
 ### Market days
 
@@ -247,12 +259,13 @@ service key.
 
 ### Who can read `admin_settings`
 
-- Any authenticated user, on **specific whitelisted keys only** (via `admin_settings_public` view):
+- Any authenticated user, on **specific whitelisted keys only** (via `admin_settings_public` view, where `is_public = true`):
   - `pricing.*` (customers need to know fees)
   - `hours.*` (customers need to know if we're open)
-  - `support.*`
+  - `support.*` (contact info, rider line, support hours)
   - `brand.*`
   - `features.*` (drives client-side feature flags)
+  - `payments.*`, `orders.tip_*`, `catalogue.*`, `onboarding.*`
 - Admins can read everything.
 
 ### Who can write

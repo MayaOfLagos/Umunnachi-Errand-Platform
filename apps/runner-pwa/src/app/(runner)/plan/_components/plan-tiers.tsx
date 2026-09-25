@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDrawer } from '@/components/oso/confirm-drawer';
 import { toast } from '@/components/oso/toast';
 import { formatDate, formatNaira, formatPercent } from '@/lib/format';
-import { featureLabel, payoutSpeedLabel, type PlanTier } from '@/lib/money';
+import { featureLabel, payoutSpeedLabel, type PlanTier, type RunnerSurgeAccess } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { cancelPlan, changePlan, startPlanCheckout, type CheckoutResult } from '../_lib/actions';
 
@@ -33,6 +33,7 @@ export function PlanTiers({
   periodAt,
   resolvedRatePct,
   resolvedCapKobo,
+  surgeAccess,
 }: {
   tiers: PlanTier[];
   currentPlanId: string | null;
@@ -41,6 +42,7 @@ export function PlanTiers({
   /** The rate the rider actually pays, from `runner_plan_state().fee_pct`. */
   resolvedRatePct: number | null;
   resolvedCapKobo: number | null;
+  surgeAccess?: RunnerSurgeAccess | null;
 }) {
   const router = useRouter();
   const [chosen, setChosen] = React.useState<PlanTier | null>(null);
@@ -77,6 +79,7 @@ export function PlanTiers({
             tier={tier}
             isCurrent={isEffectivelyCurrent(tier)}
             endingSoon={cancelAtPeriodEnd && (tier.isCurrent || tier.id === currentPlanId)}
+            surgeAccess={surgeAccess}
             onChoose={() => setChosen(tier)}
           />
         ))}
@@ -220,11 +223,13 @@ function TierCard({
   tier,
   isCurrent,
   endingSoon,
+  surgeAccess,
   onChoose,
 }: {
   tier: PlanTier;
   isCurrent: boolean;
   endingSoon: boolean;
+  surgeAccess?: RunnerSurgeAccess | null;
   onChoose: () => void;
 }) {
   const free = tier.priceKobo === 0;
@@ -277,16 +282,33 @@ function TierCard({
 
       {/* Straight off the plan row — never a list typed in here. */}
       <ul className="flex flex-col gap-1.5">
-        {tier.features.map((key) => (
-          <li key={key} className="text-ink-2 flex items-start gap-2 text-[14.5px]">
-            <CheckIcon
-              className="text-go-ink mt-0.5 size-4 shrink-0"
-              strokeWidth={2.5}
-              aria-hidden
-            />
-            <span>{featureLabel(key)}</span>
-          </li>
-        ))}
+        {tier.features.map((key) => {
+          const isSurge = key === 'surge_access';
+          return (
+            <li key={key} className="text-ink-2 flex flex-col gap-0.5 text-[14.5px]">
+              <div className="flex items-start gap-2">
+                <CheckIcon
+                  className="text-go-ink mt-0.5 size-4 shrink-0"
+                  strokeWidth={2.5}
+                  aria-hidden
+                />
+                <span className="text-ink font-medium">{featureLabel(key)}</span>
+              </div>
+              {isSurge && (
+                <p className="text-ink-3 pl-6 text-[12px] leading-relaxed">
+                  First sight of surge and market-day trips
+                  {surgeAccess && surgeAccess.headStartSeconds > 0
+                    ? ` (${surgeAccess.headStartSeconds}s head start)`
+                    : ''}
+                  .{' '}
+                  {!surgeAccess || !surgeAccess.surgeConfigured
+                    ? 'Surge pricing is not currently running on the platform.'
+                    : 'Performance still decides ranking (ADR-004).'}
+                </p>
+              )}
+            </li>
+          );
+        })}
       </ul>
 
       {/* Every tier button is quiet. This is a comparison screen with three

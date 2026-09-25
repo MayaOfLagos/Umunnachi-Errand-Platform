@@ -165,6 +165,9 @@ export interface AdminCancelPreview {
   adminRefundKobo: number | null;
   refundSource: string | null;
   riderReportedProblem: boolean;
+  destination: string | null;
+  deductionKobo: number;
+  walletCreditKobo: number;
 }
 
 /**
@@ -208,6 +211,9 @@ export function parseAdminCancelPreview(raw: unknown): AdminCancelPreview {
     adminRefundKobo: r.admin_refund_kobo == null ? null : n(r.admin_refund_kobo),
     refundSource: s(r.refund_source),
     riderReportedProblem: r.rider_reported_problem === true,
+    destination: s(r.destination),
+    deductionKobo: n(r.deduction_kobo),
+    walletCreditKobo: n(r.wallet_credit_kobo),
   };
 }
 

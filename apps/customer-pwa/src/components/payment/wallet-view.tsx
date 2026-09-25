@@ -18,8 +18,6 @@
  * The two drawers — top-up and transaction detail — are untouched.
  */
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
-import type { Route } from 'next';
 import { ArrowDownLeft, ArrowUpRight, Plus, Wallet as WalletIcon } from 'lucide-react';
 import { Drawer } from '@/components/drawer';
 import { TopUpDrawer } from '@/components/payment/top-up-drawer';
@@ -249,33 +247,24 @@ export function WalletViewClient({ wallet, minTopUpKobo, topUpAvailable }: Props
 
       <TransactionDrawer tx={detail} onOpenChange={(o) => !o && setDetail(null)} />
 
-      {/* Withdraw — an honest empty state rather than a form that does nothing.
-          Paying a customer out to a bank needs a payouts RPC that does not exist
-          yet; it is nobody's slice in this build. */}
+      {/* Withdraw — states spend-only as the platform rule (D2/A2). */}
       <Drawer
         open={withdraw}
         onOpenChange={setWithdraw}
-        title="Withdraw to bank"
-        description="Not available yet"
+        title="Wallet balance is spend-only"
+        description="Withdrawals are not offered"
       >
         <div className="pt-2">
           <div className="bg-cream-100 rounded-2xl p-5 text-center">
-            <p className="eyebrow text-ink-muted">Available</p>
+            <p className="eyebrow text-ink-muted">Available to spend</p>
             <p className="font-display text-display-xl text-ink mt-1 font-bold tabular-nums">
               {formatNaira(wallet.balanceKobo)}
             </p>
           </div>
           <p className="text-body-sm text-ink-muted mt-4">
-            Errand cannot pay a customer balance out to a bank account yet. Your money stays in your
-            wallet and you can spend it on any order. If you need it back,{' '}
-            <Link
-              href={'/support' as Route}
-              onClick={() => setWithdraw(false)}
-              className="font-semibold text-orange-600 underline underline-offset-2 hover:text-orange-700"
-            >
-              message support
-            </Link>{' '}
-            and an admin will arrange it.
+            Errand wallet balances are spend-only and cannot be withdrawn to a bank account. Your
+            balance never expires and can be spent on any food, store order or custom errand on the
+            platform.
           </p>
         </div>
       </Drawer>

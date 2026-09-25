@@ -197,20 +197,25 @@ export const getActiveOrder = cache(async function getActiveOrder(): Promise<Ord
 export interface TipSettings {
   presetsKobo: number[];
   maxKobo: number;
+  defaultKobo: number;
 }
 
 /**
  * What ships in `admin_settings`, for the one case where the rows cannot be
  * read at all. NOT a floor: an admin's `[]` and an admin's 0 are honoured.
  */
-const TIP_FALLBACK: TipSettings = { presetsKobo: [10_000, 20_000, 50_000], maxKobo: 2_000_000 };
+const TIP_FALLBACK: TipSettings = {
+  presetsKobo: [10_000, 20_000, 50_000],
+  maxKobo: 2_000_000,
+  defaultKobo: 0,
+};
 
 /**
- * `orders.tip_presets_kobo` and `orders.max_tip_kobo` from `admin_settings`,
- * through the `admin_settings_public` view that anon and authenticated may
- * read. Falls back to the shipped defaults rather than throwing: a settings
- * read that fails should cost the customer a differently-sized tip button, not
- * the whole receipt.
+ * `orders.tip_presets_kobo`, `orders.max_tip_kobo` and `orders.tip_default_kobo`
+ * from `admin_settings`, through the `admin_settings_public` view that anon and
+ * authenticated may read. Falls back to the shipped defaults rather than throwing:
+ * a settings read that fails should cost the customer a differently-sized tip button,
+ * not the whole receipt.
  *
  * AN ADMIN'S EMPTY LIST IS AN EMPTY LIST (A-M3). `presets.length ? … : FALLBACK`
  * meant ops who cleared the presets to stop suggesting amounts got the three
@@ -223,12 +228,13 @@ export const getTipSettings = cache(async function getTipSettings(): Promise<Tip
   const { data, error } = await sb
     .from('admin_settings_public')
     .select('key, value')
-    .in('key', ['orders.tip_presets_kobo', 'orders.max_tip_kobo']);
+    .in('key', ['orders.tip_presets_kobo', 'orders.max_tip_kobo', 'orders.tip_default_kobo']);
   if (error || !data) return TIP_FALLBACK;
 
   const byKey = new Map(data.map((r) => [r.key as string, r.value]));
   const rawPresets = byKey.get('orders.tip_presets_kobo');
   const rawMax = byKey.get('orders.max_tip_kobo');
+  const rawDefault = byKey.get('orders.tip_default_kobo');
 
   return {
     presetsKobo: Array.isArray(rawPresets)
@@ -237,5 +243,6 @@ export const getTipSettings = cache(async function getTipSettings(): Promise<Tip
     // 0 is a ceiling of nothing — "tipping is off" — and it is honoured; only a
     // value that is not a number means the row could not be read.
     maxKobo: typeof rawMax === 'number' && rawMax >= 0 ? rawMax : TIP_FALLBACK.maxKobo,
+    defaultKobo: typeof rawDefault === 'number' && rawDefault >= 0 ? rawDefault : 0,
   };
 });

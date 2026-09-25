@@ -17,8 +17,9 @@ const publicEnv = Object.fromEntries(
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  allowedDevOrigins: ['*.ngrok-free.app', '*.ngrok.app', '*.ngrok-free.dev', '*.ngrok.io'],
   env: publicEnv,
-  transpilePackages: ['@errand/ui'],
+  transpilePackages: ['@errand/ui', '@errand/api-client'],
 };
 
 module.exports = nextConfig;

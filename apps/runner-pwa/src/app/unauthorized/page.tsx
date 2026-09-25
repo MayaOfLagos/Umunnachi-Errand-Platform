@@ -1,18 +1,21 @@
 import type { Metadata } from 'next';
-import { IdCardIcon } from 'lucide-react';
+import { IdCardIcon, MessageCircleIcon, PhoneIcon } from 'lucide-react';
 import { Card } from '@/components/oso/surface';
 import { Button } from '@/components/ui/button';
+import { getSupportLinks } from '@/lib/settings';
 
 export const metadata: Metadata = { title: 'Runner access needed' };
 
 /**
  * Where the middleware sends an account that is signed in but is not a runner.
  *
- * The copy lists what Errand actually needs, because "contact ops" on its own
- * leaves someone standing next to their bike with nothing to do. Restyled onto
- * Ọsọ with the rest of the v4 migration.
+ * The copy lists what Errand actually needs, and offers the phone/WhatsApp apply
+ * links reading support settings (E5/F40) so the applicant can immediately
+ * contact ops to complete sign-up.
  */
-export default function UnauthorizedPage() {
+export default async function UnauthorizedPage() {
+  const support = await getSupportLinks('Hello Errand, I am applying to ride for Errand. ');
+
   return (
     <main className="oso-column flex min-h-svh flex-col justify-center py-10">
       <Card className="flex flex-col gap-4">
@@ -32,11 +35,29 @@ export default function UnauthorizedPage() {
           </p>
         </div>
 
-        <form action="/logout" method="POST">
-          <Button type="submit" variant="ghost" block>
-            Sign out
-          </Button>
-        </form>
+        <div className="flex flex-col gap-2">
+          {support.whatsapp && (
+            <Button asChild variant="default" block>
+              <a href={support.whatsapp} target="_blank" rel="noreferrer">
+                <MessageCircleIcon />
+                WhatsApp Errand
+              </a>
+            </Button>
+          )}
+          {support.tel && (
+            <Button asChild variant="outline" block>
+              <a href={support.tel}>
+                <PhoneIcon />
+                Call ops {support.phoneLabel ? `(${support.phoneLabel})` : ''}
+              </a>
+            </Button>
+          )}
+          <form action="/logout" method="POST">
+            <Button type="submit" variant="ghost" block>
+              Sign out
+            </Button>
+          </form>
+        </div>
       </Card>
     </main>
   );

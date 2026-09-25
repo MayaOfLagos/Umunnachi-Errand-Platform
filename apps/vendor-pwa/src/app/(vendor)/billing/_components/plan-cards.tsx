@@ -8,7 +8,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Card, CardHeader, CardMeta, CardTitle } from '@/components/ahia/surface';
 import { SupportChannels } from '@/components/ahia/support-channels';
 import { toast } from '@/components/ahia/toast';
-import { featureLabel } from '@/lib/entitlements';
+import { featureDescription, featureLabel } from '@/lib/entitlements';
 import { formatNaira } from '@/lib/format';
 import { isFreePlan, planIntervalLabel } from '@/lib/providers/paystack';
 import { hasSupportLinks, type SupportLinks } from '@/lib/support';
@@ -92,12 +92,22 @@ export function PlanCards({
               <p className="text-meta -mt-2">{p.trial_days}-day free trial</p>
             )}
             <ul className="flex flex-1 flex-col gap-1.5">
-              {p.features.map((f) => (
-                <li key={f} className="flex items-start gap-2 text-[13px]">
-                  <CheckIcon className="text-good mt-0.5 size-3.5 shrink-0" aria-hidden />
-                  {featureLabel(f)}
-                </li>
-              ))}
+              {p.features.map((f) => {
+                const desc = featureDescription(f);
+                return (
+                  <li key={f} className="flex flex-col gap-0.5 text-[13px]">
+                    <span className="flex items-start gap-2">
+                      <CheckIcon className="text-good mt-0.5 size-3.5 shrink-0" aria-hidden />
+                      <span className="font-medium">{featureLabel(f)}</span>
+                    </span>
+                    {desc && (
+                      <span className="text-meta pl-5 text-[11px] leading-tight text-neutral-500">
+                        {desc}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
             {isCurrent ? (
               <Button variant="outline" disabled>

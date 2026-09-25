@@ -33,7 +33,7 @@ export default async function SupportPage() {
     support.whatsapp,
     name ? `Hello Errand, this is ${name}, a rider. ` : 'Hello Errand, I am a rider. ',
   );
-  const tel = telHref(support.phone);
+  const tel = support.isCallOpen ? telHref(support.phone) : null;
   // `support.email` holds a sample until the owner's domain is bought (owner
   // answer F27a); empty draws no button rather than a dead address (P8/W2).
   const mail = support.email
@@ -89,12 +89,17 @@ export default async function SupportPage() {
           </p>
         )}
 
-        {support.hours && (
+        {(support.hours || (support.open && support.close)) && (
           <Well className="flex items-center gap-2.5 text-[14px]">
             <ClockIcon className="text-ink-3 size-[18px] shrink-0" strokeWidth={2} aria-hidden />
             <span className="min-w-0">
               <span className="text-ink-2">Open</span>{' '}
-              <span className="text-ink font-semibold">{support.hours}</span>
+              <span className="text-ink font-semibold">
+                {support.hours ?? `${support.open} – ${support.close}`}
+              </span>
+              {!support.isCallOpen && (
+                <span className="text-ink-3 ml-2 text-xs">· Phone lines closed</span>
+              )}
             </span>
           </Well>
         )}

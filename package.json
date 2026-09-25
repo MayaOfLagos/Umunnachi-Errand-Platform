@@ -10,6 +10,12 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dev:customer": "pnpm --filter @errand/customer-pwa dev",
+    "ngrok:customer": "ngrok http 3000",
+    "ngrok:runner": "ngrok http 3001",
+    "ngrok:vendor": "ngrok http 3002",
+    "ngrok:admin": "ngrok http 3003",
+    "ngrok:marketing": "ngrok http 3004",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",

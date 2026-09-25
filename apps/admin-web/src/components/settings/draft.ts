@@ -213,6 +213,7 @@ export function valueFromDraft(type: SettingValueType, draft: Draft): ParseResul
 
     case 'time': {
       if (draft.kind !== 'scalar') return fail('Expected a time.');
+      if (draft.text.trim() === '' && emptyMeans(type)) return { ok: true, value: CLEARED };
       const parsed = z
         .string()
         .regex(TIME_RE, 'Use a 24-hour time such as 06:00 or 22:30.')
@@ -223,6 +224,7 @@ export function valueFromDraft(type: SettingValueType, draft: Draft): ParseResul
 
     case 'phone': {
       if (draft.kind !== 'scalar') return fail('Expected a phone number.');
+      if (draft.text.trim() === '' && emptyMeans(type)) return { ok: true, value: CLEARED };
       const parsed = z
         .string()
         .regex(PHONE_RE, 'Use the full international form, for example +2348012345678.')

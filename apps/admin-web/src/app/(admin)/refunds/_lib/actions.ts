@@ -18,6 +18,7 @@ export interface RefundableOrder {
   /** `total_kobo − refunded_kobo`, never below zero. The cap the amount field enforces. */
   remaining_kobo: number;
   placed_at: string | null;
+  paid_with: string | null;
 }
 
 const searchSchema = z.object({ q: z.string().trim().max(60) });
@@ -36,7 +37,7 @@ export const searchRefundableOrders = adminAction(
 
     let query = sb
       .from('admin_orders')
-      .select('id, ref, customer_name, status, total_kobo, refunded_kobo, placed_at');
+      .select('id, ref, customer_name, status, total_kobo, refunded_kobo, placed_at, paid_with');
 
     if (safe) query = query.or(`ref.ilike.%${safe}%,customer_name.ilike.%${safe}%`);
 
@@ -57,6 +58,7 @@ export const searchRefundableOrders = adminAction(
           refunded_kobo: refunded,
           remaining_kobo: Math.max(0, total - refunded),
           placed_at: o.placed_at,
+          paid_with: o.paid_with ?? null,
         };
       });
   },
@@ -101,6 +103,59 @@ export const issueRefund = adminAction(
   },
   {
     schema: issueSchema,
+    revalidate: (i) => ['/refunds', '/payments', '/wallet-recon', `/orders/${i.order_id}`],
+  },
+);
+
+const refundToSourceSchema = z.object({
+  order_id: z.string().uuid(),
+  amount_kobo: z.number().int().positive(),
+  reason: z.string().trim().min(3).max(500),
+});
+
+export interface RefundToSourceResult {
+  destination: 'source';
+  amount_kobo: number;
+  order_ref: string | null;
+  provider: string;
+  provider_reference: string;
+}
+
+/**
+ * Push money back to the card it came from. Calls `admin_refund_to_source`.
+ * It refuses `no_card_payment` on a wallet-paid order. Releasing the money at Paystack
+ * is an ops step against the returned provider_reference.
+ */
+export const refundToSource = adminAction(
+  'refund.to_source',
+  async (sb, input: z.infer<typeof refundToSourceSchema>): Promise<RefundToSourceResult> => {
+    const { data, error } = await sb.rpc('admin_refund_to_source', {
+      _order_id: input.order_id,
+      _amount_kobo: input.amount_kobo,
+      _reason: input.reason,
+    });
+    if (error) {
+      if (error.message?.includes('no_card_payment')) {
+        throw new ActionError(
+          'This order was paid from the wallet or in cash — there is no card payment to refund. Use a wallet refund instead.',
+          'rejected',
+        );
+      }
+      throw error;
+    }
+    const result = data as Record<string, unknown> | null;
+    if (!result) throw new ActionError('The card refund was not recorded. Try again.');
+
+    return {
+      destination: 'source',
+      amount_kobo: Number(result.amount_kobo ?? input.amount_kobo),
+      order_ref: typeof result.order_ref === 'string' ? result.order_ref : null,
+      provider: String(result.provider ?? 'paystack'),
+      provider_reference: String(result.provider_reference ?? ''),
+    };
+  },
+  {
+    schema: refundToSourceSchema,
     revalidate: (i) => ['/refunds', '/payments', '/wallet-recon', `/orders/${i.order_id}`],
   },
 );

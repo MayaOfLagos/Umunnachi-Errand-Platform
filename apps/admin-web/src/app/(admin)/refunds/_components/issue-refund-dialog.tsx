@@ -41,11 +41,17 @@ import {
 import { StatusBadge } from '@/components/admin/status-badge';
 import { formatNaira } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { issueRefund, searchRefundableOrders, type RefundableOrder } from '../_lib/actions';
+import {
+  issueRefund,
+  refundToSource,
+  searchRefundableOrders,
+  type RefundableOrder,
+} from '../_lib/actions';
 
 export function IssueRefundDialog() {
   const fieldId = React.useId();
   const [open, setOpen] = React.useState(false);
+  const [destination, setDestination] = React.useState<'wallet' | 'source'>('wallet');
   const [query, setQuery] = React.useState('');
   const [options, setOptions] = React.useState<RefundableOrder[]>([]);
   const [searching, setSearching] = React.useState(false);
@@ -57,6 +63,7 @@ export function IssueRefundDialog() {
 
   React.useEffect(() => {
     if (!open) return;
+    setDestination('wallet');
     setQuery('');
     setOptions([]);
     setOrder(null);
@@ -92,11 +99,33 @@ export function IssueRefundDialog() {
   const reasonValid = reason.trim().length >= 3;
   const canSubmit = !!order && amountValid && reasonValid;
 
+  const canRefundToSource = order?.paid_with === 'paystack';
+
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!canSubmit || !order || isPending) return;
     setError(null);
     startTransition(async () => {
+      if (destination === 'source') {
+        const result = await refundToSource({
+          order_id: order.id,
+          amount_kobo: amountKobo,
+          reason: reason.trim(),
+        });
+        if (!result.ok) {
+          setError(result.error);
+          toast.add({ title: 'Refund to card failed', description: result.error, type: 'error' });
+          return;
+        }
+        toast.add({
+          title: 'Refund to card recorded',
+          description: `${formatNaira(result.data.amount_kobo)} reversal recorded for order #${order.ref}. Release the money in the Paystack dashboard against reference ${result.data.provider_reference}.`,
+          type: 'success',
+        });
+        setOpen(false);
+        return;
+      }
+
       const result = await issueRefund({
         order_id: order.id,
         amount_kobo: amountKobo,
@@ -136,14 +165,24 @@ export function IssueRefundDialog() {
           </ResponsiveDialogHeader>
 
           <ResponsiveDialogBody>
-            <Alert>
-              <InfoIcon />
-              <AlertDescription>
-                The money is credited to the customer&rsquo;s <strong>wallet</strong>, not back to
-                their card. They can spend it on their next order straight away. Sending money back
-                to a card goes through the provider and happens when an order is cancelled.
-              </AlertDescription>
-            </Alert>
+            {destination === 'source' ? (
+              <Alert variant="destructive">
+                <InfoIcon />
+                <AlertDescription>
+                  This records a card reversal calling <code>admin_refund_to_source</code>. The
+                  money is marked as returned to the card. Releasing the actual payout to the
+                  customer is an operations step in the Paystack dashboard.
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <Alert>
+                <InfoIcon />
+                <AlertDescription>
+                  The money is credited to the customer&rsquo;s <strong>wallet</strong>, instant and
+                  spend-only.
+                </AlertDescription>
+              </Alert>
+            )}
 
             <Field>
               <FieldLabel htmlFor={`${fieldId}-order`}>Order</FieldLabel>
@@ -252,6 +291,47 @@ export function IssueRefundDialog() {
               </dl>
             )}
 
+            {order && (
+              <Field>
+                <FieldLabel>Destination</FieldLabel>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDestination('wallet')}
+                    className={cn(
+                      'flex flex-col items-start gap-1 rounded-lg border p-2.5 text-left text-xs transition-colors',
+                      destination === 'wallet'
+                        ? 'border-primary bg-primary/5 text-primary font-semibold'
+                        : 'hover:bg-muted/40 text-muted-foreground',
+                    )}
+                  >
+                    <span>Errand wallet</span>
+                    <span className="text-[11px] font-normal opacity-80">
+                      Instant credit · Spend-only
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canRefundToSource}
+                    onClick={() => setDestination('source')}
+                    className={cn(
+                      'flex flex-col items-start gap-1 rounded-lg border p-2.5 text-left text-xs transition-colors',
+                      destination === 'source'
+                        ? 'border-destructive bg-destructive/5 text-destructive font-semibold'
+                        : !canRefundToSource
+                          ? 'bg-muted/20 cursor-not-allowed opacity-40'
+                          : 'hover:bg-muted/40 text-muted-foreground',
+                    )}
+                  >
+                    <span>Refund to card</span>
+                    <span className="text-[11px] font-normal opacity-80">
+                      {canRefundToSource ? 'Paystack card reversal' : 'Not paid by card'}
+                    </span>
+                  </button>
+                </div>
+              </Field>
+            )}
+
             <Field>
               <FieldLabel htmlFor={`${fieldId}-amount`}>Amount</FieldLabel>
               <InputGroup>
@@ -322,12 +402,18 @@ export function IssueRefundDialog() {
                 Cancel
               </Button>
             </ResponsiveDialogClose>
-            <Button type="submit" disabled={isPending || !canSubmit}>
+            <Button
+              type="submit"
+              variant={destination === 'source' ? 'destructive' : 'default'}
+              disabled={isPending || !canSubmit}
+            >
               {isPending && <Spinner />}
               <WalletIcon />
               {/* Only name the amount when it is one we would actually send — a disabled
                   button reading "Refund ₦999,999" states a number that is being refused. */}
-              Refund {amountValid ? formatNaira(amountKobo) : ''}
+              {destination === 'source'
+                ? `Refund ${amountValid ? formatNaira(amountKobo) : ''} to card`
+                : `Refund ${amountValid ? formatNaira(amountKobo) : ''}`}
             </Button>
           </ResponsiveDialogFooter>
         </form>
