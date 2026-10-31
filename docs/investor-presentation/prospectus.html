@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Errand Platform — Confidential Investment Memorandum</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    @page {
+      size: A4 portrait;
+      margin: 16mm 16mm 16mm 16mm;
+      @bottom-right {
+        content: counter(page);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: #111827;
+      background: #FFFFFF;
+      font-size: 9.5pt;
+      line-height: 1.55;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .page {
+      page-break-after: always;
+      break-after: page;
+      position: relative;
+      min-height: 265mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .page:last-child {
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    .content-body {
+      flex: 1;
+    }
+
+    /* Formal Document Header & Footer */
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 6px;
+      border-bottom: 1.5px solid #1E293B;
+      margin-bottom: 18px;
+      font-size: 7.5pt;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #475569;
+    }
+
+    .doc-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px solid #CBD5E1;
+      margin-top: 16px;
+      font-size: 7.5pt;
+      color: #64748B;
+    }
+
+    .doc-footer .classification {
+      font-weight: 700;
+      color: #B91C1C;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* Institutional Typography */
+    h1, h2, h3, h4 {
+      color: #0F172A;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    h1 {
+      font-family: 'Merriweather', Georgia, serif;
+      font-size: 20pt;
+      line-height: 1.25;
+      margin-bottom: 8px;
+      font-weight: 900;
+      color: #0A192F;
+    }
+
+    h2 {
+      font-family: 'Merriweather', Georgia, serif;
+      font-size: 13pt;
+      line-height: 1.3;
+      margin-top: 14px;
+      margin-bottom: 8px;
+      color: #0F172A;
+      border-bottom: 1px solid #E2E8F0;
+      padding-bottom: 4px;
+    }
+
+    h3 {
+      font-size: 10pt;
+      font-weight: 700;
+      line-height: 1.35;
+      margin-top: 10px;
+      margin-bottom: 4px;
+      color: #1E293B;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    p {
+      margin-bottom: 8px;
+      color: #334155;
+      text-align: justify;
+    }
+
+    .lead-paragraph {
+      font-size: 10pt;
+      line-height: 1.6;
+      color: #1E293B;
+      margin-bottom: 12px;
+      font-weight: 400;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      margin-bottom: 12px;
+      font-size: 8pt;
+      break-inside: avoid;
+    }
+
+    th {
+      background: #F1F5F9;
+      color: #0F172A;
+      text-align: left;
+      padding: 6px 8px;
+      font-weight: 700;
+      border-top: 1px solid #0F172A;
+      border-bottom: 1.5px solid #0F172A;
+      letter-spacing: 0.02em;
+    }
+
+    td {
+      padding: 5.5px 8px;
+      border-bottom: 1px solid #E2E8F0;
+      color: #334155;
+      vertical-align: top;
+    }
+
+    tr.total-row td {
+      border-top: 1.5px solid #0F172A;
+      border-bottom: 2px solid #0F172A;
+      font-weight: 700;
+      color: #0F172A;
+      background: #F8FAFC;
+    }
+
+    .amount {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th.amount {
+      text-align: right;
+    }
+
+    /* Document Metadata Table (Cover) */
+    .control-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 18px;
+      margin-bottom: 24px;
+      font-size: 8.5pt;
+    }
+
+    .control-table td {
+      padding: 8px 12px;
+      border: 1px solid #CBD5E1;
+    }
+
+    .control-table td.label {
+      background: #F8FAFC;
+      font-weight: 600;
+      color: #475569;
+      width: 28%;
+      text-transform: uppercase;
+      font-size: 7.5pt;
+      letter-spacing: 0.04em;
+    }
+
+    /* Clean Information Boxes */
+    .memo-callout {
+      border-left: 3.5px solid #0A2540;
+      background: #F8FAFC;
+      padding: 10px 14px;
+      margin-top: 8px;
+      margin-bottom: 12px;
+      font-size: 8.5pt;
+      color: #334155;
+    }
+
+    .memo-callout strong {
+      color: #0F172A;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 10px;
+      break-inside: avoid;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+      margin-bottom: 12px;
+      break-inside: avoid;
+    }
+
+    .metric-panel {
+      border: 1px solid #CBD5E1;
+      padding: 8px 10px;
+      background: #FFFFFF;
+      text-align: left;
+    }
+
+    .metric-panel .value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13pt;
+      font-weight: 700;
+      color: #0A2540;
+    }
+
+    .metric-panel .label {
+      font-size: 7pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748B;
+      margin-top: 2px;
+    }
+
+    .diagram-frame {
+      border: 1px solid #CBD5E1;
+      padding: 10px;
+      background: #FFFFFF;
+      margin-top: 8px;
+      margin-bottom: 12px;
+      text-align: center;
+      break-inside: avoid;
+    }
+
+    .diagram-title {
+      font-size: 7.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #475569;
+      margin-top: 6px;
+    }
+
+    ul, ol {
+      margin-left: 18px;
+      margin-bottom: 8px;
+      font-size: 8.5pt;
+    }
+
+    li {
+      margin-bottom: 3.5px;
+      color: #334155;
+    }
+
+    .pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 7.5pt;
+      background: #F1F5F9;
+      padding: 1px 4px;
+      border: 1px solid #E2E8F0;
+      color: #0F172A;
+    }
+
+    .tag-neutral {
+      font-weight: 600;
+      font-size: 7.5pt;
+      text-transform: uppercase;
+      color: #0F172A;
+    }
+
+    .toc-item {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dotted #CBD5E1;
+      padding: 5px 0;
+      font-size: 8.5pt;
+      color: #1E293B;
+    }
+
+    .toc-item span:last-child {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      color: #64748B;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== PAGE 1: FORMAL COVER & DOCUMENT CONTROL ==================== -->
+  <div class="page">
+    <div class="content-body" style="padding-top: 15mm;">
+      <div style="border-bottom: 2px solid #0F172A; padding-bottom: 12px; margin-bottom: 20px;">
+        <div style="font-size: 9pt; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #475569; margin-bottom: 8px;">
+          Confidential Investment Memorandum &bull; Technical Architecture Report
+        </div>
+        <h1>ERRAND PLATFORM</h1>
+        <div style="font-size: 13pt; font-family: 'Merriweather', serif; color: #334155; line-height: 1.4; margin-top: 6px;">
+          Commercial Feasibility, Operating Architecture, Engineering Due Diligence &amp; Scaled Infrastructure Cost Analysis
+        </div>
+      </div>
+
+      <p class="lead-paragraph">
+        This memorandum provides institutional investors, sponsors, and board members with an exhaustive technical, financial, and operational appraisal of the <strong>Errand</strong> platform (Umunnachi Errand Ecosystem). It establishes the commercial model, verified backend settlement ledger integrity, infrastructure cost models across 1-year and 2-year horizons, and regional deployment logistics in Anambra State, Nigeria.
+      </p>
+
+      <table class="control-table">
+        <tbody>
+          <tr>
+            <td class="label">Document Identifier</td>
+            <td><span class="pill">MEMO-ERD-2026-V2</span></td>
+            <td class="label">Date of Issuance</td>
+            <td>October 1, 2026</td>
+          </tr>
+          <tr>
+            <td class="label">Prepared For</td>
+            <td>Chief Executive Officer &bull; Board of Directors &bull; Approved Sponsors</td>
+            <td class="label">Jurisdiction</td>
+            <td>Anambra State, Federal Republic of Nigeria</td>
+          </tr>
+          <tr>
+            <td class="label">Engineering State</td>
+            <td>Production-Verified &bull; 113 Migrations Applied</td>
+            <td class="label">Ledger Reconciliation</td>
+            <td>0.00% Drift Across 405 Settled Orders</td>
+          </tr>
+          <tr>
+            <td class="label">Classification</td>
+            <td colspan="3"><strong style="color:#B91C1C;">STRICTLY CONFIDENTIAL &bull; FOR INTERNAL &amp; INVESTOR REVIEW ONLY</strong></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3 style="margin-top: 24px; margin-bottom: 10px; border-bottom: 1px solid #CBD5E1; padding-bottom: 4px;">Table of Contents</h3>
+      <div style="margin-top: 10px;">
+        <div class="toc-item"><span>1.0 Executive Summary &amp; Market Dynamics (Anambra Regional Context)</span><span>Page 2</span></div>
+        <div class="toc-item"><span>2.0 Ecosystem Stakeholder Operations (Customer, Vendor, Runner, Admin)</span><span>Page 3</span></div>
+        <div class="toc-item"><span>3.0 Technical Auditing &amp; Verified Invariants (ADR-004 &amp; Zero-Drift Settlement)</span><span>Page 4</span></div>
+        <div class="toc-item"><span>4.0 System Transaction Pipelines &amp; Financial Ledger Architecture</span><span>Page 5</span></div>
+        <div class="toc-item"><span>5.0 Hosting Infrastructure Comparative Analysis (Vercel Pro vs. Dedicated VPS)</span><span>Page 6</span></div>
+        <div class="toc-item"><span>6.0 Database Architecture, Telecommunications &amp; External Gateways</span><span>Page 7</span></div>
+        <div class="toc-item"><span>7.0 24-Month Operating Expenditure (OPEX) &amp; Capital Requirements</span><span>Page 8</span></div>
+      </div>
+    </div>
+    <div class="doc-footer">
+      <span>Errand Platform &bull; Corporate Document</span>
+      <span class="classification">Strictly Confidential</span>
+      <span>Page 1</span>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE 2: EXECUTIVE SUMMARY & MARKET DYNAMICS ==================== -->
+  <div class="page">
+    <div class="doc-header">
+      <span>Errand Platform &bull; Confidential Memorandum</span>
+      <span>Section 1.0 &bull; Market Mechanics</span>
+    </div>
+    <div class="content-body">
+      <h2>1.0 Executive Summary &amp; Market Dynamics</h2>
+      
+      <p class="lead-paragraph">
+        <strong>The Problem:</strong> National on-demand delivery platforms (Glovo, Chowdeck) operate exclusively within tier-1 metropolitan centers (Lagos, Abuja) and fail structurally in semi-urban and rural Nigerian commercial corridors such as Anambra State. Their economic architecture collapses in regional hubs due to three structural flaws:
+      </p>
+
+      <ul>
+        <li><strong>Predatory Merchant Extraction:</strong> Charging 25% to 35% commission on smallholder food vendors whose net margins rarely exceed 15%–20%, inducing swift stall churn and platform desertion.</li>
+        <li><strong>Ignorance of Indigenous Commerce:</strong> Failure to map the 4-day Igbo market week (<em>Eke, Orie, Afọ, Nkwọ</em>), which causes 70% of local commodity transaction volume to concentrate on specific trading days.</li>
+        <li><strong>Working Capital Depletion &amp; Chargebacks:</strong> High cash-on-delivery default rates, card refund delays of 3–7 business days via card schemes, and algorithmic "pay-to-play" search manipulation that alienates grassroots merchants.</li>
+      </ul>
+
+      <p class="lead-paragraph" style="margin-top: 12px;">
+        <strong>The Errand Model:</strong> Errand has been architected from the database layer upward to establish a resilient, high-volume logistics and commerce network tailored to the realities of towns like Umunnachi, Dunukofia, and surrounding commercial corridors:
+      </p>
+
+      <div class="grid-2">
+        <div class="memo-callout" style="border-left-color: #047857; margin-top:0;">
+          <strong style="font-size:9pt; text-transform:uppercase; color:#047857;">Merchant Protection &amp; Liquidity</strong>
+          <p style="font-size:8pt; margin-top:4px; margin-bottom:0;">
+            Stalls onboard at <strong>₦0 activation fee</strong> and pay a transparent, published <strong>5% flat platform fee</strong>. Stalls retain 95% of item value, with payouts deposited directly into commercial bank accounts on an automated daily cycle.
+          </p>
+        </div>
+        <div class="memo-callout" style="border-left-color: #0284C7; margin-top:0;">
+          <strong style="font-size:9pt; text-transform:uppercase; color:#0284C7;">Rider Fleet Alignment</strong>
+          <p style="font-size:8pt; margin-top:4px; margin-bottom:0;">
+            Errand takes <strong>0% commission on delivery fees</strong>. 100% of the customer's delivery fee and 100% of customer tips flow directly to the rider's wallet, ensuring dedicated fleet availability and high rider retention.
+          </p>
+        </div>
+      </div>
+
+      <h2>1.1 Closed-Loop Financial Security &amp; Working Capital Invariants</h2>
+      <p>
+        A central innovation of the platform is the <strong>spend-only customer wallet</strong> (Owner Decision F7). Unlike conventional marketplaces where cancellation triggers costly external card reversal workflows with Paystack/Visa/Mastercard, Errand refunds customer cancellations instantly to the platform wallet as Errand Credit:
+      </p>
+
+      <ul>
+        <li><strong>Zero Capital Leakage:</strong> Customer funds remain within the platform's escrow environment, immediately available for the next order.</li>
+        <li><strong>Fraud &amp; Chargeback Elimination:</strong> Card chargeback exposure is mathematically eliminated on cancelled transactions.</li>
+        <li><strong>Dispute Deduction Control:</strong> When an order is cancelled after merchant preparation or rider dispatch, the platform deducts a configured fee (<span class="pill">refunds.deduction_kobo</span>) to compensate the working parties before crediting the net balance.</li>
+      </ul>
+
+      <div class="memo-callout">
+        <strong>Governance Invariant (ADR-004):</strong> <em>"Money buys speed and rate; performance buys reach."</em> The platform guarantees that paid subscriptions never distort the geographical distance ranking. A high-rated rider on a free plan will always be dispatched ahead of a lower-rated rider on a paid tier within the same distance band.
+      </div>
+    </div>
+    <div class="doc-footer">
+      <span>Errand Platform &bull; Corporate Document</span>
+      <span class="classification">Strictly Confidential</span>
+      <span>Page 2</span>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE 3: ECOSYSTEM STAKEHOLDER MANAGEMENT ==================== -->
+  <div class="page">
+    <div class="doc-header">
+      <span>Errand Platform &bull; Confidential Memorandum</span>
+      <span>Section 2.0 &bull; Operational Ecosystem</span>
+    </div>
+    <div class="content-body">
+      <h2>2.0 Ecosystem Stakeholder Operations</h2>
+      <p class="lead-paragraph">
+        The platform operates through four decoupled, role-specific client applications engineered as lightweight Progressive Web Apps (PWAs) and administrative consoles.
+      </p>
+
+      <table style="margin-top: 10px;">
+        <thead>
+          <tr>
+            <th style="width: 22%;">Actor &amp; Client Surface</th>
+            <th style="width: 38%;">Core Operational Responsibilities</th>
+            <th style="width: 40%;">Economic &amp; Control Mechanisms</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <strong>Customer</strong><br>
+              <span class="pill">apps/customer-pwa</span><br>
+              <span style="font-size:7pt; color:#64748B;">Mobile PWA &bull; &lt;1.2MB</span>
+            </td>
+            <td>
+              &bull; Stall menu discovery &amp; cart management.<br>
+              &bull; Custom errand requests (market pickups, parcels).<br>
+              &bull; Real-time GPS rider tracking &amp; order milestones.<br>
+              &bull; In-app rate and optional rider tipping.<br>
+              &bull; Self-service order cancellation &amp; dispute filing.
+            </td>
+            <td>
+              &bull; Payment via Paystack (card, bank transfer, USSD).<br>
+              &bull; Spend-only Errand Credit wallet.<br>
+              &bull; Unpaid orders expire automatically after 30 minutes.<br>
+              &bull; Rate-limited top-ups (max 5 per 10m) prevent fraud.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <strong>Vendor (Stall)</strong><br>
+              <span class="pill">apps/vendor-pwa</span><br>
+              <span style="font-size:7pt; color:#64748B;">Merchant PWA &bull; Audio Alerts</span>
+            </td>
+            <td>
+              &bull; Incoming order queue with loud market chimes.<br>
+              &bull; 5-minute accept/decline countdown timer.<br>
+              &bull; Item stock toggle (in-stock vs. out-of-stock).<br>
+              &bull; Daily earnings analytics &amp; transaction ledgers.<br>
+              &bull; Business profile &amp; opening hour controls.
+            </td>
+            <td>
+              &bull; ₦0 onboarding fee; published 5% platform fee.<br>
+              &bull; Automated daily bank payouts via Paystack API.<br>
+              &bull; Gated by admin KYC verification before go-live.<br>
+              &bull; Optional <strong>Vendor Pro</strong> tier (₦15,000/mo) grants priority dispatch head-start.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <strong>Runner (Rider)</strong><br>
+              <span class="pill">apps/runner-pwa</span><br>
+              <span style="font-size:7pt; color:#64748B;">Ọsọ Fleet Engine</span>
+            </td>
+            <td>
+              &bull; Push-dispatch offer sheet with 30s response window.<br>
+              &bull; Turn-by-turn pickup and customer navigation.<br>
+              &bull; Handover code verification PIN on delivery.<br>
+              &bull; Instant wallet balance and daily earnings tracker.<br>
+              &bull; Availability status toggle (Online / Offline).
+            </td>
+            <td>
+              &bull; Retains 100% of delivery fee + 100% of tips.<br>
+              &bull; <strong>Cash Debt Ceiling:</strong> Riders holding cash above limit are blocked from taking new orders until remitted.<br>
+              &bull; Automated performance grading (Bronze, Silver, Gold, Platinum).<br>
+              &bull; Optional <strong>Runner Pro</strong> tier (₦5,000/mo) for surge trips.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <strong>Administration &amp; Ops</strong><br>
+              <span class="pill">apps/admin-web</span><br>
+              <span style="font-size:7pt; color:#64748B;">Executive Desktop &amp; Tablet</span>
+            </td>
+            <td>
+              &bull; Live dispatch radar &amp; stuck-order intervention.<br>
+              &bull; KYC review &amp; merchant document inspection.<br>
+              &bull; Formal dispute arbitration &amp; card reversal console.<br>
+              &bull; Operational metrics: revenue by lever, stall, rider.<br>
+              &bull; Fleet override management (rider score floors).
+            </td>
+            <td>
+              &bull; 70+ dynamic <span class="pill">admin_settings</span> (hours, radius, commission rates, rate limits) updated without downtime.<br>
+              &bull; Mathematical balance audit tools.<br>
+              &bull; Restricted service-role access; strict audit logging.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>2.1 Fleet Governance: The Cash Debt Ceiling Safeguard</h3>
+      <p>
+        In Nigerian retail delivery, cash-on-delivery exposure frequently results in capital loss when riders accumulate customer cash and default. Errand enforces a mandatory database trigger (<span class="pill">runner_status_guard_debt_ceiling</span>):
+      </p>
+      <ul>
+        <li>Every cash order delivered increments the rider's <span class="pill">debt_kobo</span> ledger balance.</li>
+        <li>When a rider's accumulated cash reaches <span class="pill">runner.max_debt_kobo</span> (default ₦5,000), the database physically rejects any attempt to switch status to <span class="pill">'online'</span>.</li>
+        <li>The rider must remit platform cash via in-app wallet settlement before resuming active dispatch duties.</li>
+      </ul>
+    </div>
+    <div class="doc-footer">
+      <span>Errand Platform &bull; Corporate Document</span>
+      <span class="classification">Strictly Confidential</span>
+      <span>Page 3</span>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE 4: ENGINEERING INVARIANTS & VERIFIED DUE DILIGENCE ==================== -->
+  <div class="page">
+    <div class="doc-header">
+      <span>Errand Platform &bull; Confidential Memorandum</span>
+      <span>Section 3.0 &bull; Technical Due Diligence</span>
+    </div>
+    <div class="content-body">
+      <h2>3.0 Technical Auditing &amp; Verified Invariants</h2>
+      <p class="lead-paragraph">
+        A core requirement of institutional investment due diligence is proving that software invariants operate correctly under failure states, high concurrent loads, and financial disputes.
+      </p>
+
+      <div class="grid-4">
+        <div class="metric-panel">
+          <div class="value">113</div>
+          <div class="label">Database Migrations</div>
+          <p style="font-size:7pt; color:#64748B; margin-top:2px;">Audited &amp; applied to main branch.</p>
+        </div>
+        <div class="metric-panel">
+          <div class="value">405 / 0</div>
+          <div class="label">Delivered Orders Gate</div>
+          <p style="font-size:7pt; color:#64748B; margin-top:2px;">405 audited, 0 failed, ₦0 drift.</p>
+        </div>
+        <div class="metric-panel">
+          <div class="value">256 / 0</div>
+          <div class="label">Cancelled Orders Gate</div>
+          <p style="font-size:7pt; color:#64748B; margin-top:2px;">₦414,150.39 tracked cleanly.</p>
+        </div>
+        <div class="metric-panel">
+          <div class="value">21 / 21</div>
+          <div class="label">ADR-004 Properties</div>
+          <p style="font-size:7pt; color:#64748B; margin-top:2px;">100% dispatch integrity verified.</p>
+        </div>
+      </div>
+
+      <h3>3.1 Mathematical Zero-Drift Settlement Gates</h3>
+      <p>
+        Financial integrity is governed by automated regression test suites executed directly against the production PostgreSQL instance:
+      </p>
+
+      <table style="margin-top:6px;">
+        <thead>
+          <tr>
+            <th style="width: 25%;">Audit Script</th>
+            <th style="width: 35%;">Mathematical Equation Enforced</th>
+            <th style="width: 20%;">Test Cohort</th>
+            <th style="width: 20%;">Audit Outcome</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="pill">settlement-still-balances.sql</span></td>
+            <td><span style="font-size:7.5pt; font-family:'JetBrains Mono';">Customer_Paid = Vendor_Take + Rider_Fee + Tip + Platform_Take</span></td>
+            <td>405 Delivered Orders</td>
+            <td><strong style="color:#047857;">405 / 405 Passed (0 Failed)</strong><br><span style="font-size:7pt; color:#64748B;">Max Drift: 0 kobo</span></td>
+          </tr>
+          <tr>
+            <td><span class="pill">settlement-cancelled-balances.sql</span></td>
+            <td><span style="font-size:7.5pt; font-family:'JetBrains Mono';">Gross_Refund = Customer_Credit + Retained_Residue + Rider_Outlay</span></td>
+            <td>256 Cancelled Orders</td>
+            <td><strong style="color:#047857;">256 / 256 Passed (0 Failed)</strong><br><span style="font-size:7pt; color:#64748B;">Retained: ₦414,150.39</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>3.2 Algorithmic Neutrality: ADR-004 Verification Suite</h3>
+      <p>
+        In food delivery platforms, algorithms often quietly degrade into "pay-to-play" models where subscription-paying merchants or riders leapfrog nearer, superior actors. Errand prevents this via <span class="pill">scripts/qa/dispatch-adr004.sql</span>:
+      </p>
+      <ul>
+        <li><strong>Assertion 1:</strong> A Platinum rider on the free tier outranks a Bronze rider on Runner Pro in the same distance band (<span class="pill">Rank -30 vs. -2</span>).</li>
+        <li><strong>Assertion 2:</strong> A paid plan boost of 99 is clamped in three database layers and cannot cross a rider grade boundary.</li>
+        <li><strong>Assertion 3:</strong> A Bronze rider 300 meters away strictly outranks a Gold rider 2,000 meters away (<span class="pill">Rank 0 vs. 1978</span>). Proximity and physics always beat subscription status.</li>
+        <li><strong>Assertion 24/25:</strong> Granting the furthest stall in Umunnachi a Pro subscription alters <strong>zero rows</strong> of the customer catalogue view.</li>
+      </ul>
+
+      <div class="memo-callout">
+        <strong>Data Isolation &amp; Security:</strong> Migration <span class="pill">20260919000091</span> revokes vendor bank account details (<span class="pill">bank_account_name</span>, <span class="pill">bank_account_number</span>, <span class="pill">bank_name</span>) from all public and authenticated customer scopes, ensuring merchant financial privacy is physically enforced by PostgreSQL Row Level Security.
+      </div>
+    </div>
+    <div class="doc-footer">
+      <span>Errand Platform &bull; Corporate Document</span>
+      <span class="classification">Strictly Confidential</span>
+      <span>Page 4</span>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE 5: PROCESS PIPELINES & FINANCIAL TOPOLOGY ==================== -->
+  <div class="page">
+    <div class="doc-header">
+      <span>Errand Platform &bull; Confidential Memorandum</span>
+      <span>Section 4.0 &bull; Process Schematics</span>
+    </div>
+    <div class="content-body">
+      <h2>4.0 System Transaction Pipelines &amp; Financial Topology</h2>
+      <p class="lead-paragraph">
+        Architectural schematics illustrating the step-by-step dispatch workflow and the multi-tier escrow ledger engine.
+      </p>
+
+      <!-- DIAGRAM 1: DISPATCH -->
+      <div class="diagram-frame">
+        <svg viewBox="0 0 700 115" width="100%" height="115" xmlns="http://www.w3.org/2000/svg">
+          <!-- Step 1 -->
+          <rect x="5" y="15" width="105" height="70" rx="2" fill="#F8FAFC" stroke="#475569" stroke-width="1.2"/>
+          <text x="57" y="36" font-family="'Inter', sans-serif" font-size="8.5" font-weight="700" fill="#0F172A" text-anchor="middle">1. ORDER INGRESS</text>
+          <text x="57" y="52" font-family="'Inter', sans-serif" font-size="7.5" fill="#475569" text-anchor="middle">Customer Checkout</text>
+          <text x="57" y="66" font-family="'JetBrains Mono', monospace" font-size="7" fill="#047857" font-weight="600" text-anchor="middle">Escrow Initiated</text>
+
+          <line x1="110" y1="50" x2="135" y2="50" stroke="#0F172A" stroke-width="1.2"/>
+          <polygon points="135,50 128,47 128,53" fill="#0F172A"/>
+
+          <!-- Step 2 -->
+          <rect x="140" y="15" width="115" height="70" rx="2" fill="#F8FAFC" stroke="#475569" stroke-width="1.2"/>
+          <text x="197" y="36" font-family="'Inter', sans-serif" font-size="8.5" font-weight="700" fill="#0F172A" text-anchor="middle">2. VENDOR ACK</text>
+          <text x="197" y="52" font-family="'Inter', sans-serif" font-size="7.5" fill="#475569" text-anchor="middle">Audio Alarm &bull; 5m Timer</text>
+          <text x="197" y="66" font-family="'JetBrains Mono', monospace" font-size="7" fill="#B45309" font-weight="600" text-anchor="middle">Auto-Decline Guard</text>
+
+          <line x1="255" y1="50" x2="280" y2="50" stroke="#0F172A" stroke-width="1.2"/>
+          <polygon points="280,50 273,47 273,53" fill="#0F172A"/>
+
+          <!-- Step 3 -->
+          <rect x="285" y="10" width="130" height="80" rx="2" fill="#0F172A" stroke="#0F172A" stroke-width="1.2"/>
+          <text x="350" y="32" font-family="'Inter', sans-serif" font-size="8.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">3. ADR-004 DISPATCH</text>
+          <text x="350" y="47" font-family="'Inter', sans-serif" font-size="7" fill="#CBD5E1" text-anchor="middle">PostGIS Distance Banding</text>
+          <text x="350" y="59" font-family="'Inter', sans-serif" font-size="7" fill="#CBD5E1" text-anchor="middle">Rider Score &amp; Queue Age</text>
+          <text x="350" y="73" font-family="'JetBrains Mono', monospace" font-size="6.5" fill="#38BDF8" text-anchor="middle">Rank = Band + Wait + Tier</text>
+
+          <line x1="415" y1="50" x2="440" y2="50" stroke="#0F172A" stroke-width="1.2"/>
+          <polygon points="440,50 433,47 433,53" fill="#0F172A"/>
+
+          <!-- Step 4 -->
+          <rect x="445" y="15" width="115" height="70" rx="2" fill="#F8FAFC" stroke="#475569" stroke-width="1.2"/>
+          <text x="502" y="36" font-family="'Inter', sans-serif" font-size="8.5" font-weight="700" fill="#0F172A" text-anchor="middle">4. FULFILLMENT</text>
+          <text x="502" y="52" font-family="'Inter', sans-serif" font-size="7.5" fill="#475569" text-anchor="middle">Pickup Verification</text>
+          <text x="502" y="66" font-family="'JetBrains Mono', monospace" font-size="7" fill="#0369A1" font-weight="600" text-anchor="middle">Handover PIN Check</text>
+
+          <line x1="560" y1="50" x2="585" y2="50" stroke="#0F172A" stroke-width="1.2"/>
+          <polygon points="585,50 578,47 578,53" fill="#0F172A"/>
+
+          <!-- Step 5 -->
+          <rect x="590" y="15" width="105" height="70" rx="2" fill="#F8FAFC" stroke="#047857" stroke-width="1.5"/>
+          <text x="642" y="36" font-family="'Inter', sans-serif" font-size="8.5" font-weight="700" fill="#047857" text-anchor="middle">5. SETTLEMENT</text>
+          <text x="642" y="52" font-family="'Inter', sans-serif" font-size="7.5" fill="#334155" text-anchor="middle">Zero-Drift Ledger Split</text>
+          <text x="642" y="66" font-family="'JetBrains Mono', monospace" font-size="7" fill="#047857" font-weight="600" text-anchor="middle">Bank Payout Ready</text>
+        </svg>
+        <div class="diagram-title">Figure 1.0 &bull; Operational Order Lifecycle, Candidate Ranking &amp; Settlement Sequence</div>
+      </div>
+
+      <!-- DIAGRAM 2: FINANCIAL SPLIT -->
+      <div class="diagram-frame">
+        <svg viewBox="0 0 700 120" width="100%" height="120" xmlns="http://www.w3.org/2000/svg">
+          <!-- Inbound Box -->
+          <rect x="10" y="25" width="125" height="70" rx="2" fill="#0F172A" stroke="#0F172A" stroke-width="1"/>
+          <text x="72" y="48" font-family="'Inter', sans-serif" font-size="8.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">CUSTOMER PAYMENT</text>
+          <text x="72" y="62" font-family="'Inter', sans-serif" font-size="7" fill="#CBD5E1" text-anchor="middle">Paystack Card / Transfer / USSD</text>
+          <text x="72" y="76" font-family="'JetBrains Mono', monospace" font-size="7.5" fill="#38BDF8" font-weight="600" text-anchor="middle">100% Gross Value</text>
+
+          <!-- Branch Lines -->
+          <path d="M 135 60 L 190 35" stroke="#475569" stroke-width="1"/>
+          <polygon points="190,35 183,32 183,38" fill="#475569"/>
+
+          <path d="M 135 60 L 190 60" stroke="#475569" stroke-width="1"/>
+          <polygon points="190,60 183,57 183,63" fill="#475569"/>
+
+          <path d="M 135 60 L 190 85" stroke="#475569" stroke-width="1"/>
+          <polygon points="190,85 183,82 183,88" fill="#475569"/>
+
+          <!-- Middle Boxes -->
+          <rect x="195" y="15" width="170" height="32" rx="2" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="280" y="30" font-family="'Inter', sans-serif" font-size="7.5" font-weight="700" fill="#0F172A" text-anchor="middle">VENDOR ALLOCATION (95%)</text>
+          <text x="280" y="41" font-family="'Inter', sans-serif" font-size="6.5" fill="#64748B" text-anchor="middle">Gross Basket Subtotal minus 5% Take</text>
+
+          <rect x="195" y="50" width="170" height="32" rx="2" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="280" y="65" font-family="'Inter', sans-serif" font-size="7.5" font-weight="700" fill="#0F172A" text-anchor="middle">RIDER ALLOCATION (100%)</text>
+          <text x="280" y="76" font-family="'Inter', sans-serif" font-size="6.5" fill="#64748B" text-anchor="middle">100% Delivery Fee + 100% Tips</text>
+
+          <rect x="195" y="85" width="170" height="25" rx="2" fill="#F1F5F9" stroke="#475569" stroke-width="1"/>
+          <text x="280" y="101" font-family="'Inter', sans-serif" font-size="7.5" font-weight="700" fill="#047857" text-anchor="middle">ERRAND PLATFORM TAKE (5%)</text>
+
+          <!-- Right Outbound Lines -->
+          <line x1="365" y1="31" x2="425" y2="31" stroke="#475569" stroke-width="1"/>
+          <polygon points="425,31 418,28 418,34" fill="#475569"/>
+
+          <line x1="365" y1="66" x2="425" y2="66" stroke="#475569" stroke-width="1"/>
+          <polygon points="425,66 418,63 418,69" fill="#475569"/>
+
+          <line x1="365" y1="97" x2="425" y2="97" stroke="#475569" stroke-width="1"/>
+          <polygon points="425,97 418,94 418,100" fill="#475569"/>
+
+          <!-- Right Destination Boxes -->
+          <rect x="430" y="15" width="260" height="32" rx="2" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="440" y="30" font-family="'Inter', sans-serif" font-size="7.5" font-weight="700" fill="#0F172A">Vendor Commercial Bank Account</text>
+          <text x="440" y="41" font-family="'Inter', sans-serif" font-size="6.5" fill="#64748B">Daily Automated Direct Payout via Paystack API</text>
+
+          <rect x="430" y="50" width="260" height="32" rx="2" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="440" y="65" font-family="'Inter', sans-serif" font-size="7.5" font-weight="700" fill="#0F172A">Rider Wallet &bull; Immediate Bank Cashout</text>
+          <text x="440" y="76" font-family="'Inter', sans-serif" font-size="6.5" fill="#64748B">Instant withdrawal 24/7; gated by cash debt ceiling</text>
+
+          <rect x="430" y="85" width="260" height="25" rx="2" fill="#0F172A" stroke="#0F172A" stroke-width="1"/>
+          <text x="440" y="101" font-family="'Inter', sans-serif" font-size="7.5" font-weight="700" fill="#FFFFFF">Errand Corporate Operating Account</text>
+        </svg>
+        <div class="diagram-title">Figure 2.0 &bull; Mathematical Ledger Breakdown, Escrow Hold &amp; Outbound Banking Distribution</div>
+      </div>
+
+      <div class="memo-callout" style="margin-top:4px;">
+        <strong>Auditability Note:</strong> Because Errand executes in-database ledger balance tracking on every transaction, external auditors can verify the exact cash position of the platform by executing <span class="pill">select * from public.settle__components;</span> without reconciling third-party proprietary CSVs.
+      </div>
+    </div>
+    <div class="doc-footer">
+      <span>Errand Platform &bull; Corporate Document</span>
+      <span class="classification">Strictly Confidential</span>
+      <span>Page 5</span>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE 6: HOSTING ARCHITECTURE & COMPARATIVE COST MODEL ==================== -->
+  <div class="page">
+    <div class="doc-header">
+      <span>Errand Platform &bull; Confidential Memorandum</span>
+      <span>Section 5.0 &bull; Infrastructure Cost Analysis</span>
+    </div>
+    <div class="content-body">
+      <h2>5.0 Hosting Infrastructure Comparative Analysis</h2>
+      <p class="lead-paragraph">
+        A critical operational decision for the CEO and board is determining the hosting infrastructure: continuing on <strong>Vercel Serverless/Edge Hosting</strong> versus migrating to a <strong>Dedicated Virtual Private Server (VPS) / Bare Metal Cloud</strong> located closer to the West African operating region.
+      </p>
+
+      <table style="margin-top: 10px;">
+        <thead>
+          <tr>
+            <th style="width: 25%;">Evaluation Metric</th>
+            <th style="width: 37%;">Option A: Vercel Pro (Current Production)</th>
+            <th style="width: 38%;">Option B: Dedicated VPS / Bare Metal Node</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Operating Paradigm</strong></td>
+            <td>Managed Serverless &bull; Global Anycast Edge Network</td>
+            <td>Dedicated Containerized Linux (Docker / Alpine / Nginx)</td>
+          </tr>
+          <tr>
+            <td><strong>Engineering Overhead</strong></td>
+            <td><strong>Zero DevOps.</strong> Automated CI/CD, SSL, DDoS mitigation.</td>
+            <td><strong>High DevOps.</strong> Requires ongoing OS patching &amp; firewalling.</td>
+          </tr>
+          <tr>
+            <td><strong>Seat / Resource Cost</strong></td>
+            <td>$20.00 / team seat / month (Fixed Base)</td>
+            <td>$45.00 – $80.00 / month flat for 8–16 vCPU, 32GB RAM</td>
+          </tr>
+          <tr>
+            <td><strong>1-Year Horizon (3 Seats)</strong></td>
+            <td><strong class="amount">$720.00</strong> (~₦1,152,000)</td>
+            <td><strong class="amount">$780.00</strong> (~₦1,248,000)</td>
+          </tr>
+          <tr>
+            <td><strong>2-Year Horizon (3 Seats)</strong></td>
+            <td><strong class="amount">$1,440.00</strong> (~₦2,304,000)</td>
+            <td><strong class="amount">$1,560.00</strong> (~₦2,496,000)</td>
+          </tr>
+          <tr>
+            <td><strong>Bandwidth Allowance</strong></td>
+            <td>1 TB / month included (Overages: $40 per 100GB)</td>
+            <td>20 TB – Unlimited unmetered bandwidth included</td>
+          </tr>
+          <tr>
+            <td><strong>Regional Latency Profile</strong></td>
+            <td>85ms – 110ms (London Edge routing to Nigeria)</td>
+            <td>15ms – 85ms (depending on datacenter location, see below)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>5.1 Regional Datacenter Analysis: Latency to Nigerian Mobile Networks</h3>
+      <p>
+        For on-demand delivery apps, network round-trip time directly affects rider dispatch responsiveness. We evaluated four regional hosting centers:
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Hosting Provider &amp; Datacenter Facility</th>
+            <th>Physical Location</th>
+            <th>Observed Ping (MTN / Airtel Nigeria)</th>
+            <th>Monthly Base Cost</th>
+            <th>Architectural Assessment</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Vercel Global Edge (Current)</strong></td>
+            <td>Anycast CDN (London Primary)</td>
+            <td class="amount">85ms – 110ms</td>
+            <td class="amount">$60.00 / mo</td>
+            <td><span class="tag-neutral" style="color:#047857;">RECOMMENDED FOR LAUNCH</span></td>
+          </tr>
+          <tr>
+            <td><strong>AWS Africa (Cape Town)</strong></td>
+            <td>Cape Town, South Africa (<span class="pill">af-south-1</span>)</td>
+            <td class="amount">65ms – 85ms</td>
+            <td class="amount">$75.00 / mo</td>
+            <td>High enterprise reliability; moderate cost premium.</td>
+          </tr>
+          <tr>
+            <td><strong>MDXi / Equinix Datacenter</strong></td>
+            <td>Lekki, Lagos, Nigeria</td>
+            <td class="amount">12ms – 25ms</td>
+            <td class="amount">$160.00 / mo</td>
+            <td>Lowest latency; high local power &amp; bandwidth cost.</td>
+          </tr>
+          <tr>
+            <td><strong>Hetzner Dedicated Cloud</strong></td>
+            <td>Falkenstein, Germany / Helsinki</td>
+            <td class="amount">95ms – 115ms</td>
+            <td class="amount">$55.00 / mo</td>
+            <td>Exceptional price-to-compute; pair with Cloudflare.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="memo-callout">
+        <strong>Strategic Recommendation (ADR-14):</strong> The platform should deploy on <strong>Vercel Pro for Year 1</strong>. The cost difference between Vercel ($60/mo) and a VPS ($65/mo) is negligible, but Vercel eliminates the requirement for a full-time DevOps engineer (~₦400,000/mo salary). The application code is strictly container-agnostic; migration to an African dedicated cluster can occur seamlessly in Year 2 when order density crosses 50,000 monthly trips.
+      </div>
+    </div>
+    <div class="doc-footer">
+      <span>Errand Platform &bull; Corporate Document</span>
+      <span class="classification">Strictly Confidential</span>
+      <span>Page 6</span>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE 7: DATABASE & EXTERNAL SERVICES AUDIT ==================== -->
+  <div class="page">
+    <div class="doc-header">
+      <span>Errand Platform &bull; Confidential Memorandum</span>
+      <span>Section 6.0 &bull; Database &amp; Vendor Stacks</span>
+    </div>
+    <div class="content-body">
+      <h2>6.0 Database &amp; External Service Stacks</h2>
+      <p class="lead-paragraph">
+        An audit of all third-party software dependencies, pricing tiers, and scaling bottlenecks across database, telecommunications, and mapping layers.
+      </p>
+
+      <h3>6.1 Database Infrastructure: Supabase PostgreSQL Sizing Roadmap</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Supabase Tier</th>
+            <th>Allocated Compute &amp; Storage Specs</th>
+            <th>Monthly Base Cost</th>
+            <th>Target Operational Stage</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Free Tier</strong></td>
+            <td>500MB DB &bull; Shared CPU &bull; 50k MAU</td>
+            <td class="amount">$0.00</td>
+            <td>Development &amp; Local Staging Only</td>
+          </tr>
+          <tr>
+            <td><strong>Pro Tier (Launch Plan)</strong></td>
+            <td>8GB Disk &bull; Micro Compute &bull; Daily Backups &bull; 100k MAU</td>
+            <td class="amount">$25.00 / mo</td>
+            <td><strong>Phase 1: Umunnachi Pilot (0 – 10,000 monthly orders)</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Pro + Medium Compute</strong></td>
+            <td>2 vCPU &bull; 4GB RAM &bull; Point-in-Time Recovery (PITR)</td>
+            <td class="amount">$85.00 – $110.00 / mo</td>
+            <td>Phase 2: Anambra Central Expansion (10,000 – 50,000 orders/mo)</td>
+          </tr>
+          <tr>
+            <td><strong>Enterprise / Team</strong></td>
+            <td>Dedicated Compute &bull; 99.99% SLA &bull; SOC2 Type II</td>
+            <td class="amount">$599.00 / mo</td>
+            <td>Phase 3: Multi-State Scale (50,000+ monthly orders)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>6.2 Vendor Gateways &amp; Telecommunications Economics</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Service Layer</th>
+            <th>Selected Vendor</th>
+            <th>Pricing Mechanism</th>
+            <th>Pilot Phase (1,500 orders/mo)</th>
+            <th>Scaled Phase (25,000 orders/mo)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>SMS &amp; OTP Messaging</strong></td>
+            <td><strong>Termii</strong> (Nigeria)</td>
+            <td>₦3.50 – ₦5.00 per direct SMS</td>
+            <td class="amount">₦18,000 ($11.25) / mo</td>
+            <td class="amount">₦112,500 ($70.30) / mo</td>
+          </tr>
+          <tr>
+            <td><strong>Transactional Email</strong></td>
+            <td><strong>Resend / AWS SES</strong></td>
+            <td>Free up to 3k/mo; $20 per 50k</td>
+            <td class="amount">$0.00 (Free Tier)</td>
+            <td class="amount">$20.00 (~₦32,000) / mo</td>
+          </tr>
+          <tr>
+            <td><strong>Mapping &amp; Geocoding</strong></td>
+            <td><strong>Google Maps Platform</strong></td>
+            <td>$200 free monthly recurring quota</td>
+            <td class="amount">$0.00 (Covered by credit)</td>
+            <td class="amount">$40.00 (~₦64,000) / mo</td>
+          </tr>
+          <tr>
+            <td><strong>Payment Gateway</strong></td>
+            <td><strong>Paystack</strong></td>
+            <td>1.5% + ₦100 per card/transfer</td>
+            <td class="amount">Deducted at checkout</td>
+            <td class="amount">Deducted at checkout</td>
+          </tr>
+          <tr>
+            <td><strong>Banking Transfers</strong></td>
+            <td><strong>Paystack Transfer API</strong></td>
+            <td>₦10.75 per payout under ₦5k</td>
+            <td class="amount">₦4,500 ($2.80) / mo</td>
+            <td class="amount">₦28,000 ($17.50) / mo</td>
+          </tr>
+          <tr>
+            <td><strong>Domain &amp; DNS</strong></td>
+            <td><strong>Whogohost (.ng) + Cloudflare</strong></td>
+            <td>₦13,500 / year (.ng domain)</td>
+            <td class="amount">~$0.70 / mo amortized</td>
+            <td class="amount">~$0.70 / mo amortized</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>6.3 Proprietary Spatial Optimization (Eliminating Google Maps Burn)</h3>
+      <p>
+        Commercial delivery platforms frequently burn $2,000+ monthly on Google Maps Distance Matrix and Geocoding APIs. Errand prevents this via a <strong>two-tier spatial architecture</strong>:
+      </p>
+      <ul>
+        <li><strong>In-Database PostGIS Routing:</strong> Candidate rider distance banding (500m, 1.5km, 3km, 5km, 8km) is computed directly inside PostgreSQL using <span class="pill">ST_DWithin</span> and <span class="pill">ST_Distance</span> over spatial indexes. This costs <strong>$0.00</strong> in third-party API queries.</li>
+        <li><strong>Frontend Map Rendering Only:</strong> Google Maps APIs are loaded strictly when the customer views the active order tracking screen, ensuring the platform remains comfortably within Google's $200 monthly free tier during regional expansion.</li>
+      </ul>
+    </div>
+    <div class="doc-footer">
+      <span>Errand Platform &bull; Corporate Document</span>
+      <span class="classification">Strictly Confidential</span>
+      <span>Page 7</span>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE 8: BUDGET FORECAST & 24-MONTH FINANCIALS ==================== -->
+  <div class="page">
+    <div class="doc-header">
+      <span>Errand Platform &bull; Confidential Memorandum</span>
+      <span>Section 7.0 &bull; Financial Projections</span>
+    </div>
+    <div class="content-body">
+      <h2>7.0 24-Month Operating Expenditure (OPEX) &amp; Financial Projections</h2>
+      <p class="lead-paragraph">
+        Consolidated financial modeling comparing initial launch, 1-year operational run-rate, and 2-year regional scale across 10 commercial townships in Anambra State.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 32%;">Operating Cost Component</th>
+            <th class="amount" style="width: 22%;">Phase 1: Pilot (Mo 1–6)<br><span style="font-size:7pt; font-weight:normal;">1 Town &bull; 1,500 orders/mo</span></th>
+            <th class="amount" style="width: 23%;">1-Year Budget (Year 1)<br><span style="font-size:7pt; font-weight:normal;">3 Towns &bull; 5,000 orders/mo</span></th>
+            <th class="amount" style="width: 23%;">2-Year Scaled (Year 2)<br><span style="font-size:7pt; font-weight:normal;">10 Towns &bull; 25,000 orders/mo</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Application Hosting (Vercel Pro &bull; 3 Seats)</td>
+            <td class="amount">$360.00 (₦576,000)</td>
+            <td class="amount">$720.00 (₦1,152,000)</td>
+            <td class="amount">$1,440.00 (₦2,304,000)</td>
+          </tr>
+          <tr>
+            <td>Database Infrastructure (Supabase Pro)</td>
+            <td class="amount">$150.00 (₦240,000)</td>
+            <td class="amount">$360.00 (₦576,000)</td>
+            <td class="amount">$1,200.00 (₦1,920,000)</td>
+          </tr>
+          <tr>
+            <td>SMS &amp; Transactional OTP (Termii)</td>
+            <td class="amount">$67.50 (₦108,000)</td>
+            <td class="amount">$225.00 (₦360,000)</td>
+            <td class="amount">$1,125.00 (₦1,800,000)</td>
+          </tr>
+          <tr>
+            <td>Transactional SMTP Email (Resend)</td>
+            <td class="amount">$0.00 (Free Tier)</td>
+            <td class="amount">$60.00 (₦96,000)</td>
+            <td class="amount">$240.00 (₦384,000)</td>
+          </tr>
+          <tr>
+            <td>Google Maps API (Net after $200/mo credit)</td>
+            <td class="amount">$0.00 (Covered)</td>
+            <td class="amount">$0.00 (Covered)</td>
+            <td class="amount">$480.00 (₦768,000)</td>
+          </tr>
+          <tr>
+            <td>Paystack Bank Payout API Fees</td>
+            <td class="amount">$16.80 (₦26,880)</td>
+            <td class="amount">$67.20 (₦107,520)</td>
+            <td class="amount">$336.00 (₦537,600)</td>
+          </tr>
+          <tr>
+            <td>Domain Name (.ng) &amp; Cloudflare Edge DNS</td>
+            <td class="amount">$9.00 (₦14,400)</td>
+            <td class="amount">$9.00 (₦14,400)</td>
+            <td class="amount">$18.00 (₦28,800)</td>
+          </tr>
+          <tr class="total-row">
+            <td>TOTAL ANNUAL INFRASTRUCTURE OPEX</td>
+            <td class="amount">$603.30 (₦965,280)</td>
+            <td class="amount">$1,441.20 (₦2,305,920)</td>
+            <td class="amount">$4,839.00 (₦7,742,400)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>7.1 Platform Revenue Levers &amp; Unit Economics</h3>
+      <table style="margin-top:6px;">
+        <thead>
+          <tr>
+            <th>Revenue Stream</th>
+            <th>Pricing Structure</th>
+            <th>Monthly Gross at 5,000 Orders (Yr 1)</th>
+            <th>Monthly Gross at 25,000 Orders (Yr 2)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Stall Commission (5%)</strong></td>
+            <td>5% flat fee on merchant basket value</td>
+            <td class="amount">₦1,125,000 ($703.12)</td>
+            <td class="amount">₦5,625,000 ($3,515.62)</td>
+          </tr>
+          <tr>
+            <td><strong>Vendor Pro Subscriptions</strong></td>
+            <td>₦15,000 / month per merchant stall</td>
+            <td class="amount">₦180,000 (12 Stalls)</td>
+            <td class="amount">₦900,000 (60 Stalls)</td>
+          </tr>
+          <tr>
+            <td><strong>Runner Pro &amp; Plus Subscriptions</strong></td>
+            <td>₦2,500 – ₦5,000 / month per rider</td>
+            <td class="amount">₦75,000 (20 Riders)</td>
+            <td class="amount">₦450,000 (120 Riders)</td>
+          </tr>
+          <tr>
+            <td><strong>Custom Errand Service Fees</strong></td>
+            <td>₦200 – ₦500 flat fee per errand</td>
+            <td class="amount">₦250,000 ($156.25)</td>
+            <td class="amount">₦1,500,000 ($937.50)</td>
+          </tr>
+          <tr class="total-row">
+            <td>TOTAL ESTIMATED MONTHLY REVENUE</td>
+            <td>Blended Take Rate ~7.8%</td>
+            <td class="amount">₦1,630,000 ($1,018.75) / mo</td>
+            <td class="amount">₦8,475,000 ($5,296.88) / mo</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>7.2 Conclusion &amp; Capital Efficiency</h3>
+      <p style="font-size:8.5pt;">
+        Errand demonstrates extraordinary capital efficiency. With a baseline infrastructure OPEX of approximately <strong>$120.00 / month (~₦192,000)</strong>, the platform reaches cash-flow break-even at fewer than <strong>900 monthly orders</strong>. The platform is production-verified, mathematically audited, and immediately ready for institutional capital deployment.
+      </p>
+
+      <div style="margin-top: 14px; border-top: 1px solid #0F172A; padding-top: 10px; display: flex; justify-content: space-between; font-size: 8pt; color: #475569;">
+        <div>Signed for Executive Review: <strong>Chief Executive Officer &bull; Errand Platform</strong></div>
+        <div>Date: <strong>October 1, 2026</strong></div>
+      </div>
+    </div>
+    <div class="doc-footer">
+      <span>Errand Platform &bull; Corporate Document</span>
+      <span class="classification">Strictly Confidential</span>
+      <span>Page 8</span>
+    </div>
+  </div>
+
+</body>
+</html>
