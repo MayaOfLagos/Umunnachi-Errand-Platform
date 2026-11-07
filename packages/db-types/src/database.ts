@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   graphql_public: {
     Tables: {
@@ -12434,13 +12434,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "wallets_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "admin_customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "wallets_user_id_fkey"
             columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "admin_customers"
@@ -12450,8 +12443,8 @@ export type Database = {
             foreignKeyName: "wallets_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
-            referencedRelation: "admin_users_roles"
-            referencedColumns: ["user_id"]
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "wallets_user_id_fkey"
@@ -12463,13 +12456,20 @@ export type Database = {
           {
             foreignKeyName: "wallets_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "wallets_user_id_fkey"
+            columns: ["wallet_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "wallets_user_id_fkey"
-            columns: ["wallet_id"]
+            columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -12514,6 +12514,153 @@ export type Database = {
           vendor_slug: string | null
         }
         Relationships: []
+      }
+      customer_notifications: {
+        Row: {
+          body: string | null
+          created_at: string | null
+          id: string | null
+          is_unread: boolean | null
+          kind: string | null
+          order_id: string | null
+          order_ref: string | null
+          payload: Json | null
+          read_at: string | null
+          sender_kind: string | null
+          sender_logo_path: string | null
+          sender_name: string | null
+          template_key: string | null
+          title: string | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_directory"
+            referencedColumns: ["active_order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_fleet"
+            referencedColumns: ["active_order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "customer_order_detail"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "customer_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "runner_active_delivery"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "runner_today"
+            referencedColumns: ["active_order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_order_detail"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_orders_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "notification_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       customer_order_detail: {
         Row: {
@@ -13576,6 +13723,153 @@ export type Database = {
             foreignKeyName: "runners_user_id_fkey"
             columns: ["runner_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      runner_notifications: {
+        Row: {
+          body: string | null
+          created_at: string | null
+          id: string | null
+          is_unread: boolean | null
+          kind: string | null
+          order_id: string | null
+          order_ref: string | null
+          payload: Json | null
+          read_at: string | null
+          sender_kind: string | null
+          sender_logo_path: string | null
+          sender_name: string | null
+          template_key: string | null
+          title: string | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_activity"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_recent_transactions"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_directory"
+            referencedColumns: ["active_order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_fleet"
+            referencedColumns: ["active_order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_settlement_recon"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "customer_order_detail"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "customer_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "runner_active_delivery"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "runner_today"
+            referencedColumns: ["active_order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "runner_trips"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_order_detail"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_related_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_orders_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "admin_customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "admin_users_roles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "notification_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -14887,6 +15181,9 @@ export type Database = {
           order_ref: string | null
           payload: Json | null
           read_at: string | null
+          sender_kind: string | null
+          sender_logo_path: string | null
+          sender_name: string | null
           template_key: string | null
           title: string | null
           user_id: string | null
@@ -16786,6 +17083,10 @@ export type Database = {
         Returns: Json
       }
       customer_errand_options: { Args: never; Returns: Json }
+      customer_mark_notifications_read: {
+        Args: { _ids?: string[] }
+        Returns: number
+      }
       customer_my_referral: { Args: never; Returns: Json }
       customer_payment_config: { Args: never; Returns: Json }
       customer_price_cart: { Args: { _payload: Json }; Returns: Json }
@@ -17542,6 +17843,10 @@ export type Database = {
       runner_log_event: {
         Args: { _action: string; _meta?: Json }
         Returns: undefined
+      }
+      runner_mark_notifications_read: {
+        Args: { _ids?: string[] }
+        Returns: number
       }
       runner_order_brief: {
         Args: { _order_id: string }
