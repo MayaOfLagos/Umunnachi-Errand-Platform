@@ -80,3 +80,27 @@ own.
   reports live in `reports/phase-2`). Delete or keep at the supervisor's call.
 - Phase-0 note still holds: `rm -rf .next` before every prod screenshot run.
   A stale `.next` served old chunk hashes once during this build too.
+
+## Supervisor verification (2026-11-20, merged main `bf565e6`)
+
+- Merged main verified end to end: clean `rm -rf .next && next build` (all
+  five routes `ƒ` dynamic), `tsc --no-new` exit 0, content gates clean (no
+  emoji; `errand.ng` only in a page.tsx comment; no hard-coded `₦[0-9]`; the
+  only `%` hits are a riders comment and the stalls `{pct}%` formatter; all
+  routes `force-dynamic`).
+- Full pass on a fresh prod server (`next start`, port 3053): all five routes
+  × 360/390/768/1280, zero overflow, zero page errors — 20/20 `ok`
+  (`reports/verify/`, `scripts/qa/mkt-verify-shots.mjs`). Screenshots read,
+  not just passed: live figures match the shipped settings (activation ₦0,
+  delivered-only commission sentence, referral ₦500/₦500/₦1,000 floor,
+  pharmacy listed), design contract holds at every width.
+- Mystery solved from the first verify attempt: the initial merged-build
+  "Application error" on all 20 shots was a stale `.next`, not a merge
+  regression — the rebuild changed the shared JS from 137 kB to 102 kB with
+  new chunk hashes. Phase-0 rule stands and is now triple-confirmed: never
+  trust a carried-over `.next` for screenshot runs.
+- Verify-harness note: my first version failed 13/20 on aborted `_rsc=`
+  prefetch requests (Playwright tears the page down before link prefetches
+  complete). Both phase harnesses already filter this noise; the merged
+  `mkt-verify-shots.mjs` does now too, with the reasoning in its header.
+  Genuinely missing routes would still surface as 404 page bodies.
