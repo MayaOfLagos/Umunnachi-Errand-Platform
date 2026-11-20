@@ -64,4 +64,19 @@ own.
   fetch happens server-side, so browser request-stalling and bandwidth
   throttling never hold the skeleton open.
 
-## Phase 2
+## Phase 2 (2026-11-20, stalls agent)
+
+- `pricing.publish_commission` was flipped `applicants` → `public` → back to
+  `applicants` (service-role REST, audit-logged) to screenshot both commission
+  states. The shipped value is untouched.
+- Live settings observed while building: activation is ₦0, standard rate 10%,
+  minimum withdrawal ₦1,000 (`payouts.min_amount_kobo`, public), pharmacy
+  category on — so `/stalls` lists Food · Groceries · Pharmacy.
+- Single `%` grep hit on riders (the 100%-of-tips invariant, money contract
+  §4.4) plus the `{pct}%` formatter on stalls; both render settings/contract,
+  not hard-coded figures. `support.phone`/`support.whatsapp` are still the F28
+  placeholders, so both pages draw live tel:/wa.me links from the same numbers.
+- `shot-phase2.cjs` lives untracked in `apps/marketing/` (the harness; the
+  reports live in `reports/phase-2`). Delete or keep at the supervisor's call.
+- Phase-0 note still holds: `rm -rf .next` before every prod screenshot run.
+  A stale `.next` served old chunk hashes once during this build too.
