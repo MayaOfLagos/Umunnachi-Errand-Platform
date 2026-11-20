@@ -92,7 +92,7 @@ export default async function RidersPage() {
         <div className="mx-auto max-w-5xl px-5 py-14 md:px-8">
           <p className="eyebrow text-ink-faint">How pay works</p>
           <h2 className="font-display text-display-lg mt-1 font-bold tracking-tight">
-            Every trip pays. Tips pay twice.
+            Every trip pays. Tips pay in full.
           </h2>
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             <div className="bg-cream-100 rounded-2xl p-6">
