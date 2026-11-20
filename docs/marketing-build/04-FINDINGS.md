@@ -26,6 +26,22 @@ own.
 
 ## Phase 0
 
+- Order action uses `NEXT_PUBLIC_APP_URL` (env, `http://localhost:3000` in
+`.env.local`/`.env.example`) with `/` fallback: no customer-URL admin setting
+exists, and inventing one is a supervisor call, not a Phase-0 invention.
+- `lucide-react@^1.41.0` added to `apps/marketing/package.json` (matches the
+other apps); the old Poppins stylesheet line in `globals.css` was dead and
+is gone.
+- Static prerender + `loading.tsx` crashes hydration (Next 15.5.25):
+`/` is `force-dynamic` and clean. Any new route must be dynamic or omit
+the suspense boundary until this is root-caused. `rm -rf .next` before
+every production screenshot run — incremental rebuilds served stale chunk
+hashes and a phantom crash twice.
+- `/stalls` + `/riders` prefetch 404s in the console until Phases 1–2 land;
+expected, not a defect.
+- Glyph gate passed: `Afọ · Nkwọ · Ọsọ · ₦12,400` in Sora + Manrope
+(`reports/phase-0/glyph-specimen.png`), no tofu, latin-ext confirmed.
+
 ## Phase 1
 
 ## Phase 2

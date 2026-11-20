@@ -5,7 +5,28 @@
 @import '@errand/ui/styles.css';
 
 @layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  /* The faces come from `next/font` variables on <html> (app/layout.tsx). */
   body {
-    font-family: 'Poppins', 'Inter', system-ui, sans-serif;
+    background: #FDFCF7;
+    color: #1A1D26;
+    -webkit-overflow-scrolling: touch;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+@layer components {
+  /* Uppercase label: section eyebrows, card meta. One place for its tracking. */
+  .eyebrow {
+    @apply text-caption font-semibold uppercase tracking-[0.06em];
   }
 }
