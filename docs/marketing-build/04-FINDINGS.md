@@ -27,21 +27,41 @@ own.
 ## Phase 0
 
 - Order action uses `NEXT_PUBLIC_APP_URL` (env, `http://localhost:3000` in
-`.env.local`/`.env.example`) with `/` fallback: no customer-URL admin setting
-exists, and inventing one is a supervisor call, not a Phase-0 invention.
+  `.env.local`/`.env.example`) with `/` fallback: no customer-URL admin setting
+  exists, and inventing one is a supervisor call, not a Phase-0 invention.
 - `lucide-react@^1.41.0` added to `apps/marketing/package.json` (matches the
-other apps); the old Poppins stylesheet line in `globals.css` was dead and
-is gone.
+  other apps); the old Poppins stylesheet line in `globals.css` was dead and
+  is gone.
 - Static prerender + `loading.tsx` crashes hydration (Next 15.5.25):
-`/` is `force-dynamic` and clean. Any new route must be dynamic or omit
-the suspense boundary until this is root-caused. `rm -rf .next` before
-every production screenshot run — incremental rebuilds served stale chunk
-hashes and a phantom crash twice.
+  `/` is `force-dynamic` and clean. Any new route must be dynamic or omit
+  the suspense boundary until this is root-caused. `rm -rf .next` before
+  every production screenshot run — incremental rebuilds served stale chunk
+  hashes and a phantom crash twice.
 - `/stalls` + `/riders` prefetch 404s in the console until Phases 1–2 land;
-expected, not a defect.
+  expected, not a defect.
 - Glyph gate passed: `Afọ · Nkwọ · Ọsọ · ₦12,400` in Sora + Manrope
-(`reports/phase-0/glyph-specimen.png`), no tofu, latin-ext confirmed.
+  (`reports/phase-0/glyph-specimen.png`), no tofu, latin-ext confirmed.
 
 ## Phase 1
+
+- Settings proofs touched live rows and restored them: referral figures went
+  50000/50000/100000 to 100000/100000/300000 and back, `features.diaspora_mode`
+  and `referral.enabled` went false and back. Verified identical before/after
+  snapshots through anon REST (`admin_settings_public`). Direct PostgREST PATCH
+  returns 204 with a silent body unless `Prefer: return=representation` is sent,
+  which reads as a failure the first time — it is not.
+- The referrals gate is `referral.enabled === true`, strict, matching
+  `customer_apply_referral_code`'s own rule — a missing or malformed row is off.
+  The diaspora gate is `featureOn` (missing means on), matching the shop's rule.
+  Both off-states render the stock 404 boundary, and screenshot harnesses must
+  not fail HTTP 4xx on purpose-404 routes.
+- There is no favicon anywhere in the marketing app (pre-existing, Phase 0
+  shipped none), so every screenshot run logs one `/favicon.ico` 404 per page;
+  the Phase-1 harness filters it. Desktop-width runs also prefetch `_rsc=` for
+  `/stalls` + `/riders` (header links visible from `sm:` up) — both 404 until
+  Phase 2, expected noise, filtered by substring.
+- `loading.tsx` shells can only be captured with JS disabled: the Supabase
+  fetch happens server-side, so browser request-stalling and bandwidth
+  throttling never hold the skeleton open.
 
 ## Phase 2
