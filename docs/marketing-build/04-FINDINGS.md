@@ -104,3 +104,10 @@ own.
   complete). Both phase harnesses already filter this noise; the merged
   `mkt-verify-shots.mjs` does now too, with the reasoning in its header.
   Genuinely missing routes would still surface as 404 page bodies.
+
+## Modern redesign pass (2026-11-23, on main uncommitted)
+
+- The owner read the merged marketing site as too basic, too plain to feel made with care, and asked for a modern redesign with the best errand-marketplace pattern. Rebuilt all five routes around a Glovo-style rhythm: glass sticky header with location pill and Order action, ink jumbotron hero with live search and floating order cards, bento category tiles, village-market marquee, numbered three-step cards, gradient diaspora band, earn band for stalls and riders, about with live stat grid, FAQ accordion, and a closing call to order.
+- Scroll motion is pure CSS plus one small observer component, with reduced-motion respected and skeletons redrawn to match the new layouts. Header, footer, tokens, and the reveal/search/FAQ pieces are shared, so the five routes read as one site.
+- The verify harness needed one real fix: smooth scrolling made the stepped scroll-walk lag on tall pages, leaving lower sections at opacity zero in captures. The harness now forces instant motion for the walk, which is capture-only and changes nothing the visitor feels.
+- Fresh prod build from a clean .next, twenty of twenty shots clear with no overflow and no page errors, and the captures were read, not just passed. Every figure on screen still comes from settings at render time, English only, no owned-domain links in copy, Lucide icons throughout.

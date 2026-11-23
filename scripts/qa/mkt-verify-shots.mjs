@@ -74,6 +74,30 @@ for (const width of widths) {
     try {
       await page.goto(`${args.base}${route}`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
       await page.waitForTimeout(2500);
+      // Reveal-on-scroll content (`.reveal` + IntersectionObserver): walk the
+      // page top-to-bottom so every section settles before the capture —
+      // otherwise full-page shots freeze mid-transition transparency.
+      await page.evaluate(async () => {
+        await new Promise((resolve) => {
+          // `scroll-behavior: smooth` (globals.css) makes stepped scrollTo() lag
+          // behind the interval, so the walk never reaches lower sections on tall
+          // pages — leaving `.reveal` content at opacity 0. Force instant motion.
+          document.documentElement.style.scrollBehavior = 'auto';
+          const h = document.documentElement.scrollHeight;
+          let y = 0;
+          const step = Math.max(200, Math.floor(window.innerHeight / 2));
+          const t = setInterval(() => {
+            y += step;
+            window.scrollTo({ top: y, behavior: 'instant' });
+            if (y >= h) {
+              clearInterval(t);
+              window.scrollTo({ top: 0, behavior: 'instant' });
+              resolve(null);
+            }
+          }, 120);
+        });
+      });
+      await page.waitForTimeout(1000);
       const m = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,

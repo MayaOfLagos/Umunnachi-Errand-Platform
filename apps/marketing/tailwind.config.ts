@@ -17,6 +17,10 @@ const config: Config = {
       // Every name here must also be registered in packages/ui `cn()`'s
       // extendTailwindMerge list, or `cn()` reads it as a colour and eats it.
       fontSize: {
+        // Hero scale for the marketing jumbotron. Used as raw class strings
+        // (never through cn()), so the tailwind-merge named-size trap does not apply.
+        'display-2xl': ['36px', { lineHeight: '42px', letterSpacing: '-0.015em' }],
+        'display-2xl-lg': ['54px', { lineHeight: '60px', letterSpacing: '-0.015em' }],
         'display-xl': ['28px', { lineHeight: '34px', letterSpacing: '-0.01em' }],
         'display-xl-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.01em' }],
         'display-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.01em' }],
@@ -24,6 +28,7 @@ const config: Config = {
         'display-md': ['17px', { lineHeight: '22px' }],
         'display-sm': ['14.5px', { lineHeight: '18px' }],
         body: ['15px', { lineHeight: '22px' }],
+        'body-lg': ['17px', { lineHeight: '26px' }],
         'body-sm': ['13px', { lineHeight: '18px' }],
         caption: ['11.5px', { lineHeight: '16px', letterSpacing: '0.02em' }],
         nav: ['10.5px', { lineHeight: '14px' }],
@@ -71,6 +76,7 @@ const config: Config = {
         pop: '0 6px 20px -6px rgba(16, 24, 40, 0.15), 0 2px 6px rgba(16, 24, 40, 0.05)',
         float: '0 12px 32px -12px rgba(16, 24, 40, 0.22), 0 4px 10px rgba(16, 24, 40, 0.06)',
         glow: '0 8px 30px -6px rgba(255, 122, 0, 0.35)',
+        card: '0 1px 2px rgba(16, 24, 40, 0.05), 0 12px 32px -16px rgba(16, 24, 40, 0.18)',
       },
     },
   },

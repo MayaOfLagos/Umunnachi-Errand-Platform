@@ -20,6 +20,8 @@ const twMerge = extendTailwindMerge({
       'font-size': [
         {
           text: [
+            'display-2xl',
+            'display-2xl-lg',
             'display-xl',
             'display-xl-lg',
             'display-lg',
@@ -27,6 +29,7 @@ const twMerge = extendTailwindMerge({
             'display-md',
             'display-sm',
             'body',
+            'body-lg',
             'body-sm',
             'caption',
             'nav',

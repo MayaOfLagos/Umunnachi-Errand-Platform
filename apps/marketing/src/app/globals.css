@@ -10,17 +10,27 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
   }
   /* The faces come from `next/font` variables on <html> (app/layout.tsx). */
   body {
-    background: #FDFCF7;
-    color: #1A1D26;
+    background: #fdfcf7;
+    color: #1a1d26;
     -webkit-overflow-scrolling: touch;
+    font-feature-settings: 'ss01', 'cv05';
+  }
+  ::selection {
+    background: #ff7a00;
+    color: #fff;
   }
   input,
   textarea,
   select {
     font-size: 16px;
+  }
+  :focus-visible {
+    outline: 2px solid #ff7a00;
+    outline-offset: 3px;
   }
 }
 
@@ -28,5 +38,156 @@
   /* Uppercase label: section eyebrows, card meta. One place for its tracking. */
   .eyebrow {
     @apply text-caption font-semibold uppercase tracking-[0.06em];
+  }
+  /* Eyebrow with a live dot: section kickers that need presence. */
+  .eyebrow-dot {
+    @apply text-caption inline-flex items-center gap-2 font-semibold uppercase tracking-[0.06em];
+  }
+  .eyebrow-dot::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: currentColor;
+    opacity: 0.7;
+  }
+}
+
+@layer utilities {
+  /* Scroll reveal: elements start sunk, soft and slightly small, then
+     settle when the observer in `reveal.tsx` adds `.reveal-visible`.
+     Pure CSS transition, no animation library, no bundle cost. */
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+    filter: blur(6px);
+    transition:
+      opacity 0.8s ease,
+      transform 0.8s cubic-bezier(0.22, 0.61, 0.36, 1),
+      filter 0.8s ease;
+    will-change: opacity, transform, filter;
+  }
+  .reveal-visible {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+
+  /* Hero entrance for above-the-fold content (no observer needed).
+     Pair with .pop-1 / .pop-2 / .pop-3 to orchestrate the load. */
+  .animate-pop-in {
+    opacity: 0;
+    animation: pop-in 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  }
+  .pop-1 {
+    animation-delay: 0.08s;
+  }
+  .pop-2 {
+    animation-delay: 0.18s;
+  }
+  .pop-3 {
+    animation-delay: 0.3s;
+  }
+  .pop-4 {
+    animation-delay: 0.42s;
+  }
+
+  /* Gentle hover for the floating mockup cards in the hero. */
+  .animate-float {
+    animation: float-y 6s ease-in-out infinite;
+  }
+  .animate-float-slow {
+    animation: float-y 8s ease-in-out 1.2s infinite;
+  }
+
+  /* Coverage marquee: the track holds the list twice and slides one half. */
+  .animate-marquee {
+    animation: marquee 32s linear infinite;
+  }
+  .marquee-mask:hover .animate-marquee {
+    animation-play-state: paused;
+  }
+
+  /* Faint blueprint grid for dark panels. White lines at 6% over ink. */
+  .hero-grid {
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse 90% 90% at 50% 20%, black 30%, transparent 75%);
+  }
+
+  /* Soft grain for large colour panels. One inline SVG, no requests. */
+  .grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.5;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.28'/%3E%3C/svg%3E");
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(34px) scale(0.98);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Nobody asked for motion: everything rests in its final state. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+  }
+  .animate-pop-in {
+    opacity: 1;
+    animation: none;
+  }
+  .pop-1,
+  .pop-2,
+  .pop-3,
+  .pop-4 {
+    animation-delay: 0s;
+  }
+  .animate-float,
+  .animate-float-slow,
+  .animate-marquee {
+    animation: none;
+  }
+  .marquee-mask:hover .animate-marquee {
+    animation-play-state: running;
   }
 }

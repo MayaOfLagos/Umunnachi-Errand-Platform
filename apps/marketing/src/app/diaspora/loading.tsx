@@ -1,32 +1,47 @@
 export default function DiasporaLoading() {
   return (
     <div className="bg-cream text-ink min-h-screen" aria-hidden>
-      <div className="border-ink/5 border-b bg-white">
+      <div className="border-ink/5 border-b bg-white/85">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3 md:px-8">
           <div className="bg-cream-200 h-7 w-36 animate-pulse rounded-lg" />
-          <div className="bg-cream-200 h-11 w-24 animate-pulse rounded-xl" />
+          <div className="bg-cream-200 h-11 w-28 animate-pulse rounded-full" />
         </div>
       </div>
-      <div className="mx-auto max-w-5xl px-5 pb-12 pt-12 text-center md:px-8 md:pt-20">
-        <div className="bg-cream-200 mx-auto h-4 w-32 animate-pulse rounded" />
-        <div className="bg-cream-200 mx-auto mt-3 h-10 w-3/4 animate-pulse rounded-xl" />
+      {/* Gradient pill hero */}
+      <div className="mx-auto max-w-5xl px-5 pb-12 pt-12 text-center md:px-8">
+        <div className="bg-cream-200 mx-auto h-6 w-44 animate-pulse rounded-full" />
+        <div className="bg-cream-200 mx-auto mt-4 h-10 w-3/4 animate-pulse rounded-xl" />
         <div className="bg-cream-200 mx-auto mt-4 h-6 w-2/3 animate-pulse rounded-lg" />
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <div className="bg-cream-200 h-12 w-44 animate-pulse rounded-xl" />
-          <div className="bg-cream-200 h-12 w-44 animate-pulse rounded-xl" />
+          <div className="bg-cream-200 h-[52px] w-44 animate-pulse rounded-full" />
+          <div className="bg-cream-200 h-[52px] w-44 animate-pulse rounded-full" />
         </div>
       </div>
+      {/* YOU PAY / RECIPIENT RECEIVES split panel */}
       <div className="mx-auto max-w-5xl px-5 pb-14 md:px-8">
-        <div className="rounded-xl2 bg-cream-200 h-64 animate-pulse" />
+        <div className="bg-ink rounded-[28px] p-6 md:p-10">
+          <div className="h-8 w-64 animate-pulse rounded-lg bg-white/10" />
+          <div className="mt-2 h-5 w-2/3 animate-pulse rounded bg-white/10" />
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            {[0, 1].map((i) => (
+              <div key={i} className="rounded-2xl bg-white/10 p-6">
+                <div className="h-6 w-28 animate-pulse rounded-full bg-white/10" />
+                <div className="mt-3 h-6 w-2/3 animate-pulse rounded bg-white/10" />
+                <div className="mt-2 h-4 w-full animate-pulse rounded bg-white/10" />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
+      {/* 3-step how-it-works */}
       <div className="mx-auto max-w-5xl px-5 pb-14 md:px-8">
         <div className="bg-cream-200 h-4 w-28 animate-pulse rounded" />
         <div className="bg-cream-200 mt-2 h-8 w-64 animate-pulse rounded-lg" />
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <div className="mt-6 grid gap-3 sm:grid-cols-3 md:gap-4">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="border-ink/5 rounded-2xl border bg-white p-6">
-              <div className="bg-cream-200 size-11 animate-pulse rounded-xl" />
-              <div className="bg-cream-200 mt-4 h-5 w-2/3 animate-pulse rounded" />
+            <div key={i} className="border-ink/5 shadow-card rounded-3xl border bg-white p-6">
+              <div className="bg-cream-200 size-12 animate-pulse rounded-2xl" />
+              <div className="bg-cream-200 mt-5 h-5 w-2/3 animate-pulse rounded" />
               <div className="bg-cream-200 mt-2 h-4 w-full animate-pulse rounded" />
             </div>
           ))}
